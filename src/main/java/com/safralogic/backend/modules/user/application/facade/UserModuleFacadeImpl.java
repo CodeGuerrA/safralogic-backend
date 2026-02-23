@@ -2,16 +2,10 @@ package com.safralogic.backend.modules.user.application.facade;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.application.orchestrator.DeleteUserOrchestrator;
+import com.safralogic.backend.modules.user.application.orchestrator.DesactiveUserOrchestrator;
 import com.safralogic.backend.modules.user.application.orchestrator.SaveUserOrchestrator;
 import com.safralogic.backend.modules.user.application.orchestrator.UpdateUserOrchestrator;
-import com.safralogic.backend.modules.user.application.service.user.UserCreationService;
-import com.safralogic.backend.modules.user.application.service.user.UserDeletionService;
-import com.safralogic.backend.modules.user.application.service.user.UserInitialPasswordService;
-import com.safralogic.backend.modules.user.application.service.user.UserPermanentPasswordService;
-import com.safralogic.backend.modules.user.application.service.user.UserRoleAssignmentService;
-import com.safralogic.backend.modules.user.application.service.user.UserRoleRemoverService;
-import com.safralogic.backend.modules.user.application.service.user.UserPasswordChangeService;
+import com.safralogic.backend.modules.user.application.service.user.*;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 
@@ -32,7 +26,7 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
     private final UserCreationService userCreationService;
     private final UserDeletionService userDeletionService;
     private final SaveUserOrchestrator saveUserOrchestrator;
-    private final DeleteUserOrchestrator deleteUserOrchestrator;
+    private final DesactiveUserOrchestrator deleteUserOrchestrator;
     private final UpdateUserOrchestrator updateUserOrchestrator;
     private final UserPermanentPasswordService userPermanentPasswordService;
     private final UserRoleAssignmentService userRoleAssignmentService;

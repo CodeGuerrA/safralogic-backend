@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.user.infrastructure.external.keycloak.adm
 import jakarta.ws.rs.WebApplicationException;
 
 import org.keycloak.admin.client.Keycloak;
+import org.keycloak.admin.client.resource.UserResource;
+import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesClient;
@@ -19,20 +21,24 @@ public class KeycloakUserDeleter {
     private final Keycloak keycloakAdminClient;
     private final KeycloakPropertiesClient keycloakPropertiesClient;
 
-    public void deleteUser(String keycloakUserId) {
-        log.info("Deletando usuario no Keycloak: keycloakId={}", keycloakUserId);
+    public void deactivateUser(String keycloakUserId) {
+        log.info("Desativando usuario no Keycloak: keycloakId={}", keycloakUserId);
 
         try {
-            keycloakAdminClient
+            UserResource userResource = keycloakAdminClient
                     .realm(keycloakPropertiesClient.realm())
                     .users()
-                    .get(keycloakUserId)
-                    .remove();
+                    .get(keycloakUserId);
 
-            log.info("Usuario deletado com sucesso no Keycloak: keycloakId={}", keycloakUserId);
+            UserRepresentation userRep = userResource.toRepresentation();
+            userRep.setEnabled(false);
+            userResource.update(userRep);
+
+            log.info("Usuario desativado com sucesso no Keycloak: keycloakId={}", keycloakUserId);
         } catch (WebApplicationException e) {
-            log.error("Erro ao deletar usuario no Keycloak: keycloakId={}, erro={}", keycloakUserId, e.getMessage(), e);
-            throw new KeycloakDeletionException("Erro ao deletar usuario no Keycloak", keycloakUserId, e);
+            log.error("Erro ao desativar usuario no Keycloak: keycloakId={}, erro={}", keycloakUserId, e.getMessage(),
+                    e);
+            throw new KeycloakDeletionException("Erro ao desativar usuario no Keycloak", keycloakUserId, e);
         }
     }
 }

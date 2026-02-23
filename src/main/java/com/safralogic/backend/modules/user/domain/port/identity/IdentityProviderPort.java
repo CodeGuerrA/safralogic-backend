@@ -18,11 +18,11 @@ public interface IdentityProviderPort {
     IdentityProviderCreationResponse createUser(IdentityProviderCreationRequest request);
 
     /**
-     * Remove um usuário do provedor de identidade.
+     * Inativa um usuário do provedor de identidade.
      *
      * @param userId ID do usuário no provedor de identidade
      */
-    void deleteUser(String userId);
+    void deactivateUser(String userId);
 
     /**
      * Atualiza os dados do usuário no provedor de identidade.
@@ -39,6 +39,5 @@ public interface IdentityProviderPort {
      * @param newPassword nova senha permanente
      */
     void setPermanentPassword(String userId, String newPassword);
-
 
 }

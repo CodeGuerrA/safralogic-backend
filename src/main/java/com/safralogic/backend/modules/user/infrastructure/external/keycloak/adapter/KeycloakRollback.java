@@ -23,7 +23,7 @@ public class KeycloakRollback implements UserRollbackPort {
                 username);
 
         try {
-            identityProviderPort.deleteUser(identityProviderId);
+            identityProviderPort.deactivateUser(identityProviderId);
             log.info("Rollback concluido com sucesso: username={}", username);
         } catch (KeycloakException e) {
             log.error("Falha no rollback: identityProviderId={}, username={}", identityProviderId, username, e);
