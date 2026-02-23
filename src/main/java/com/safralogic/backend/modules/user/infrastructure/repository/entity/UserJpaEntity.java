@@ -4,15 +4,26 @@ import java.time.LocalDateTime;
 
 import jakarta.persistence.*;
 
+import org.hibernate.annotations.SQLRestriction;
+
 import lombok.*;
 
 /**
- * Entidade JPA para persistência de usuários.
- * Esta classe contém as anotações JPA e é utilizada apenas na camada de
- * infraestrutura.
+ * ENTIDADE JPA: Representa a tabela 'users' no banco de dados.
+ * Utilizada exclusivamente na camada de infraestrutura.
+ *
+ * SOFT DELETE:
+ * O campo 'active' é o mecanismo de soft delete. Ao invés de executar um DELETE SQL,
+ * atualizamos active=false. O registro permanece no banco para fins de integridade
+ * referencial, mas fica invisível para o restante do sistema.
+ *
+ * @SQLRestriction("active = true") — adiciona automaticamente "AND active = true"
+ * em todas as queries geradas pelo JPA/Hibernate para esta entidade,
+ * sem precisar filtrar manualmente em cada repositório ou serviço.
  */
 @Entity
 @Table(name = "users")
+@SQLRestriction("active = true")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -30,17 +41,26 @@ public class UserJpaEntity {
     @Column(nullable = false, unique = true, name = "user_email")
     private String email;
 
+    // Flag de soft delete. true=ativo, false=desativado (invisível nas queries).
+    // @Builder.Default garante que novos registros já nasçam com active=true.
+    @Builder.Default
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+
+    // updatable=false: o createdAt é definido uma vez no @PrePersist e nunca mais alterado.
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    // Preenchido automaticamente pelo JPA antes do primeiro INSERT.
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
     }
 
+    // Preenchido automaticamente pelo JPA antes de cada UPDATE.
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();

@@ -1,0 +1,53 @@
+package com.safralogic.backend.modules.producer.domain.entity;
+
+import java.time.LocalDateTime;
+
+import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
+import lombok.*;
+
+/**
+ * ENTIDADE DE DOMÍNIO: Representa um produtor no sistema.
+ *
+ * Esta classe é um POJO puro — sem dependências de frameworks.
+ * Toda mutação de estado ocorre via métodos de negócio (ex: deactivate()),
+ * nunca diretamente pelos campos.
+ *
+ * SOFT DELETE:
+ * O campo 'active' controla se o produtor está ativo no sistema.
+ * Ao invés de deletar o registro do banco, chamamos deactivate(),
+ * que marca active=false. O filtro @SQLRestriction na entidade JPA
+ * garante que registros inativos nunca apareçam nas queries automaticamente.
+ */
+@Getter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Producer {
+
+    private Long id;
+    private String name;
+    private String email;
+    private String phone;
+    private String whatsapp;
+    private String document;
+    private DocumentType documentType;
+
+    // Controla se o produtor está ativo. Padrão: true (ativo ao criar).
+    // Quando false, o produtor é considerado "deletado" (soft delete).
+    // @Builder.Default garante que o valor padrão true seja respeitado ao usar o Builder do Lombok.
+    @Builder.Default
+    private boolean active = true;
+
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    /**
+     * SOFT DELETE: Desativa o produtor sem remover o registro do banco.
+     * Ao setar active=false, o @SQLRestriction da entidade JPA exclui
+     * automaticamente este registro de todas as queries futuras.
+     */
+    public void deactivate() {
+        this.active = false;
+    }
+
+}

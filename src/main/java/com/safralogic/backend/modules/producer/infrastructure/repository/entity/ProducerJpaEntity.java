@@ -1,0 +1,84 @@
+package com.safralogic.backend.modules.producer.infrastructure.repository.entity;
+
+import java.time.LocalDateTime;
+
+import jakarta.persistence.*;
+
+import org.hibernate.annotations.SQLRestriction;
+
+import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
+
+import lombok.*;
+
+/**
+ * ENTIDADE JPA: Representa a tabela 'producers' no banco de dados.
+ * Utilizada exclusivamente na camada de infraestrutura.
+ *
+ * SOFT DELETE:
+ * O campo 'active' é o mecanismo de soft delete. Ao invés de executar um DELETE SQL,
+ * atualizamos active=false. O registro permanece no banco para fins de integridade
+ * referencial, mas fica invisível para o restante do sistema.
+ *
+ * @SQLRestriction("active = true") — adiciona automaticamente "AND active = true"
+ * em todas as queries geradas pelo JPA/Hibernate para esta entidade,
+ * sem precisar filtrar manualmente em cada repositório ou serviço.
+ */
+@Entity
+@Table(name = "producers")
+@SQLRestriction("active = true")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class ProducerJpaEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", updatable = false, nullable = false)
+    private Long id;
+
+    @Column(nullable = false, name = "name")
+    private String name;
+
+    @Column(nullable = false, unique = true, name = "email")
+    private String email;
+
+    @Column(name = "phone")
+    private String phone;
+
+    @Column(name = "whatsapp")
+    private String whatsapp;
+
+    @Column(nullable = false, unique = true, name = "document")
+    private String document;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, name = "document_type")
+    private DocumentType documentType;
+
+    // Flag de soft delete. true=ativo, false=desativado (invisível nas queries).
+    // @Builder.Default garante que novos registros já nasçam com active=true.
+    @Builder.Default
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+
+    // updatable=false: o createdAt é definido uma vez no @PrePersist e nunca mais alterado.
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    // Preenchido automaticamente pelo JPA antes do primeiro INSERT.
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+    }
+
+    // Preenchido automaticamente pelo JPA antes de cada UPDATE.
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+}

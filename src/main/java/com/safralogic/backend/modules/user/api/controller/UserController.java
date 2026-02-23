@@ -43,7 +43,7 @@ public class UserController {
 
         @PostMapping
         @ResponseStatus(HttpStatus.CREATED)
-        @PreAuthorize("hasRole('ADMIN')")
+        @PreAuthorize("hasAnyRole('AGRONOMO', 'DEV')")
         @Operation(summary = "Criar usuário", description = "Cria um novo usuário no sistema e no Keycloak. O usuário receberá um email de boas-vindas com senha temporária.")
         @ApiResponses({
                         @ApiResponse(responseCode = "201", description = "Usuário criado com sucesso", content = @Content(schema = @Schema(implementation = UserResponse.class))),
@@ -67,7 +67,7 @@ public class UserController {
 
         @DeleteMapping("/{id}")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        @PreAuthorize("hasRole('ADMIN')")
+        @PreAuthorize("hasAnyRole('AGRONOMO', 'DEV')")
         @Operation(summary = "Deletar usuário", description = "Remove um usuário do sistema e do Keycloak permanentemente.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Usuário deletado com sucesso"),
@@ -155,12 +155,12 @@ public class UserController {
 
         @PutMapping("/{id}/role")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        @PreAuthorize("hasRole('ADMIN')")
-        @Operation(summary = "Atribuir role ao usuario", description = "Atribui uma role (ADMIN ou SUPERVISOR) a um usuario. Requer role ADMIN.")
+        @PreAuthorize("hasAnyRole('AGRONOMO', 'DEV')")
+        @Operation(summary = "Atribuir role ao usuario", description = "Atribui uma role (AGRONOMO ou DEV) a um usuario. Requer role AGRONOMO ou DEV.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Role atribuida com sucesso"),
                         @ApiResponse(responseCode = "400", description = "Dados de entrada invalidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "403", description = "Acesso negado - requer role ADMIN"),
+                        @ApiResponse(responseCode = "403", description = "Acesso negado - requer role AGRONOMO ou DEV"),
                         @ApiResponse(responseCode = "404", description = "Usuario nao encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
@@ -179,12 +179,12 @@ public class UserController {
 
         @DeleteMapping("/{id}/role")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        @PreAuthorize("hasRole('ADMIN')")
-        @Operation(summary = "Remover role do usuario", description = "Remove uma role (ADMIN ou SUPERVISOR) de um usuario. Requer role ADMIN.")
+        @PreAuthorize("hasAnyRole('AGRONOMO', 'DEV')")
+        @Operation(summary = "Remover role do usuario", description = "Remove uma role (AGRONOMO ou DEV) de um usuario. Requer role AGRONOMO ou DEV.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Role removida com sucesso"),
                         @ApiResponse(responseCode = "400", description = "Dados de entrada invalidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "403", description = "Acesso negado - requer role ADMIN"),
+                        @ApiResponse(responseCode = "403", description = "Acesso negado - requer role AGRONOMO ou DEV"),
                         @ApiResponse(responseCode = "404", description = "Usuario nao encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })

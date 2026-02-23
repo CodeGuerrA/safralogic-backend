@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
  * Request para atribuicao de role a um usuario.
  */
 public record AssignRoleRequest(
-        @Schema(description = "Role a ser atribuida", example = "SUPERVISOR")
+        @Schema(description = "Role a ser atribuida. AGRONOMO = acesso administrativo, DEV = acesso total.", example = "AGRONOMO")
         @NotNull(message = "A role e obrigatoria")
         UserRole role
 ) {

@@ -17,6 +17,10 @@ import com.safralogic.backend.modules.user.infrastructure.repository.entity.User
  * SEGURANÇA: Todas as queries utilizam parâmetros nomeados (@Param) que são
  * tratados como bind parameters pelo Spring Data JPA, prevenindo SQL Injection.
  * Os valores nunca são concatenados diretamente nas queries.
+ *
+ * SOFT DELETE: deleteByEmail foi removido pois realizava hard delete (apagava o registro
+ * fisicamente do banco), o que é inconsistente com a estratégia de soft delete do sistema.
+ * Para desativar um usuário, use o fluxo: user.deactivate() → UserSavePort.save().
  */
 @Repository
 public interface UserRepository extends JpaRepository<UserJpaEntity, String> {
@@ -38,13 +42,6 @@ public interface UserRepository extends JpaRepository<UserJpaEntity, String> {
      * Seguro: Spring Data gera PreparedStatement automaticamente.
      */
     Optional<UserJpaEntity> findByEmail(String email);
-
-    /**
-     * Remove usuário pelo email.
-     * Seguro: Spring Data gera PreparedStatement automaticamente.
-     */
-    @Modifying
-    void deleteByEmail(String email);
 
     /**
      * Atualiza o email do usuário.

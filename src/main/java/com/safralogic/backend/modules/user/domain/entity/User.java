@@ -2,12 +2,23 @@ package com.safralogic.backend.modules.user.domain.entity;
 
 import java.time.LocalDateTime;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
- * Entidade de domínio representando um usuário.
- * Esta classe é um POJO puro, sem dependências de frameworks.
- * Campos são imutáveis após criação — mutações ocorrem via métodos de negócio.
+ * ENTIDADE DE DOMÍNIO: Representa um usuário no sistema.
+ *
+ * Esta classe é um POJO puro — sem dependências de frameworks.
+ * Toda mutação de estado ocorre via métodos de negócio (ex: deactivate()),
+ * nunca diretamente pelos campos.
+ *
+ * SOFT DELETE:
+ * O campo 'active' controla se o usuário está ativo no sistema.
+ * Ao invés de deletar o registro do banco, chamamos deactivate(),
+ * que marca active=false. O filtro @SQLRestriction na entidade JPA
+ * garante que registros inativos nunca apareçam nas queries automaticamente.
  */
 @Getter
 @NoArgsConstructor
@@ -20,8 +31,24 @@ public class User {
     private String keycloakId;
     private String firstName;
     private String lastName;
+
+    // Controla se o usuário está ativo. Padrão: true (ativo ao criar).
+    // Quando false, o usuário é considerado "deletado" (soft delete).
+    // @Builder.Default garante que o valor padrão true seja respeitado ao usar o Builder do Lombok.
+    @Builder.Default
+    private boolean active = true;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    /**
+     * SOFT DELETE: Desativa o usuário sem remover o registro do banco.
+     * Ao setar active=false, o @SQLRestriction da entidade JPA exclui
+     * automaticamente este registro de todas as queries futuras.
+     */
+    public void deactivate() {
+        this.active = false;
+    }
 
     /**
      * Vincula este usuário ao provedor de identidade externo.
