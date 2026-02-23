@@ -1,0 +1,231 @@
+{
+	"Spring Boot Entity": {
+		"prefix": "ent",
+		"body": [
+			"package ${RELATIVE_FILEPATH/^src\\/main\\/java\\/|(\\/?[^\\/]+$)|(\\/)/${2:+.}/g};",
+			"",
+			"import jakarta.persistence.*;",
+			"import lombok.*;",
+			"",
+			"@Entity",
+			"@Table(name = \"${TM_FILENAME_BASE/^([A-Z])|(?!^)([A-Z])/${1:/downcase}${2:+_}${2:/downcase}/g}\")",
+			"@Getter",
+			"@Setter",
+			"@NoArgsConstructor",
+			"@AllArgsConstructor",
+			"@Builder",
+			"public class ${TM_FILENAME_BASE} {",
+			"",
+			"    @Id",
+			"    @GeneratedValue(strategy = GenerationType.IDENTITY)",
+			"    private Long id;",
+			"",
+			"    $0",
+			"}"
+		],
+		"description": "Entity: Full File (snake_case table)"
+	},
+	"Entity Column": {
+		"prefix": "cols",
+		"body": [
+			"@Column(name = \"${1:column_name}\")",
+			"private ${2:String} ${1/(.*)/${1:/camelcase}/};"
+		],
+		"description": "Column with snake_case name"
+	},
+	"Many To One": {
+		"prefix": "m2o",
+		"body": [
+			"@ManyToOne(fetch = FetchType.LAZY)",
+			"@JoinColumn(name = \"id_${1:other_table}\")",
+			"private ${2:OtherEntity} ${1/(.*)/${1:/camelcase}/};"
+		],
+		"description": "ManyToOne with id_ prefix"
+	},
+	"Spring Boot Repository": {
+		"prefix": "repo",
+		"body": [
+			"package ${RELATIVE_FILEPATH/^src\\/main\\/java\\/|(\\/?[^\\/]+$)|(\\/)/${2:+.}/g};",
+			"",
+			"import org.springframework.data.jpa.repository.JpaRepository;",
+			"import org.springframework.stereotype.Repository;",
+			"",
+			"@Repository",
+			"public interface ${TM_FILENAME_BASE} extends JpaRepository<${TM_FILENAME_BASE/(.*)(Repository)/$1/}, Long> {",
+			"",
+			"    $0",
+			"}"
+		],
+		"description": "Repository: Full File (infers Entity)"
+	},
+	"Spring Boot Service": {
+		"prefix": "svc",
+		"body": [
+			"package ${RELATIVE_FILEPATH/^src\\/main\\/java\\/|(\\/?[^\\/]+$)|(\\/)/${2:+.}/g};",
+			"",
+			"import org.springframework.stereotype.Service;",
+			"import org.springframework.transaction.annotation.Transactional;",
+			"import lombok.RequiredArgsConstructor;",
+			"import lombok.extern.slf4j.Slf4j;",
+			"",
+			"@Slf4j",
+			"@Service",
+			"@RequiredArgsConstructor",
+			"@Transactional",
+			"public class ${TM_FILENAME_BASE} {",
+			"",
+			"    $0",
+			"}"
+		],
+		"description": "Service: Full File (Lombok + Transactional)"
+	},
+	"Spring Boot Controller": {
+		"prefix": "ctrl",
+		"body": [
+			"package ${RELATIVE_FILEPATH/^src\\/main\\/java\\/|(\\/?[^\\/]+$)|(\\/)/${2:+.}/g};",
+			"",
+			"import org.springframework.http.ResponseEntity;",
+			"import org.springframework.web.bind.annotation.*;",
+			"import lombok.RequiredArgsConstructor;",
+			"",
+			"@RestController",
+			"@RequestMapping(\"/${TM_FILENAME_BASE/(.*)(Controller)/${1:/downcase}/}s\")",
+			"@RequiredArgsConstructor",
+			"public class ${TM_FILENAME_BASE} {",
+			"",
+			"    $0",
+			"}"
+		],
+		"description": "Controller: Full File (auto route)"
+	},
+	"Spring Boot DTO": {
+		"prefix": "dto",
+		"body": [
+			"package ${RELATIVE_FILEPATH/^src\\/main\\/java\\/|(\\/?[^\\/]+$)|(\\/)/${2:+.}/g};",
+			"",
+			"public record ${TM_FILENAME_BASE}(",
+			"    $0",
+			") {}"
+		],
+		"description": "DTO: Full File (Record)"
+	},
+	"CRUD Methods": {
+		"prefix": "crud",
+		"body": [
+			"    @GetMapping",
+			"    public ResponseEntity<List<${TM_FILENAME_BASE/(.*)(Controller)/$1/}DTO>> findAll() {",
+			"        return ResponseEntity.ok(service.findAll());",
+			"    }",
+			"",
+			"    @GetMapping(\"/{id}\")",
+			"    public ResponseEntity<${TM_FILENAME_BASE/(.*)(Controller)/$1/}DTO> findById(@PathVariable Long id) {",
+			"        return ResponseEntity.ok(service.findById(id));",
+			"    }",
+			"",
+			"    @PostMapping",
+			"    public ResponseEntity<${TM_FILENAME_BASE/(.*)(Controller)/$1/}DTO> create(@RequestBody ${TM_FILENAME_BASE/(.*)(Controller)/$1/}DTO dto) {",
+			"        return ResponseEntity.ok(service.create(dto));",
+			"    }",
+			"",
+			"    @PutMapping(\"/{id}\")",
+			"    public ResponseEntity<${TM_FILENAME_BASE/(.*)(Controller)/$1/}DTO> update(@PathVariable Long id, @RequestBody ${TM_FILENAME_BASE/(.*)(Controller)/$1/}DTO dto) {",
+			"        return ResponseEntity.ok(service.update(id, dto));",
+			"    }",
+			"",
+			"    @DeleteMapping(\"/{id}\")",
+			"    public ResponseEntity<Void> delete(@PathVariable Long id) {",
+			"        service.delete(id);",
+			"        return ResponseEntity.noContent().build();",
+			"    }"
+		],
+		"description": "Generate full CRUD methods for Controller"
+	},
+	"Get Mapping": {
+		"prefix": "get",
+		"body": [
+			"@GetMapping(\"/${1:path}\")",
+			"public ResponseEntity<${2:ReturnType}> ${3:methodName}(${4}) {",
+			"    return ResponseEntity.ok(${5});",
+			"}"
+		],
+		"description": "GetMapping method"
+	},
+	"Post Mapping": {
+		"prefix": "post",
+		"body": [
+			"@PostMapping",
+			"public ResponseEntity<${1:ReturnType}> create(@RequestBody ${2:DtoType} dto) {",
+			"    return ResponseEntity.ok(service.create(dto));",
+			"}"
+		],
+		"description": "PostMapping method"
+	},
+	"Put Mapping": {
+		"prefix": "put",
+		"body": [
+			"@PutMapping(\"/{id}\")",
+			"public ResponseEntity<${1:ReturnType}> update(@PathVariable Long id, @RequestBody ${2:DtoType} dto) {",
+			"    return ResponseEntity.ok(service.update(id, dto));",
+			"}"
+		],
+		"description": "PutMapping method"
+	},
+	"Delete Mapping": {
+		"prefix": "del",
+		"body": [
+			"@DeleteMapping(\"/{id}\")",
+			"public ResponseEntity<Void> delete(@PathVariable Long id) {",
+			"    service.delete(id);",
+			"    return ResponseEntity.noContent().build();",
+			"}"
+		],
+		"description": "DeleteMapping method"
+	},
+	"Log Info": {
+		"prefix": "logi",
+		"body": ["log.info(\"${1:Message}\");"],
+		"description": "Log Info"
+	},
+	"Log Error": {
+		"prefix": "loge",
+		"body": ["log.error(\"${1:Error message}: {}\", ${2:e.getMessage()});"],
+		"description": "Log Error"
+	},
+	"Log Debug": {
+		"prefix": "logd",
+		"body": ["log.debug(\"${1:Debug message}\");"],
+		"description": "Log Debug"
+	},
+	"Log Warn": {
+		"prefix": "logw",
+		"body": ["log.warn(\"${1:Warning message}\");"],
+		"description": "Log Warn"
+	},
+	"Sout": {
+		"prefix": "sout",
+		"body": ["System.out.println(\"${1:message}\");"],
+		"description": "System.out.println"
+	},
+	"If Null": {
+		"prefix": "ifn",
+		"body": ["if (${1:variable} == null) {", "    ${2}", "}"],
+		"description": "If null check"
+	},
+	"Or Else Throw": {
+		"prefix": "orelse",
+		"body": [".orElseThrow(() -> new ${1:RuntimeException}(\"${2:Entity not found}\"));"],
+		"description": "Optional .orElseThrow"
+	},
+	"Try Catch": {
+		"prefix": "try",
+		"body": [
+			"try {",
+			"    ${1:// code}",
+			"} catch (Exception e) {",
+			"    log.error(\"Error: {}\", e.getMessage());",
+			"    ${2}",
+			"}"
+		],
+		"description": "Try catch with logging"
+	}
+}

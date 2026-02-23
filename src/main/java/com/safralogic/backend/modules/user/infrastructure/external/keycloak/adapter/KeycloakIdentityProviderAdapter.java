@@ -1,0 +1,62 @@
+package com.safralogic.backend.modules.user.infrastructure.external.keycloak.adapter;
+
+import org.springframework.stereotype.Service;
+
+import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationRequest;
+import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationResponse;
+import com.safralogic.backend.modules.user.domain.port.identity.IdentityProviderPort;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakPermanentPassword;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakUserCreator;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakUserDeleter;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakUserUpdater;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.dto.request.KeycloakUserCreationRequest;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.dto.response.KeycloakUserResponse;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Adapter que implementa o port de Identity Provider utilizando Keycloak.
+ * Adapta a interface do domínio para o sistema externo Keycloak.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class KeycloakIdentityProviderAdapter implements IdentityProviderPort {
+
+    private final KeycloakUserCreator keycloakUserCreator;
+    private final KeycloakUserDeleter keycloakUserDeleter;
+    private final KeycloakUserUpdater keycloakUserUpdater;
+    private final KeycloakPermanentPassword keycloakPermanentPassword;
+
+    @Override
+    public IdentityProviderCreationResponse createUser(IdentityProviderCreationRequest request) {
+        log.info("Adapter: Criando usuario no identity provider: username={}", request.username());
+        KeycloakUserCreationRequest keycloakRequest = new KeycloakUserCreationRequest(
+                request.username(), request.email(), request.firstName(), request.lastName());
+        KeycloakUserResponse keycloakResponse = keycloakUserCreator.createKeycloakUser(keycloakRequest);
+        log.info("Adapter: Usuario criado no identity provider: keycloakId={}", keycloakResponse.userId());
+        return new IdentityProviderCreationResponse(keycloakResponse.userId(), keycloakResponse.temporaryPassword());
+    }
+
+    @Override
+    public void deleteUser(String userId) {
+        log.info("Adapter: Deletando usuario no identity provider: userId={}", userId);
+        keycloakUserDeleter.deleteUser(userId);
+        log.info("Adapter: Usuario deletado no identity provider: userId={}", userId);
+    }
+
+    @Override
+    public void updateUser(String userId, String email) {
+        log.info("Adapter: Atualizando usuario no identity provider: userId={}", userId);
+        keycloakUserUpdater.updateEmail(userId, email);
+        log.info("Adapter: Usuario atualizado no identity provider: userId={}", userId);
+    }
+
+    @Override
+    public void setPermanentPassword(String userId, String newPassword) {
+        log.info("Adapter: Definindo senha permanente no identity provider: userId={}", userId);
+        keycloakPermanentPassword.setPermanentPassword(userId, newPassword);
+        log.info("Adapter: Senha permanente definida no identity provider: userId={}", userId);
+    }
+}

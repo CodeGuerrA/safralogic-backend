@@ -1,0 +1,82 @@
+package com.safralogic.backend.modules.user.application.facade;
+
+import com.safralogic.backend.modules.user.domain.entity.User;
+import com.safralogic.backend.modules.user.domain.enums.UserRole;
+
+/**
+ * Interface da Facade principal para o módulo de Usuário.
+ * Define o contrato de operações da camada de Aplicação disponíveis para a
+ * camada de API.
+ */
+public interface UserModuleFacade {
+
+    /**
+     * Cria um novo usuário, coordenando a validação, criação da entidade e
+     * persistência.
+     *
+     * @param email     Email do usuário
+     * @param firstName Primeiro nome
+     * @param lastName  Sobrenome
+     * @return Usuário criado e salvo
+     */
+    User createUser(String email, String firstName, String lastName);
+
+    /**
+     * Deleta um usuário existente, coordenando a remoção no provedor de identidade
+     * e no banco de dados.
+     *
+     * @param userId ID do usuário a ser deletado
+     */
+    void deleteUser(String userId);
+
+    /**
+     * Atualiza o email de um usuário existente, coordenando a atualização no
+     * provedor de identidade e no banco de dados.
+     *
+     * @param userId ID do usuário a ser atualizado
+     * @param email  novo email
+     * @return Usuário atualizado
+     */
+    User updateUserEmail(String userId, String email);
+
+    /**
+     * Define uma senha permanente para um usuário existente.
+     *
+     * @param userId      ID do usuário
+     * @param newPassword nova senha permanente
+     */
+    void setPermanentPassword(String userId, String newPassword);
+
+    /**
+     * Atribui uma role a um usuario existente.
+     *
+     * @param userId ID do usuario (keycloakId)
+     * @param role   role a ser atribuida
+     */
+    void assignRole(String userId, UserRole role);
+
+    /**
+     * Remove uma role de um usuario existente.
+     *
+     * @param userId ID do usuario (keycloakId)
+     * @param role   role a ser removida
+     */
+    void removeRole(String userId, UserRole role);
+
+    /**
+     * Define uma senha inicial para um usuário existente.
+     *
+     * @param username    username do usuário
+     * @param newPassword nova senha permanente
+     */
+    void setInitialPassword(String username, String newPassword);
+
+    /**
+     * Altera a senha do usuário, validando a senha atual.
+     *
+     * @param userId          ID do usuário (keycloakId)
+     * @param currentPassword Senha atual
+     * @param newPassword     Nova senha
+     */
+    void changePassword(String userId, String currentPassword, String newPassword);
+}

@@ -1,0 +1,48 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "▶️ Spring Boot (Local)",
+      "request": "launch",
+      "mainClass": "com.bestwhipconnect.best_whip_connect_backend.BestWhipConnectBackendApplication",
+      "projectName": "best-whip-connect-backend",
+      "vmArgs": "-Dspring.profiles.active=default"
+    },
+    {
+      "type": "java",
+      "name": "🐳 Spring Boot (Docker DB)",
+      "request": "launch",
+      "mainClass": "com.bestwhipconnect.best_whip_connect_backend.BestWhipConnectBackendApplication",
+      "projectName": "best-whip-connect-backend",
+      "env": {
+        "SPRING_DATASOURCE_URL": "jdbc:postgresql://localhost:5433/zap_flow_dev",
+        "SPRING_DATASOURCE_USERNAME": "postgres",
+        "SPRING_DATASOURCE_PASSWORD": "224046"
+      }
+    },
+    {
+      "type": "java",
+      "name": "🔥 Spring Boot (Hot Reload)",
+      "request": "launch",
+      "mainClass": "com.bestwhipconnect.best_whip_connect_backend.BestWhipConnectBackendApplication",
+      "projectName": "best-whip-connect-backend",
+      "vmArgs": "-Dspring.devtools.restart.enabled=true -Dspring.devtools.livereload.enabled=true"
+    },
+    {
+      "type": "java",
+      "name": "🧪 Spring Boot (Test Profile)",
+      "request": "launch",
+      "mainClass": "com.bestwhipconnect.best_whip_connect_backend.BestWhipConnectBackendApplication",
+      "projectName": "best-whip-connect-backend",
+      "vmArgs": "-Dspring.profiles.active=test"
+    },
+    {
+      "type": "java",
+      "name": "🔗 Attach Remote (5005)",
+      "request": "attach",
+      "hostName": "localhost",
+      "port": 5005
+    }
+  ]
+}

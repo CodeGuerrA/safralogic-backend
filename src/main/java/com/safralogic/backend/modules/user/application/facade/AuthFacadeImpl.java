@@ -1,0 +1,87 @@
+package com.safralogic.backend.modules.user.application.facade;
+
+import org.springframework.stereotype.Component;
+
+import com.safralogic.backend.modules.user.application.exception.InvalidRecoveryCodeException;
+import com.safralogic.backend.modules.user.application.exception.UserNotFoundException;
+import com.safralogic.backend.modules.user.application.service.auth.UserAuthenticator;
+import com.safralogic.backend.modules.user.application.service.auth.UserLogout;
+import com.safralogic.backend.modules.user.application.service.auth.UserTokenRefresher;
+import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
+import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
+import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
+import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryGenerationService;
+import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryValidationService;
+import com.safralogic.backend.modules.user.application.service.user.UserPermanentPasswordService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Implementação da Facade de autenticação.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class AuthFacadeImpl implements AuthFacade {
+
+    private final UserAuthenticator userAuthenticator;
+    private final UserTokenRefresher userTokenRefresher;
+    private final PasswordRecoveryGenerationService passwordRecoveryGenerationService;
+    private final PasswordRecoveryValidationService passwordRecoveryValidationService;
+    private final UserFindPort userFindPort;
+    private final UserPermanentPasswordService userPermanentPasswordService;
+    private final NotificationPort notificationPort;
+    private final UserLogout userLogout;
+
+    @Override
+    public AuthTokenResult login(String username, String password) {
+        log.info("Facade: Executando operação de login");
+        return userAuthenticator.authenticate(username, password);
+    }
+
+    @Override
+    public AuthTokenResult refreshToken(String refreshToken) {
+        log.info("Facade: Executando operação de refresh token");
+        return userTokenRefresher.refresh(refreshToken);
+    }
+
+    @Override
+    public void requestPasswordRecovery(String email) {
+        log.info("Facade: Solicitando recuperação de senha");
+        log.debug("Email para recuperação: {}", email);
+
+        var user = userFindPort.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException("Usuário não encontrado: " + email));
+
+        String code = passwordRecoveryGenerationService.generate(email);
+
+        notificationPort.sendRecoveryCodeNotification(user, code);
+        log.info("Processo de recuperação de senha iniciado");
+    }
+
+    @Override
+    public void resetPassword(String email, String code, String newPassword) {
+        log.info("Facade: Redefinindo senha");
+        log.debug("Email para redefinição: {}", email);
+
+        boolean isValid = passwordRecoveryValidationService.validate(email, code);
+        if (!isValid) {
+            throw new InvalidRecoveryCodeException(
+                    email);
+        }
+
+        var user = userFindPort.findByEmail(email)
+                .orElseThrow(
+                        () -> new UserNotFoundException(
+                                "Usuário não encontrado com email: " + email));
+
+        userPermanentPasswordService.setPermanentPassword(user.getKeycloakId(), newPassword);
+    }
+
+    @Override
+    public void logout(String refreshToken) {
+        log.info("Facade: Executando operação de logout");
+        userLogout.logout(refreshToken);
+    }
+}

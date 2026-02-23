@@ -1,0 +1,46 @@
+package com.safralogic.backend.shared.exception.handler;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.WebRequest;
+
+import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
+
+import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class PersistenceExceptionHandler {
+
+    private final I18nMessageResolver messageResolver;
+    private final ExceptionResponseBuilder responseBuilder;
+
+    public ResponseEntity<AdvancedErrorResponse> handleEntityNotFound(EntityNotFoundException ex, WebRequest request) {
+        AdvancedErrorResponse response = responseBuilder.build(
+                HttpStatus.NOT_FOUND,
+                messageResolver.resolve("error.notfound"),
+                messageResolver.resolveWithDetail("error.notfound"),
+                request);
+
+        log.warn("EntityNotFoundException at {}", WebRequestUtils.extractPath(request), ex);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    public ResponseEntity<AdvancedErrorResponse> handleDataIntegrityViolation(
+            DataIntegrityViolationException ex, WebRequest request) {
+
+        AdvancedErrorResponse response = responseBuilder.build(
+                HttpStatus.CONFLICT,
+                messageResolver.resolve("error.conflict"),
+                messageResolver.resolveWithDetail("error.conflict"),
+                request);
+
+        log.error("DataIntegrityViolationException at {}", WebRequestUtils.extractPath(request), ex);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+}

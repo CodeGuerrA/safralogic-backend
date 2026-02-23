@@ -1,0 +1,64 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Criar Classe",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "INPUT=\"${input:componentPath}\"; SRC=\"src/main/java\"; BASE=$(find \"$SRC\" -type d -name 'modules' 2>/dev/null | head -1 | xargs dirname 2>/dev/null); if [ -z \"$BASE\" ]; then BASE=$(find \"$SRC\" -type d -name 'shared' 2>/dev/null | head -1 | xargs dirname 2>/dev/null); fi; if [ -z \"$BASE\" ]; then BASE=$(find \"$SRC\" -type f -name '*Application.java' 2>/dev/null | head -1 | xargs dirname 2>/dev/null); fi; if [ -z \"$BASE\" ]; then BASE=$(find \"$SRC\" -mindepth 3 -maxdepth 6 -type d 2>/dev/null | head -1); fi; if [ -z \"$BASE\" ]; then echo \"❌ Não foi possível detectar o pacote base. Crie pelo menos uma classe Java primeiro.\"; exit 1; fi; PKG_BASE=$(echo \"$BASE\" | sed \"s|$SRC/||\" | tr '/' '.'); echo \"📦 Pacote detectado: $PKG_BASE\"; echo \"📁 Diretório base: $BASE\"; if [ -d \"$BASE/modules\" ] || [ -d \"$BASE/shared\" ]; then ARCH=\"DDD\"; elif [ -d \"$BASE/model\" ]; then ARCH=\"MVC\"; else ARCH=\"LAYERED\"; fi; echo \"🔍 Arquitetura Detectada: $ARCH\"; CLASS_NAME=$(basename \"$INPUT\"); DIR_PART=$(dirname \"$INPUT\"); if [ \"$DIR_PART\" == \".\" ]; then DIR_PART=\"\"; fi; if [ \"$ARCH\" == \"DDD\" ]; then if [ -z \"$DIR_PART\" ]; then echo \"❌ Para DDD, use: Dominio/NomeDaClasse (ex: User/UserService)\"; exit 1; fi; DOMAIN=$(echo \"$DIR_PART\" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]'); REST_PATH=$(echo \"$DIR_PART\" | cut -s -d'/' -f2-); if [ -n \"$REST_PATH\" ]; then TYPE=\"$REST_PATH\"; else if [[ \"$CLASS_NAME\" == *Controller ]]; then TYPE=\"api/controller\"; elif [[ \"$CLASS_NAME\" == *DTO ]]; then TYPE=\"api/dto\"; elif [[ \"$CLASS_NAME\" == *Service ]]; then TYPE=\"application/service\"; elif [[ \"$CLASS_NAME\" == *Repository ]]; then TYPE=\"infrastructure/repository\"; elif [[ \"$CLASS_NAME\" == *Exception ]]; then TYPE=\"domain/exception\"; else TYPE=\"domain/entity\"; fi; fi; TARGET=\"$BASE/modules/$DOMAIN/$TYPE\"; PKG=\"$PKG_BASE.modules.$DOMAIN.$(echo $TYPE | sed 's/\\//./g' | tr '[:upper:]' '[:lower:]')\"; else if [ -n \"$DIR_PART\" ]; then TYPE=\"$DIR_PART\"; else if [[ \"$ARCH\" == \"MVC\" ]]; then if [[ \"$CLASS_NAME\" == *Controller ]]; then TYPE=\"controller\"; elif [[ \"$CLASS_NAME\" == *View ]]; then TYPE=\"view\"; else TYPE=\"model\"; fi; else if [[ \"$CLASS_NAME\" == *Controller ]]; then TYPE=\"controller\"; elif [[ \"$CLASS_NAME\" == *Service ]]; then TYPE=\"service\"; elif [[ \"$CLASS_NAME\" == *Repository ]]; then TYPE=\"repository\"; elif [[ \"$CLASS_NAME\" == *DTO ]]; then TYPE=\"dto\"; elif [[ \"$CLASS_NAME\" == *Mapper ]]; then TYPE=\"mapper\"; elif [[ \"$CLASS_NAME\" == *Exception ]]; then TYPE=\"exception\"; elif [[ \"$CLASS_NAME\" == *Config ]]; then TYPE=\"config\"; else TYPE=\"entity\"; fi; fi; fi; TARGET=\"$BASE/$TYPE\"; PKG=\"$PKG_BASE.$(echo $TYPE | sed 's/\\//./g' | tr '[:upper:]' '[:lower:]')\"; fi; mkdir -p \"$TARGET\"; FILE=\"$TARGET/$CLASS_NAME.java\"; if [ -f \"$FILE\" ]; then echo \"⚠️ Arquivo já existe: $FILE\"; else echo -e \"package $PKG;\\n\\npublic class $CLASS_NAME {\\n    \\n}\" > \"$FILE\"; echo \"✅ Criado: $FILE\"; fi"
+            ],
+            "problemMatcher": [],
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": true
+            }
+        },
+        {
+            "label": "Criar Estrutura",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "ARCH=\"${input:architectureType}\"; SRC=\"src/main/java\"; BASE=$(find \"$SRC\" -type d -name 'modules' 2>/dev/null | head -1 | xargs dirname 2>/dev/null); if [ -z \"$BASE\" ]; then BASE=$(find \"$SRC\" -type d -name 'shared' 2>/dev/null | head -1 | xargs dirname 2>/dev/null); fi; if [ -z \"$BASE\" ]; then BASE=$(find \"$SRC\" -type f -name '*Application.java' 2>/dev/null | head -1 | xargs dirname 2>/dev/null); fi; if [ -z \"$BASE\" ]; then BASE=$(find \"$SRC\" -mindepth 3 -maxdepth 6 -type d 2>/dev/null | head -1); fi; if [ -z \"$BASE\" ]; then echo \"❌ Não foi possível detectar o pacote base. Crie pelo menos uma classe Java primeiro.\"; exit 1; fi; PKG_BASE=$(echo \"$BASE\" | sed \"s|$SRC/||\" | tr '/' '.'); echo \"📦 Pacote detectado: $PKG_BASE\"; echo \"📁 Diretório base: $BASE\"; if [ \"$ARCH\" == \"Layered (N-Tier)\" ]; then mkdir -p $BASE/{controller,service,repository,entity,dto,config,exception,mapper,util,security}; echo \"✅ Estrutura Layered criada!\"; elif [ \"$ARCH\" == \"MVC (Model-View-Controller)\" ]; then mkdir -p $BASE/{model,view,controller}; echo \"✅ Estrutura MVC criada!\"; elif [ \"$ARCH\" == \"Monolito Modular (DDD)\" ]; then DOMAIN=\"${input:domainModule}\"; if [ -z \"$DOMAIN\" ]; then echo \"❌ Nome do domínio é obrigatório!\"; exit 1; fi; DL=$(echo \"$DOMAIN\" | tr '[:upper:]' '[:lower:]'); mkdir -p $BASE/shared/{config,exception,security,validator}; TGT=\"$BASE/modules/$DL\"; mkdir -p $TGT/api/{controller,dto/{request,response},mapper}; mkdir -p $TGT/application/{auth,facade,orchestrator,service}; mkdir -p $TGT/domain/{entity,exception,port,service}; mkdir -p $TGT/infrastructure/{external,repository/adapter}; echo \"✅ Módulo DDD '$DL' criado em modules/$DL (com Shared na raiz)!\"; fi"
+            ],
+            "problemMatcher": [],
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            }
+        }
+    ],
+    "inputs": [
+        {
+            "id": "componentPath",
+            "description": "Nome da Classe. Smart: 'User/UserService'. Manual: 'Users/api/controller/UserController'.",
+            "default": "",
+            "type": "promptString"
+        },
+        {
+            "id": "architectureType",
+            "type": "pickString",
+            "description": "Selecione o Padrão de Arquitetura",
+            "options": [
+                "Layered (N-Tier)",
+                "MVC (Model-View-Controller)",
+                "Monolito Modular (DDD)"
+            ],
+            "default": "Layered (N-Tier)"
+        },
+        {
+            "id": "domainModule",
+            "type": "promptString",
+            "description": "Nome do Domínio/Módulo (ex: user). Obrigatório APENAS para DDD.",
+            "default": ""
+        }
+    ]
+}

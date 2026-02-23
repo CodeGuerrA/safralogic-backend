@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recuperacao de Senha - SafraLogic</title>
+    <style>
+        /* Reset básico e Media Queries para Mobile */
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+        table { border-collapse: collapse !important; }
+        body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        /* Estilos responsivos */
+        @media screen and (max-width: 600px) {
+            .email-container { width: 100% !important; }
+            .padding-box { padding: 20px !important; }
+            .code-text { font-size: 28px !important; letter-spacing: 3px !important; }
+            h1 { font-size: 22px !important; }
+        }
+    </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f4f4;">
+
+    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+            <td align="center" style="padding: 20px 0;">
+
+                <table class="email-container" border="0" cellpadding="0" cellspacing="0" width="600" style="background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+
+                    <!-- Header com gradiente vermelho -->
+                    <tr>
+                        <td align="center" style="background: linear-gradient(135deg, #60A5FA 0%, #2563EB 100%); padding: 35px; color: #ffffff;">
+                            <h1 style="margin: 0; font-size: 28px; font-weight: bold;">Recuperacao de Senha</h1>
+                            <p style="margin: 10px 0 0 0; font-size: 14px; opacity: 0.9;">Codigo de verificacao</p>
+                        </td>
+                    </tr>
+
+                    <!-- Conteúdo principal -->
+                    <tr>
+                        <td class="padding-box" style="padding: 40px; color: #333333; font-size: 16px; line-height: 1.6;">
+                            <p style="margin-top: 0;">Ola, <strong th:text="${username}">Usuario</strong>!</p>
+
+                            <p>Recebemos uma solicitacao para redefinir a senha da sua conta no <strong>SafraLogic</strong>.</p>
+
+                            <p style="margin-bottom: 10px;">Use o codigo abaixo para continuar:</p>
+
+                            <!-- Box do código -->
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin: 25px 0;">
+                                <tr>
+                                    <td align="center" style="background-color: #eff6ff; border: 2px dashed #3B82F6; border-radius: 8px; padding: 20px;">
+                                        <span class="code-text" th:text="${recoveryCode}" style="font-family: 'Courier New', monospace; font-size: 36px; font-weight: bold; color: #2563EB; letter-spacing: 8px; display: block;">000000</span>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Alerta de tempo -->
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #fff3cd; border-left: 5px solid #ffc107; border-radius: 4px; margin: 25px 0;">
+                                <tr>
+                                    <td style="padding: 15px;">
+                                        <p style="margin: 0 0 5px 0; color: #856404;"><strong>Fique atento:</strong></p>
+                                        <ul style="margin: 5px 0 0 0; padding-left: 20px; color: #856404;">
+                                            <li style="margin-bottom: 5px;">Este codigo expira em <strong>15 minutos</strong>.</li>
+                                            <li>Ele e valido para apenas uma utilizacao.</li>
+                                        </ul>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Alerta de segurança -->
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #eff6ff; border-left: 5px solid #3B82F6; border-radius: 4px; margin: 25px 0;">
+                                <tr>
+                                    <td style="padding: 15px;">
+                                        <p style="margin: 0 0 5px 0; color: #2563EB;"><strong>Nao foi voce?</strong></p>
+                                        <p style="margin: 5px 0 0 0; color: #2563EB;">Se voce nao solicitou a troca de senha, ignore este email. Sua conta permanece segura e sua senha atual nao foi alterada.</p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <p style="font-size: 14px; color: #856404; background-color: #fff3cd; padding: 12px 15px; border-radius: 4px; border: 1px solid #ffeeba;">
+                                <strong>Dica de seguranca:</strong> Nunca compartilhe este codigo. Nossa equipe nunca pedira sua senha ou codigo por telefone.
+                            </p>
+
+                            <p style="margin-top: 30px;">Atenciosamente,<br><strong style="color: #3B82F6;">Equipe SafraLogic</strong></p>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td align="center" style="background-color: #f9f9f9; padding: 20px; font-size: 12px; color: #888888; border-top: 1px solid #eeeeee;">
+                            <p style="margin: 0 0 5px 0;">Este e um email automatico de seguranca, por favor nao responda.</p>
+                            <p style="margin: 0;">&copy; <span th:text="${currentYear}">2025</span> SafraLogic. Todos os direitos reservados.</p>
+                        </td>
+                    </tr>
+                </table>
+
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

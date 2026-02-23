@@ -1,0 +1,90 @@
+package com.safralogic.backend.shared.exception.handler;
+
+import jakarta.persistence.EntityNotFoundException;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+
+import com.safralogic.backend.modules.user.application.exception.AuthenticationException;
+import com.safralogic.backend.shared.exception.BusinessException;
+import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Handler global de exceções para a API REST.
+ * Orquestra a delegação para handlers especializados seguindo SRP.
+ */
+@Slf4j
+@RestControllerAdvice
+@RequiredArgsConstructor
+public class AdvancedGlobalExceptionHandler {
+
+    private final ValidationExceptionHandler validationHandler;
+    private final BusinessExceptionHandler businessHandler;
+    private final SecurityExceptionHandler securityHandler;
+    private final PersistenceExceptionHandler persistenceHandler;
+    private final GenericExceptionHandler genericHandler;
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleValidationException(
+            MethodArgumentNotValidException ex, WebRequest request) {
+        log.debug("Delegando para ValidationHandler: {}", ex.getClass().getSimpleName());
+        return validationHandler.handle(ex, request);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleIllegalArgumentException(
+            IllegalArgumentException ex, WebRequest request) {
+        log.debug("Delegando para ValidationHandler (IllegalArgument): {}", ex.getMessage());
+        return validationHandler.handleIllegalArgument(ex, request);
+    }
+
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleBusinessException(
+            BusinessException ex, WebRequest request) {
+        log.debug("Delegando para BusinessHandler: {} [{}]", ex.getClass().getSimpleName(), ex.getErrorCode());
+        return businessHandler.handle(ex, request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleAccessDeniedException(
+            AccessDeniedException ex, WebRequest request) {
+        log.debug("Delegando para SecurityHandler (AccessDenied)");
+        return securityHandler.handleAccessDenied(ex, request);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleAuthenticationException(
+            AuthenticationException ex, WebRequest request) {
+        log.debug("Delegando para SecurityHandler (Authentication)");
+        return securityHandler.handleAuthenticationException(ex, request);
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleEntityNotFoundException(
+            EntityNotFoundException ex, WebRequest request) {
+        log.debug("Delegando para PersistenceHandler (EntityNotFound)");
+        return persistenceHandler.handleEntityNotFound(ex, request);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleDataIntegrityViolationException(
+            DataIntegrityViolationException ex, WebRequest request) {
+        log.debug("Delegando para PersistenceHandler (DataIntegrityViolation)");
+        return persistenceHandler.handleDataIntegrityViolation(ex, request);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<AdvancedErrorResponse> handleAllExceptions(
+            Exception ex, WebRequest request) {
+        log.debug("Delegando para GenericHandler: {}", ex.getClass().getSimpleName());
+        return genericHandler.handle(ex, request);
+    }
+}
