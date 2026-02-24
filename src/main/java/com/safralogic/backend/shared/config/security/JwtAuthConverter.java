@@ -45,7 +45,8 @@ public class JwtAuthConverter implements Converter<Jwt, AbstractAuthenticationTo
         @SuppressWarnings("unchecked")
         List<String> roles = (List<String>) realmAccess.get(ROLES_CLAIM);
 
-        // Apenas roles reconhecidas pelo sistema são convertidas em authorities do Spring Security.
+        // Apenas roles reconhecidas pelo sistema são convertidas em authorities do
+        // Spring Security.
         // AGRONOMO: acesso administrativo. DEV: acesso total irrestrito.
         return roles.stream()
                 .filter(role -> role.equals("AGRONOMO") || role.equals("DEV"))

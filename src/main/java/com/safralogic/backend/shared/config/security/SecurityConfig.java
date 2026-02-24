@@ -69,6 +69,9 @@ public class SecurityConfig {
                                                                 "/actuator/info")
                                                 .permitAll()
 
+                                                // Rota temporaria para testes do Agente de IA sem token
+                                                .requestMatchers("/v1/agent/**").permitAll()
+
                                                 // ===== ENDPOINTS PRIVADOS (requerem Bearer token JWT) =====
                                                 // PUT /api/v1/users/{id}/email - atualizar email (autenticado)
                                                 // DELETE /api/v1/users/{id} - deletar usuario (autenticado)
