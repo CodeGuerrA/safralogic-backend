@@ -7,13 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import com.safralogic.backend.modules.user.api.dto.request.AssignRoleRequest;
-import com.safralogic.backend.modules.user.api.dto.request.CreateUserRequest;
-import com.safralogic.backend.modules.user.api.dto.request.UpdateEmailRequest;
-import com.safralogic.backend.modules.user.api.dto.request.UserInitialPasswordRequest;
-
-import com.safralogic.backend.modules.user.api.dto.request.UserSetPasswordRequest;
-import com.safralogic.backend.modules.user.api.dto.request.ChangePasswordRequest;
+import com.safralogic.backend.modules.user.api.dto.request.*;
 import com.safralogic.backend.modules.user.api.dto.response.UserResponse;
 import com.safralogic.backend.modules.user.api.mapper.UserMapper;
 import com.safralogic.backend.modules.user.application.facade.UserModuleFacade;
@@ -43,8 +37,8 @@ public class UserController {
 
         @PostMapping
         @ResponseStatus(HttpStatus.CREATED)
-        @PreAuthorize("hasAnyRole('AGRONOMO', 'DEV')")
-        @Operation(summary = "Criar usuário", description = "Cria um novo usuário no sistema e no Keycloak. O usuário receberá um email de boas-vindas com senha temporária.")
+        @PreAuthorize("hasRole('DEV')")
+        @Operation(summary = "Criar usuário", description = "Cria um novo usuário no sistema e no Keycloak. O usuário receberá um email de boas-vindas com senha temporária. Requer role DEV.")
         @ApiResponses({
                         @ApiResponse(responseCode = "201", description = "Usuário criado com sucesso", content = @Content(schema = @Schema(implementation = UserResponse.class))),
                         @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
@@ -67,7 +61,6 @@ public class UserController {
 
         @DeleteMapping("/{id}")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        @PreAuthorize("hasAnyRole('AGRONOMO', 'DEV')")
         @Operation(summary = "Deletar usuário", description = "Remove um usuário do sistema e do Keycloak permanentemente.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Usuário deletado com sucesso"),
@@ -82,6 +75,26 @@ public class UserController {
                 userModuleFacade.deleteUser(id);
 
                 log.info("Usuario deletado com sucesso: id={}", id);
+                return ResponseEntity.noContent().build();
+        }
+
+        @PatchMapping("/{id}/reactivate")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        @PreAuthorize("hasRole('DEV')")
+        @Operation(summary = "Reativar usuário", description = "Reativa um usuário que sofreu soft delete, restaurando seu acesso no sistema e no Keycloak. Requer role DEV.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "204", description = "Usuário reativado com sucesso"),
+                        @ApiResponse(responseCode = "404", description = "Usuário não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<Void> reactivateUser(
+                        @Parameter(description = "ID do usuário", example = "1", required = true) @PathVariable String id) {
+
+                log.info("Recebida requisicao de reativacao de usuario: id={}", id);
+
+                userModuleFacade.reactivateUser(id);
+
+                log.info("Usuario reativado com sucesso: id={}", id);
                 return ResponseEntity.noContent().build();
         }
 
@@ -155,8 +168,8 @@ public class UserController {
 
         @PutMapping("/{id}/role")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        @PreAuthorize("hasAnyRole('AGRONOMO', 'DEV')")
-        @Operation(summary = "Atribuir role ao usuario", description = "Atribui uma role (AGRONOMO ou DEV) a um usuario. Requer role AGRONOMO ou DEV.")
+        @PreAuthorize("hasRole('DEV')")
+        @Operation(summary = "Atribuir role ao usuario", description = "Atribui uma role (AGRONOMO ou DEV) a um usuario. Requer role DEV.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Role atribuida com sucesso"),
                         @ApiResponse(responseCode = "400", description = "Dados de entrada invalidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
@@ -179,8 +192,8 @@ public class UserController {
 
         @DeleteMapping("/{id}/role")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        @PreAuthorize("hasAnyRole('AGRONOMO', 'DEV')")
-        @Operation(summary = "Remover role do usuario", description = "Remove uma role (AGRONOMO ou DEV) de um usuario. Requer role AGRONOMO ou DEV.")
+        @PreAuthorize("hasRole('DEV')")
+        @Operation(summary = "Remover role do usuario", description = "Remove uma role (AGRONOMO ou DEV) de um usuario. Requer role DEV.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Role removida com sucesso"),
                         @ApiResponse(responseCode = "400", description = "Dados de entrada invalidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
