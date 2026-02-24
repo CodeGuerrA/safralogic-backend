@@ -25,6 +25,13 @@ public interface IdentityProviderPort {
     void deactivateUser(String userId);
 
     /**
+     * Reativa um usuário no provedor de identidade.
+     *
+     * @param userId ID do usuário no provedor de identidade
+     */
+    void reactivateUser(String userId);
+
+    /**
      * Atualiza os dados do usuário no provedor de identidade.
      *
      * @param userId ID do usuário no provedor de identidade

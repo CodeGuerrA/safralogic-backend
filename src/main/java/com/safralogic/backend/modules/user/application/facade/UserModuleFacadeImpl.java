@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.user.application.facade;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.user.application.orchestrator.DesactiveUserOrchestrator;
+import com.safralogic.backend.modules.user.application.orchestrator.ReactivateUserOrchestrator;
 import com.safralogic.backend.modules.user.application.orchestrator.SaveUserOrchestrator;
 import com.safralogic.backend.modules.user.application.orchestrator.UpdateUserOrchestrator;
 import com.safralogic.backend.modules.user.application.service.user.*;
@@ -25,8 +26,10 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
 
     private final UserCreationService userCreationService;
     private final UserDeletionService userDeletionService;
+    private final UserReactivationService userReactivationService;
     private final SaveUserOrchestrator saveUserOrchestrator;
     private final DesactiveUserOrchestrator deleteUserOrchestrator;
+    private final ReactivateUserOrchestrator reactivateUserOrchestrator;
     private final UpdateUserOrchestrator updateUserOrchestrator;
     private final UserPermanentPasswordService userPermanentPasswordService;
     private final UserRoleAssignmentService userRoleAssignmentService;
@@ -75,6 +78,21 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
         log.info("Facade: Solicitação de atualização de email recebida para userId={}", userId);
 
         return updateUserOrchestrator.execute(userId, email);
+    }
+
+    /**
+     * Reativa um usuário que estava inativo, coordenando a reativação no
+     * banco de dados e no provedor de identidade.
+     */
+    @Override
+    public void reactivateUser(String userId) {
+        log.info("Facade: Solicitação de reativação de usuário recebida para userId={}", userId);
+
+        // 1. Delega a busca e validação do usuário (inclusive inativos)
+        User user = userReactivationService.findForReactivation(userId);
+
+        // 2. Delega a orquestração da reativação (Keycloak + Banco)
+        reactivateUserOrchestrator.execute(user);
     }
 
     @Override

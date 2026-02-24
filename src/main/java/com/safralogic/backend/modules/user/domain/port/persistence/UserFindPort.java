@@ -10,6 +10,8 @@ public interface UserFindPort {
 
     Optional<User> findByKeycloakId(String keycloakId);
 
+    Optional<User> findByIdIncludingInactive(String keycloakId);
+
     List<User> findAll();
 
     List<String> findUsernamesByBaseUsername(String baseUsername);

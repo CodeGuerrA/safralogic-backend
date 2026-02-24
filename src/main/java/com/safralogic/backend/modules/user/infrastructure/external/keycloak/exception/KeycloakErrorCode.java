@@ -9,6 +9,7 @@ public enum KeycloakErrorCode {
 
     KEYCLOAK_USER_CREATION_FAILED("keycloak.user.creation.failed"),
     KEYCLOAK_USER_DELETION_FAILED("keycloak.user.deletion.failed"),
+    KEYCLOAK_USER_REACTIVATION_FAILED("keycloak.user.reactivation.failed"),
     KEYCLOAK_ROLLBACK_FAILED("keycloak.rollback.failed"),
     KEYCLOAK_PASSWORD_UPDATE_FAILED("keycloak.password.update.failed"),
     KEYCLOAK_USER_NOT_FOUND("keycloak.user.not.found"),

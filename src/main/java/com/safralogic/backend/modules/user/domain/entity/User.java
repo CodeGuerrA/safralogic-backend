@@ -34,7 +34,8 @@ public class User {
 
     // Controla se o usuário está ativo. Padrão: true (ativo ao criar).
     // Quando false, o usuário é considerado "deletado" (soft delete).
-    // @Builder.Default garante que o valor padrão true seja respeitado ao usar o Builder do Lombok.
+    // @Builder.Default garante que o valor padrão true seja respeitado ao usar o
+    // Builder do Lombok.
     @Builder.Default
     private boolean active = true;
 
@@ -48,6 +49,15 @@ public class User {
      */
     public void deactivate() {
         this.active = false;
+    }
+
+    /**
+     * REATIVAÇÃO: Reativa um usuário que estava com soft delete.
+     * Ao setar active=true, o registro volta a aparecer nas queries e
+     * o usuário recupera o acesso.
+     */
+    public void reactivate() {
+        this.active = true;
     }
 
     /**

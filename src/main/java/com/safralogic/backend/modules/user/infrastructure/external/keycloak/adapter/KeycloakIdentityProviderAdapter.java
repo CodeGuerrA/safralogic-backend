@@ -5,10 +5,7 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationRequest;
 import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationResponse;
 import com.safralogic.backend.modules.user.domain.port.identity.IdentityProviderPort;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakPermanentPassword;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakUserCreator;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakUserDeleter;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakUserUpdater;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.*;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.dto.request.KeycloakUserCreationRequest;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.dto.response.KeycloakUserResponse;
 
@@ -26,6 +23,7 @@ public class KeycloakIdentityProviderAdapter implements IdentityProviderPort {
 
     private final KeycloakUserCreator keycloakUserCreator;
     private final KeycloakUserDeleter keycloakUserDeleter;
+    private final KeycloakUserReactivator keycloakUserReactivator;
     private final KeycloakUserUpdater keycloakUserUpdater;
     private final KeycloakPermanentPassword keycloakPermanentPassword;
 
@@ -44,6 +42,13 @@ public class KeycloakIdentityProviderAdapter implements IdentityProviderPort {
         log.info("Adapter: Desativando usuario no identity provider: userId={}", userId);
         keycloakUserDeleter.deactivateUser(userId);
         log.info("Adapter: Usuario desativado no identity provider: userId={}", userId);
+    }
+
+    @Override
+    public void reactivateUser(String userId) {
+        log.info("Adapter: Reativando usuario no identity provider: userId={}", userId);
+        keycloakUserReactivator.reactivateUser(userId);
+        log.info("Adapter: Usuario reativado no identity provider: userId={}", userId);
     }
 
     @Override

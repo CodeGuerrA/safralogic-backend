@@ -35,6 +35,19 @@ public class UserQueryAdapter implements UserFindPort {
     }
 
     @Override
+    public Optional<User> findByIdIncludingInactive(String keycloakId) {
+        log.debug("Buscando usuario (incluindo inativos) por keycloakId={}", keycloakId);
+        try {
+            return userRepository.findByIdIncludingInactive(keycloakId).map(mapper::toDomain);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar usuario (incluindo inativos) por keycloakId={}: {}", keycloakId, e.getMessage(),
+                    e);
+            throw new UserPersistenceException("Erro ao buscar usuário por Keycloak ID incluindo inativos", keycloakId,
+                    e);
+        }
+    }
+
+    @Override
     public Optional<User> findByEmail(String email) {
         log.debug("Buscando usuario por email");
         try {

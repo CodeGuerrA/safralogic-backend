@@ -22,11 +22,12 @@ services:
       KC_DB_URL_DATABASE: keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: password
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: keycloak-admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: 224046Cn$
       KC_HOSTNAME: "http://localhost:8081"
       KC_HTTP_ENABLED: "true"
       KC_HEALTH_ENABLED: "true"
+      KC_LOG_LEVEL: "INFO,liquibase.executor.jvm.JdbcExecutor:ERROR"
     ports:
       - "8081:8080"
     depends_on:
@@ -77,7 +78,7 @@ services:
       - safralogic-network
 
 # ============================================
-# Backend BEST-WHIP
+# Backend SafraLogic
 # ============================================
   backend:
     build:

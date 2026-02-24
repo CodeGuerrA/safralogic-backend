@@ -30,6 +30,14 @@ public interface UserModuleFacade {
     void deleteUser(String userId);
 
     /**
+     * Reativa um usuário que estava inativo, coordenando a reativação no
+     * banco de dados e no provedor de identidade.
+     *
+     * @param userId ID do usuário a ser reativado
+     */
+    void reactivateUser(String userId);
+
+    /**
      * Atualiza o email de um usuário existente, coordenando a atualização no
      * provedor de identidade e no banco de dados.
      *
