@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
     <style>
         :root {
@@ -153,9 +154,14 @@
         const msgDiv = document.createElement('div');
         msgDiv.className = `message ${role}-message`;
 
-        // Substituir quebras de linha por <br>
-        const formattedText = text.replace(/\n/g, '<br>');
-        msgDiv.innerHTML = formattedText;
+        if (role === 'ai') {
+            // Usa marked.js para processar o markdown (negritos, listas, etc) retornados da IA
+            msgDiv.innerHTML = marked.parse(text);
+        } else {
+            // Substituir quebras de linha por <br> apenas pro usuário
+            const formattedText = text.replace(/\n/g, '<br>');
+            msgDiv.innerHTML = formattedText;
+        }
 
         chatContainer.appendChild(msgDiv);
         chatContainer.scrollTop = chatContainer.scrollHeight;

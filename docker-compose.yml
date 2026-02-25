@@ -88,6 +88,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mcp-agronomia:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/safralogic
       SPRING_DATASOURCE_USERNAME: postgres
@@ -98,11 +100,23 @@ services:
       KEYCLOAK_ADMIN_PASSWORD: 224046Cn$
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/safralogic-realm/protocol/openid-connect/certs
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8081/realms/safralogic-realm
-      MCP_AGRONOMIA_SERVER_URL: http://host.docker.internal:3000
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      MCP_AGRONOMIA_SERVER_URL: http://mcp-agronomia:3000
     ports:
       - "8082:8082"
+    networks:
+      - safralogic-network
+
+# ============================================
+# Servidor MCP de Cálculos Agronômicos (Python)
+# ============================================
+  mcp-agronomia:
+    build:
+      context: ../Documentos/mcp_calculos_agronomia
+      dockerfile: Dockerfile
+    container_name: mcp-agronomia
+    ports:
+      - "3000:3000"
+    restart: always
     networks:
       - safralogic-network
 
