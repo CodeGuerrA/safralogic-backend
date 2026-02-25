@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.ai.infrastructure.adapter.mcp;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
@@ -49,7 +50,7 @@ public class McpClientConfig {
     public List<ToolCallback> mcpToolCallbacks(
             @Qualifier("mcpAgronomiaClient") McpSyncClient agronomiaClient) {
 
-        List<ToolCallback> totalCallbacks = new java.util.ArrayList<>();
+        List<ToolCallback> totalCallbacks = new ArrayList<>();
 
         try {
             var agronomiaProvider = new SyncMcpToolCallbackProvider(agronomiaClient);

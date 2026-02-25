@@ -111,7 +111,7 @@ services:
 # ============================================
   mcp-agronomia:
     build:
-      context: ../Documentos/mcp_calculos_agronomia
+      context: ../Documentos/mcp_agronomia
       dockerfile: Dockerfile
     container_name: mcp-agronomia
     ports:
