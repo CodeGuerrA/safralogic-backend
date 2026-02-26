@@ -1,7 +1,8 @@
 package com.safralogic.backend.modules.ai.domain.port;
 
 import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainRequest;
-import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainResponse;
+
+import reactor.core.publisher.Flux;
 
 
 /**
@@ -13,8 +14,9 @@ import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainResponse;
 public interface AgentChatPort {
 
     /**
-     * Fluxo bloqueante: envia a mensagem e aguarda a resposta completa do Supervisor
-     * (Orquestrador) antes de retornar.
+     * Fluxo reativo: envia a mensagem e retorna um Flux de tokens à medida que
+     * são gerados. Workers internos (Expert e Reviewer) permanecem bloqueantes
+     * no boundedElastic — o stream do Reviewer inicia assim que o Expert conclui.
      */
-    AgentPromptDomainResponse sendPrompt(AgentPromptDomainRequest request);
+    Flux<String> sendPromptStreaming(AgentPromptDomainRequest request);
 }

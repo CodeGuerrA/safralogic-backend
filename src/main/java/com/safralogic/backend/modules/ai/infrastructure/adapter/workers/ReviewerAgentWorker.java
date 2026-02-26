@@ -4,6 +4,8 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
+import reactor.core.publisher.Flux;
+
 import com.safralogic.backend.modules.ai.infrastructure.exception.AiIntegrationException;
 
 import lombok.extern.slf4j.Slf4j;
@@ -85,9 +87,9 @@ public class ReviewerAgentWorker {
       [List all input parameters: V1, V2, CTC, PRNT, clay%, productivity, etc.]
 
       **Memória de cálculo:**
-      - **Fórmula:** [Transcreva a 'formula_base' informada]
-      - **Substituição:** [Transcreva a 'formula_substituida' informada]
-      - **Valor final:** [Transcreva o 'resultado_final_t_ha' em t/ha]
+      - **Fórmula:** [Fórmula ABSTRATA com nomes de variáveis — nunca com números. Ex: NC = ((V2 − V1) × CTC) / (PRNT × 10). Se o expert não informou explicitamente, deduza a partir da operação realizada.]
+      - **Substituição:** [A mesma fórmula com os valores NUMÉRICOS substituídos — ex: NC = ((70 − 42) × 9,5) / (90 × 10)]
+      - **Valor final:** [Resultado numérico com unidade — ex: 2,66 t/ha]
 
       ---
 
@@ -156,5 +158,20 @@ public class ReviewerAgentWorker {
       log.error("Erro no ReviewerAgentWorker: {}", e.getMessage(), e);
       throw new AiIntegrationException("Falha na formatação e validação do laudo técnico.", e);
     }
+  }
+
+  public Flux<String> streamReview(String calculationResultData) {
+    log.info("ReviewerAgentWorker iniciando stream do laudo.");
+    return chatClient.prompt()
+        .user(
+            "Revise e formate a seguinte resposta técnica do especialista agronômico, identificando o tipo de conteúdo e aplicando o template correto:\n\n"
+                + calculationResultData)
+        .stream()
+        .content()
+        .doOnComplete(() -> log.info("Stream do ReviewerAgentWorker concluído."))
+        .onErrorMap(e -> {
+          log.error("Erro no stream do ReviewerAgentWorker: {}", e.getMessage(), e);
+          return new AiIntegrationException("Falha no stream do laudo técnico.", e);
+        });
   }
 }

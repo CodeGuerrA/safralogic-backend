@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ai.infrastructure.adapter.workers;
 import java.util.List;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.stereotype.Component;
 

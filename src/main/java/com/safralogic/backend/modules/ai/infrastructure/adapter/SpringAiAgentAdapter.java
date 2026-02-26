@@ -1,12 +1,17 @@
 package com.safralogic.backend.modules.ai.infrastructure.adapter;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
+
 import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainRequest;
-import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainResponse;
 import com.safralogic.backend.modules.ai.domain.port.AgentChatPort;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.AgronomicExpertWorker;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.ReviewerAgentWorker;
 import com.safralogic.backend.modules.ai.infrastructure.exception.AiIntegrationException;
 
 import lombok.extern.slf4j.Slf4j;
@@ -108,45 +113,103 @@ public class SpringAiAgentAdapter implements AgentChatPort {
             """;
 
     private final ChatClient chatClient;
+    private final AgronomicExpertWorker expertWorker;
+    private final ReviewerAgentWorker reviewerWorker;
 
-    public SpringAiAgentAdapter(ChatClient.Builder builder) {
+    public SpringAiAgentAdapter(ChatClient.Builder builder,
+                                 AgronomicExpertWorker expertWorker,
+                                 ReviewerAgentWorker reviewerWorker) {
         this.chatClient = builder
                 .defaultSystem(SYSTEM_PROMPT)
+                .defaultOptions(OpenAiChatOptions.builder()
+                        .model("gpt-4o-mini")
+                        .temperature(0.0)
+                        .build())
                 .defaultTools("callAgronomicExpert", "callReviewerAgent")
                 .build();
+        this.expertWorker = expertWorker;
+        this.reviewerWorker = reviewerWorker;
         log.info("SpringAiAgentAdapter (Supervisor) inicializado com ferramentas de roteamento conectadas.");
     }
 
     @Override
-    public AgentPromptDomainResponse sendPrompt(AgentPromptDomainRequest request) {
+    public Flux<String> sendPromptStreaming(AgentPromptDomainRequest request) {
         String userInput = request.message();
-        log.info("Supervisor processando mensagem do produtor: '{}'", userInput);
+        log.info("Supervisor iniciando stream para mensagem: '{}'", userInput);
 
-        try {
-            ChatResponse chatResponse = chatClient.prompt()
+        if (isSimpleConversation(userInput)) {
+            log.info("Stream direto do Supervisor (saudação ou consulta de capacidades).");
+            return chatClient.prompt()
                     .user(userInput)
-                    .call()
-                    .chatResponse();
-
-            // Auditoria de tokens
-            if (chatResponse != null && chatResponse.getMetadata() != null
-                    && chatResponse.getMetadata().getUsage() != null) {
-                var usage = chatResponse.getMetadata().getUsage();
-                log.info("Supervisor Usage - Prompt: {}, Completion: {}", usage.getPromptTokens(),
-                        usage.getCompletionTokens());
-            }
-
-            String responseContent = "Desculpe, tive um problema ao orquestrar sua solicitação técnica.";
-            if (chatResponse != null && chatResponse.getResult() != null
-                    && chatResponse.getResult().getOutput() != null) {
-                responseContent = chatResponse.getResult().getOutput().getText();
-            }
-
-            return new AgentPromptDomainResponse(responseContent);
-
-        } catch (Exception e) {
-            log.error("Erro na integração orquestrada com IA: {}", e.getMessage(), e);
-            throw new AiIntegrationException("Falha na comunicação orquestrada do Supervisor.", e);
+                    .stream()
+                    .content()
+                    .doOnSubscribe(s -> log.info("Stream SSE conectado ao cliente."))
+                    .doOnComplete(() -> log.info("Stream SSE concluído com sucesso."))
+                    .onErrorMap(e -> {
+                        log.error("Erro durante stream do Supervisor: {}", e.getMessage(), e);
+                        return new AiIntegrationException("Falha no stream da resposta.", e);
+                    });
         }
+
+        log.info("Pipeline técnico com streaming do Revisor (solicitação agronômica).");
+        return Flux.concat(
+                Flux.just("⚙️ *Consultando ferramentas agronômicas...*\n\n"),
+                Mono.fromCallable(() -> expertWorker.executeExpertAnalysis(userInput))
+                        .subscribeOn(Schedulers.boundedElastic())
+                        .flatMapMany(expertResult -> Flux.concat(
+                                Flux.just("\n\n📋 *Elaborando laudo técnico...*\n\n---\n\n"),
+                                reviewerWorker.streamReview(expertResult)
+                        ))
+        ).doOnSubscribe(s -> log.info("Stream SSE conectado ao cliente."))
+                .doOnComplete(() -> log.info("Stream SSE concluído com sucesso."))
+                .onErrorMap(e -> {
+                    log.error("Erro no pipeline técnico de streaming: {}", e.getMessage(), e);
+                    return new AiIntegrationException("Falha no pipeline de streaming.", e);
+                });
+    }
+
+    /**
+     * Classifica a mensagem como CATEGORY 1 (saudação) ou CATEGORY 2 (consulta de capacidades).
+     * Mensagens técnicas com qualquer conteúdo agronômico são sempre CATEGORY 3.
+     */
+    private boolean isSimpleConversation(String message) {
+        if (message == null || message.isBlank()) return false;
+        String lower = message.toLowerCase().trim();
+
+        // Termos técnicos que forçam CATEGORY 3 independentemente do tamanho
+        String[] technicalTerms = {
+            "calagem", "gessagem", "adubação", "adubacao", "solo", "calcular",
+            "calcule", "interpretar", "interprete", "ph ", "ctc", "prnt", "smp",
+            "npk", "nitrogênio", "nitrogenio", "fósforo", "fosforo", "potássio",
+            "potassio", "micronutriente", "saturação", "saturacao", "v1", "v2",
+            "ca:mg", "calário", "calcario", "argila", "matéria orgânica"
+        };
+        for (String term : technicalTerms) {
+            if (lower.contains(term)) return false;
+        }
+
+        // CATEGORY 1: saudações puras (máximo 40 chars)
+        if (lower.length() <= 40) {
+            String[] greetings = {
+                "oi", "olá", "ola", "bom dia", "boa tarde",
+                "boa noite", "tudo bem", "e aí", "eai", "hey"
+            };
+            for (String g : greetings) {
+                if (lower.contains(g)) return true;
+            }
+        }
+
+        // CATEGORY 2: consultas sobre capacidades do sistema
+        String[] metaKeywords = {
+            "o que você faz", "o que voce faz", "o que vc faz",
+            "quais ferramentas", "quais são suas capacidades", "quais sao suas capacidades",
+            "o que sabe calcular", "suas funções", "suas funcoes",
+            "me explica suas", "quais suas capacidades", "o que você sabe"
+        };
+        for (String kw : metaKeywords) {
+            if (lower.contains(kw)) return true;
+        }
+
+        return false;
     }
 }
