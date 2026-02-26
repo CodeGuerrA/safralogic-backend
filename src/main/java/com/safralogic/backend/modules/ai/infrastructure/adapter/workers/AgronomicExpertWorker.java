@@ -79,6 +79,10 @@ public class AgronomicExpertWorker {
     log.info("Inicializando AgronomicExpertWorker com {} ferramentas MCP", mcpToolCallbacks.size());
     this.chatClient = builder
         .defaultSystem(SYSTEM_PROMPT)
+        .defaultOptions(OpenAiChatOptions.builder()
+            .model("gpt-4o")
+            .temperature(0.0)
+            .build())
         .defaultTools(mcpToolCallbacks)
         .build();
   }
