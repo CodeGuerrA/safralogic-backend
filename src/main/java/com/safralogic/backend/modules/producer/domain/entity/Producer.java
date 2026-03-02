@@ -3,7 +3,11 @@ package com.safralogic.backend.modules.producer.domain.entity;
 import java.time.LocalDateTime;
 
 import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
-import lombok.*;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * ENTIDADE DE DOMÍNIO: Representa um produtor no sistema.
@@ -34,12 +38,28 @@ public class Producer {
 
     // Controla se o produtor está ativo. Padrão: true (ativo ao criar).
     // Quando false, o produtor é considerado "deletado" (soft delete).
-    // @Builder.Default garante que o valor padrão true seja respeitado ao usar o Builder do Lombok.
+    // @Builder.Default garante que o valor padrão true seja respeitado ao usar o
+    // Builder do Lombok.
     @Builder.Default
     private boolean active = true;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    /**
+     * Atualiza os dados do produtor.
+     * Toda mutação de estado ocorre via este método — nunca diretamente pelos
+     * campos.
+     */
+    public void update(String name, String email, String phone,
+            String whatsapp, String document, DocumentType documentType) {
+        this.name = name;
+        this.email = email;
+        this.phone = phone;
+        this.whatsapp = whatsapp;
+        this.document = document;
+        this.documentType = documentType;
+    }
 
     /**
      * SOFT DELETE: Desativa o produtor sem remover o registro do banco.

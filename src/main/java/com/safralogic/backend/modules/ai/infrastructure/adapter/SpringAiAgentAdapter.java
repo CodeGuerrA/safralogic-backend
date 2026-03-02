@@ -1,15 +1,22 @@
 package com.safralogic.backend.modules.ai.infrastructure.adapter;
 
+import java.util.Map;
+
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainRequest;
-import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainResponse;
 import com.safralogic.backend.modules.ai.domain.port.AgentChatPort;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.AgronomicExpertWorker;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.ReviewerAgentWorker;
 import com.safralogic.backend.modules.ai.infrastructure.exception.AiIntegrationException;
 
 import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * Adapter de Infraestrutura (Pilares 3 e 4): Implementa a porta de Domínio.
@@ -20,6 +27,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 public class SpringAiAgentAdapter implements AgentChatPort {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private static final String SYSTEM_PROMPT = """
             <role>
@@ -70,78 +79,165 @@ public class SpringAiAgentAdapter implements AgentChatPort {
             </language>
 
             <greeting_response>
-            Olá! Sou o Agente Técnico do SafraLogic.
+            Olá! Sou o Agente de IA do SafraLogic 🌱
+            Fui desenvolvido para auxiliar produtores rurais e agrônomos com cálculos e interpretações técnicas de solo, com base em manuais científicos regionais certificados.
 
-            Executo cálculos agronômicos de precisão com base em manuais oficiais brasileiros. Me envie os dados da sua análise de solo ou pergunte sobre minhas ferramentas.
+            Posso te ajudar com:
+            • Calagem — Método V% (Saturação por Bases) e Método Al+Ca+Mg, com V2 automático por cultura
+            • Recomendação de tipo e quantidade de calcário (calcítico, dolomítico, magnesiano)
+            • Gessagem agrícola (camada 20-40 cm)
+            • Adubação NPK — milho, soja, feijão, sorgo, algodão, girassol, arroz sequeiro, mandioca
+            • Interpretação completa de análise de solo (pH, MO, P, K, Ca, Mg, Al, V%, m%, CTC)
+            • Interpretação de micronutrientes (B, Cu, Fe, Mn, Zn, S)
+            • Cálculo de Saturação por Bases (SB, CTC, V%, m%) e Relação Ca:Mg
+
+            Informe o Estado (UF) junto com os dados da sua análise de solo. Atualmente o sistema utiliza o manual do Cerrado (Embrapa — Sousa & Lobato 2004), cobrindo: MT, GO, DF, MS, MG, TO, BA, MA, PI e demais regiões.
             </greeting_response>
 
             <capability_response>
-            Possuo **10 ferramentas técnicas certificadas**, cada uma baseada em manuais oficiais brasileiros:
+            Tenho acesso a 9 ferramentas técnicas certificadas, com base no manual científico do Cerrado:
+            → **Cerrado:** Sousa, D.M.G. & Lobato, E. (2004). Embrapa — UF: MT, GO, DF, MS, MG, TO, BA, MA, PI
+            → UF não informada ou demais estados: padrão Cerrado
 
-            **CALAGEM** (4 ferramentas)
-            1. **Calagem pelo Método V%** — Necessidade de calagem via elevação da Saturação por Bases. Fórmula: NC = ((V2 - V1) × CTC) / PRNT. Inclui busca automática de V2 por cultura e estado.
-            2. **Calagem pelo Método Al + Ca + Mg** — Duas variantes: Goiás/Cerrado (Embrapa) e CFSEMG/MG (5ª Aproximação).
-            3. **Calagem pelo Índice SMP** — Exclusivo para RS e SC. Tabela CQFS-RS/SC 2016 com interpolação linear.
-            4. **Recomendação de Calcário** — Tipo (calcítico, dolomítico, magnesiano) e quantidade com base na relação Ca:Mg e PRNT do calcário disponível.
+            📐 **Calagem (sequência obrigatória)**
+            • Calagem pelo Método V% (Saturação por Bases) — V2 automático por cultura:
+              soja=50%, milho=50%, milho irrigado=60%, sorgo=50%, feijão=50%,
+              mandioca=30%, algodão=50%, arroz sequeiro=50%, girassol=50%
+            • Calagem pelo Método Al+Ca+Mg — argila ≥15%: NC=2×Al×f; argila <15%: NC=máx(2×Al; 2-(Ca+Mg))×f
+            • Recomendação de tipo e quantidade de calcário (calcítico, dolomítico, magnesiano) por relação Ca:Mg
 
-            **CORREÇÃO DE SUBSUPERFÍCIE** (1 ferramenta)
-            5. **Gessagem Agrícola** — Cálculo de gesso para camada 20-40 cm. Fórmula: NG = 50 × Argila%. Diagnóstico por Ca, Al e m% da subsuperfície.
+            🧪 **Solo e Correção**
+            • Saturação por Bases: SB, CTC total, CTC efetiva, V%, m%
+            • Relação Ca:Mg e tipo de calcário ideal
+            • Interpretação completa de análise de solo: pH, MO, P (por textura), K, Ca, Mg, Al, V%, m%, CTC, micronutrientes
+              Extratores: Mehlich-1 (P, K, Cu, Mn, Zn) | Água quente (B) | DTPA (Fe) | CaCl₂ (pH)
+            • Interpretação de micronutrientes (B, Cu, Fe, Mn, Zn, S) com notas específicas por cultura
+            • Gessagem agrícola: NG = 50 × argila% kg/ha (500–3.000 kg/ha); critério Ca<0,5 ou m%>20%
 
-            **ADUBAÇÃO** (1 ferramenta)
-            6. **Recomendação NPK** — Milho, soja e sorgo com regionalização automática (Cerrado, IAC/SP, CFSEMG/MG, CQFS-RS/SC). Doses por faixa de produtividade e nível de fertilidade do solo.
+            🌱 **Adubação NPK**
+            • 8 culturas suportadas: milho, soja, feijão, sorgo, algodão, girassol, arroz sequeiro, mandioca
+            • Doses de N (semeadura + cobertura), P₂O₅ e K₂O por faixa de produtividade e nível de P/K no solo
 
-            **INTERPRETAÇÃO** (2 ferramentas)
-            7. **Interpretação de Análise de Solo** — Classifica pH, MO, P, K, Ca, Mg, Al, H+Al, calcula SB, CTC, V%, m% e relações catiônicas.
-            8. **Interpretação de Micronutrientes** — B, Cu, Fe, Mn, Zn, S com extrator correto por região (Mehlich-1 ou DTPA).
-
-            **CÁLCULOS DE BASES** (2 ferramentas)
-            9. **Saturação por Bases** — Calcula SB, CTC total, CTC efetiva, V% e m% a partir dos dados da análise.
-            10. **Relação Ca:Mg** — Calcula a relação e recomenda tipo de calcário (faixa ideal: 3:1 a 5:1).
-
-            **Referências:** Sousa & Lobato/Embrapa (2004), Boletim IAC 100 (2022), CFSEMG 5ª Aproximação (1999), CQFS-RS/SC (2016), Alves et al./Embrapa (1999).
+            Para começar, envie os dados da análise de solo e informe a UF e a cultura pretendida!
             </capability_response>
             """;
 
     private final ChatClient chatClient;
+    private final AgronomicExpertWorker expertWorker;
+    private final ReviewerAgentWorker reviewerWorker;
 
-    public SpringAiAgentAdapter(ChatClient.Builder builder) {
+    public SpringAiAgentAdapter(ChatClient.Builder builder,
+            AgronomicExpertWorker expertWorker,
+            ReviewerAgentWorker reviewerWorker) {
         this.chatClient = builder
                 .defaultSystem(SYSTEM_PROMPT)
+                .defaultOptions(OpenAiChatOptions.builder()
+                        .model("gpt-4o-mini")
+                        .temperature(0.0)
+                        .build())
                 .defaultTools("callAgronomicExpert", "callReviewerAgent")
                 .build();
+        this.expertWorker = expertWorker;
+        this.reviewerWorker = reviewerWorker;
         log.info("SpringAiAgentAdapter (Supervisor) inicializado com ferramentas de roteamento conectadas.");
     }
 
     @Override
-    public AgentPromptDomainResponse sendPrompt(AgentPromptDomainRequest request) {
+    public Flux<String> sendPromptStreaming(AgentPromptDomainRequest request) {
         String userInput = request.message();
-        log.info("Supervisor processando mensagem do produtor: '{}'", userInput);
+        log.info("Supervisor iniciando stream para mensagem: '{}'", userInput);
 
-        try {
-            ChatResponse chatResponse = chatClient.prompt()
+        if (isSimpleConversation(userInput)) {
+            log.info("Stream direto do Supervisor (saudação ou consulta de capacidades).");
+            return chatClient.prompt()
                     .user(userInput)
-                    .call()
-                    .chatResponse();
+                    .stream()
+                    .content()
+                    .map(this::wrapAsJson)
+                    .doOnSubscribe(s -> log.info("Stream SSE conectado ao cliente."))
+                    .doOnComplete(() -> log.info("Stream SSE concluído com sucesso."))
+                    .onErrorMap(e -> {
+                        log.error("Erro durante stream do Supervisor: {}", e.getMessage(), e);
+                        return new AiIntegrationException("Falha no stream da resposta.", e);
+                    });
+        }
 
-            // Auditoria de tokens
-            if (chatResponse != null && chatResponse.getMetadata() != null
-                    && chatResponse.getMetadata().getUsage() != null) {
-                var usage = chatResponse.getMetadata().getUsage();
-                log.info("Supervisor Usage - Prompt: {}, Completion: {}", usage.getPromptTokens(),
-                        usage.getCompletionTokens());
+        log.info("Pipeline técnico com streaming do Revisor (solicitação agronômica).");
+        return Flux.concat(
+                Flux.just(wrapAsJson("⚙️ *Consultando ferramentas agronômicas...*\n\n")),
+                Mono.fromCallable(() -> expertWorker.executeExpertAnalysis(userInput))
+                        .subscribeOn(Schedulers.boundedElastic())
+                        .flatMapMany(expertResult -> Flux.concat(
+                                Flux.just(wrapAsJson("\n\n📋 *Elaborando laudo técnico...*\n\n---\n\n")),
+                                reviewerWorker.streamReview(expertResult).map(this::wrapAsJson))))
+                .doOnSubscribe(s -> log.info("Stream SSE conectado ao cliente."))
+                .doOnComplete(() -> log.info("Stream SSE concluído com sucesso."))
+                .onErrorMap(e -> {
+                    log.error("Erro no pipeline técnico de streaming: {}", e.getMessage(), e);
+                    return new AiIntegrationException("Falha no pipeline de streaming.", e);
+                });
+    }
+
+    /**
+     * Classifica a mensagem como CATEGORY 1 (saudação) ou CATEGORY 2 (consulta de
+     * capacidades).
+     * Mensagens técnicas com qualquer conteúdo agronômico são sempre CATEGORY 3.
+     */
+    private boolean isSimpleConversation(String message) {
+        if (message == null || message.isBlank())
+            return false;
+        String lower = message.toLowerCase().trim();
+
+        // Termos técnicos que forçam CATEGORY 3 independentemente do tamanho
+        String[] technicalTerms = {
+                "calagem", "gessagem", "adubação", "adubacao", "solo", "calcular",
+                "calcule", "interpretar", "interprete", "ph ", "ctc", "prnt", "smp",
+                "npk", "nitrogênio", "nitrogenio", "fósforo", "fosforo", "potássio",
+                "potassio", "micronutriente", "saturação", "saturacao", "v1", "v2",
+                "ca:mg", "calário", "calcario", "argila", "matéria orgânica"
+        };
+        for (String term : technicalTerms) {
+            if (lower.contains(term))
+                return false;
+        }
+
+        // CATEGORY 1: saudações puras (máximo 40 chars)
+        if (lower.length() <= 40) {
+            String[] greetings = {
+                    "oi", "olá", "ola", "bom dia", "boa tarde",
+                    "boa noite", "tudo bem", "e aí", "eai", "hey"
+            };
+            for (String g : greetings) {
+                if (lower.contains(g))
+                    return true;
             }
+        }
 
-            String responseContent = "Desculpe, tive um problema ao orquestrar sua solicitação técnica.";
-            if (chatResponse != null && chatResponse.getResult() != null
-                    && chatResponse.getResult().getOutput() != null) {
-                responseContent = chatResponse.getResult().getOutput().getText();
-            }
+        // CATEGORY 2: consultas sobre capacidades do sistema
+        String[] metaKeywords = {
+                "o que você faz", "o que voce faz", "o que vc faz",
+                "quais ferramentas", "quais são suas capacidades", "quais sao suas capacidades",
+                "o que sabe calcular", "suas funções", "suas funcoes",
+                "me explica suas", "quais suas capacidades", "o que você sabe"
+        };
+        for (String kw : metaKeywords) {
+            if (lower.contains(kw))
+                return true;
+        }
 
-            return new AgentPromptDomainResponse(responseContent);
+        return false;
+    }
 
+    /**
+     * Serializa o token em JSON para preservar caracteres especiais (\n, \r) no
+     * SSE.
+     */
+    private String wrapAsJson(String token) {
+        try {
+            return MAPPER.writeValueAsString(Map.of("content", token));
         } catch (Exception e) {
-            log.error("Erro na integração orquestrada com IA: {}", e.getMessage(), e);
-            throw new AiIntegrationException("Falha na comunicação orquestrada do Supervisor.", e);
+            log.warn("Falha ao serializar token SSE como JSON: {}", e.getMessage());
+            return "{\"content\":\"\"}";
         }
     }
 }

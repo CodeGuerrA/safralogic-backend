@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.user.application.facade;
 
+import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 
@@ -14,12 +15,10 @@ public interface UserModuleFacade {
      * Cria um novo usuário, coordenando a validação, criação da entidade e
      * persistência.
      *
-     * @param email     Email do usuário
-     * @param firstName Primeiro nome
-     * @param lastName  Sobrenome
+     * @param request dados para criação
      * @return Usuário criado e salvo
      */
-    User createUser(String email, String firstName, String lastName);
+    User createUser(CreateUserDomainRequest request);
 
     /**
      * Deleta um usuário existente, coordenando a remoção no provedor de identidade

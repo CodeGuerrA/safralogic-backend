@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.ai.infrastructure.adapter.mcp;
 
+import java.net.http.HttpClient;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,6 +9,9 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
@@ -30,7 +34,9 @@ public class McpClientConfig {
     @Bean
     public HttpClientSseClientTransport mcpSseTransport(McpProperties properties) {
         log.info("Criando transporte SSE para MCP Agronomia em: {}", properties.agronomia().serverUrl());
-        return new HttpClientSseClientTransport(properties.agronomia().serverUrl());
+        ObjectMapper objectMapper = new ObjectMapper()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        return new HttpClientSseClientTransport(HttpClient.newBuilder(), properties.agronomia().serverUrl(), objectMapper);
     }
 
     @Bean(destroyMethod = "close")

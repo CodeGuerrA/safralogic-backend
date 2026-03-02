@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.user.api.dto.request.*;
 import com.safralogic.backend.modules.user.api.dto.response.UserResponse;
 import com.safralogic.backend.modules.user.api.mapper.UserMapper;
 import com.safralogic.backend.modules.user.application.facade.UserModuleFacade;
+import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
@@ -50,7 +51,10 @@ public class UserController {
 
                 log.info("Recebida requisicao de criacao de usuario");
 
-                User savedUser = userModuleFacade.createUser(request.email(), request.firstName(), request.lastName());
+                CreateUserDomainRequest domainRequest = new CreateUserDomainRequest(
+                                request.email(), request.firstName(), request.lastName());
+
+                User savedUser = userModuleFacade.createUser(domainRequest);
                 UserResponse createdUserResponse = userMapper.toResponse(savedUser);
 
                 log.info("Usuario criado com sucesso: id={}", savedUser.getKeycloakId());
@@ -151,86 +155,14 @@ public class UserController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<Void> changePassword(
-                        @Parameter(description = "ID do usuario", example = "1", required = true) @PathVariable String id,
+                        @Parameter(description = "ID do usuário", example = "1", required = true) @PathVariable String id,
                         @RequestBody @Valid ChangePasswordRequest request) {
 
                 log.info("Recebida requisicao de alteracao de senha: userId={}", id);
-
-                if (!request.newPassword().equals(request.confirmationPassword())) {
-                        throw new IllegalArgumentException("A nova senha e a confirmação não conferem");
-                }
 
                 userModuleFacade.changePassword(id, request.currentPassword(), request.newPassword());
 
                 log.info("Senha alterada com sucesso: userId={}", id);
                 return ResponseEntity.noContent().build();
         }
-
-        @PutMapping("/{id}/role")
-        @ResponseStatus(HttpStatus.NO_CONTENT)
-        @PreAuthorize("hasRole('DEV')")
-        @Operation(summary = "Atribuir role ao usuario", description = "Atribui uma role (AGRONOMO ou DEV) a um usuario. Requer role DEV.")
-        @ApiResponses({
-                        @ApiResponse(responseCode = "204", description = "Role atribuida com sucesso"),
-                        @ApiResponse(responseCode = "400", description = "Dados de entrada invalidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "403", description = "Acesso negado - requer role AGRONOMO ou DEV"),
-                        @ApiResponse(responseCode = "404", description = "Usuario nao encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
-        })
-        public ResponseEntity<Void> assignRole(
-                        @Parameter(description = "ID do usuario (keycloakId)", required = true) @PathVariable String id,
-                        @RequestBody @Valid AssignRoleRequest request) {
-
-                log.info("Recebida requisicao de atribuicao de role: userId={}, role={}", id, request.role());
-
-                userModuleFacade.assignRole(id, request.role());
-
-                log.info("Role atribuida com sucesso: userId={}, role={}", id, request.role());
-                return ResponseEntity.noContent().build();
-
-        }
-
-        @DeleteMapping("/{id}/role")
-        @ResponseStatus(HttpStatus.NO_CONTENT)
-        @PreAuthorize("hasRole('DEV')")
-        @Operation(summary = "Remover role do usuario", description = "Remove uma role (AGRONOMO ou DEV) de um usuario. Requer role DEV.")
-        @ApiResponses({
-                        @ApiResponse(responseCode = "204", description = "Role removida com sucesso"),
-                        @ApiResponse(responseCode = "400", description = "Dados de entrada invalidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "403", description = "Acesso negado - requer role AGRONOMO ou DEV"),
-                        @ApiResponse(responseCode = "404", description = "Usuario nao encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
-        })
-        public ResponseEntity<Void> removeRole(
-                        @Parameter(description = "ID do usuario (keycloakId)", required = true) @PathVariable String id,
-                        @RequestBody @Valid AssignRoleRequest request) {
-
-                log.info("Recebida requisicao de remocao de role: userId={}, role={}", id, request.role());
-
-                userModuleFacade.removeRole(id, request.role());
-
-                log.info("Role removida com sucesso: userId={}, role={}", id, request.role());
-                return ResponseEntity.noContent().build();
-        }
-
-        @PostMapping("/initial-password")
-        @ResponseStatus(HttpStatus.NO_CONTENT)
-        @Operation(summary = "Definir senha inicial", description = "Define uma senha inicial para um usuário, substituindo a senha temporária gerada na criação.")
-        @ApiResponses({
-                        @ApiResponse(responseCode = "204", description = "Senha inicial definida com sucesso"),
-                        @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "404", description = "Usuário não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
-        })
-        public ResponseEntity<Void> setInitialPassword(
-                        @RequestBody @Valid UserInitialPasswordRequest request) {
-
-                log.info("Recebida requisicao de definicao de senha inicial: username={}", request.username());
-
-                userModuleFacade.setInitialPassword(request.username(), request.newPassword());
-
-                log.info("Senha inicial definida com sucesso: username={}", request.username());
-                return ResponseEntity.noContent().build();
-        }
-
 }

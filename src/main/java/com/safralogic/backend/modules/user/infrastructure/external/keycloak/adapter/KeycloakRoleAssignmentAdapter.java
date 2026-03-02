@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.user.infrastructure.external.keycloak.ada
 import java.util.List;
 
 import org.keycloak.representations.idm.RoleRepresentation;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.user.application.exception.RoleAssignmentException;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
@@ -22,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
  * Delega operacoes para KeycloakRoleAssigner.
  */
 @Slf4j
-@Service
+@Component
 @RequiredArgsConstructor
 public class KeycloakRoleAssignmentAdapter implements UserRoleAssignmentPort {
 

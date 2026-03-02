@@ -1,7 +1,7 @@
 package com.safralogic.backend.modules.user.infrastructure.repository.adapter;
 
 import org.springframework.dao.DataAccessException;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.user.application.exception.UserPersistenceException;
@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-@Service
+@Component
 @RequiredArgsConstructor
 @Transactional
 public class UserPersistenceAdapter implements UserSavePort, UserUpdateEmailPort {

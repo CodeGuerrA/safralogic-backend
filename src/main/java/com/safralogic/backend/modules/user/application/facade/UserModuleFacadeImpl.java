@@ -7,6 +7,7 @@ import com.safralogic.backend.modules.user.application.orchestrator.ReactivateUs
 import com.safralogic.backend.modules.user.application.orchestrator.SaveUserOrchestrator;
 import com.safralogic.backend.modules.user.application.orchestrator.UpdateUserOrchestrator;
 import com.safralogic.backend.modules.user.application.service.user.*;
+import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 
@@ -41,18 +42,16 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
      * Cria um novo usuário, coordenando a validação, criação da entidade e
      * persistência.
      *
-     * @param email     Email do usuário
-     * @param firstName Primeiro nome
-     * @param lastName  Sobrenome
+     * @param request dados para criação
      * @return Usuário criado e salvo
      */
     @Override
-    public User createUser(String email, String firstName, String lastName) {
+    public User createUser(CreateUserDomainRequest request) {
         log.info("Facade: Solicitação de criação de usuário recebida");
-        log.debug("email={}", email);
+        log.debug("email={}", request.email());
 
         // 1. Delega a criação da entidade de domínio (regras de negócio puras)
-        User user = userCreationService.create(email, firstName, lastName);
+        User user = userCreationService.create(request);
 
         // 2. Delega a orquestração do salvamento (Keycloak + Banco)
         return saveUserOrchestrator.execute(user);
