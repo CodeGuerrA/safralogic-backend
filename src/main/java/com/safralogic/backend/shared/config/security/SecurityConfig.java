@@ -60,6 +60,7 @@ public class SecurityConfig {
                                                 // email
                                                 .requestMatchers(HttpMethod.POST, "/api/v1/users/initial-password")
                                                 .permitAll()
+
                                                 // Documentacao Swagger e health check do Spring Actuator
                                                 .requestMatchers(
                                                                 "/swagger-ui/**",
@@ -73,6 +74,9 @@ public class SecurityConfig {
                                                 .requestMatchers("/v1/agent/**").permitAll()
 
                                                 // ===== ENDPOINTS PRIVADOS (requerem Bearer token JWT) =====
+                                                // Gerenciamento de Produtores
+                                                .requestMatchers("/api/v1/producers/**").permitAll()
+
                                                 // PUT /api/v1/users/{id}/email - atualizar email (autenticado)
                                                 // DELETE /api/v1/users/{id} - deletar usuario (autenticado)
                                                 // PUT /api/v1/users/{id}/role - atribuir role (ADMIN only via

@@ -1,13 +1,12 @@
 package com.safralogic.backend.modules.ai.infrastructure.adapter;
 
+import java.util.Map;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
-import reactor.core.scheduler.Schedulers;
-
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainRequest;
 import com.safralogic.backend.modules.ai.domain.port.AgentChatPort;
 import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.AgronomicExpertWorker;
@@ -15,6 +14,9 @@ import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.Reviewer
 import com.safralogic.backend.modules.ai.infrastructure.exception.AiIntegrationException;
 
 import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * Adapter de Infraestrutura (Pilares 3 e 4): Implementa a porta de Domínio.
@@ -25,6 +27,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 public class SpringAiAgentAdapter implements AgentChatPort {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private static final String SYSTEM_PROMPT = """
             <role>
@@ -76,39 +80,45 @@ public class SpringAiAgentAdapter implements AgentChatPort {
 
             <greeting_response>
             Olá! Sou o Agente de IA do SafraLogic 🌱
-            Fui desenvolvido para auxiliar produtores rurais e agrônomos com cálculos e interpretações técnicas de solo.
+            Fui desenvolvido para auxiliar produtores rurais e agrônomos com cálculos e interpretações técnicas de solo, com base em manuais científicos regionais certificados.
+
             Posso te ajudar com:
-            • Calagem (Métodos V%, Al+Ca+Mg e Índice SMP)
-            • Gessagem agrícola
-            • Recomendação de Adubação NPK (milho, soja, sorgo)
-            • Interpretação completa de análise de solo
-            • Interpretação de micronutrientes
-            • Cálculo de Saturação por Bases (V1%) e Relação Ca:Mg
-            • Consulta de V2 desejado por cultura e estado
-            Me envie os dados da sua análise de solo ou faça sua pergunta técnica!
+            • Calagem — Método V% (Saturação por Bases) e Método Al+Ca+Mg, com V2 automático por cultura
+            • Recomendação de tipo e quantidade de calcário (calcítico, dolomítico, magnesiano)
+            • Gessagem agrícola (camada 20-40 cm)
+            • Adubação NPK — milho, soja, feijão, sorgo, algodão, girassol, arroz sequeiro, mandioca
+            • Interpretação completa de análise de solo (pH, MO, P, K, Ca, Mg, Al, V%, m%, CTC)
+            • Interpretação de micronutrientes (B, Cu, Fe, Mn, Zn, S)
+            • Cálculo de Saturação por Bases (SB, CTC, V%, m%) e Relação Ca:Mg
+
+            Informe o Estado (UF) junto com os dados da sua análise de solo. Atualmente o sistema utiliza o manual do Cerrado (Embrapa — Sousa & Lobato 2004), cobrindo: MT, GO, DF, MS, MG, TO, BA, MA, PI e demais regiões.
             </greeting_response>
 
             <capability_response>
-            Tenho acesso às seguintes ferramentas técnicas certificadas:
+            Tenho acesso a 9 ferramentas técnicas certificadas, com base no manual científico do Cerrado:
+            → **Cerrado:** Sousa, D.M.G. & Lobato, E. (2004). Embrapa — UF: MT, GO, DF, MS, MG, TO, BA, MA, PI
+            → UF não informada ou demais estados: padrão Cerrado
 
-            📐 **Calagem**
-            • Calagem pelo método da Saturação por Bases (V%)
-            • Calagem pelo método Al + Ca + Mg (Goiás / CFSEMG)
-            • Calagem pelo Índice SMP — exclusivo para RS e SC
-            • Recomendação de tipo e quantidade de calcário
+            📐 **Calagem (sequência obrigatória)**
+            • Calagem pelo Método V% (Saturação por Bases) — V2 automático por cultura:
+              soja=50%, milho=50%, milho irrigado=60%, sorgo=50%, feijão=50%,
+              mandioca=30%, algodão=50%, arroz sequeiro=50%, girassol=50%
+            • Calagem pelo Método Al+Ca+Mg — argila ≥15%: NC=2×Al×f; argila <15%: NC=máx(2×Al; 2-(Ca+Mg))×f
+            • Recomendação de tipo e quantidade de calcário (calcítico, dolomítico, magnesiano) por relação Ca:Mg
 
             🧪 **Solo e Correção**
-            • Cálculo de Saturação por Bases (V1%) e CTC
-            • Cálculo da Relação Ca:Mg
-            • Interpretação completa de análise de solo (pH, MO, P, K, Ca, Mg, Al, micronutrientes)
-            • Interpretação de micronutrientes (B, Cu, Fe, Mn, Zn, S)
+            • Saturação por Bases: SB, CTC total, CTC efetiva, V%, m%
+            • Relação Ca:Mg e tipo de calcário ideal
+            • Interpretação completa de análise de solo: pH, MO, P (por textura), K, Ca, Mg, Al, V%, m%, CTC, micronutrientes
+              Extratores: Mehlich-1 (P, K, Cu, Mn, Zn) | Água quente (B) | DTPA (Fe) | CaCl₂ (pH)
+            • Interpretação de micronutrientes (B, Cu, Fe, Mn, Zn, S) com notas específicas por cultura
+            • Gessagem agrícola: NG = 50 × argila% kg/ha (500–3.000 kg/ha); critério Ca<0,5 ou m%>20%
 
-            🌱 **Adubação e Referências**
-            • Recomendação de Adubação NPK para milho, soja e sorgo com regionalização
-            • Consulta do V2 desejado por cultura e estado (UF)
-            • Gessagem agrícola (subsuperfície 20-40 cm)
+            🌱 **Adubação NPK**
+            • 8 culturas suportadas: milho, soja, feijão, sorgo, algodão, girassol, arroz sequeiro, mandioca
+            • Doses de N (semeadura + cobertura), P₂O₅ e K₂O por faixa de produtividade e nível de P/K no solo
 
-            Todas as recomendações são baseadas em referências oficiais brasileiras (Embrapa, IAC, CFSEMG, CQFS-RS/SC).
+            Para começar, envie os dados da análise de solo e informe a UF e a cultura pretendida!
             </capability_response>
             """;
 
@@ -117,8 +127,8 @@ public class SpringAiAgentAdapter implements AgentChatPort {
     private final ReviewerAgentWorker reviewerWorker;
 
     public SpringAiAgentAdapter(ChatClient.Builder builder,
-                                 AgronomicExpertWorker expertWorker,
-                                 ReviewerAgentWorker reviewerWorker) {
+            AgronomicExpertWorker expertWorker,
+            ReviewerAgentWorker reviewerWorker) {
         this.chatClient = builder
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultOptions(OpenAiChatOptions.builder()
@@ -143,6 +153,7 @@ public class SpringAiAgentAdapter implements AgentChatPort {
                     .user(userInput)
                     .stream()
                     .content()
+                    .map(this::wrapAsJson)
                     .doOnSubscribe(s -> log.info("Stream SSE conectado ao cliente."))
                     .doOnComplete(() -> log.info("Stream SSE concluído com sucesso."))
                     .onErrorMap(e -> {
@@ -153,14 +164,13 @@ public class SpringAiAgentAdapter implements AgentChatPort {
 
         log.info("Pipeline técnico com streaming do Revisor (solicitação agronômica).");
         return Flux.concat(
-                Flux.just("⚙️ *Consultando ferramentas agronômicas...*\n\n"),
+                Flux.just(wrapAsJson("⚙️ *Consultando ferramentas agronômicas...*\n\n")),
                 Mono.fromCallable(() -> expertWorker.executeExpertAnalysis(userInput))
                         .subscribeOn(Schedulers.boundedElastic())
                         .flatMapMany(expertResult -> Flux.concat(
-                                Flux.just("\n\n📋 *Elaborando laudo técnico...*\n\n---\n\n"),
-                                reviewerWorker.streamReview(expertResult)
-                        ))
-        ).doOnSubscribe(s -> log.info("Stream SSE conectado ao cliente."))
+                                Flux.just(wrapAsJson("\n\n📋 *Elaborando laudo técnico...*\n\n---\n\n")),
+                                reviewerWorker.streamReview(expertResult).map(this::wrapAsJson))))
+                .doOnSubscribe(s -> log.info("Stream SSE conectado ao cliente."))
                 .doOnComplete(() -> log.info("Stream SSE concluído com sucesso."))
                 .onErrorMap(e -> {
                     log.error("Erro no pipeline técnico de streaming: {}", e.getMessage(), e);
@@ -169,47 +179,65 @@ public class SpringAiAgentAdapter implements AgentChatPort {
     }
 
     /**
-     * Classifica a mensagem como CATEGORY 1 (saudação) ou CATEGORY 2 (consulta de capacidades).
+     * Classifica a mensagem como CATEGORY 1 (saudação) ou CATEGORY 2 (consulta de
+     * capacidades).
      * Mensagens técnicas com qualquer conteúdo agronômico são sempre CATEGORY 3.
      */
     private boolean isSimpleConversation(String message) {
-        if (message == null || message.isBlank()) return false;
+        if (message == null || message.isBlank())
+            return false;
         String lower = message.toLowerCase().trim();
 
         // Termos técnicos que forçam CATEGORY 3 independentemente do tamanho
         String[] technicalTerms = {
-            "calagem", "gessagem", "adubação", "adubacao", "solo", "calcular",
-            "calcule", "interpretar", "interprete", "ph ", "ctc", "prnt", "smp",
-            "npk", "nitrogênio", "nitrogenio", "fósforo", "fosforo", "potássio",
-            "potassio", "micronutriente", "saturação", "saturacao", "v1", "v2",
-            "ca:mg", "calário", "calcario", "argila", "matéria orgânica"
+                "calagem", "gessagem", "adubação", "adubacao", "solo", "calcular",
+                "calcule", "interpretar", "interprete", "ph ", "ctc", "prnt", "smp",
+                "npk", "nitrogênio", "nitrogenio", "fósforo", "fosforo", "potássio",
+                "potassio", "micronutriente", "saturação", "saturacao", "v1", "v2",
+                "ca:mg", "calário", "calcario", "argila", "matéria orgânica"
         };
         for (String term : technicalTerms) {
-            if (lower.contains(term)) return false;
+            if (lower.contains(term))
+                return false;
         }
 
         // CATEGORY 1: saudações puras (máximo 40 chars)
         if (lower.length() <= 40) {
             String[] greetings = {
-                "oi", "olá", "ola", "bom dia", "boa tarde",
-                "boa noite", "tudo bem", "e aí", "eai", "hey"
+                    "oi", "olá", "ola", "bom dia", "boa tarde",
+                    "boa noite", "tudo bem", "e aí", "eai", "hey"
             };
             for (String g : greetings) {
-                if (lower.contains(g)) return true;
+                if (lower.contains(g))
+                    return true;
             }
         }
 
         // CATEGORY 2: consultas sobre capacidades do sistema
         String[] metaKeywords = {
-            "o que você faz", "o que voce faz", "o que vc faz",
-            "quais ferramentas", "quais são suas capacidades", "quais sao suas capacidades",
-            "o que sabe calcular", "suas funções", "suas funcoes",
-            "me explica suas", "quais suas capacidades", "o que você sabe"
+                "o que você faz", "o que voce faz", "o que vc faz",
+                "quais ferramentas", "quais são suas capacidades", "quais sao suas capacidades",
+                "o que sabe calcular", "suas funções", "suas funcoes",
+                "me explica suas", "quais suas capacidades", "o que você sabe"
         };
         for (String kw : metaKeywords) {
-            if (lower.contains(kw)) return true;
+            if (lower.contains(kw))
+                return true;
         }
 
         return false;
+    }
+
+    /**
+     * Serializa o token em JSON para preservar caracteres especiais (\n, \r) no
+     * SSE.
+     */
+    private String wrapAsJson(String token) {
+        try {
+            return MAPPER.writeValueAsString(Map.of("content", token));
+        } catch (Exception e) {
+            log.warn("Falha ao serializar token SSE como JSON: {}", e.getMessage());
+            return "{\"content\":\"\"}";
+        }
     }
 }

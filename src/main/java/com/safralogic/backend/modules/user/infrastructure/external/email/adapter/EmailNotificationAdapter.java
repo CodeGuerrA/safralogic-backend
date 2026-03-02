@@ -1,13 +1,13 @@
 package com.safralogic.backend.modules.user.infrastructure.external.email.adapter;
 
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
-import com.safralogic.backend.modules.user.infrastructure.external.email.service.EmailStrategyExecutor;
 import com.safralogic.backend.modules.user.infrastructure.external.email.dto.RecoveryCodeEmailContent;
 import com.safralogic.backend.modules.user.infrastructure.external.email.dto.WelcomeEmailContent;
+import com.safralogic.backend.modules.user.infrastructure.external.email.service.EmailStrategyExecutor;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.RecoveryCodeEmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.WelcomeEmailStrategy;
@@ -16,15 +16,21 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Adapter que implementa {@link NotificationPort} utilizando email como canal de notificacao.
+ * Adapter que implementa {@link NotificationPort} utilizando email como canal
+ * de notificacao.
  *
- * <p>Faz a ponte entre a camada de dominio e a infraestrutura de email,
+ * <p>
+ * Faz a ponte entre a camada de dominio e a infraestrutura de email,
  * convertendo entidades de dominio ({@link User}) em DTOs de email
  * ({@link WelcomeEmailContent}, {@link RecoveryCodeEmailContent}) e delegando
- * o envio ao {@link EmailStrategyExecutor} com a estrategia apropriada.</p>
+ * o envio ao {@link EmailStrategyExecutor} com a estrategia apropriada.
+ * </p>
  *
- * <p>Todos os metodos sao executados de forma assincrona via {@code @Async("emailTaskExecutor")},
- * nao bloqueando a thread principal da requisicao HTTP.</p>
+ * <p>
+ * Todos os metodos sao executados de forma assincrona via
+ * {@code @Async("emailTaskExecutor")},
+ * nao bloqueando a thread principal da requisicao HTTP.
+ * </p>
  *
  * @see NotificationPort
  * @see EmailStrategyExecutor
@@ -32,7 +38,7 @@ import lombok.extern.slf4j.Slf4j;
  * @see RecoveryCodeEmailStrategy
  */
 @Slf4j
-@Service
+@Component
 @RequiredArgsConstructor
 public class EmailNotificationAdapter implements NotificationPort {
 

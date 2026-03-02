@@ -1,0 +1,45 @@
+package com.safralogic.backend.modules.producer.application.service;
+
+import org.springframework.stereotype.Service;
+
+import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Serviço responsável pela criação de novos produtores.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class CreateProducerService {
+
+    private final ProducerSavePort savePort;
+
+    /**
+     * Cria um novo produtor e persiste no banco de dados.
+     *
+     * @param request dados para criação
+     * @return produtor criado e persistido
+     */
+    public Producer execute(CreateProducerDomainRequest request) {
+        log.info("Iniciando criacao de produtor");
+
+        Producer producer = Producer.builder()
+                .name(request.name())
+                .email(request.email())
+                .phone(request.phone())
+                .whatsapp(request.whatsapp())
+                .document(request.document())
+                .documentType(request.documentType())
+                .build();
+
+        Producer savedProducer = savePort.save(producer);
+
+        log.info("Produtor criado com sucesso: id={}", savedProducer.getId());
+        return savedProducer;
+    }
+}

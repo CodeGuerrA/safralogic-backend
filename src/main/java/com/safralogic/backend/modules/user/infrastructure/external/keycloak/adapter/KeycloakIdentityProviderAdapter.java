@@ -1,6 +1,6 @@
 package com.safralogic.backend.modules.user.infrastructure.external.keycloak.adapter;
 
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationRequest;
 import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationResponse;
@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
  * Adapta a interface do domínio para o sistema externo Keycloak.
  */
 @Slf4j
-@Service
+@Component
 @RequiredArgsConstructor
 public class KeycloakIdentityProviderAdapter implements IdentityProviderPort {
 

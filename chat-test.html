@@ -445,9 +445,13 @@
                 for (const event of events) {
                     const lines = event.split('\n').filter(l => l.startsWith('data:'));
                     for (const line of lines) {
-                        // slice(5) remove "data:" preservando o conteúdo integral,
-                        // incluindo espaços iniciais (tokens BPE do OpenAI: " Sou", " o", " Agente")
-                        rawText += line.slice(5);
+                        const jsonStr = line.slice(5);
+                        try {
+                            const parsed = JSON.parse(jsonStr);
+                            rawText += parsed.content;
+                        } catch {
+                            rawText += jsonStr;
+                        }
                     }
                     if (lines.length) {
                         aiBubble.innerHTML = marked.parse(rawText);
@@ -459,7 +463,15 @@
             // Resíduo final sem \n\n
             if (buffer) {
                 const lines = buffer.split('\n').filter(l => l.startsWith('data:'));
-                for (const line of lines) rawText += line.slice(5);
+                for (const line of lines) {
+                    const jsonStr = line.slice(5);
+                    try {
+                        const parsed = JSON.parse(jsonStr);
+                        rawText += parsed.content;
+                    } catch {
+                        rawText += jsonStr;
+                    }
+                }
             }
 
         } catch (err) {

@@ -1,0 +1,52 @@
+package com.safralogic.backend.modules.producer.application.service;
+
+import org.springframework.stereotype.Service;
+
+import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
+import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
+import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Serviço responsável pela atualização de dados de um produtor existente.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class UpdateProducerService {
+
+    private final ProducerFindPort findPort;
+    private final ProducerUpdatePort updatePort;
+
+    /**
+     * Atualiza os dados de um produtor existente.
+     *
+     * @param request dados para atualização
+     * @return produtor atualizado
+     * @throws ProducerNotFoundException se o produtor não existir ou estiver
+     *                                   inativo
+     */
+    public Producer execute(UpdateProducerDomainRequest request) {
+        log.info("Iniciando atualizacao de produtor: id={}", request.id());
+
+        Producer producer = findPort.findById(request.id())
+                .orElseThrow(() -> new ProducerNotFoundException(request.id()));
+
+        producer.update(
+                request.name(),
+                request.email(),
+                request.phone(),
+                request.whatsapp(),
+                request.document(),
+                request.documentType());
+
+        Producer updatedProducer = updatePort.update(producer);
+
+        log.info("Produtor atualizado com sucesso: id={}", request.id());
+        return updatedProducer;
+    }
+}
