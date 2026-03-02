@@ -35,9 +35,48 @@ Este documento define o esqueleto padrão para qualquer novo módulo. A criaçã
 
 ### 3. Camada INFRASTRUCTURE (A Ponte)
 - `infrastructure/repository/ExampleRepository.java`: Interface Spring Data `JpaRepository`.
+
+#### 📌 Regras Obrigatórias para Repository
+
+**Spring Data Derived Queries** — para queries simples e leitura por campo único:
+```java
+boolean existsByEmail(String email);
+Optional<UserJpaEntity> findByEmail(String email);
+```
+
+**JPQL com `@Query` + `@Param`** — para queries complexas ou que precisam de clareza:
+```java
+@Modifying
+@Query("UPDATE UserJpaEntity u SET u.email = :email WHERE u.id = :id")
+void updateEmail(@Param("id") Long id, @Param("email") String email);
+
+@Query("SELECT u.username FROM UserJpaEntity u WHERE u.username = :base OR u.username LIKE CONCAT(:base, '%')")
+List<String> findUsernamesByBaseUsername(@Param("base") String base);
+```
+
+**SQL Nativo com `nativeQuery = true`** — APENAS quando JPQL for insuficiente:
+```java
+@Query(value = "SELECT * FROM users WHERE user_keycloak_id = :id", nativeQuery = true)
+Optional<UserJpaEntity> findByIdIncludingInactive(@Param("id") String id);
+```
+
+**PROIBIDO:**
+- Concatenação de strings em queries: `"WHERE name = '" + name + "'"` → VIOLAÇÃO ALTA
+- `@Query` sem `@Param` nos parâmetros
+- Queries com `?1`, `?2` (posicionais) — use sempre `@Param` nomeados
+
 - `infrastructure/repository/entity/ExampleJpaEntity.java`: `@Entity` JPA com `@SQLRestriction("active = true")` para soft delete, `@PrePersist` e `@PreUpdate`.
 - `infrastructure/repository/mapper/ExamplePersistenceMapper.java`: `@Mapper(componentModel = "spring")` MapStruct — converte Domain Entity ↔ JPA Entity.
-- `infrastructure/repository/adapter/ExamplePersistenceAdapter.java`: `@Component`, implementa **todos os Ports** (`ExampleSavePort`, `ExampleFindPort`, `ExampleListPort`, `ExampleUpdatePort`). Try-catch obrigatório.
+- `infrastructure/repository/adapter/ExamplePersistenceAdapter.java`:
+  `@Component`, implementa ports de **escrita** (`ExampleSavePort`, `ExampleUpdatePort`).
+  Try-catch obrigatório. Anotação `@Transactional` somente neste Adapter.
+
+- `infrastructure/repository/adapter/ExampleQueryAdapter.java`:
+  `@Component`, implementa ports de **leitura** (`ExampleFindPort`, `ExampleListPort`).
+  Métodos marcados com `@Transactional(readOnly = true)`.
+
+> ⚠️ **ISP Real**: Adapters são agrupados por NATUREZA FUNCIONAL (escrita vs. leitura),
+> NÃO um Adapter por Port individual. Se houver port de Existência, criar `ExampleExistenceAdapter`.
 - `infrastructure/exception/ExampleInfraErrorCode.java`: ErrorCodes específicos de infra (se necessário).
 
 ### 4. Camada API (A Entrada)
@@ -90,7 +129,8 @@ modules/example/
     └── repository/
         ├── ExampleRepository.java
         ├── adapter/
-        │   └── ExamplePersistenceAdapter.java
+        │   ├── ExamplePersistenceAdapter.java   ← Escrita (Save, Update)
+        │   └── ExampleQueryAdapter.java          ← Leitura (Find, List)
         ├── entity/
         │   └── ExampleJpaEntity.java
         └── mapper/
@@ -121,7 +161,8 @@ src/test/java/com/company/project/modules/example/
 └── infrastructure/
     └── repository/
         ├── adapter/
-        │   └── ExamplePersistenceAdapterTest.java → @DataJpaTest
+        │   ├── ExamplePersistenceAdapterTest.java → @DataJpaTest (escrita/soft delete)
+        │   └── ExampleQueryAdapterTest.java        → @DataJpaTest (leitura/paginação)
         └── mapper/
             └── ExamplePersistenceMapperTest.java  → Unitário (conversão)
 ```

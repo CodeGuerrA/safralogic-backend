@@ -76,6 +76,8 @@ public class SecurityConfig {
                                                 // ===== ENDPOINTS PRIVADOS (requerem Bearer token JWT) =====
                                                 // Gerenciamento de Produtores
                                                 .requestMatchers("/api/v1/producers/**").permitAll()
+                                                // Gerenciamento de Fazendas
+                                                .requestMatchers("/api/v1/farms/**").permitAll()
 
                                                 // PUT /api/v1/users/{id}/email - atualizar email (autenticado)
                                                 // DELETE /api/v1/users/{id} - deletar usuario (autenticado)

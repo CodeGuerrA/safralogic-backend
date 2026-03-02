@@ -1,0 +1,50 @@
+package com.safralogic.backend.modules.farm.application.service;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.farm.domain.port.FarmListPort;
+import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
+import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Serviço responsável pela listagem de fazendas de um produtor.
+ * Valida que o produtor existe e está ativo antes de listar as fazendas.
+ * Opção B: fazendas de produtores inativos ficam invisíveis automaticamente.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ListFarmService {
+
+    private final FarmListPort listPort;
+    private final ProducerFindPort producerFindPort;
+
+    /**
+     * Lista todas as fazendas ativas de um produtor com paginação.
+     * Se o produtor estiver inativo, lança ProducerNotFoundException.
+     *
+     * @param producerId ID do produtor
+     * @param pageable   parâmetros de paginação
+     * @return página de fazendas
+     * @throws ProducerNotFoundException se o produtor não existir ou estiver
+     *                                   inativo
+     */
+    public Page<Farm> execute(Long producerId, Pageable pageable) {
+        log.debug("Listando fazendas do produtor: producerId={}, page={}, size={}",
+                producerId, pageable.getPageNumber(), pageable.getPageSize());
+
+        producerFindPort.findById(producerId)
+                .orElseThrow(() -> new ProducerNotFoundException(producerId));
+
+        Page<Farm> farms = listPort.findAllByProducerId(producerId, pageable);
+
+        log.debug("Fazendas listadas: producerId={}, total={}", producerId, farms.getTotalElements());
+        return farms;
+    }
+}

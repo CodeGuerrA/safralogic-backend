@@ -134,8 +134,29 @@ Este documento é o **guia supremo de referência técnica** para todo o desenvo
 
 - PII (email, username, documento) **SOMENTE** em `log.debug()`. **NUNCA** em `info/warn/error`.
 - Tokens/senhas NUNCA em QUALQUER nível de log.
-- SQL: Sem concatenação de strings em queries (use `@Param`).
 - PROIBIDO: Expor entidades JPA como Response.
+
+### 🔐 SQL Safety (Anti SQL Injection)
+
+**REGRAS DE OURO — sem exceção:**
+
+| Técnica | Quando usar | Exemplo seguro |
+|:--------|:------------|:---------------|
+| Spring Data Derived Query | Queries simples por campo | `findByEmail(String email)` |
+| JPQL `@Query` + `@Param` | Queries complexas | `@Query("... WHERE u.id = :id") ... (@Param("id") Long id)` |
+| Native SQL `nativeQuery=true` + `@Param` | Quando JPQL é insuficiente | `@Query(value="SELECT * FROM t WHERE id=:id", nativeQuery=true)` |
+
+**PROIBIDO (VIOLAÇÃO ALTA):**
+- Concatenação de string em query: `"WHERE name = '" + name + "'"` → SQL Injection direto
+- Parâmetros posicionais `?1`, `?2` → use sempre `@Param("nomeExplicito")`
+- `@Query` sem `@Param` em qualquer parâmetro
+- Usar `EntityManager.createNativeQuery()` com string interpolada
+
+**Input Sanitization:**
+- Campos usados em `LIKE`: sanitize removendo `%`, `_`, `\` antes de usar como bind param.
+  Utilize `StringSanitizer` (já existe no `shared/util/`) antes de passar para o Repository.
+- Nunca confie em input do usuário — sempre valide via Bean Validation (`@NotBlank`, `@Pattern`, etc.)
+  na camada de API antes de chegar ao Domain/Infrastructure.
 
 ---
 
@@ -243,7 +264,7 @@ A `Facade` é o **ponto de entrada obrigatório** entre Controller e Services. T
 | Domain Exception | `domain/exception/*.java` | 1, 3, 13 |
 | Adapter | `infrastructure/adapter/*.java` | 1, 2, 3, 5, 6 (try-catch), 8, 14 |
 | JPA Entity | `infrastructure/repository/entity/` | 1, 2 (Lombok JPA), 10, 12 |
-| Repository | `infrastructure/repository/` | 1, 2, 3, 12, 14 |
+| Repository | `infrastructure/repository/*.java` | **1, 2, 3, 8 (SQL Safety), 12** |
 | SecurityConfig | `shared/config/Security*.java` | CROSS-FILE: rotas vs controllers |
 | ExceptionHandler | `shared/exception/handler/` | CROSS-FILE: exceptions mapping |
 

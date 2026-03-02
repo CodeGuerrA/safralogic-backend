@@ -1,0 +1,27 @@
+package com.safralogic.backend.modules.farm.domain.enums;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Códigos de erro para o módulo de Fazenda.
+ * Cada código mapeia para uma entrada no messages.properties.
+ */
+@Getter
+@RequiredArgsConstructor
+public enum FarmErrorCode {
+
+    // erros de criação
+    FARM_CREATION_FAILED("farm.creation.failed"),
+
+    // erros de busca
+    FARM_NOT_FOUND("farm.not.found"),
+
+    // erros de atualização
+    FARM_UPDATE_FAILED("farm.update.failed"),
+
+    // erros de deleção
+    FARM_DELETION_FAILED("farm.deletion.failed");
+
+    private final String messageKey;
+}

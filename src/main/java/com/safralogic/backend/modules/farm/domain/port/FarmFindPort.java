@@ -1,0 +1,23 @@
+package com.safralogic.backend.modules.farm.domain.port;
+
+import java.util.Optional;
+
+import com.safralogic.backend.modules.farm.domain.entity.Farm;
+
+/**
+ * PORT DE LEITURA: Define o contrato para buscar uma fazenda por ID.
+ * Implementado por
+ * {@link com.safralogic.backend.modules.farm.infrastructure.repository.adapter.FarmQueryAdapter}.
+ * Retorna apenas fazendas ativas — o filtro é aplicado via @SQLRestriction.
+ */
+public interface FarmFindPort {
+
+    /**
+     * Busca uma fazenda pelo ID.
+     * Retorna vazio se a fazenda não existir ou estiver inativa.
+     *
+     * @param id identificador da fazenda
+     * @return Optional com a fazenda, ou vazio
+     */
+    Optional<Farm> findById(Long id);
+}
