@@ -1,0 +1,14 @@
+package com.safralogic.backend.modules.field.domain.port;
+
+import java.util.Optional;
+
+import com.safralogic.backend.modules.field.domain.entity.Field;
+
+/**
+ * Port de Saída: Buscar um Field (Talhão) por ID.
+ */
+public interface FieldFindPort {
+    Optional<Field> findById(Long id);
+
+    Optional<Field> findByIdAndFarmId(Long id, Long farmId);
+}

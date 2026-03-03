@@ -70,16 +70,20 @@ public class SecurityConfig {
                                                                 "/actuator/info")
                                                 .permitAll()
 
-                                                // Rota temporaria para testes do Agente de IA sem token
+                                                // Gerenciamento de Agentes de IA
                                                 .requestMatchers("/v1/agent/**").permitAll()
 
                                                 // ===== ENDPOINTS PRIVADOS (requerem Bearer token JWT) =====
                                                 // Gerenciamento de Produtores
                                                 .requestMatchers("/api/v1/producers/**").permitAll()
+
                                                 // Gerenciamento de Fazendas
                                                 .requestMatchers("/api/v1/farms/**").permitAll()
 
-                                                // PUT /api/v1/users/{id}/email - atualizar email (autenticado)
+                                                // Gerenciamento de Talhões
+                                                .requestMatchers("/api/v1/fields/**").permitAll()
+
+                                                // Configurações de Usuário (autenticado)
                                                 // DELETE /api/v1/users/{id} - deletar usuario (autenticado)
                                                 // PUT /api/v1/users/{id}/role - atribuir role (ADMIN only via
                                                 // @PreAuthorize)

@@ -1,0 +1,68 @@
+package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
+
+import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.safralogic.backend.modules.field.application.exception.FieldPersistenceException;
+import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldListPort;
+import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
+import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
+import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapper;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Adapter de persistência para as operações de LEITURA (Find, List) do Talhão.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
+
+    private final FieldRepository repository;
+    private final FieldPersistenceMapper mapper;
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Field> findById(Long id) {
+        try {
+            log.debug("Buscando talhao por id na base de dados: id={}", id);
+            return repository.findById(id).map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro na busca de talhao: erro={}", e.getMessage(), e);
+            throw new FieldPersistenceException(id, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Field> findByIdAndFarmId(Long id, Long farmId) {
+        try {
+            log.debug("Buscando talhao por id e farmId: id={}, farmId={}", id, farmId);
+            return repository.findByIdAndFarmId(id, farmId).map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro na busca de talhao por farmId: erro={}", e.getMessage(), e);
+            throw new FieldPersistenceException(id, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Field> findAllByFarmId(Long farmId, Pageable pageable) {
+        try {
+            log.debug("Listando talhoes da fazenda: farmId={}", farmId);
+            Page<FieldJpaEntity> entities = repository.findAllByFarmId(farmId, pageable);
+            return entities.map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro na listagem de talhoes por fazenda: erro={}", e.getMessage(), e);
+            throw new FieldPersistenceException(null, e);
+        }
+    }
+}

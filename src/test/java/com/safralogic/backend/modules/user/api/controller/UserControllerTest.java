@@ -62,7 +62,7 @@ class UserControllerTest {
         // Assert
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
         assertNotNull(result.getBody());
-        assertEquals(response.email(), result.getBody().email());
+        assertEquals(response.email(), java.util.Objects.requireNonNull(result.getBody()).email());
         verify(facade, times(1)).createUser(any());
     }
 

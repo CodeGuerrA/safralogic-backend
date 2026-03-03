@@ -1,0 +1,38 @@
+package com.safralogic.backend.modules.field.application.service;
+
+import org.springframework.stereotype.Service;
+
+import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
+import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Serviço responsável por buscar um talhão por ID.
+ * Valida que a fazenda associada existe e está ativa,
+ * o que implica na validação de que o produtor também está ativo.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class FindFieldService {
+
+    private final FieldFindPort findPort;
+    private final FarmModuleFacade farmModuleFacade;
+
+    public Field execute(Long id) {
+        log.debug("Buscando talhao por id={}", id);
+
+        Field field = findPort.findById(id)
+                .orElseThrow(() -> new FieldNotFoundException(id));
+
+        // Valida se a fazenda associada (e consequentemente o produtor) está ativa
+        farmModuleFacade.findFarmById(field.getFarmId());
+
+        log.debug("Talhao encontrado: id={}", id);
+        return field;
+    }
+}

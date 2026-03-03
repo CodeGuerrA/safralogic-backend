@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.farm.infrastructure.repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
@@ -10,27 +12,27 @@ import com.safralogic.backend.modules.farm.infrastructure.repository.entity.Farm
 /**
  * Repositório JPA para a entidade FarmJpaEntity.
  *
- * SEGURANÇA: Todas as queries utilizam parâmetros nomeados (@Param) ou Derived
- * Queries
- * do Spring Data, que são tratadas como PreparedStatements, prevenindo SQL
- * Injection.
- * Nenhum valor é concatenado diretamente nas queries.
+ * SEGURANÇA: Todas as queries utilizam JPQL com parâmetros nomeados (@Param),
+ * gerados como PreparedStatements pelo Hibernate. Nenhum valor é concatenado
+ * diretamente nas queries, eliminando o risco de SQL Injection.
  *
  * SOFT DELETE: A @SQLRestriction("active = true") na entidade FarmJpaEntity
- * garante
- * que apenas fazendas ativas são retornadas automaticamente em todas as
- * queries.
+ * garante que apenas fazendas ativas são retornadas automaticamente em todas as
+ * queries, sem necessidade de filtrar manualmente no JPQL.
  */
 @Repository
 public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
 
     /**
-     * Lista todas as fazendas ativas de um produtor (paginado).
-     * A @SQLRestriction filtra automaticamente registros com active=false.
+     * Lista todas as fazendas ativas de um produtor com paginação.
+     * O @SQLRestriction da entidade filtra inativos automaticamente.
      *
-     * @param producerId ID do produtor
-     * @param pageable   parâmetros de paginação
+     * countQuery separado evita joins desnecessários no COUNT do Hibernate.
+     *
+     * @param producerId ID do produtor (parâmetro nomeado — previne SQL Injection)
+     * @param pageable   parâmetros de paginação e ordenação
      * @return página de fazendas ativas do produtor
      */
-    Page<FarmJpaEntity> findAllByProducerId(Long producerId, Pageable pageable);
+    @Query(value = "SELECT f FROM FarmJpaEntity f WHERE f.producerId = :producerId", countQuery = "SELECT COUNT(f) FROM FarmJpaEntity f WHERE f.producerId = :producerId")
+    Page<FarmJpaEntity> findAllByProducerId(@Param("producerId") Long producerId, Pageable pageable);
 }

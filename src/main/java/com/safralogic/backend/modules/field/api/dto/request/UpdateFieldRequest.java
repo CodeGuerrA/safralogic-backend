@@ -1,0 +1,25 @@
+package com.safralogic.backend.modules.field.api.dto.request;
+
+import java.math.BigDecimal;
+
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/**
+ * Request DTO para atualização de Talhão.
+ */
+@Schema(description = "Payload para atualização de um talhão existente")
+public record UpdateFieldRequest(
+
+        @Schema(description = "Nome ou código de identificação do talhão", example = "Gleba B") @NotBlank(message = "Field identification is mandatory") @Size(max = 100, message = "Identification must have a maximum of 100 characters") String identification,
+
+        @Schema(description = "Área em hectares (ha)", example = "200.0") @NotNull(message = "Area is mandatory") @DecimalMin(value = "0.01", message = "Area must be strictly positive") BigDecimal area,
+
+        @Schema(description = "Cultura atual plantada (opcional)", example = "Milho safrinha", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String currentCrop,
+
+        @Schema(description = "Tipo de solo", example = "Arenoso") @NotBlank(message = "Soil type is mandatory") String soilType) {
+}

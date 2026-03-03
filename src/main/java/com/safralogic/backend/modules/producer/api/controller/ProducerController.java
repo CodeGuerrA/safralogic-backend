@@ -2,8 +2,10 @@ package com.safralogic.backend.modules.producer.api.controller;
 
 import jakarta.validation.Valid;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,117 +41,128 @@ import lombok.extern.slf4j.Slf4j;
 @Tag(name = "Producers", description = "Endpoints para gerenciamento de produtores")
 public class ProducerController {
 
-    private final ProducerModuleFacade producerModuleFacade;
-    private final ProducerApiMapper producerApiMapper;
+        private final ProducerModuleFacade producerModuleFacade;
+        private final ProducerApiMapper producerApiMapper;
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Criar produtor", description = "Cria um novo produtor no sistema.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Produtor criado com sucesso", content = @Content(schema = @Schema(implementation = ProducerResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-            @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
-    })
-    public ResponseEntity<ProducerResponse> createProducer(
-            @RequestBody @Valid CreateProducerRequest request) {
+        @PostMapping
+        @ResponseStatus(HttpStatus.CREATED)
+        @Operation(summary = "Criar produtor", description = "Cria um novo produtor no sistema.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "201", description = "Produtor criado com sucesso", content = @Content(schema = @Schema(implementation = ProducerResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<ProducerResponse> createProducer(
+                        @RequestBody @Valid CreateProducerRequest request) {
 
-        log.info("Recebida requisicao de criacao de produtor");
+                log.info("Recebida requisicao de criacao de produtor");
 
-        CreateProducerDomainRequest domainRequest = new CreateProducerDomainRequest(
-                request.name(), request.email(), request.phone(),
-                request.whatsapp(), request.document(), request.documentType());
+                CreateProducerDomainRequest domainRequest = new CreateProducerDomainRequest(
+                                request.name(), request.email(), request.phone(),
+                                request.whatsapp(), request.document(), request.documentType());
 
-        Producer savedProducer = producerModuleFacade.createProducer(domainRequest);
+                Producer savedProducer = producerModuleFacade.createProducer(domainRequest);
 
-        ProducerResponse response = producerApiMapper.toResponse(savedProducer);
+                ProducerResponse response = producerApiMapper.toResponse(savedProducer);
 
-        log.info("Produtor criado com sucesso: id={}", savedProducer.getId());
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
+                log.info("Produtor criado com sucesso: id={}", savedProducer.getId());
+                return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        }
 
-    @GetMapping("/{id}")
-    @ResponseStatus(HttpStatus.OK)
-    @Operation(summary = "Buscar produtor por ID", description = "Retorna os dados de um produtor a partir do seu ID.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Produtor encontrado", content = @Content(schema = @Schema(implementation = ProducerResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Produtor não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-            @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
-    })
-    public ResponseEntity<ProducerResponse> findProducerById(
-            @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id) {
+        @GetMapping("/{id}")
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Buscar produtor por ID", description = "Retorna os dados de um produtor a partir do seu ID.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Produtor encontrado", content = @Content(schema = @Schema(implementation = ProducerResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Produtor não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<ProducerResponse> findProducerById(
+                        @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id) {
 
-        log.info("Recebida requisicao de busca de produtor: id={}", id);
+                log.info("Recebida requisicao de busca de produtor: id={}", id);
 
-        Producer producer = producerModuleFacade.findProducerById(id);
-        ProducerResponse response = producerApiMapper.toResponse(producer);
+                Producer producer = producerModuleFacade.findProducerById(id);
+                ProducerResponse response = producerApiMapper.toResponse(producer);
 
-        log.info("Produtor encontrado: id={}", id);
-        return ResponseEntity.ok(response);
-    }
+                log.info("Produtor encontrado: id={}", id);
+                return ResponseEntity.ok(response);
+        }
 
-    @GetMapping
-    @ResponseStatus(HttpStatus.OK)
-    @Operation(summary = "Listar produtores", description = "Lista todos os produtores ativos com paginação.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Lista de produtores retornada com sucesso"),
-            @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
-    })
-    public ResponseEntity<Page<ProducerResponse>> listProducers(
-            @PageableDefault(size = 10) Pageable pageable) {
+        @GetMapping
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Listar produtores", description = """
+                        Lista todos os produtores ativos com paginação.
 
-        log.info("Recebida requisicao de listagem de produtores: page={}, size={}",
-                pageable.getPageNumber(), pageable.getPageSize());
+                        **Parâmetros de paginação disponíveis:**
+                        - `page` — número da página (começa em **0**). Ex: `page=0`
+                        - `size` — quantidade de registros por página (padrão: **10**). Ex: `size=20`
+                        - `sort` — campo e direção de ordenação. Ex: `sort=name,asc` ou `sort=name,desc`
 
-        Page<Producer> producersPage = producerModuleFacade.listProducers(pageable);
-        Page<ProducerResponse> responsePage = producersPage.map(producerApiMapper::toResponse);
+                        **Exemplos de chamada:**
+                        - Primeira página com 10 resultados: `GET /api/v1/producers?page=0&size=10`
+                        - Segunda página, 5 por página, ordenado por nome: `GET /api/v1/producers?page=1&size=5&sort=name,asc`
+                        """)
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Lista de produtores retornada com sucesso"),
+                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<Page<ProducerResponse>> listProducers(
+                        @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
 
-        log.info("Produtores listados: total={}", producersPage.getTotalElements());
-        return ResponseEntity.ok(responsePage);
-    }
+                log.info("Recebida requisicao de listagem de produtores: page={}, size={}",
+                                pageable.getPageNumber(), pageable.getPageSize());
 
-    @PutMapping("/{id}")
-    @ResponseStatus(HttpStatus.OK)
-    @Operation(summary = "Atualizar produtor", description = "Atualiza os dados de um produtor existente.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Produtor atualizado com sucesso", content = @Content(schema = @Schema(implementation = ProducerResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Produtor não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-            @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
-    })
-    public ResponseEntity<ProducerResponse> updateProducer(
-            @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id,
-            @RequestBody @Valid UpdateProducerRequest request) {
+                Page<Producer> producersPage = producerModuleFacade.listProducers(pageable);
+                Page<ProducerResponse> responsePage = producersPage.map(producerApiMapper::toResponse);
 
-        log.info("Recebida requisicao de atualizacao de produtor: id={}", id);
+                log.info("Produtores listados: total={}", producersPage.getTotalElements());
+                return ResponseEntity.ok(responsePage);
+        }
 
-        UpdateProducerDomainRequest domainRequest = new UpdateProducerDomainRequest(
-                id, request.name(), request.email(), request.phone(),
-                request.whatsapp(), request.document(), request.documentType());
+        @PutMapping("/{id}")
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Atualizar produtor", description = "Atualiza os dados de um produtor existente.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Produtor atualizado com sucesso", content = @Content(schema = @Schema(implementation = ProducerResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Produtor não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<ProducerResponse> updateProducer(
+                        @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id,
+                        @RequestBody @Valid UpdateProducerRequest request) {
 
-        Producer updatedProducer = producerModuleFacade.updateProducer(domainRequest);
+                log.info("Recebida requisicao de atualizacao de produtor: id={}", id);
 
-        ProducerResponse response = producerApiMapper.toResponse(updatedProducer);
+                UpdateProducerDomainRequest domainRequest = new UpdateProducerDomainRequest(
+                                id, request.name(), request.email(), request.phone(),
+                                request.whatsapp(), request.document(), request.documentType());
 
-        log.info("Produtor atualizado com sucesso: id={}", id);
-        return ResponseEntity.ok(response);
-    }
+                Producer updatedProducer = producerModuleFacade.updateProducer(domainRequest);
 
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Deletar produtor", description = "Realiza o soft delete de um produtor, desativando-o no sistema.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Produtor deletado com sucesso"),
-            @ApiResponse(responseCode = "404", description = "Produtor não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-            @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
-    })
-    public ResponseEntity<Void> deleteProducer(
-            @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id) {
+                ProducerResponse response = producerApiMapper.toResponse(updatedProducer);
 
-        log.info("Recebida requisicao de soft delete de produtor: id={}", id);
+                log.info("Produtor atualizado com sucesso: id={}", id);
+                return ResponseEntity.ok(response);
+        }
 
-        producerModuleFacade.deleteProducer(id);
+        @DeleteMapping("/{id}")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        @Operation(summary = "Deletar produtor", description = "Realiza o soft delete de um produtor, desativando-o no sistema.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "204", description = "Produtor deletado com sucesso"),
+                        @ApiResponse(responseCode = "404", description = "Produtor não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<Void> deleteProducer(
+                        @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id) {
 
-        log.info("Produtor desativado com sucesso: id={}", id);
-        return ResponseEntity.noContent().build();
-    }
+                log.info("Recebida requisicao de soft delete de produtor: id={}", id);
+
+                producerModuleFacade.deleteProducer(id);
+
+                log.info("Produtor desativado com sucesso: id={}", id);
+                return ResponseEntity.noContent().build();
+        }
 }

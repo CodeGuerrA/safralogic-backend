@@ -54,7 +54,7 @@ class FarmControllerTest {
         // Assert
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
         assertNotNull(result.getBody());
-        assertEquals(response.id(), result.getBody().id());
+        assertEquals(response.id(), java.util.Objects.requireNonNull(result.getBody()).id());
         verify(facade, times(1)).createFarm(any());
     }
 
@@ -74,6 +74,7 @@ class FarmControllerTest {
         // Assert
         assertEquals(HttpStatus.OK, result.getStatusCode());
         assertNotNull(result.getBody());
+        assertEquals(response.id(), java.util.Objects.requireNonNull(result.getBody()).id());
         verify(facade, times(1)).findFarmById(1L);
     }
 

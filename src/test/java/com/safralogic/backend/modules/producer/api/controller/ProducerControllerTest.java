@@ -50,7 +50,7 @@ class ProducerControllerTest {
         // Assert
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
         assertNotNull(result.getBody());
-        assertEquals(response.id(), result.getBody().id());
+        assertEquals(response.id(), java.util.Objects.requireNonNull(result.getBody()).id());
         verify(facade, times(1)).createProducer(any());
     }
 

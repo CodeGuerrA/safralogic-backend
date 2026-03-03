@@ -2,8 +2,10 @@ package com.safralogic.backend.modules.farm.api.controller;
 
 import jakarta.validation.Valid;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -88,7 +90,18 @@ public class FarmController {
 
         @GetMapping
         @ResponseStatus(HttpStatus.OK)
-        @Operation(summary = "Listar fazendas por produtor", description = "Lista todas as fazendas ativas de um produtor. Retorna 404 se o produtor estiver inativo.")
+        @Operation(summary = "Listar fazendas por produtor", description = """
+                        Lista todas as fazendas ativas de um produtor. Retorna 404 se o produtor estiver inativo.
+
+                        **Parâmetros de paginação disponíveis:**
+                        - `page` — número da página (começa em **0**). Ex: `page=0`
+                        - `size` — quantidade de registros por página (padrão: **10**). Ex: `size=20`
+                        - `sort` — campo e direção de ordenação. Ex: `sort=name,asc` ou `sort=name,desc`
+
+                        **Exemplos de chamada:**
+                        - Primeira página, produtor 1: `GET /api/v1/farms?producerId=1&page=0&size=10`
+                        - Segunda página, 5 por página, ordenado por nome: `GET /api/v1/farms?producerId=1&page=1&size=5&sort=name,asc`
+                        """)
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Lista de fazendas retornada com sucesso"),
                         @ApiResponse(responseCode = "404", description = "Produtor não encontrado ou inativo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
@@ -96,7 +109,7 @@ public class FarmController {
         })
         public ResponseEntity<Page<FarmResponse>> listFarmsByProducer(
                         @Parameter(description = "ID do produtor", example = "1", required = true) @RequestParam Long producerId,
-                        @PageableDefault(size = 10) Pageable pageable) {
+                        @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
 
                 log.debug("Recebida requisicao de listagem de fazendas: producerId={}, page={}, size={}",
                                 producerId, pageable.getPageNumber(), pageable.getPageSize());
