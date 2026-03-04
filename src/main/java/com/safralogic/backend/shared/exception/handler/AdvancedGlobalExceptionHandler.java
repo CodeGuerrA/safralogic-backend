@@ -1,4 +1,5 @@
 package com.safralogic.backend.shared.exception.handler;
+import com.safralogic.backend.shared.exception.BusinessException;
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -11,7 +12,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 
 import com.safralogic.backend.modules.user.application.exception.AuthenticationException;
-import com.safralogic.backend.shared.exception.BusinessException;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
 import lombok.RequiredArgsConstructor;

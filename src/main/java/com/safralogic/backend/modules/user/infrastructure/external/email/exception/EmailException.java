@@ -1,6 +1,6 @@
 package com.safralogic.backend.modules.user.infrastructure.external.email.exception;
-
 import com.safralogic.backend.shared.exception.BusinessException;
+
 
 import org.springframework.http.HttpStatus;
 

@@ -1,11 +1,13 @@
 package com.safralogic.backend.modules.user.application.exception;
+import com.safralogic.backend.shared.exception.BusinessException;
 
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
-
 import org.springframework.http.HttpStatus;
 
-// Exceção lançada quando ocorre falha na exclusão de usuário
-public class UserDeleteException extends UserException {
+/**
+ * Exceção lançada quando ocorre falha na exclusão de usuário.
+ */
+public class UserDeleteException extends BusinessException {
 
     private final UserErrorCode userErrorCode;
 
@@ -17,42 +19,44 @@ public class UserDeleteException extends UserException {
     }
 
     public UserDeleteException(String message) {
-        super(UserErrorCode.USER_DELETION_FAILED.getMessageKey(), message,
-                resolveStatus(UserErrorCode.USER_DELETION_FAILED), (String) null);
+        super(UserErrorCode.USER_DELETION_FAILED.getMessageKey(), message, resolveStatus(UserErrorCode.USER_DELETION_FAILED));
         this.userErrorCode = UserErrorCode.USER_DELETION_FAILED;
     }
 
     public UserDeleteException(String message, String email) {
-        super(UserErrorCode.USER_DELETION_FAILED.getMessageKey(), message,
-                resolveStatus(UserErrorCode.USER_DELETION_FAILED), email);
+        super(UserErrorCode.USER_DELETION_FAILED.getMessageKey(), message, resolveStatus(UserErrorCode.USER_DELETION_FAILED));
         this.userErrorCode = UserErrorCode.USER_DELETION_FAILED;
+        addMetadata("email", email);
     }
 
     public UserDeleteException(UserErrorCode errorCode, String message, String email) {
-        super(errorCode.getMessageKey(), message, resolveStatus(errorCode), email);
+        super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
+        addMetadata("email", email);
     }
 
     public UserDeleteException(String message, String email, Throwable cause) {
-        super(UserErrorCode.USER_DELETION_FAILED.getMessageKey(), message,
-                resolveStatus(UserErrorCode.USER_DELETION_FAILED), email, cause);
+        super(UserErrorCode.USER_DELETION_FAILED.getMessageKey(), message, cause, resolveStatus(UserErrorCode.USER_DELETION_FAILED));
         this.userErrorCode = UserErrorCode.USER_DELETION_FAILED;
+        addMetadata("email", email);
     }
 
     public UserDeleteException(String message, Long userId, Throwable cause) {
-        super(UserErrorCode.USER_DELETION_FAILED.getMessageKey(), message,
-                resolveStatus(UserErrorCode.USER_DELETION_FAILED), userId, cause);
+        super(UserErrorCode.USER_DELETION_FAILED.getMessageKey(), message, cause, resolveStatus(UserErrorCode.USER_DELETION_FAILED));
         this.userErrorCode = UserErrorCode.USER_DELETION_FAILED;
+        addMetadata("userId", userId);
     }
 
     public UserDeleteException(UserErrorCode errorCode, String message, String email, Throwable cause) {
-        super(errorCode.getMessageKey(), message, resolveStatus(errorCode), email, cause);
+        super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
+        addMetadata("email", email);
     }
 
     public UserDeleteException(UserErrorCode errorCode, String message, Long userId, Throwable cause) {
-        super(errorCode.getMessageKey(), message, resolveStatus(errorCode), userId, cause);
+        super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
+        addMetadata("userId", userId);
     }
 
     public UserErrorCode getUserErrorCode() {

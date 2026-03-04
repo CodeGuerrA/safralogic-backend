@@ -4,7 +4,7 @@ description: "Orquestrador multi-agente de revisão de código — Quality Gate 
 
 # 🔍 WORKFLOW: Quality Gate — Code Review (/code-review)
 
-**Descrição**: Orquestração multi-agente de revisão de código. Coordena 5 sub-agentes especializados (A-E) + 1 validador cross-file (X) para auditoria binária.
+**Descrição**: Orquestração multi-agente de revisão de código. Coordena 6 sub-agentes especializados + 1 orquestrador (Tech Lead) para auditoria binária.
 
 ---
 
@@ -25,12 +25,12 @@ Para cada arquivo, aplique TODOS os pilares correspondentes da Dispatch Table. C
 
 | ID | Agente | Escopo |
 |:---|:-------|:-------|
-| **A** | `@reviewer-structure-guardian` | Nomenclatura, DI/Lombok, DTOs, OpenAPI |
-| **B** | `@reviewer-hexagonal-architect` | Hexagonal, DDD, Entity Separation |
-| **C** | `@reviewer-code-quality` | SOLID, Clean Code (mecânico), OOP, Performance |
-| **D** | `@reviewer-security-observability` | Segurança/PII, Exceptions, Logging, **Testes** |
-| **E** | `@clean-coder` | Legibilidade semântica, clareza de intenção |
-| **X** | `@reviewer-crossfile-validator` | V1-V6: Validações entre arquivos |
+| **1** | `@reviewer-architect` | SOLID, DRY, Hexagonal, Design Patterns, Fronteiras |
+| **2** | `@reviewer-quality` | Nomenclatura, Clean Code, Complexidade, Javadocs, Convenções |
+| **3** | `@reviewer-security` | OWASP, PII, SQL Injection, Exceptions, Logging |
+| **4** | `@reviewer-performance` | Big O, N+1, Cache, Índices, Escalabilidade |
+| **5** | `@reviewer-tester` | Cobertura, Edge Cases, E2E Relacional, Fixtures |
+| **6** | `@reviewer-bugs` | NullPointer, Transações, Lógica invertida, Concorrência |
 
 **Como funciona na prática**: A IA DEVE analisar o arquivo sob a perspectiva de CADA agente aplicável, seguindo rigorosamente o checklist e protocolo cognitivo de cada um.
 
@@ -59,12 +59,11 @@ Emita o relatório no formato padronizado do `@backend-auditor`:
 
 - **APROVADO**: Código 100% conforme (zero violações ALTA e MÉDIA).
 - **REPROVADO**: Se houver >= 1 violação ALTA ou MÉDIA.
-- **Checklist de Testes (OBRIGATÓRIO)**: Auditor deve verificar existência de arquivos de teste para:
-  - Cada novo Service.
-  - Cada novo Controller endpoint.
-  - Cada novo PersistenceAdapter.
+- **Checklist de Testes (OBRIGATÓRIO)**: Agente 5 (`@reviewer-tester`) deve verificar rigorosamente a existência de testes para:
+  - Cada novo Service, Controller endpoint, Adapter e Mapper.
   - Cada método de negócio novo em Domain Entities.
-  - Falta de testes = Violação MÉDIA automática.
+  - Teste E2E relacional para entidades com dependências.
+  - O não cumprimento = Violação ALTA automática.
 
 ### PASSO 5 — Pós-Review
 Pergunte: *"Foram encontradas [N] violações. Correção automática ou manual?"*

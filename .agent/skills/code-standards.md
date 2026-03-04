@@ -12,7 +12,7 @@ Este documento é o **guia supremo de referência técnica** para todo o desenvo
 ## Pilar 1: Nomenclatura
 
 **PODE:**
-- Código 100% em INGLÊS. Comentários/Javadoc em PT-BR.
+- Código 100% em INGLÊS. Comentários/Javadoc em PT-BR. Todo código/módulo **DEVE** possuir Javadocs detalhados que explicam de forma inteligente e clara as regras de negócio de modo que um leigo ou iniciante possa ler e entender a intenção sistêmica sem precisar ver cada linha. Comentários óbvios como `// Seta o valor X` são PROIBIDOS.
 - DTOs: sufixos `Request` e `Response` ÚNICOS aceitos para transferência de dados.
 - Classes: `PascalCase` / Métodos e variáveis: `camelCase` / Constantes `static final`: `UPPER_SNAKE_CASE`.
 - Pacotes: `lowercase` sem separadores.
@@ -89,7 +89,8 @@ Este documento é o **guia supremo de referência técnica** para todo o desenvo
 | Domain DTOs | `domain/dto/` | `record`, Java puro, zero anotações de framework |
 | Infrastructure DTOs | `infrastructure/.../dto/` | `record`, anotações do sistema externo |
 
-**Fluxo**: Controller recebe API DTO → converte → Domain DTO → Port/Service.
+**Fluxo**: Controller recebe API DTO → converte → Domain DTO → Port/Service. 
+**Conversão DTO ↔ Domain**: Sempre utilize obrigatoriamente **MapStruct** (`@Mapper(componentModel = "spring")`). Mapeadores manuais são PROIBIDOS.
 
 ---
 
@@ -97,6 +98,7 @@ Este documento é o **guia supremo de referência técnica** para todo o desenvo
 
 - **SRP**: **1 Service = 1 operação = 1 método público `execute()`**. Padrão obrigatório: `CreateExampleService`, `FindExampleService`, `UpdateExampleService`, `DeleteExampleService`, `ListExampleService`. Extração obrigatória de validações para `Validator`.
 - **OCP**: Cadeias if/else por tipo extensível → Strategy. Conjunto fixo pequeno → ACEITAR.
+- **Comentários de Negócio:** Tudo que tiver uma regra não-trivial DEVE ser acompanhado de um comentário inteligente que conte "A História e o Motivo" da regra, para conhecimento de domínio.
 - **LSP**: Subclasses não podem restringir contrato do pai nem lançar `UnsupportedOperationException`.
 - **ISP**: Interfaces com métodos não usados por todos implementadores → dividir. **Ports obrigatoriamente separados**: `SavePort`, `FindPort`, `ListPort`, `UpdatePort` — nunca um `RepositoryPort` genérico.
 - **DIP**: Domínio depende apenas de abstrações (Ports). `new` de classes de infra em Services → VIOLAÇÃO Alta.
@@ -174,7 +176,7 @@ Este documento é o **guia supremo de referência técnica** para todo o desenvo
 - **Domain Entity** (`domain/entity/`): POJO puro, sem framework.
 - **JPA Entity** (`infrastructure/repository/entity/`): sufixo `*JpaEntity`.
 - Anotações JPA em `domain/` → **VIOLAÇÃO Alta**.
-- Mapper obrigatório entre Domain Entity ↔ JPA Entity.
+- Mapper obrigatório entre Domain Entity ↔ JPA Entity: Deve-se utilizar **OBRIGATORIAMENTE o MapStruct**.
 
 ---
 

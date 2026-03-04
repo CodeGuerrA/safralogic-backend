@@ -1,9 +1,9 @@
 package com.safralogic.backend.modules.user.application.orchestrator;
 
+import com.safralogic.backend.shared.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.user.application.exception.UserException;
 import com.safralogic.backend.modules.user.application.service.user.UserEmailUpdateService;
 import com.safralogic.backend.modules.user.application.service.user.UserFinderService;
 import com.safralogic.backend.modules.user.application.validator.EmailUpdateValidator;
@@ -43,7 +43,7 @@ public class UpdateUserOrchestrator {
             log.info("Email do usuário atualizado com sucesso: userId={}", userId);
             return updatedUser;
 
-        } catch (UserException ex) {
+        } catch (BusinessException ex) {
             log.error("Falha ao atualizar email no banco, revertendo Keycloak: userId={}", userId, ex);
             identityProviderPort.updateUser(user.getKeycloakId(), previousEmail);
             throw ex;

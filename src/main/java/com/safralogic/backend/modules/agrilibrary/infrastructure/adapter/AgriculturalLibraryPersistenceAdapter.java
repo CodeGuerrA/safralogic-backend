@@ -25,6 +25,8 @@ import lombok.extern.slf4j.Slf4j;
 public class AgriculturalLibraryPersistenceAdapter
         implements SaveAgriLibraryPort, FindAgriLibraryPort, DeleteAgriLibraryPort, ListAgriLibraryPort {
 
+    private static final String CONTEXT_ERROR_LOG = "contexto: id={}, erro={}";
+
     private final AgriculturalLibraryRepository repository;
 
     @Override
@@ -35,7 +37,7 @@ public class AgriculturalLibraryPersistenceAdapter
             AgriculturalLibraryJpaEntity saved = repository.save(jpaEntity);
             return toDomainEntity(saved);
         } catch (Exception e) {
-            log.error("contexto: id={}, erro={}", entity.getId(), e.getMessage(), e);
+            log.error(CONTEXT_ERROR_LOG, entity.getId(), e.getMessage(), e);
             throw new AgriLibraryPersistenceException("Error saving agricultural library item", e);
         }
     }
@@ -46,7 +48,7 @@ public class AgriculturalLibraryPersistenceAdapter
         try {
             return repository.findByIdAndUserId(id, userId).map(this::toDomainEntity);
         } catch (Exception e) {
-            log.error("contexto: id={}, erro={}", id, e.getMessage(), e);
+            log.error(CONTEXT_ERROR_LOG, id, e.getMessage(), e);
             throw new AgriLibraryPersistenceException("Error finding agricultural library item", e);
         }
     }
@@ -60,7 +62,7 @@ public class AgriculturalLibraryPersistenceAdapter
                 repository.save(entity);
             });
         } catch (Exception e) {
-            log.error("contexto: id={}, erro={}", id, e.getMessage(), e);
+            log.error(CONTEXT_ERROR_LOG, id, e.getMessage(), e);
             throw new AgriLibraryPersistenceException("Error deleting agricultural library item", e);
         }
     }

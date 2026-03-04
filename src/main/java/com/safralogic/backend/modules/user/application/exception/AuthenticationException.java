@@ -1,10 +1,10 @@
 package com.safralogic.backend.modules.user.application.exception;
+import com.safralogic.backend.shared.exception.BusinessException;
 
 /**
  * Exceção lançada quando ocorre falha na autenticação.
  */
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
-import com.safralogic.backend.shared.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 
 public class AuthenticationException extends BusinessException {

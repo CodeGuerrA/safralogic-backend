@@ -1,10 +1,10 @@
 package com.safralogic.backend.modules.user.infrastructure.external.keycloak.adapter;
 
+import com.safralogic.backend.shared.exception.BusinessException;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.user.domain.port.identity.IdentityProviderPort;
 import com.safralogic.backend.modules.user.domain.port.identity.UserRollbackPort;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakRollbackException;
 
 import lombok.RequiredArgsConstructor;
@@ -25,7 +25,7 @@ public class KeycloakRollback implements UserRollbackPort {
         try {
             identityProviderPort.deactivateUser(identityProviderId);
             log.info("Rollback concluido com sucesso: username={}", username);
-        } catch (KeycloakException e) {
+        } catch (BusinessException e) {
             log.error("Falha no rollback: identityProviderId={}, username={}", identityProviderId, username, e);
             throw new KeycloakRollbackException("Falha ao executar rollback no provedor de identidade",
                     identityProviderId, e);

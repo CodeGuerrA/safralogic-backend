@@ -1,11 +1,13 @@
 package com.safralogic.backend.modules.user.application.exception;
+import com.safralogic.backend.shared.exception.BusinessException;
 
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
-
-// Exceção lançada quando ocorre falha na criação de usuário
 import org.springframework.http.HttpStatus;
 
-public class UserCreationException extends UserException {
+/**
+ * Exceção lançada quando ocorre falha na criação de usuário.
+ */
+public class UserCreationException extends BusinessException {
 
     private final UserErrorCode userErrorCode;
 
@@ -17,31 +19,32 @@ public class UserCreationException extends UserException {
     }
 
     public UserCreationException(String message) {
-        super(UserErrorCode.USER_CREATION_FAILED.getMessageKey(), message,
-                resolveStatus(UserErrorCode.USER_CREATION_FAILED), (String) null);
+        super(UserErrorCode.USER_CREATION_FAILED.getMessageKey(), message, resolveStatus(UserErrorCode.USER_CREATION_FAILED));
         this.userErrorCode = UserErrorCode.USER_CREATION_FAILED;
     }
 
     public UserCreationException(String message, String email) {
-        super(UserErrorCode.USER_CREATION_FAILED.getMessageKey(), message,
-                resolveStatus(UserErrorCode.USER_CREATION_FAILED), email);
+        super(UserErrorCode.USER_CREATION_FAILED.getMessageKey(), message, resolveStatus(UserErrorCode.USER_CREATION_FAILED));
         this.userErrorCode = UserErrorCode.USER_CREATION_FAILED;
+        addMetadata("email", email);
     }
 
     public UserCreationException(UserErrorCode errorCode, String message, String email) {
-        super(errorCode.getMessageKey(), message, resolveStatus(errorCode), email);
+        super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
+        addMetadata("email", email);
     }
 
     public UserCreationException(String message, String email, Throwable cause) {
-        super(UserErrorCode.USER_CREATION_FAILED.getMessageKey(), message,
-                resolveStatus(UserErrorCode.USER_CREATION_FAILED), email, cause);
+        super(UserErrorCode.USER_CREATION_FAILED.getMessageKey(), message, cause, resolveStatus(UserErrorCode.USER_CREATION_FAILED));
         this.userErrorCode = UserErrorCode.USER_CREATION_FAILED;
+        addMetadata("email", email);
     }
 
     public UserCreationException(UserErrorCode errorCode, String message, String email, Throwable cause) {
-        super(errorCode.getMessageKey(), message, resolveStatus(errorCode), email, cause);
+        super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
+        addMetadata("email", email);
     }
 
     public UserErrorCode getUserErrorCode() {

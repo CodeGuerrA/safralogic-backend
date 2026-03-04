@@ -1,14 +1,17 @@
 package com.safralogic.backend.modules.producer.application.exception;
 
+import com.safralogic.backend.shared.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 
 /**
  * Exceção lançada quando ocorre erro de persistência no módulo Producer.
- * Substitui RuntimeException genérica no adapter de infraestrutura.
  */
-public class ProducerPersistenceException extends ProducerException {
+public class ProducerPersistenceException extends BusinessException {
 
     public ProducerPersistenceException(String errorCode, String message, Long producerId, Throwable cause) {
-        super(errorCode, message, HttpStatus.INTERNAL_SERVER_ERROR, producerId, cause);
+        super(errorCode, message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
+        if (producerId != null) {
+            addMetadata("producerId", producerId);
+        }
     }
 }

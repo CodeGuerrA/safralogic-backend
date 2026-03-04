@@ -1,9 +1,8 @@
 package com.safralogic.backend.modules.user.application.exception;
+import com.safralogic.backend.shared.exception.BusinessException;
 
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
-
 import lombok.Getter;
-
 import org.springframework.http.HttpStatus;
 
 /**
@@ -12,35 +11,36 @@ import org.springframework.http.HttpStatus;
  * para manter o domínio agnóstico a frameworks.
  */
 @Getter
-public class UserPersistenceException extends UserException {
+public class UserPersistenceException extends BusinessException {
 
     private final UserErrorCode userErrorCode;
+    private final String email;
 
-    // Construtor principal permitindo código de erro específico
     public UserPersistenceException(UserErrorCode errorCode, String message, String email, Throwable cause) {
-        super(errorCode.getMessageKey(), message, HttpStatus.INTERNAL_SERVER_ERROR, email,
-                cause);
+        super(errorCode.getMessageKey(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
         this.userErrorCode = errorCode;
+        this.email = email;
+        addMetadata("email", email);
     }
 
-    // Construtor para erro genérico (assume UPDATE como default para
-    // retrocompatibilidade)
     public UserPersistenceException(String message, String email, Throwable cause) {
-        super(UserErrorCode.USER_UPDATE_FAILED.getMessageKey(), message,
-                HttpStatus.INTERNAL_SERVER_ERROR, email, cause);
+        super(UserErrorCode.USER_UPDATE_FAILED.getMessageKey(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
         this.userErrorCode = UserErrorCode.USER_UPDATE_FAILED;
+        this.email = email;
+        addMetadata("email", email);
     }
 
-    // Construtor com código de erro e sem causa
     public UserPersistenceException(UserErrorCode errorCode, String message, String email) {
-        super(errorCode.getMessageKey(), message, HttpStatus.INTERNAL_SERVER_ERROR, email);
+        super(errorCode.getMessageKey(), message, HttpStatus.INTERNAL_SERVER_ERROR);
         this.userErrorCode = errorCode;
+        this.email = email;
+        addMetadata("email", email);
     }
 
-    // Construtor simples (assume UPDATE como default)
     public UserPersistenceException(String message, String email) {
-        super(UserErrorCode.USER_UPDATE_FAILED.getMessageKey(), message,
-                HttpStatus.INTERNAL_SERVER_ERROR, email);
+        super(UserErrorCode.USER_UPDATE_FAILED.getMessageKey(), message, HttpStatus.INTERNAL_SERVER_ERROR);
         this.userErrorCode = UserErrorCode.USER_UPDATE_FAILED;
+        this.email = email;
+        addMetadata("email", email);
     }
 }

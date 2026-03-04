@@ -25,6 +25,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class UserModuleFacadeImpl implements UserModuleFacade {
 
+    private static final String USER_ID_LOG = "userId={}";
+
     private final UserCreationService userCreationService;
     private final UserDeletionService userDeletionService;
     private final UserReactivationService userReactivationService;
@@ -97,7 +99,7 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
     @Override
     public void setPermanentPassword(String userId, String newPassword) {
         log.info("Facade: Solicitacao de definicao de senha permanente recebida.");
-        log.debug("userId={}", userId);
+        log.debug(USER_ID_LOG, userId);
 
         userPermanentPasswordService.setPermanentPassword(userId, newPassword);
     }
@@ -105,7 +107,7 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
     @Override
     public void assignRole(String userId, UserRole role) {
         log.info("Facade: Solicitacao de atribuicao de role {} recebida", role);
-        log.debug("userId={}", userId);
+        log.debug(USER_ID_LOG, userId);
 
         userRoleAssignmentService.assignRole(userId, role);
     }
@@ -113,7 +115,7 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
     @Override
     public void removeRole(String userId, UserRole role) {
         log.info("Facade: Solicitacao de remocao de role {} recebida", role);
-        log.debug("userId={}", userId);
+        log.debug(USER_ID_LOG, userId);
 
         userRoleRemoverService.removeRole(userId, role);
     }

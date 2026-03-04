@@ -1,14 +1,18 @@
 package com.safralogic.backend.modules.ai.infrastructure.exception;
 
+import com.safralogic.backend.shared.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 
-public class AiIntegrationException extends AiException {
+/**
+ * Exceção lançada quando ocorre erro na integração com serviços de IA.
+ */
+public class AiIntegrationException extends BusinessException {
 
     public AiIntegrationException(String message) {
-        super(AiErrorCode.INTEGRATION_ERROR.getErrorCode(), message, HttpStatus.SERVICE_UNAVAILABLE);
+        super("AI_INTEGRATION_ERROR", message, HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     public AiIntegrationException(String message, Throwable cause) {
-        super(AiErrorCode.INTEGRATION_ERROR.getErrorCode(), message, HttpStatus.SERVICE_UNAVAILABLE, cause);
+        super("AI_INTEGRATION_ERROR", message, cause, HttpStatus.SERVICE_UNAVAILABLE);
     }
 }

@@ -1,14 +1,17 @@
 package com.safralogic.backend.modules.farm.application.exception;
 
+import com.safralogic.backend.shared.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 
 /**
  * Exceção lançada quando ocorre erro de persistência no módulo Farm.
- * Substitui RuntimeException genérica no adapter de infraestrutura.
  */
-public class FarmPersistenceException extends FarmException {
+public class FarmPersistenceException extends BusinessException {
 
     public FarmPersistenceException(String errorCode, String message, Long farmId, Throwable cause) {
-        super(errorCode, message, HttpStatus.INTERNAL_SERVER_ERROR, farmId, cause);
+        super(errorCode, message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
+        if (farmId != null) {
+            addMetadata("farmId", farmId);
+        }
     }
 }

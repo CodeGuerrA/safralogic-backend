@@ -53,7 +53,7 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
             log.debug("Código de recuperação salvo no Redis para: {}", email);
         } catch (Exception e) {
             log.error("Erro ao salvar código de recuperação no Redis para: {}", email, e);
-            throw new RuntimeException("Erro ao salvar código de recuperação", e);
+            throw new com.safralogic.backend.modules.user.application.exception.UserPersistenceException("Erro ao salvar código de recuperação no Redis", email, e);
         }
     }
 
@@ -75,7 +75,7 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
             return redisTemplate.opsForValue().get(key);
         } catch (Exception e) {
             log.error("Erro ao buscar código de recuperação no Redis para: {}", email, e);
-            throw new RuntimeException("Erro ao buscar código de recuperação", e);
+            throw new com.safralogic.backend.modules.user.application.exception.UserPersistenceException("Erro ao buscar código de recuperação no Redis", email, e);
         }
     }
 
@@ -96,7 +96,7 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
             log.debug("Código de recuperação removido do Redis para: {}", email);
         } catch (Exception e) {
             log.error("Erro ao remover código de recuperação do Redis para: {}", email, e);
-            throw new RuntimeException("Erro ao remover código de recuperação", e);
+            throw new com.safralogic.backend.modules.user.application.exception.UserPersistenceException("Erro ao remover código de recuperação no Redis", email, e);
         }
     }
 }

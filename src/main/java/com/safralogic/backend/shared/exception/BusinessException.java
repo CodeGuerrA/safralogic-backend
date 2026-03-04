@@ -1,4 +1,5 @@
 package com.safralogic.backend.shared.exception;
+import com.safralogic.backend.shared.exception.BusinessException;
 
 import java.util.HashMap;
 import java.util.Map;

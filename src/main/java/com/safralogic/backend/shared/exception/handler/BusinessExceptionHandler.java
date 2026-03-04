@@ -1,4 +1,5 @@
 package com.safralogic.backend.shared.exception.handler;
+import com.safralogic.backend.shared.exception.BusinessException;
 
 import java.util.List;
 
@@ -7,7 +8,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.WebRequest;
 
-import com.safralogic.backend.shared.exception.BusinessException;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
 import lombok.RequiredArgsConstructor;
