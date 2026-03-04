@@ -1,6 +1,6 @@
 package com.safralogic.backend.modules.user.application.exception;
-import com.safralogic.backend.shared.exception.BusinessException;
 
+import com.safralogic.backend.shared.exception.BusinessException;
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import org.springframework.http.HttpStatus;
 
@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
  */
 public class UserDeleteException extends BusinessException {
 
+    private static final String METADATA_EMAIL = "email";
     private final UserErrorCode userErrorCode;
 
     private static HttpStatus resolveStatus(UserErrorCode errorCode) {
@@ -26,19 +27,19 @@ public class UserDeleteException extends BusinessException {
     public UserDeleteException(String message, String email) {
         super(UserErrorCode.USER_DELETION_FAILED.getMessageKey(), message, resolveStatus(UserErrorCode.USER_DELETION_FAILED));
         this.userErrorCode = UserErrorCode.USER_DELETION_FAILED;
-        addMetadata("email", email);
+        addMetadata(METADATA_EMAIL, email);
     }
 
     public UserDeleteException(UserErrorCode errorCode, String message, String email) {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
-        addMetadata("email", email);
+        addMetadata(METADATA_EMAIL, email);
     }
 
     public UserDeleteException(String message, String email, Throwable cause) {
         super(UserErrorCode.USER_DELETION_FAILED.getMessageKey(), message, cause, resolveStatus(UserErrorCode.USER_DELETION_FAILED));
         this.userErrorCode = UserErrorCode.USER_DELETION_FAILED;
-        addMetadata("email", email);
+        addMetadata(METADATA_EMAIL, email);
     }
 
     public UserDeleteException(String message, Long userId, Throwable cause) {
@@ -50,7 +51,7 @@ public class UserDeleteException extends BusinessException {
     public UserDeleteException(UserErrorCode errorCode, String message, String email, Throwable cause) {
         super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
-        addMetadata("email", email);
+        addMetadata(METADATA_EMAIL, email);
     }
 
     public UserDeleteException(UserErrorCode errorCode, String message, Long userId, Throwable cause) {
