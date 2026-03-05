@@ -25,7 +25,7 @@ public class UserRoleAssignmentService {
         log.debug("keycloakId={}", keycloakId);
 
         userRoleValidator.validateUserExists(keycloakId);
-        userRoleValidator.validateUserHasNoSystemRole(keycloakId, role);
+        userRoleValidator.validateUserHasNoSystemRole(keycloakId);
 
         userRoleAssignmentPort.removeAllRoles(keycloakId);
         userRoleAssignmentPort.assignRole(keycloakId, role);
