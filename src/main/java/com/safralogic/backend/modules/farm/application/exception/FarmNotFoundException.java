@@ -9,7 +9,6 @@ import lombok.Getter;
 
 /**
  * Exceção lançada quando uma fazenda não é encontrada no sistema.
- * Segue o padrão de BusinessException com metadados para auditoria.
  */
 @Getter
 public class FarmNotFoundException extends BusinessException {
@@ -19,28 +18,12 @@ public class FarmNotFoundException extends BusinessException {
     private final Long farmId;
 
     /**
-     * Construtor completo com código de erro, mensagem, ID da fazenda e causa.
-     */
-    public FarmNotFoundException(FarmErrorCode errorCode, String message, Long farmId, Throwable cause) {
-        super(errorCode.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.farmErrorCode = errorCode;
-        this.farmId = farmId;
-        addMetadata(METADATA_FARM_ID, farmId);
-    }
-
-    /**
-     * Construtor com mensagem padrão de fazenda não encontrada, ID da fazenda e
-     * causa.
-     */
-    public FarmNotFoundException(String message, Long farmId, Throwable cause) {
-        super(FarmErrorCode.FARM_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.farmErrorCode = FarmErrorCode.FARM_NOT_FOUND;
-        this.farmId = farmId;
-        addMetadata(METADATA_FARM_ID, farmId);
-    }
-
-    /**
-     * Construtor com código de erro, mensagem e ID da fazenda.
+     * Construtor para violações de regras de negócio (Camada de Aplicação).
+     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
+     *
+     * @param errorCode Código de erro específico do domínio
+     * @param message Mensagem detalhada para log e depuração
+     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
      */
     public FarmNotFoundException(FarmErrorCode errorCode, String message, Long farmId) {
         super(errorCode.getMessageKey(), message, HttpStatus.NOT_FOUND);
@@ -50,20 +33,17 @@ public class FarmNotFoundException extends BusinessException {
     }
 
     /**
-     * Construtor com mensagem padrão de fazenda não encontrada e ID da fazenda.
+     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
+     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     *
+     * @param message Mensagem descrevendo a falha técnica
+     * @param identifier Identificador do recurso relacionado
+     * @param cause A causa raiz da exceção
      */
-    public FarmNotFoundException(String message, Long farmId) {
-        super(FarmErrorCode.FARM_NOT_FOUND.getMessageKey(), message, HttpStatus.NOT_FOUND);
+    public FarmNotFoundException(String message, Long farmId, Throwable cause) {
+        super(FarmErrorCode.FARM_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
         this.farmErrorCode = FarmErrorCode.FARM_NOT_FOUND;
         this.farmId = farmId;
         addMetadata(METADATA_FARM_ID, farmId);
-    }
-
-    /**
-     * Construtor simplificado que recebe apenas o ID da fazenda.
-     * Útil para chamadas breves em serviços de busca.
-     */
-    public FarmNotFoundException(Long farmId) {
-        this("Fazenda nao encontrada", farmId);
     }
 }

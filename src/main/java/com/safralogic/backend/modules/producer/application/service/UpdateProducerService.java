@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 
 /**
  * Serviço responsável pela atualização de dados de um produtor existente.
@@ -34,7 +35,7 @@ public class UpdateProducerService {
         log.info("Iniciando atualizacao de produtor: id={}", request.id());
 
         Producer producer = findPort.findById(request.id())
-                .orElseThrow(() -> new ProducerNotFoundException(request.id()));
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND, "Produtor não encontrado", request.id()));
 
         producer.update(
                 request.name(),

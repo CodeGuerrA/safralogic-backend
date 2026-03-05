@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 
 /**
  * Serviço responsável pelo soft delete de um talhão.
@@ -27,7 +28,7 @@ public class DeleteFieldService {
         log.info("Iniciando soft delete de talhao: id={}", id);
 
         Field field = findPort.findById(id)
-                .orElseThrow(() -> new FieldNotFoundException(id));
+                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", id));
 
         // Valida se a fazenda está ativa, caso contrário não faria sentido inativar
         // algo que já estaria inativado em cascata lógica.

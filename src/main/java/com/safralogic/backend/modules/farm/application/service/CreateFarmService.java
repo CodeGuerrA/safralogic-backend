@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 
 /**
  * Serviço responsável pela criação de uma nova fazenda associada a um produtor.
@@ -34,7 +35,7 @@ public class CreateFarmService {
         log.info("Iniciando criacao de fazenda: producerId={}", request.producerId());
 
         producerFindPort.findById(request.producerId())
-                .orElseThrow(() -> new ProducerNotFoundException(request.producerId()));
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND, "Produtor não encontrado", request.producerId()));
 
         Farm farm = Farm.builder()
                 .name(request.name())

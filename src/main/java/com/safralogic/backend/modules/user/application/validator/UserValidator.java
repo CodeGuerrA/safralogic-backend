@@ -7,6 +7,7 @@ import com.safralogic.backend.modules.user.domain.port.persistence.UserExistence
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 
 @Slf4j
 @Component
@@ -25,7 +26,7 @@ public class UserValidator {
     public void validateExistence(String userId) {
         log.debug("Validando existência do usuário: {}", userId);
         if (!userExistencePort.existsByKeycloakId(userId)) {
-            throw new UserNotFoundException("Usuario nao encontrado", userId);
+            throw new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuario nao encontrado", userId);
         }
     }
 }

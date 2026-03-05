@@ -8,6 +8,7 @@ import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 
 @Slf4j
 @Service
@@ -21,7 +22,7 @@ public class UserFinderService {
         return userFindPort.findByEmail(email)
                 .orElseThrow(() -> {
                     log.warn("Usuario nao encontrado por email");
-                    return new UserNotFoundException("Usuario nao encontrado", email);
+                    return new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuario nao encontrado", email);
                 });
     }
 
@@ -30,7 +31,7 @@ public class UserFinderService {
         return userFindPort.findByKeycloakId(id)
                 .orElseThrow(() -> {
                     log.warn("Usuario nao encontrado: id={}", id);
-                    return new UserNotFoundException("Usuário não encontrado com ID: " + id, id);
+                    return new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuário não encontrado com ID: " + id, String.valueOf(id));
                 });
     }
 
@@ -39,7 +40,7 @@ public class UserFinderService {
         return userFindPort.findByKeycloakId(keycloakId)
                 .orElseThrow(() -> {
                     log.warn("Usuario nao encontrado: keycloakId={}", keycloakId);
-                    return new UserNotFoundException("Usuario nao encontrado", keycloakId);
+                    return new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuario nao encontrado", keycloakId);
                 });
     }
 

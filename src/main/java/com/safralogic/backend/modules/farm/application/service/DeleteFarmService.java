@@ -9,6 +9,7 @@ import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 
 /**
  * Serviço responsável pela exclusão (soft delete) de uma fazenda.
@@ -31,7 +32,7 @@ public class DeleteFarmService {
         log.info("Iniciando soft delete de fazenda: id={}", id);
 
         Farm farm = findPort.findById(id)
-                .orElseThrow(() -> new FarmNotFoundException(id));
+                .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", id));
 
         farm.deactivate();
         savePort.save(farm);

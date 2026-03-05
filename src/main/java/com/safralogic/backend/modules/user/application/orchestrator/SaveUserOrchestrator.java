@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.user.application.orchestrator;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.user.application.exception.UserCreationException;
+import com.safralogic.backend.modules.user.application.exception.UserPersistenceException;
 import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationRequest;
 import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationResponse;
 import com.safralogic.backend.modules.user.domain.entity.User;
@@ -10,7 +11,6 @@ import com.safralogic.backend.modules.user.domain.port.identity.IdentityProvider
 import com.safralogic.backend.modules.user.domain.port.identity.UserRollbackPort;
 import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserSavePort;
-import com.safralogic.backend.modules.user.infrastructure.exception.UserPersistenceException;
 import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.RequiredArgsConstructor;

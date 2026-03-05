@@ -7,62 +7,44 @@ import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.Getter;
 
-/**
- * Exceção lançada quando um item da biblioteca agrícola não é encontrado.
- * Segue o padrão de BusinessException com metadados para auditoria.
- */
 @Getter
+/**
+ * Exceção padronizada para o módulo.
+ * Implementa a regra de 2 construtores para separação de responsabilidades entre camadas.
+ */
 public class AgriLibraryNotFoundException extends BusinessException {
 
-    private static final String METADATA_AGRI_LIBRARY_ID = "agriLibraryId";
-    private final AgriLibraryErrorCode agriLibraryErrorCode;
-    private final Long agriLibraryId;
+    private static final String METADATA_LIBRARY_ID = "libraryId";
+    private final AgriLibraryErrorCode libraryErrorCode;
+    private final Long libraryId;
 
     /**
-     * Construtor completo com código de erro, mensagem, ID do item e causa.
+     * Construtor para violações de regras de negócio (Camada de Aplicação).
+     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
+     *
+     * @param errorCode Código de erro específico do domínio
+     * @param message Mensagem detalhada para log e depuração
+     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
      */
-    public AgriLibraryNotFoundException(AgriLibraryErrorCode errorCode, String message, Long agriLibraryId,
-            Throwable cause) {
-        super(errorCode.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.agriLibraryErrorCode = errorCode;
-        this.agriLibraryId = agriLibraryId;
-        addMetadata(METADATA_AGRI_LIBRARY_ID, agriLibraryId);
-    }
-
-    /**
-     * Construtor com mensagem padrão, ID do item e causa.
-     */
-    public AgriLibraryNotFoundException(String message, Long agriLibraryId, Throwable cause) {
-        super(AgriLibraryErrorCode.AGRI_LIBRARY_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.agriLibraryErrorCode = AgriLibraryErrorCode.AGRI_LIBRARY_NOT_FOUND;
-        this.agriLibraryId = agriLibraryId;
-        addMetadata(METADATA_AGRI_LIBRARY_ID, agriLibraryId);
-    }
-
-    /**
-     * Construtor com código de erro, mensagem e ID do item.
-     */
-    public AgriLibraryNotFoundException(AgriLibraryErrorCode errorCode, String message, Long agriLibraryId) {
+    public AgriLibraryNotFoundException(AgriLibraryErrorCode errorCode, String message, Long libraryId) {
         super(errorCode.getMessageKey(), message, HttpStatus.NOT_FOUND);
-        this.agriLibraryErrorCode = errorCode;
-        this.agriLibraryId = agriLibraryId;
-        addMetadata(METADATA_AGRI_LIBRARY_ID, agriLibraryId);
+        this.libraryErrorCode = errorCode;
+        this.libraryId = libraryId;
+        addMetadata(METADATA_LIBRARY_ID, libraryId);
     }
 
     /**
-     * Construtor com mensagem padrão e ID do item.
+     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
+     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     *
+     * @param message Mensagem descrevendo a falha técnica
+     * @param identifier Identificador do recurso relacionado
+     * @param cause A causa raiz da exceção
      */
-    public AgriLibraryNotFoundException(String message, Long agriLibraryId) {
-        super(AgriLibraryErrorCode.AGRI_LIBRARY_NOT_FOUND.getMessageKey(), message, HttpStatus.NOT_FOUND);
-        this.agriLibraryErrorCode = AgriLibraryErrorCode.AGRI_LIBRARY_NOT_FOUND;
-        this.agriLibraryId = agriLibraryId;
-        addMetadata(METADATA_AGRI_LIBRARY_ID, agriLibraryId);
-    }
-
-    /**
-     * Construtor simplificado que recebe apenas o ID do item.
-     */
-    public AgriLibraryNotFoundException(Long agriLibraryId) {
-        this("Item da biblioteca agricola nao encontrado", agriLibraryId);
+    public AgriLibraryNotFoundException(String message, Long libraryId, Throwable cause) {
+        super(AgriLibraryErrorCode.AGRI_LIBRARY_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
+        this.libraryErrorCode = AgriLibraryErrorCode.AGRI_LIBRARY_NOT_FOUND;
+        this.libraryId = libraryId;
+        addMetadata(METADATA_LIBRARY_ID, libraryId);
     }
 }

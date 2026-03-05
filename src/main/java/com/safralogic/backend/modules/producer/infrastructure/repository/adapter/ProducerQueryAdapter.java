@@ -8,11 +8,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.producer.application.exception.ProducerPersistenceException;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
-import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerListPort;
-import com.safralogic.backend.modules.producer.infrastructure.exception.ProducerPersistenceException;
 import com.safralogic.backend.modules.producer.infrastructure.repository.ProducerRepository;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapper;
 
@@ -54,7 +53,6 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort 
         } catch (DataAccessException e) {
             log.error("Erro ao buscar produtor por id={}: {}", id, e.getMessage(), e);
             throw new ProducerPersistenceException(
-                    ProducerErrorCode.PRODUCER_NOT_FOUND,
                     "Erro ao buscar produtor por ID",
                     id,
                     e);
@@ -73,7 +71,6 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort 
         } catch (DataAccessException e) {
             log.error("Erro ao listar produtores: {}", e.getMessage(), e);
             throw new ProducerPersistenceException(
-                    ProducerErrorCode.PRODUCER_NOT_FOUND,
                     "Erro ao listar produtores",
                     null,
                     e);

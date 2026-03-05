@@ -12,6 +12,7 @@ import com.safralogic.backend.modules.user.infrastructure.external.keycloak.conf
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.dto.request.KeycloakUserCreationRequest;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.dto.response.KeycloakUserResponse;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakCreationException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.factory.KeycloakUserRepresentationFactory;
 
 import lombok.RequiredArgsConstructor;
@@ -49,9 +50,9 @@ public class KeycloakUserCreator {
                         : NO_ERROR_DETAILS;
                 log.error("Falha ao criar usuario no Keycloak: username={}, status={}, erro={}",
                         request.username(), userCreationResponse.getStatus(), errorBody);
-                throw new KeycloakCreationException(
+                throw new KeycloakCreationException(KeycloakErrorCode.KEYCLOAK_USER_CREATION_FAILED,
                         "Falha ao criar usuario no Keycloak: HTTP " + userCreationResponse.getStatus() + " - "
-                                + errorBody);
+                                + errorBody, request.username());
             }
 
             String keycloakUserId = CreatedResponseUtil.getCreatedId(userCreationResponse);

@@ -15,6 +15,7 @@ import com.safralogic.backend.modules.user.infrastructure.external.keycloak.http
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
 
 /**
  * Renova o access token usando um refresh token no Keycloak via endpoint /token.
@@ -49,8 +50,7 @@ public class KeycloakTokenRefresher {
                 e -> {
                     if (errorAnalyzer.isInvalidGrant(e)) {
                         log.warn("Refresh token expirado ou já utilizado: {}", e.getResponseBodyAsString());
-                        throw new KeycloakIntegrationException(
-                                "Sessão expirada ou Token inválido. Por favor, faça login novamente.");
+                        throw new KeycloakIntegrationException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR, "Sessão expirada ou Token inválido. Por favor, faça login novamente.", null);
                     }
                 });
 

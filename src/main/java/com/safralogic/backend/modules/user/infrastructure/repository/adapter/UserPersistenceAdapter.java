@@ -4,10 +4,10 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.user.application.exception.UserPersistenceException;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserSavePort;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserUpdateEmailPort;
-import com.safralogic.backend.modules.user.infrastructure.exception.UserPersistenceException;
 import com.safralogic.backend.modules.user.infrastructure.repository.UserRepository;
 import com.safralogic.backend.modules.user.infrastructure.repository.entity.UserJpaEntity;
 import com.safralogic.backend.modules.user.infrastructure.repository.mapper.UserPersistenceMapper;

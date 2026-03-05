@@ -4,11 +4,10 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.producer.application.exception.ProducerPersistenceException;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
-import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
-import com.safralogic.backend.modules.producer.infrastructure.exception.ProducerPersistenceException;
 import com.safralogic.backend.modules.producer.infrastructure.repository.ProducerRepository;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapper;
@@ -53,7 +52,6 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
         } catch (DataAccessException e) {
             log.error("Erro ao salvar produtor no banco: id={}, erro={}", producer.getId(), e.getMessage(), e);
             throw new ProducerPersistenceException(
-                    ProducerErrorCode.PRODUCER_CREATION_FAILED,
                     "Erro ao salvar produtor",
                     producer.getId(),
                     e);
@@ -74,7 +72,6 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar produtor no banco: id={}, erro={}", producer.getId(), e.getMessage(), e);
             throw new ProducerPersistenceException(
-                    ProducerErrorCode.PRODUCER_UPDATE_FAILED,
                     "Erro ao atualizar produtor",
                     producer.getId(),
                     e);

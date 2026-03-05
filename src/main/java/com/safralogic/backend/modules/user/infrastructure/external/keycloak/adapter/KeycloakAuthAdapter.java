@@ -16,6 +16,7 @@ import com.safralogic.backend.modules.user.infrastructure.external.keycloak.mapp
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 
 /**
  * Adapter que implementa o AuthPort usando Keycloak como provedor de
@@ -43,8 +44,7 @@ public class KeycloakAuthAdapter implements AuthPort {
         } catch (Exception e) {
             if (keycloakErrorAnalyzer.isPasswordChangeRequired(e)) {
                 log.info("Usuario precisa definir senha permanente");
-                throw new UserPasswordChangeRequiredException(
-                        "Usuário precisa definir senha permanente no primeiro acesso.", username);
+                throw new UserPasswordChangeRequiredException(UserErrorCode.MANDATORY_PASSWORD_CHANGE, "Usuário precisa definir senha permanente no primeiro acesso.", username);
             }
 
             log.error("Falha na autenticacao do usuario: {}", e.getMessage(), e);

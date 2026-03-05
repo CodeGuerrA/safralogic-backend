@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 
 /**
  * Serviço responsável pela listagem de fazendas de um produtor.
@@ -40,7 +41,7 @@ public class ListFarmService {
                 producerId, pageable.getPageNumber(), pageable.getPageSize());
 
         producerFindPort.findById(producerId)
-                .orElseThrow(() -> new ProducerNotFoundException(producerId));
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND, "Produtor não encontrado", producerId));
 
         Page<Farm> farms = listPort.findAllByProducerId(producerId, pageable);
 

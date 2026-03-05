@@ -9,6 +9,7 @@ import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 
 /**
  * Serviço responsável pela exclusão (soft delete) de um produtor.
@@ -32,7 +33,7 @@ public class DeleteProducerService {
         log.info("Iniciando soft delete de produtor: id={}", id);
 
         Producer producer = findPort.findById(id)
-                .orElseThrow(() -> new ProducerNotFoundException(id));
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND, "Produtor não encontrado", id));
 
         producer.deactivate();
         savePort.save(producer);

@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.field.domain.port.FieldUpdatePort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 
 /**
  * Serviço responsável por atualizar os dados de um talhão existente.
@@ -28,7 +29,7 @@ public class UpdateFieldService {
         log.info("Iniciando atualizacao de talhao: id={}", request.id());
 
         Field field = findPort.findById(request.id())
-                .orElseThrow(() -> new FieldNotFoundException(request.id()));
+                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", request.id()));
 
         // Valida se a fazenda relacionada ainda está ativa
         farmModuleFacade.findFarmById(field.getFarmId());

@@ -9,6 +9,7 @@ import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 
 /**
  * Serviço responsável por buscar um talhão por ID.
@@ -27,7 +28,7 @@ public class FindFieldService {
         log.debug("Buscando talhao por id={}", id);
 
         Field field = findPort.findById(id)
-                .orElseThrow(() -> new FieldNotFoundException(id));
+                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", id));
 
         // Valida se a fazenda associada (e consequentemente o produtor) está ativa
         farmModuleFacade.findFarmById(field.getFarmId());

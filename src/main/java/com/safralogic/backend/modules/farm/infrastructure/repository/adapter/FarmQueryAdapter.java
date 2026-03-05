@@ -53,7 +53,6 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
         } catch (DataAccessException e) {
             log.error("Erro ao buscar fazenda por id={}: {}", id, e.getMessage(), e);
             throw new FarmPersistenceException(
-                    FarmErrorCode.FARM_NOT_FOUND,
                     "Erro ao buscar fazenda por ID",
                     id,
                     e);
@@ -73,7 +72,6 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
         } catch (DataAccessException e) {
             log.error("Erro ao listar fazendas do produtor: producerId={}, erro={}", producerId, e.getMessage(), e);
             throw new FarmPersistenceException(
-                    FarmErrorCode.FARM_NOT_FOUND,
                     "Erro ao listar fazendas",
                     null,
                     e);

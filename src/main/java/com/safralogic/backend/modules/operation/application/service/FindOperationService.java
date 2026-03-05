@@ -8,6 +8,7 @@ import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 
 @Slf4j
 @Service
@@ -20,7 +21,7 @@ public class FindOperationService {
         log.info("context=execute, action=findOperation, id={}", id);
         return findPort.findById(id).orElseThrow(() -> {
             log.warn("context=execute, action=findOperation, id={}, status=not_found", id);
-            return new OperationNotFoundException(id);
+            return new OperationNotFoundException(OperationErrorCode.OPERATION_NOT_FOUND, "Operação não encontrada", id);
         });
     }
 }

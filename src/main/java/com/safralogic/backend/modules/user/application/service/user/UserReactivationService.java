@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.user.application.service.user;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.user.application.exception.UserNotFoundException;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 
@@ -22,7 +23,7 @@ public class UserReactivationService {
         User user = userFindPort.findByIdIncludingInactive(userId)
                 .orElseThrow(() -> {
                     log.warn("Usuário não encontrado para reativação: userId={}", userId);
-                    return new UserNotFoundException("Usuário não encontrado para reativação: " + userId, userId);
+                    return new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuário não encontrado para reativação: " + userId, userId);
                 });
 
         log.info("Usuário encontrado para reativação: userId={}, username={}", userId, user.getUsername());

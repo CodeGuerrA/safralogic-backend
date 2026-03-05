@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 
 /**
  * Service responsável pela alteração de senha do usuário logado.
@@ -30,7 +31,7 @@ public class UserPasswordChangeService {
 
         // 1. Buscar usuário
         User user = userFindPort.findByKeycloakId(userId)
-                .orElseThrow(() -> new UserNotFoundException("Usuario nao encontrado", userId));
+                .orElseThrow(() -> new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuario nao encontrado", userId));
 
         // 2. Validar senha atual via autenticação
         userAuthenticator.authenticate(user.getEmail(), currentPassword);

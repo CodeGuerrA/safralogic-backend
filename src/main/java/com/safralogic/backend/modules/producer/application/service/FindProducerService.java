@@ -8,6 +8,7 @@ import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 
 /**
  * Serviço responsável pela busca de um produtor por ID.
@@ -31,7 +32,7 @@ public class FindProducerService {
         log.info("Buscando produtor: id={}", id);
 
         Producer producer = findPort.findById(id)
-                .orElseThrow(() -> new ProducerNotFoundException(id));
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND, "Produtor não encontrado", id));
 
         log.info("Produtor encontrado: id={}", id);
         return producer;

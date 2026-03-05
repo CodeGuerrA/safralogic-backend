@@ -2,27 +2,46 @@ package com.safralogic.backend.modules.user.infrastructure.external.email.except
 
 import com.safralogic.backend.shared.exception.BusinessException;
 import org.springframework.http.HttpStatus;
+import lombok.Getter;
 
+@Getter
 /**
- * Excecao lancada quando ocorre falha no envio de email via SMTP.
+ * Exceção padronizada para o módulo.
+ * Implementa a regra de 2 construtores para separação de responsabilidades entre camadas.
  */
 public class EmailSendException extends BusinessException {
 
-    public EmailSendException(String message) {
-        super(EmailErrorCode.EMAIL_SEND_FAILED.getErrorCode(), message, HttpStatus.SERVICE_UNAVAILABLE);
+    private static final String METADATA_RECIPIENT = "recipient";
+    private final EmailErrorCode emailErrorCode;
+    private final String recipient;
+
+    /**
+     * Construtor para violações de regras de negócio (Camada de Aplicação).
+     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
+     *
+     * @param errorCode Código de erro específico do domínio
+     * @param message Mensagem detalhada para log e depuração
+     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
+     */
+    public EmailSendException(EmailErrorCode errorCode, String message, String recipient) {
+        super(errorCode.getErrorCode(), message, HttpStatus.INTERNAL_SERVER_ERROR);
+        this.emailErrorCode = errorCode;
+        this.recipient = recipient;
+        if (recipient != null) addMetadata(METADATA_RECIPIENT, recipient);
     }
 
-    public EmailSendException(String message, String recipientEmail) {
-        super(EmailErrorCode.EMAIL_SEND_FAILED.getErrorCode(), message, HttpStatus.SERVICE_UNAVAILABLE);
-        if (recipientEmail != null) {
-            addMetadata("recipientEmail", recipientEmail);
-        }
-    }
-
-    public EmailSendException(String message, String recipientEmail, Throwable cause) {
-        super(EmailErrorCode.EMAIL_SEND_FAILED.getErrorCode(), message, cause, HttpStatus.SERVICE_UNAVAILABLE);
-        if (recipientEmail != null) {
-            addMetadata("recipientEmail", recipientEmail);
-        }
+    /**
+     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
+     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     *
+     * @param message Mensagem descrevendo a falha técnica
+     * @param identifier Identificador do recurso relacionado
+     * @param cause A causa raiz da exceção
+     */
+    public EmailSendException(String message, String recipient, Throwable cause) {
+        super(EmailErrorCode.EMAIL_SEND_FAILED.getErrorCode(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
+        this.emailErrorCode = EmailErrorCode.EMAIL_SEND_FAILED;
+        this.recipient = recipient;
+        if (recipient != null) addMetadata(METADATA_RECIPIENT, recipient);
     }
 }

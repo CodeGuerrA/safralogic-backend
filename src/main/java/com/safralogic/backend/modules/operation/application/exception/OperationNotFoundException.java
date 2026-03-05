@@ -7,11 +7,11 @@ import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.Getter;
 
-/**
- * Exceção lançada quando uma operação agrícola não é encontrada no sistema.
- * Segue o padrão de BusinessException com metadados para auditoria.
- */
 @Getter
+/**
+ * Exceção padronizada para o módulo.
+ * Implementa a regra de 2 construtores para separação de responsabilidades entre camadas.
+ */
 public class OperationNotFoundException extends BusinessException {
 
     private static final String METADATA_OPERATION_ID = "operationId";
@@ -19,28 +19,12 @@ public class OperationNotFoundException extends BusinessException {
     private final Long operationId;
 
     /**
-     * Construtor completo com código de erro, mensagem, ID da operação e causa.
-     */
-    public OperationNotFoundException(OperationErrorCode errorCode, String message, Long operationId, Throwable cause) {
-        super(errorCode.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.operationErrorCode = errorCode;
-        this.operationId = operationId;
-        addMetadata(METADATA_OPERATION_ID, operationId);
-    }
-
-    /**
-     * Construtor com mensagem padrão de operação não encontrada, ID da operação e
-     * causa.
-     */
-    public OperationNotFoundException(String message, Long operationId, Throwable cause) {
-        super(OperationErrorCode.OPERATION_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.operationErrorCode = OperationErrorCode.OPERATION_NOT_FOUND;
-        this.operationId = operationId;
-        addMetadata(METADATA_OPERATION_ID, operationId);
-    }
-
-    /**
-     * Construtor com código de erro, mensagem e ID da operação.
+     * Construtor para violações de regras de negócio (Camada de Aplicação).
+     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
+     *
+     * @param errorCode Código de erro específico do domínio
+     * @param message Mensagem detalhada para log e depuração
+     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
      */
     public OperationNotFoundException(OperationErrorCode errorCode, String message, Long operationId) {
         super(errorCode.getMessageKey(), message, HttpStatus.NOT_FOUND);
@@ -50,20 +34,17 @@ public class OperationNotFoundException extends BusinessException {
     }
 
     /**
-     * Construtor com mensagem padrão de operação não encontrada e ID da operação.
+     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
+     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     *
+     * @param message Mensagem descrevendo a falha técnica
+     * @param identifier Identificador do recurso relacionado
+     * @param cause A causa raiz da exceção
      */
-    public OperationNotFoundException(String message, Long operationId) {
-        super(OperationErrorCode.OPERATION_NOT_FOUND.getMessageKey(), message, HttpStatus.NOT_FOUND);
+    public OperationNotFoundException(String message, Long operationId, Throwable cause) {
+        super(OperationErrorCode.OPERATION_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
         this.operationErrorCode = OperationErrorCode.OPERATION_NOT_FOUND;
         this.operationId = operationId;
         addMetadata(METADATA_OPERATION_ID, operationId);
-    }
-
-    /**
-     * Construtor simplificado que recebe apenas o ID da operação.
-     * Útil para chamadas breves em serviços de busca.
-     */
-    public OperationNotFoundException(Long operationId) {
-        this("Operacao nao encontrada", operationId);
     }
 }

@@ -53,7 +53,6 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
             log.error("Erro ao salvar fazenda no banco: producerId={}, erro={}", farm.getProducerId(), e.getMessage(),
                     e);
             throw new FarmPersistenceException(
-                    FarmErrorCode.FARM_CREATION_FAILED,
                     "Erro ao salvar fazenda",
                     farm.getId(),
                     e);
@@ -74,7 +73,6 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar fazenda no banco: id={}, erro={}", farm.getId(), e.getMessage(), e);
             throw new FarmPersistenceException(
-                    FarmErrorCode.FARM_UPDATE_FAILED,
                     "Erro ao atualizar fazenda",
                     farm.getId(),
                     e);

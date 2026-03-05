@@ -7,12 +7,11 @@ import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.Getter;
 
-/**
- * Exceção lançada para erros técnicos ou de persistência no módulo de Operação
- * Agrícola.
- * Segue o padrão de BusinessException com metadados para auditoria.
- */
 @Getter
+/**
+ * Exceção padronizada para o módulo.
+ * Implementa a regra de 2 construtores para separação de responsabilidades entre camadas.
+ */
 public class OperationPersistenceException extends BusinessException {
 
     private static final String METADATA_OPERATION_ID = "operationId";
@@ -20,30 +19,12 @@ public class OperationPersistenceException extends BusinessException {
     private final Long operationId;
 
     /**
-     * Construtor completo com código de erro, mensagem, ID da operação e causa.
-     */
-    public OperationPersistenceException(OperationErrorCode errorCode, String message, Long operationId,
-            Throwable cause) {
-        super(errorCode.getMessageKey(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
-        this.operationErrorCode = errorCode;
-        this.operationId = operationId;
-        addMetadata(METADATA_OPERATION_ID, operationId);
-    }
-
-    /**
-     * Construtor com código padrão de erro de atualização, mensagem, ID da operação
-     * e causa.
-     */
-    public OperationPersistenceException(String message, Long operationId, Throwable cause) {
-        super(OperationErrorCode.OPERATION_UPDATE_FAILED.getMessageKey(), message, cause,
-                HttpStatus.INTERNAL_SERVER_ERROR);
-        this.operationErrorCode = OperationErrorCode.OPERATION_UPDATE_FAILED;
-        this.operationId = operationId;
-        addMetadata(METADATA_OPERATION_ID, operationId);
-    }
-
-    /**
-     * Construtor com código de erro, mensagem e ID da operação.
+     * Construtor para violações de regras de negócio (Camada de Aplicação).
+     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
+     *
+     * @param errorCode Código de erro específico do domínio
+     * @param message Mensagem detalhada para log e depuração
+     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
      */
     public OperationPersistenceException(OperationErrorCode errorCode, String message, Long operationId) {
         super(errorCode.getMessageKey(), message, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -53,11 +34,15 @@ public class OperationPersistenceException extends BusinessException {
     }
 
     /**
-     * Construtor com código padrão de erro de atualização, mensagem e ID da
-     * operação.
+     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
+     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     *
+     * @param message Mensagem descrevendo a falha técnica
+     * @param identifier Identificador do recurso relacionado
+     * @param cause A causa raiz da exceção
      */
-    public OperationPersistenceException(String message, Long operationId) {
-        super(OperationErrorCode.OPERATION_UPDATE_FAILED.getMessageKey(), message, HttpStatus.INTERNAL_SERVER_ERROR);
+    public OperationPersistenceException(String message, Long operationId, Throwable cause) {
+        super(OperationErrorCode.OPERATION_UPDATE_FAILED.getMessageKey(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
         this.operationErrorCode = OperationErrorCode.OPERATION_UPDATE_FAILED;
         this.operationId = operationId;
         addMetadata(METADATA_OPERATION_ID, operationId);

@@ -16,6 +16,7 @@ import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 
 /**
  * Implementação da Facade de autenticação.
@@ -52,7 +53,7 @@ public class AuthFacadeImpl implements AuthFacade {
         log.debug("Email para recuperação: {}", email);
 
         var user = userFindPort.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException("Usuário não encontrado: " + email, email));
+                .orElseThrow(() -> new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuário não encontrado: " + email, email));
 
         String code = passwordRecoveryGenerationService.generate(email);
 
@@ -67,12 +68,12 @@ public class AuthFacadeImpl implements AuthFacade {
 
         boolean isValid = passwordRecoveryValidationService.validate(email, code);
         if (!isValid) {
-            throw new InvalidRecoveryCodeException("Código de recuperação inválido", email);
+            throw new InvalidRecoveryCodeException(UserErrorCode.RECOVERY_CODE_INVALID, "Código de recuperação inválido", email);
         }
 
         var user = userFindPort.findByEmail(email)
                 .orElseThrow(
-                        () -> new UserNotFoundException(
+                        () -> new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, 
                                 "Usuário não encontrado com email: " + email, email));
 
         userPermanentPasswordService.setPermanentPassword(user.getKeycloakId(), newPassword);

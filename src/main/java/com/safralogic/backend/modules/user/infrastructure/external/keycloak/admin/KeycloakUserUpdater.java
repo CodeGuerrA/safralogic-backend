@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesClient;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakUpdateException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakUserNotFoundException;
 
 import lombok.RequiredArgsConstructor;
@@ -32,7 +33,7 @@ public class KeycloakUserUpdater {
 
             if (user == null) {
                 log.error("Usuario nao encontrado no Keycloak: keycloakId={}", keycloakId);
-                throw new KeycloakUserNotFoundException(keycloakId);
+                throw new KeycloakUserNotFoundException(KeycloakErrorCode.KEYCLOAK_USER_NOT_FOUND, "Usuario nao encontrado no Keycloak", keycloakId);
             }
 
             user.setEmail(email);

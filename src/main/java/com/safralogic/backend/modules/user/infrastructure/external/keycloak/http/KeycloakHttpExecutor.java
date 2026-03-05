@@ -80,12 +80,12 @@ public class KeycloakHttpExecutor {
             log.error("Erro de cliente ao {}: {} - {}", operationName, e.getStatusCode(),
                     e.getResponseBodyAsString());
             throw new KeycloakIntegrationException(
-                    "Erro na comunicação com Keycloak ao " + operationName + ".", e);
+                    "Erro na comunicação com Keycloak ao " + operationName + ".", null, e);
         } catch (RestClientException e) {
             // Erro de rede: timeout, conexão recusada, DNS, etc
             log.error("Erro ao {}", operationName, e);
             throw new KeycloakConnectivityException(
-                    "Erro de rede ao tentar " + operationName + ". Tente novamente mais tarde.", e);
+                    "Erro de rede ao tentar " + operationName + ". Tente novamente mais tarde.", null, e);
         }
     }
 }

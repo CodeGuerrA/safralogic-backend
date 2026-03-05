@@ -23,6 +23,7 @@ import com.safralogic.backend.modules.field.domain.dto.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.field.domain.port.FieldUpdatePort;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateFieldServiceTest {
@@ -75,7 +76,7 @@ class UpdateFieldServiceTest {
 
         Field existingField = Field.builder().id(1L).farmId(2L).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(existingField));
-        when(farmModuleFacade.findFarmById(2L)).thenThrow(new FarmNotFoundException(2L));
+        when(farmModuleFacade.findFarmById(2L)).thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 2L));
 
         assertThrows(FarmNotFoundException.class, () -> service.execute(request));
         verify(updatePort, never()).update(any());

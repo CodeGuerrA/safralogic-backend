@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakIntegrationException;
 
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
 
 /**
  * Valida a resposta HTTP recebida do Keycloak.
@@ -31,6 +32,6 @@ public class KeycloakResponseHandler {
             log.info("Resposta do Keycloak processada com sucesso");
             return response.getBody();
         }
-        throw new KeycloakIntegrationException("Falha na comunicação com Keycloak: resposta inválida.");
+        throw new KeycloakIntegrationException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR, "Falha na comunicação com Keycloak: resposta inválida.", null);
     }
 }

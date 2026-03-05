@@ -12,6 +12,8 @@ import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 
 /**
  * Serviço responsável pela atualização de dados de uma fazenda existente.
@@ -38,10 +40,10 @@ public class UpdateFarmService {
         log.info("Iniciando atualizacao de fazenda: id={}", request.id());
 
         Farm farm = findPort.findById(request.id())
-                .orElseThrow(() -> new FarmNotFoundException(request.id()));
+                .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", request.id()));
 
         producerFindPort.findById(farm.getProducerId())
-                .orElseThrow(() -> new ProducerNotFoundException(farm.getProducerId()));
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND, "Produtor não encontrado", farm.getProducerId()));
 
         farm.update(request.name(), request.city(), request.state());
         Farm updatedFarm = updatePort.update(farm);

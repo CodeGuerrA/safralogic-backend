@@ -15,6 +15,7 @@ import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 
 @Slf4j
 @Component
@@ -36,7 +37,7 @@ public class UserRoleValidator {
 
     public void validateUserExists(String keycloakId) {
         userFindPort.findByKeycloakId(keycloakId)
-                .orElseThrow(() -> new UserNotFoundException("Usuario nao encontrado", keycloakId));
+                .orElseThrow(() -> new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuario nao encontrado", keycloakId));
     }
 
     public void validateUserHasNoSystemRole(String keycloakId, UserRole role) {
@@ -45,9 +46,7 @@ public class UserRoleValidator {
         for (String currentRole : currentRoles) {
             if (SYSTEM_ROLE_NAMES.contains(currentRole)) {
                 log.warn("Usuario ja possui um cargo do sistema atribuido");
-                throw new RoleAssignmentException(
-                        "Usuario ja possui um cargo atribuido. Nao e possivel adicionar outro",
-                        keycloakId);
+                throw new RoleAssignmentException(UserErrorCode.ROLE_ASSIGNMENT_FAILED, "Usuario ja possui um cargo atribuido. Nao e possivel adicionar outro", keycloakId);
             }
         }
     }

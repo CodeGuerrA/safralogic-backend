@@ -23,6 +23,7 @@ import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundExc
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 
 @ExtendWith(MockitoExtension.class)
 class ListFieldServiceTest {
@@ -53,7 +54,7 @@ class ListFieldServiceTest {
     @Test
     void should_throwFarmNotFound_when_farmInactive() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(farmModuleFacade.findFarmById(2L)).thenThrow(new FarmNotFoundException(2L));
+        when(farmModuleFacade.findFarmById(2L)).thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 2L));
 
         assertThrows(FarmNotFoundException.class, () -> service.execute(2L, pageable));
         verify(listPort, never()).findAllByFarmId(any(), any());

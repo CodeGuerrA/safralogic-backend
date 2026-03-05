@@ -19,28 +19,12 @@ public class FieldNotFoundException extends BusinessException {
     private final Long fieldId;
 
     /**
-     * Construtor completo com código de erro, mensagem, ID do talhão e causa.
-     */
-    public FieldNotFoundException(FieldErrorCode errorCode, String message, Long fieldId, Throwable cause) {
-        super(errorCode.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.fieldErrorCode = errorCode;
-        this.fieldId = fieldId;
-        addMetadata(METADATA_FIELD_ID, fieldId);
-    }
-
-    /**
-     * Construtor com mensagem padrão de talhão não encontrado, ID do talhão e
-     * causa.
-     */
-    public FieldNotFoundException(String message, Long fieldId, Throwable cause) {
-        super(FieldErrorCode.FIELD_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.fieldErrorCode = FieldErrorCode.FIELD_NOT_FOUND;
-        this.fieldId = fieldId;
-        addMetadata(METADATA_FIELD_ID, fieldId);
-    }
-
-    /**
-     * Construtor com código de erro, mensagem e ID do talhão.
+     * Construtor para violações de regras de negócio (Camada de Aplicação).
+     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
+     *
+     * @param errorCode Código de erro específico do domínio
+     * @param message Mensagem detalhada para log e depuração
+     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
      */
     public FieldNotFoundException(FieldErrorCode errorCode, String message, Long fieldId) {
         super(errorCode.getMessageKey(), message, HttpStatus.NOT_FOUND);
@@ -50,20 +34,17 @@ public class FieldNotFoundException extends BusinessException {
     }
 
     /**
-     * Construtor com mensagem padrão de talhão não encontrado e ID do talhão.
+     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
+     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     *
+     * @param message Mensagem descrevendo a falha técnica
+     * @param identifier Identificador do recurso relacionado
+     * @param cause A causa raiz da exceção
      */
-    public FieldNotFoundException(String message, Long fieldId) {
-        super(FieldErrorCode.FIELD_NOT_FOUND.getMessageKey(), message, HttpStatus.NOT_FOUND);
+    public FieldNotFoundException(String message, Long fieldId, Throwable cause) {
+        super(FieldErrorCode.FIELD_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
         this.fieldErrorCode = FieldErrorCode.FIELD_NOT_FOUND;
         this.fieldId = fieldId;
         addMetadata(METADATA_FIELD_ID, fieldId);
-    }
-
-    /**
-     * Construtor simplificado que recebe apenas o ID do talhão.
-     * Útil para chamadas breves em serviços de busca.
-     */
-    public FieldNotFoundException(Long fieldId) {
-        this("Talhao nao encontrado", fieldId);
     }
 }

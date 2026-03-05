@@ -19,28 +19,12 @@ public class FieldPersistenceException extends BusinessException {
     private final Long fieldId;
 
     /**
-     * Construtor completo com código de erro, mensagem, ID do talhão e causa.
-     */
-    public FieldPersistenceException(FieldErrorCode errorCode, String message, Long fieldId, Throwable cause) {
-        super(errorCode.getMessageKey(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
-        this.fieldErrorCode = errorCode;
-        this.fieldId = fieldId;
-        addMetadata(METADATA_FIELD_ID, fieldId);
-    }
-
-    /**
-     * Construtor com código padrão de erro de persistência, mensagem, ID do talhão
-     * e causa.
-     */
-    public FieldPersistenceException(String message, Long fieldId, Throwable cause) {
-        super(FieldErrorCode.FIELD_PERSISTENCE_ERROR.getMessageKey(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
-        this.fieldErrorCode = FieldErrorCode.FIELD_PERSISTENCE_ERROR;
-        this.fieldId = fieldId;
-        addMetadata(METADATA_FIELD_ID, fieldId);
-    }
-
-    /**
-     * Construtor com código de erro, mensagem e ID do talhão.
+     * Construtor para violações de regras de negócio (Camada de Aplicação).
+     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
+     *
+     * @param errorCode Código de erro específico do domínio
+     * @param message Mensagem detalhada para log e depuração
+     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
      */
     public FieldPersistenceException(FieldErrorCode errorCode, String message, Long fieldId) {
         super(errorCode.getMessageKey(), message, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -50,11 +34,15 @@ public class FieldPersistenceException extends BusinessException {
     }
 
     /**
-     * Construtor com código padrão de erro de persistência, mensagem e ID do
-     * talhão.
+     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
+     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     *
+     * @param message Mensagem descrevendo a falha técnica
+     * @param identifier Identificador do recurso relacionado
+     * @param cause A causa raiz da exceção
      */
-    public FieldPersistenceException(String message, Long fieldId) {
-        super(FieldErrorCode.FIELD_PERSISTENCE_ERROR.getMessageKey(), message, HttpStatus.INTERNAL_SERVER_ERROR);
+    public FieldPersistenceException(String message, Long fieldId, Throwable cause) {
+        super(FieldErrorCode.FIELD_PERSISTENCE_ERROR.getMessageKey(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
         this.fieldErrorCode = FieldErrorCode.FIELD_PERSISTENCE_ERROR;
         this.fieldId = fieldId;
         addMetadata(METADATA_FIELD_ID, fieldId);

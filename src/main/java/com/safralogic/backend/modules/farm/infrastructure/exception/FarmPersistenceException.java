@@ -9,7 +9,6 @@ import lombok.Getter;
 
 /**
  * Exceção lançada para erros técnicos ou de persistência no módulo de Fazenda.
- * Segue o padrão de BusinessException com metadados para auditoria.
  */
 @Getter
 public class FarmPersistenceException extends BusinessException {
@@ -19,28 +18,12 @@ public class FarmPersistenceException extends BusinessException {
     private final Long farmId;
 
     /**
-     * Construtor completo com código de erro, mensagem, ID da fazenda e causa.
-     */
-    public FarmPersistenceException(FarmErrorCode errorCode, String message, Long farmId, Throwable cause) {
-        super(errorCode.getMessageKey(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
-        this.farmErrorCode = errorCode;
-        this.farmId = farmId;
-        addMetadata(METADATA_FARM_ID, farmId);
-    }
-
-    /**
-     * Construtor com código padrão de erro de atualização, mensagem, ID da fazenda
-     * e causa.
-     */
-    public FarmPersistenceException(String message, Long farmId, Throwable cause) {
-        super(FarmErrorCode.FARM_UPDATE_FAILED.getMessageKey(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
-        this.farmErrorCode = FarmErrorCode.FARM_UPDATE_FAILED;
-        this.farmId = farmId;
-        addMetadata(METADATA_FARM_ID, farmId);
-    }
-
-    /**
-     * Construtor com código de erro, mensagem e ID da fazenda.
+     * Construtor para violações de regras de negócio (Camada de Aplicação).
+     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
+     *
+     * @param errorCode Código de erro específico do domínio
+     * @param message Mensagem detalhada para log e depuração
+     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
      */
     public FarmPersistenceException(FarmErrorCode errorCode, String message, Long farmId) {
         super(errorCode.getMessageKey(), message, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -50,11 +33,15 @@ public class FarmPersistenceException extends BusinessException {
     }
 
     /**
-     * Construtor com código padrão de erro de atualização, mensagem e ID da
-     * fazenda.
+     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
+     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     *
+     * @param message Mensagem descrevendo a falha técnica
+     * @param identifier Identificador do recurso relacionado
+     * @param cause A causa raiz da exceção
      */
-    public FarmPersistenceException(String message, Long farmId) {
-        super(FarmErrorCode.FARM_UPDATE_FAILED.getMessageKey(), message, HttpStatus.INTERNAL_SERVER_ERROR);
+    public FarmPersistenceException(String message, Long farmId, Throwable cause) {
+        super(FarmErrorCode.FARM_UPDATE_FAILED.getMessageKey(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
         this.farmErrorCode = FarmErrorCode.FARM_UPDATE_FAILED;
         this.farmId = farmId;
         addMetadata(METADATA_FARM_ID, farmId);

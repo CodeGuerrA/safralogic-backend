@@ -2,23 +2,46 @@ package com.safralogic.backend.modules.user.infrastructure.external.keycloak.exc
 
 import com.safralogic.backend.shared.exception.BusinessException;
 import org.springframework.http.HttpStatus;
+import lombok.Getter;
 
+@Getter
 /**
- * Exceção lançada quando ocorre falha na exclusão de usuário no Keycloak.
+ * Exceção padronizada para o módulo.
+ * Implementa a regra de 2 construtores para separação de responsabilidades entre camadas.
  */
 public class KeycloakDeletionException extends BusinessException {
 
-    public KeycloakDeletionException(String message) {
-        super(KeycloakErrorCode.KEYCLOAK_USER_DELETION_FAILED.getErrorCode(), message, HttpStatus.INTERNAL_SERVER_ERROR);
+    private static final String METADATA_IDENTIFIER = "identifier";
+    private final KeycloakErrorCode keycloakErrorCode;
+    private final String identifier;
+
+    /**
+     * Construtor para violações de regras de negócio (Camada de Aplicação).
+     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
+     *
+     * @param errorCode Código de erro específico do domínio
+     * @param message Mensagem detalhada para log e depuração
+     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
+     */
+    public KeycloakDeletionException(KeycloakErrorCode errorCode, String message, String identifier) {
+        super(errorCode.getErrorCode(), message, HttpStatus.INTERNAL_SERVER_ERROR);
+        this.keycloakErrorCode = errorCode;
+        this.identifier = identifier;
+        if (identifier != null) addMetadata(METADATA_IDENTIFIER, identifier);
     }
 
-    public KeycloakDeletionException(String message, String keycloakUserId) {
-        super(KeycloakErrorCode.KEYCLOAK_USER_DELETION_FAILED.getErrorCode(), message, HttpStatus.INTERNAL_SERVER_ERROR);
-        addMetadata("keycloakUserId", keycloakUserId);
-    }
-
-    public KeycloakDeletionException(String message, String keycloakUserId, Throwable cause) {
+    /**
+     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
+     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     *
+     * @param message Mensagem descrevendo a falha técnica
+     * @param identifier Identificador do recurso relacionado
+     * @param cause A causa raiz da exceção
+     */
+    public KeycloakDeletionException(String message, String identifier, Throwable cause) {
         super(KeycloakErrorCode.KEYCLOAK_USER_DELETION_FAILED.getErrorCode(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
-        addMetadata("keycloakUserId", keycloakUserId);
+        this.keycloakErrorCode = KeycloakErrorCode.KEYCLOAK_USER_DELETION_FAILED;
+        this.identifier = identifier;
+        if (identifier != null) addMetadata(METADATA_IDENTIFIER, identifier);
     }
 }

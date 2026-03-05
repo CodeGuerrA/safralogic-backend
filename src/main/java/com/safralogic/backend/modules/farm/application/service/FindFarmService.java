@@ -10,6 +10,8 @@ import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 
 /**
  * Serviço responsável pela busca de uma fazenda por ID.
@@ -38,10 +40,10 @@ public class FindFarmService {
         log.debug("Buscando fazenda por id={}", id);
 
         Farm farm = findPort.findById(id)
-                .orElseThrow(() -> new FarmNotFoundException(id));
+                .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", id));
 
         producerFindPort.findById(farm.getProducerId())
-                .orElseThrow(() -> new ProducerNotFoundException(farm.getProducerId()));
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND, "Produtor não encontrado", farm.getProducerId()));
 
         log.debug("Fazenda encontrada: id={}", id);
         return farm;

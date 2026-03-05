@@ -21,6 +21,7 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.domain.dto.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 
 @ExtendWith(MockitoExtension.class)
 class CreateFieldServiceTest {
@@ -69,7 +70,7 @@ class CreateFieldServiceTest {
         CreateFieldDomainRequest request = new CreateFieldDomainRequest(
                 1L, "Gleba A", new BigDecimal("100.0"), "Soja", "Argiloso");
 
-        when(farmModuleFacade.findFarmById(1L)).thenThrow(new FarmNotFoundException(1L));
+        when(farmModuleFacade.findFarmById(1L)).thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 1L));
 
         // Act & Assert
         assertThrows(FarmNotFoundException.class, () -> service.execute(request));
