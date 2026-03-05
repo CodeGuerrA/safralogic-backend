@@ -1,0 +1,60 @@
+package com.safralogic.backend.modules.operation.domain.entity;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+
+import lombok.Builder;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * Entidade de domínio para Operação.
+ * Representa os agendamentos e registros de atividades nos talhões.
+ */
+@Getter
+@Setter
+@Builder
+public class Operation {
+
+    private Long id;
+    private Long fieldId;
+    private OperationType type;
+
+    // Default Fields
+    private LocalDate date;
+    private LocalTime time;
+    private BigDecimal area;
+    private String equipment;
+    private String operator;
+
+    // Default specific Fields
+    private String productDescription;
+    private String dosage;
+
+    // Harvesting specific Fields
+    private String cropVariety;
+    private BigDecimal estimatedYield;
+    private BigDecimal grainMoisture;
+    private String destination;
+
+    /**
+     * Valida formalmente a consistência do objeto mantendo
+     * integridade se é Colheita vs Outros.
+     *
+     * NOTA: Essa operação de negócio zera campos incongruentes (KISS).
+     */
+    public void sanitizeFieldsByType() {
+        if (OperationType.HARVESTING.equals(this.type)) {
+            this.productDescription = null;
+            this.dosage = null;
+        } else {
+            this.cropVariety = null;
+            this.estimatedYield = null;
+            this.grainMoisture = null;
+            this.destination = null;
+        }
+    }
+}

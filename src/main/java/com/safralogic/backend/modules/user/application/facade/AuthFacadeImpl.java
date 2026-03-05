@@ -7,12 +7,12 @@ import com.safralogic.backend.modules.user.application.exception.UserNotFoundExc
 import com.safralogic.backend.modules.user.application.service.auth.UserAuthenticator;
 import com.safralogic.backend.modules.user.application.service.auth.UserLogout;
 import com.safralogic.backend.modules.user.application.service.auth.UserTokenRefresher;
-import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
-import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
-import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryGenerationService;
 import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryValidationService;
 import com.safralogic.backend.modules.user.application.service.user.UserPermanentPasswordService;
+import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
+import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
+import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +52,7 @@ public class AuthFacadeImpl implements AuthFacade {
         log.debug("Email para recuperação: {}", email);
 
         var user = userFindPort.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException("Usuário não encontrado: " + email));
+                .orElseThrow(() -> new UserNotFoundException("Usuário não encontrado: " + email, email));
 
         String code = passwordRecoveryGenerationService.generate(email);
 
@@ -67,14 +67,13 @@ public class AuthFacadeImpl implements AuthFacade {
 
         boolean isValid = passwordRecoveryValidationService.validate(email, code);
         if (!isValid) {
-            throw new InvalidRecoveryCodeException(
-                    email);
+            throw new InvalidRecoveryCodeException("Código de recuperação inválido", email);
         }
 
         var user = userFindPort.findByEmail(email)
                 .orElseThrow(
                         () -> new UserNotFoundException(
-                                "Usuário não encontrado com email: " + email));
+                                "Usuário não encontrado com email: " + email, email));
 
         userPermanentPasswordService.setPermanentPassword(user.getKeycloakId(), newPassword);
     }

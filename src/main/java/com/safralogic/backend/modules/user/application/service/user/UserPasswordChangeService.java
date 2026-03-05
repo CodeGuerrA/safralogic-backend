@@ -30,7 +30,7 @@ public class UserPasswordChangeService {
 
         // 1. Buscar usuário
         User user = userFindPort.findByKeycloakId(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
+                .orElseThrow(() -> new UserNotFoundException("Usuario nao encontrado", userId));
 
         // 2. Validar senha atual via autenticação
         userAuthenticator.authenticate(user.getEmail(), currentPassword);

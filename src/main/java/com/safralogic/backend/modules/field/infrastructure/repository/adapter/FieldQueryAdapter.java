@@ -2,15 +2,16 @@ package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
 import java.util.Optional;
 
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.field.application.exception.FieldPersistenceException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
+import com.safralogic.backend.modules.field.infrastructure.exception.FieldPersistenceException;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapper;
@@ -37,7 +38,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
             return repository.findById(id).map(mapper::toDomainEntity);
         } catch (Exception e) {
             log.error("Erro na busca de talhao: erro={}", e.getMessage(), e);
-            throw new FieldPersistenceException(id, e);
+            throw new FieldPersistenceException("Erro ao buscar talhao por ID", id, e);
         }
     }
 
@@ -49,7 +50,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
             return repository.findByIdAndFarmId(id, farmId).map(mapper::toDomainEntity);
         } catch (Exception e) {
             log.error("Erro na busca de talhao por farmId: erro={}", e.getMessage(), e);
-            throw new FieldPersistenceException(id, e);
+            throw new FieldPersistenceException("Erro ao buscar talhao por ID e Farm ID", id, e); // Updated this line
         }
     }
 
@@ -60,9 +61,9 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
             log.debug("Listando talhoes da fazenda: farmId={}", farmId);
             Page<FieldJpaEntity> entities = repository.findAllByFarmId(farmId, pageable);
             return entities.map(mapper::toDomainEntity);
-        } catch (Exception e) {
+        } catch (DataAccessException e) { // Changed catch type from Exception to DataAccessException
             log.error("Erro na listagem de talhoes por fazenda: erro={}", e.getMessage(), e);
-            throw new FieldPersistenceException(null, e);
+            throw new FieldPersistenceException("Erro ao listar talhoes", farmId, e); // Updated this line
         }
     }
 }

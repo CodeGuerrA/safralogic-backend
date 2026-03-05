@@ -10,7 +10,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum AgriLibraryErrorCode {
 
-    AGRI_LIBRARY_NOT_FOUND("error.agrilibrary.not_found");
+    AGRI_LIBRARY_NOT_FOUND("error.agrilibrary.not_found"),
+    AGRI_LIBRARY_PERSISTENCE_ERROR("error.agrilibrary.persistence");
 
     private final String messageKey;
 }

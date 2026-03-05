@@ -10,6 +10,15 @@ description: "Cria e organiza a camada de testes seguindo a arquitetura hexagona
 
 ## 🚀 Processo Obrigatório — Etapas da Testagem
 
+### FASE 0 — Diagnóstico Técnico (SonarQube MCP)
+**Antes de escrever uma linha de teste**, você deve saber onde o sistema está vulnerável:
+1.  **`search_files_by_coverage`**: Liste os arquivos com pior cobertura. Se o arquivo que você está mexendo estiver na lista, a meta é retirá-lo de lá.
+2.  **`get_file_coverage_details`**: Identifique as linhas exatas do código que não estão sendo testadas. Seus cenários de teste DEVEM forçar a execução dessas linhas.
+3.  **`search_duplicated_files`**: Verifique se a lógica que você vai testar está duplicada. Se estiver, recomende a extração para um método comum (DRY) primeiro, para evitar criar testes redundantes.
+4.  **`get_duplications`**: Analise o bloco exato de duplicidade para entender se o comportamento é proposital ou erro de arquitetura.
+
+---
+
 ### FASE 1 — Socrático dos Testes e Planejamento
 - Ao iniciar o comando `/test`, primeiro identifique as classes modificadas e escopos de cobertura através do `sequential-thinking`.
 - Analise os fluxos e branches de controle (if/else/throws/return value) para definir os cenários BDD a serem criados. Ex: "`should_[Expected]_when_[Condition]`".

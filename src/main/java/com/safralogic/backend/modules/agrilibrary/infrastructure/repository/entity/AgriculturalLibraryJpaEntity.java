@@ -10,6 +10,12 @@ import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibra
 
 import lombok.*;
 
+/**
+ * Entidade JPA que representa um item na Biblioteca Agrícola.
+ * Mapeia a tabela 'agricultural_library' e gerencia o ciclo de vida dos dados
+ * históricos e técnicos.
+ * Segue o padrão de Soft Delete via @SQLRestriction.
+ */
 @Entity
 @Table(name = "agricultural_library")
 @SQLRestriction("active = true")

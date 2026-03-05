@@ -33,7 +33,7 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
 
     /**
      * Salva o código de recuperação de senha no Redis.
-     * 
+     *
      * @param email o email do usuário que serve como identificador único na chave.
      * @param code  o código gerado que precisa ser guardado.
      * @param ttl   (Time-to-Live) o limite de tempo até o Redis apagar essa chave
@@ -53,14 +53,15 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
             log.debug("Código de recuperação salvo no Redis para: {}", email);
         } catch (Exception e) {
             log.error("Erro ao salvar código de recuperação no Redis para: {}", email, e);
-            throw new com.safralogic.backend.modules.user.application.exception.UserPersistenceException("Erro ao salvar código de recuperação no Redis", email, e);
+            throw new com.safralogic.backend.modules.user.infrastructure.exception.UserPersistenceException(
+                    "Erro ao salvar código de recuperação no Redis", email, e);
         }
     }
 
     /**
      * Busca o código de recuperação que ainda está guardado no Redis para
      * determinado e-mail.
-     * 
+     *
      * @param email e-mail do usuário utilizado como parte da busca.
      * @return o código de recuperação, ou null se já tiver expirado e sido apagado
      *         pelo próprio Redis.
@@ -75,7 +76,8 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
             return redisTemplate.opsForValue().get(key);
         } catch (Exception e) {
             log.error("Erro ao buscar código de recuperação no Redis para: {}", email, e);
-            throw new com.safralogic.backend.modules.user.application.exception.UserPersistenceException("Erro ao buscar código de recuperação no Redis", email, e);
+            throw new com.safralogic.backend.modules.user.infrastructure.exception.UserPersistenceException(
+                    "Erro ao buscar código de recuperação no Redis", email, e);
         }
     }
 
@@ -96,7 +98,8 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
             log.debug("Código de recuperação removido do Redis para: {}", email);
         } catch (Exception e) {
             log.error("Erro ao remover código de recuperação do Redis para: {}", email, e);
-            throw new com.safralogic.backend.modules.user.application.exception.UserPersistenceException("Erro ao remover código de recuperação no Redis", email, e);
+            throw new com.safralogic.backend.modules.user.infrastructure.exception.UserPersistenceException(
+                    "Erro ao remover código de recuperação no Redis", email, e);
         }
     }
 }

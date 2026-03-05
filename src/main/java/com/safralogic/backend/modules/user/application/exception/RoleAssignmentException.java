@@ -1,30 +1,42 @@
 package com.safralogic.backend.modules.user.application.exception;
-import com.safralogic.backend.shared.exception.BusinessException;
 
-import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
-import com.safralogic.backend.modules.user.domain.enums.UserRole;
-import lombok.Getter;
 import org.springframework.http.HttpStatus;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
+import com.safralogic.backend.shared.exception.BusinessException;
+import lombok.Getter;
 
-/**
- * Exception lançada quando ocorre falha na atribuição de role.
- */
 @Getter
 public class RoleAssignmentException extends BusinessException {
 
-    private final UserRole role;
+    private static final String METADATA_EMAIL = "email";
+    private final UserErrorCode userErrorCode;
+    private final String email;
 
-    public RoleAssignmentException(String message, String keycloakId, UserRole role) {
-        super(UserErrorCode.ROLE_ASSIGNMENT_FAILED.getMessageKey(), message, HttpStatus.BAD_REQUEST);
-        this.role = role;
-        addMetadata("keycloakId", keycloakId);
-        addMetadata("role", role != null ? role.name() : null);
+    public RoleAssignmentException(UserErrorCode errorCode, String message, String email, Throwable cause) {
+        super(errorCode.getMessageKey(), message, cause, HttpStatus.BAD_REQUEST);
+        this.userErrorCode = errorCode;
+        this.email = email;
+        addMetadata(METADATA_EMAIL, email);
     }
 
-    public RoleAssignmentException(String message, String keycloakId, UserRole role, Throwable cause) {
+    public RoleAssignmentException(String message, String email, Throwable cause) {
         super(UserErrorCode.ROLE_ASSIGNMENT_FAILED.getMessageKey(), message, cause, HttpStatus.BAD_REQUEST);
-        this.role = role;
-        addMetadata("keycloakId", keycloakId);
-        addMetadata("role", role != null ? role.name() : null);
+        this.userErrorCode = UserErrorCode.ROLE_ASSIGNMENT_FAILED;
+        this.email = email;
+        addMetadata(METADATA_EMAIL, email);
+    }
+
+    public RoleAssignmentException(UserErrorCode errorCode, String message, String email) {
+        super(errorCode.getMessageKey(), message, HttpStatus.BAD_REQUEST);
+        this.userErrorCode = errorCode;
+        this.email = email;
+        addMetadata(METADATA_EMAIL, email);
+    }
+
+    public RoleAssignmentException(String message, String email) {
+        super(UserErrorCode.ROLE_ASSIGNMENT_FAILED.getMessageKey(), message, HttpStatus.BAD_REQUEST);
+        this.userErrorCode = UserErrorCode.ROLE_ASSIGNMENT_FAILED;
+        this.email = email;
+        addMetadata(METADATA_EMAIL, email);
     }
 }

@@ -2,8 +2,8 @@ package com.safralogic.backend.modules.agrilibrary.application.service;
 
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.agrilibrary.application.exception.AgriLibraryNotFoundException;
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
-import com.safralogic.backend.modules.agrilibrary.domain.exception.AgriLibraryNotFoundException;
 import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
 
 import lombok.RequiredArgsConstructor;

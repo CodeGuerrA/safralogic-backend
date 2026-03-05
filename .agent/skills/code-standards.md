@@ -160,6 +160,20 @@ Este documento é o **guia supremo de referência técnica** para todo o desenvo
 - Nunca confie em input do usuário — sempre valide via Bean Validation (`@NotBlank`, `@Pattern`, etc.)
   na camada de API antes de chegar ao Domain/Infrastructure.
 
+### 🛡️ Regras SonarQube de Segurança (Vulnerabilidades & Hotspots)
+| Regra | Descrição | Pillar |
+|:------|:----------|:-------|
+| **S2077** | SQL Injection (Concatenação em queries) | Pilar 8.1 |
+| **S6437** | Hardcoded Secrets (Senhas/Tokens no código) | Pilar 8 |
+| **S5131** | XSS (Dados não sanitizados na UI) | Pilar 8 |
+| **S5144** | SSRF (URLs de usuário sem validação) | Pilar 8 |
+| **S2083** | Path Traversal (Acesso a arquivos via input) | Pilar 8 |
+| **S5122** | CORS Misconfiguration (`allowedOrigins("*")`) | Pilar 8 |
+| **S4502** | CSRF Protection (Proteção desabilitada) | Pilar 8 |
+| **S5527** | Certificate Validation (SSL/TLS desabilitado) | Pilar 8 |
+| **S2245** | Weak Randomness (Use `SecureRandom`, não `Random`) | Pilar 8 |
+| **S4423** | Insecure Protocols (Versões obsoletas de TLS) | Pilar 8 |
+
 ---
 
 ## Pilar 9: DDD (Domain-Driven Design)
@@ -196,6 +210,24 @@ Este documento é o **guia supremo de referência técnica** para todo o desenvo
 - **PROIBIDO**: `findById().isPresent()` → `existsById()`.
 - **PROIBIDO**: Listagem sem paginação.
 - **PROIBIDO**: Concatenação String em loop → `StringBuilder`.
+
+### ⚡ Regras SonarQube de Performance & Bugs Críticos
+| Regra | Tipo | Descrição |
+|:------|:-----|:----------|
+| **S1155** | Perf | Usar `.isEmpty()` em vez de `.size() == 0` |
+| **S3824** | Perf | Usar `Map.computeIfAbsent` (Java 8+) |
+| **S1643** | Perf | Usar `StringBuilder` em loops (não `+`) |
+| **S2119** | Perf | Não instanciar `Random` repetidamente |
+| **S2259** | Bug | NullPointerException (Possível caminho nulo) |
+| **S2095** | Bug | Resource Leak (Falta de try-with-resources) |
+| **S2123** | Bug | Infinity Loops (Erros em loops) |
+| **S1656** | Bug | Self-Assignment (`this.x = x` erro de digitação) |
+| **S2111** | Bug | BigDecimal Double Constructor (Perda de precisão) |
+| **S2250** | Bug | Non-Atomic Check-then-Act (Race conditions) |
+| **S3776** | Smell | Cognitive Complexity (Código espaguete) |
+| **S110** | Smell | Inheritance Depth (> 5 níveis) |
+| **S1192** | Smell | String Literals (Literais repetidos → constantes) |
+| **S1118** | Smell | Utility Classes (Falta construtor privado) |
 
 ---
 

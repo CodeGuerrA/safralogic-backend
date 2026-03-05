@@ -6,19 +6,24 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.agrilibrary.application.exception.AgriLibraryPersistenceException;
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
 import com.safralogic.backend.modules.agrilibrary.domain.port.DeleteAgriLibraryPort;
 import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
 import com.safralogic.backend.modules.agrilibrary.domain.port.ListAgriLibraryPort;
 import com.safralogic.backend.modules.agrilibrary.domain.port.SaveAgriLibraryPort;
+import com.safralogic.backend.modules.agrilibrary.infrastructure.exception.AgriLibraryPersistenceException;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.AgriculturalLibraryRepository;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.entity.AgriculturalLibraryJpaEntity;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Adaptador de infraestrutura para persistência da Biblioteca Agrícola.
+ * Implementa as portas de saída do domínio para operações de CRUD e busca
+ * paginada.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -38,7 +43,7 @@ public class AgriculturalLibraryPersistenceAdapter
             return toDomainEntity(saved);
         } catch (Exception e) {
             log.error(CONTEXT_ERROR_LOG, entity.getId(), e.getMessage(), e);
-            throw new AgriLibraryPersistenceException("Error saving agricultural library item", e);
+            throw new AgriLibraryPersistenceException("Erro ao salvar item na biblioteca agricola", entity.getId(), e);
         }
     }
 
@@ -49,7 +54,7 @@ public class AgriculturalLibraryPersistenceAdapter
             return repository.findByIdAndUserId(id, userId).map(this::toDomainEntity);
         } catch (Exception e) {
             log.error(CONTEXT_ERROR_LOG, id, e.getMessage(), e);
-            throw new AgriLibraryPersistenceException("Error finding agricultural library item", e);
+            throw new AgriLibraryPersistenceException("Erro ao buscar item na biblioteca agricola", id, e);
         }
     }
 
@@ -63,7 +68,7 @@ public class AgriculturalLibraryPersistenceAdapter
             });
         } catch (Exception e) {
             log.error(CONTEXT_ERROR_LOG, id, e.getMessage(), e);
-            throw new AgriLibraryPersistenceException("Error deleting agricultural library item", e);
+            throw new AgriLibraryPersistenceException("Erro ao excluir item da biblioteca agricola", id, e);
         }
     }
 
@@ -77,8 +82,8 @@ public class AgriculturalLibraryPersistenceAdapter
             }
             return repository.search(userId, type, sanitizedName, pageable).map(this::toDomainEntity);
         } catch (Exception e) {
-            log.error("contexto: userId={}, erro={}", userId, e.getMessage(), e);
-            throw new AgriLibraryPersistenceException("Error searching agricultural library items", e);
+            log.error(CONTEXT_ERROR_LOG, userId, e.getMessage(), e);
+            throw new AgriLibraryPersistenceException("Erro ao pesquisar itens da biblioteca agricola", null, e);
         }
     }
 

@@ -21,7 +21,7 @@ public class UserFinderService {
         return userFindPort.findByEmail(email)
                 .orElseThrow(() -> {
                     log.warn("Usuario nao encontrado por email");
-                    return new UserNotFoundException(email);
+                    return new UserNotFoundException("Usuario nao encontrado", email);
                 });
     }
 
@@ -30,7 +30,7 @@ public class UserFinderService {
         return userFindPort.findByKeycloakId(id)
                 .orElseThrow(() -> {
                     log.warn("Usuario nao encontrado: id={}", id);
-                    return new UserNotFoundException("Usuário não encontrado com ID: " + id);
+                    return new UserNotFoundException("Usuário não encontrado com ID: " + id, id);
                 });
     }
 
@@ -39,7 +39,7 @@ public class UserFinderService {
         return userFindPort.findByKeycloakId(keycloakId)
                 .orElseThrow(() -> {
                     log.warn("Usuario nao encontrado: keycloakId={}", keycloakId);
-                    return new UserNotFoundException(keycloakId);
+                    return new UserNotFoundException("Usuario nao encontrado", keycloakId);
                 });
     }
 

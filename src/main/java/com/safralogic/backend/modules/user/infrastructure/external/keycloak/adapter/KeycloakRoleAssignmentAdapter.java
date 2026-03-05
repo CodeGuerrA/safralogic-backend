@@ -37,7 +37,7 @@ public class KeycloakRoleAssignmentAdapter implements UserRoleAssignmentPort {
             keycloakRoleAssigner.assignRealmRole(keycloakUserId, role);
         } catch (KeycloakRoleException e) {
             log.error("Falha ao atribuir role {}", role, e);
-            throw new RoleAssignmentException("Falha ao atribuir role", keycloakUserId, role, e);
+            throw new RoleAssignmentException("Falha ao atribuir role", keycloakUserId, e);
         }
     }
 
@@ -47,7 +47,7 @@ public class KeycloakRoleAssignmentAdapter implements UserRoleAssignmentPort {
             keycloakRoleRemove.removeRealmRole(keycloakUserId, role);
         } catch (KeycloakRoleException e) {
             log.error("Falha ao remover role {}", role, e);
-            throw new RoleAssignmentException("Falha ao remover role", keycloakUserId, role, e);
+            throw new RoleAssignmentException("Falha ao remover role", keycloakUserId, e);
         }
     }
 

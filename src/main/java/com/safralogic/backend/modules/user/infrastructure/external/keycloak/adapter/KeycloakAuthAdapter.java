@@ -48,7 +48,7 @@ public class KeycloakAuthAdapter implements AuthPort {
             }
 
             log.error("Falha na autenticacao do usuario: {}", e.getMessage(), e);
-            throw new AuthenticationException("Credenciais inválidas", e);
+            throw new AuthenticationException("Credenciais inválidas", username, e);
         }
     }
 
@@ -61,7 +61,7 @@ public class KeycloakAuthAdapter implements AuthPort {
             return keycloakAuthMapper.toAuthTokenResult(response);
         } catch (Exception e) {
             log.error("Falha ao renovar token: {}", e.getMessage(), e);
-            throw new AuthenticationException("Erro ao renovar token", e);
+            throw new AuthenticationException("Erro ao renovar token", (String) null, e);
         }
     }
 
@@ -73,7 +73,7 @@ public class KeycloakAuthAdapter implements AuthPort {
             keycloakLogout.logout(refreshToken);
         } catch (Exception e) {
             log.error("Falha ao realizar logout: {}", e.getMessage(), e);
-            throw new LogoutException("Erro ao realizar logout", e);
+            throw new LogoutException("Erro ao realizar logout", (String) null, e);
         }
     }
 }

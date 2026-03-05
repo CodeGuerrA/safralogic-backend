@@ -3,10 +3,10 @@ package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.field.application.exception.FieldPersistenceException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
 import com.safralogic.backend.modules.field.domain.port.FieldUpdatePort;
+import com.safralogic.backend.modules.field.infrastructure.exception.FieldPersistenceException;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapper;
@@ -47,7 +47,10 @@ public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort {
             return mapper.toDomainEntity(savedEntity);
         } catch (Exception e) {
             log.error("Erro ao persistir talhao: erro={}", e.getMessage(), e);
-            throw new FieldPersistenceException(field.getId(), e);
+            throw new FieldPersistenceException(
+                    "Erro ao salvar talhao",
+                    field.getId(),
+                    e);
         }
     }
 }

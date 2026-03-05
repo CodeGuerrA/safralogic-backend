@@ -1,0 +1,21 @@
+package com.safralogic.backend.modules.operation.application.facade;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import com.safralogic.backend.modules.operation.domain.dto.CreateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.UpdateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.entity.Operation;
+
+public interface OperationModuleFacade {
+
+    Operation createOperation(CreateOperationDomainRequest request);
+
+    Operation findOperationById(Long id);
+
+    Page<Operation> listOperationsByField(Long fieldId, Pageable pageable);
+
+    Operation updateOperation(UpdateOperationDomainRequest request);
+
+    void deleteOperation(Long id);
+}

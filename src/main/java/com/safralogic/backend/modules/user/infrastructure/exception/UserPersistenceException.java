@@ -1,9 +1,11 @@
-package com.safralogic.backend.modules.user.application.exception;
+package com.safralogic.backend.modules.user.infrastructure.exception;
+
+import org.springframework.http.HttpStatus;
 
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.shared.exception.BusinessException;
+
 import lombok.Getter;
-import org.springframework.http.HttpStatus;
 
 /**
  * Exceção de domínio para erros de persistência de usuários.

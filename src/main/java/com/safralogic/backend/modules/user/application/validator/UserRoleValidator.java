@@ -36,7 +36,7 @@ public class UserRoleValidator {
 
     public void validateUserExists(String keycloakId) {
         userFindPort.findByKeycloakId(keycloakId)
-                .orElseThrow(() -> new UserNotFoundException(keycloakId));
+                .orElseThrow(() -> new UserNotFoundException("Usuario nao encontrado", keycloakId));
     }
 
     public void validateUserHasNoSystemRole(String keycloakId, UserRole role) {
@@ -47,8 +47,7 @@ public class UserRoleValidator {
                 log.warn("Usuario ja possui um cargo do sistema atribuido");
                 throw new RoleAssignmentException(
                         "Usuario ja possui um cargo atribuido. Nao e possivel adicionar outro",
-                        keycloakId,
-                        role);
+                        keycloakId);
             }
         }
     }

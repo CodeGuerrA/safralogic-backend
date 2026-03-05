@@ -13,6 +13,7 @@ description: "Orquestrador multi-agente de revisão de código — Quality Gate 
 ### PASSO 0 — Planejamento Estratégico (Obrigatório)
 - **Utilize obrigatoriamente o `sequential-thinking`** para planejar quais sub-agentes serão necessários para cada arquivo baseado na **Dispatch Table** (ver Skill `code-standards.md`).
 - **Carregue a Skill `code-standards.md`** como base universal de auditoria.
+- **Acione o MCP `sonarqube`** para carregar métricas de Bugs, Vulnerabilidades, Hotspots e Code Smells do projeto/módulo atual.
 
 ### PASSO 1 — Leitura Inicial e Pré-Validação
 Para CADA arquivo no escopo:
@@ -32,7 +33,7 @@ Para cada arquivo, aplique TODOS os pilares correspondentes da Dispatch Table. C
 | **5** | `@reviewer-tester` | Cobertura, Edge Cases, E2E Relacional, Fixtures |
 | **6** | `@reviewer-bugs` | NullPointer, Transações, Lógica invertida, Concorrência |
 
-**Como funciona na prática**: A IA DEVE analisar o arquivo sob a perspectiva de CADA agente aplicável, seguindo rigorosamente o checklist e protocolo cognitivo de cada um.
+**Como funciona na prática**: A IA DEVE analisar o arquivo sob a perspectiva de CADA agente aplicável, cruzando os achados manuais com as violações reportadas pelo **MCP `sonarqube`** (ferramentas `analyze_code_snippet` ou `search_sonar_issues_in_projects`), seguindo rigorosamente o checklist de cada um.
 
 ### PASSO 3 — Coleta e Reconciliação
 1. **Consolide** todos os achados em uma lista única.
@@ -71,4 +72,7 @@ Pergunte: *"Foram encontradas [N] violações. Correção automática ou manual?
 Se automático:
 1. Corrija na ordem **Alta → Média → Baixa**.
 2. Mostre SOMENTE o trecho corrigido (NÃO reescreva o arquivo inteiro).
-3. Re-execute o review após correções para validar.
+3. **Validação de Prova Real**: Após a correção, você **DEVE** executar **`analyze_code_snippet`** no código corrigido.
+   - Se o Sonar ainda detectar erro: **O fluxo retrocede**. Você deve explicar a falha da primeira tentativa e tentar uma nova abordagem.
+   - Se o Sonar der "Clean": Siga para a próxima correção.
+4. Re-execute o review completo após todas as correções para fechar o ciclo.

@@ -22,7 +22,7 @@ public class UserReactivationService {
         User user = userFindPort.findByIdIncludingInactive(userId)
                 .orElseThrow(() -> {
                     log.warn("Usuário não encontrado para reativação: userId={}", userId);
-                    return new UserNotFoundException("Usuário não encontrado para reativação: " + userId);
+                    return new UserNotFoundException("Usuário não encontrado para reativação: " + userId, userId);
                 });
 
         log.info("Usuário encontrado para reativação: userId={}, username={}", userId, user.getUsername());

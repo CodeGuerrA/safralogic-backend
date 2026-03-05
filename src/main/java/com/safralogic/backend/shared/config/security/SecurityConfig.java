@@ -33,6 +33,9 @@ public class SecurityConfig {
         public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
                 http
                                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                                // CSRF desabilitado pois a API é Stateless e usa JWT para autenticação.
+                                // Tokens JWT são passados no header Authorization, não via cookies de sessão,
+                                // mitigando ataques CSRF tradicionais.
                                 .csrf(csrf -> csrf.disable())
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -82,6 +85,9 @@ public class SecurityConfig {
 
                                                 // Gerenciamento de Talhões
                                                 .requestMatchers("/api/v1/fields/**").permitAll()
+
+                                                // Gerenciamento de Operações
+                                                .requestMatchers("/api/v1/operations/**").permitAll()
 
                                                 // Configurações de Usuário (autenticado)
                                                 // DELETE /api/v1/users/{id} - deletar usuario (autenticado)

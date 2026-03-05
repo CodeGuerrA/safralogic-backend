@@ -25,6 +25,25 @@ description: "Barreira final de aprovação sistêmica — Audita bugs, vulnerab
 
 ---
 
+### FASE 0.1 — Auditoria Estática Real-Time (MCP SonarQube)
+**Obrigatório para 100% de precisão**: Execute as seguintes ferramentas ANTES de iniciar a revisão manual:
+
+1.  **`search_my_sonarqube_projects`**: Identifique o `projectKey` correto.
+2.  **`get_project_quality_gate_status`**: Verifique se o módulo já está com o portão fechado no servidor.
+3.  **Para cada arquivo crítico**:
+    *   Execute `analyze_code_snippet`: Peça análise de `Bugs` e `Vulnerabilities`.
+    *   Execute `get_file_coverage_details`: Identifique buracos de teste matematicamente.
+    *   Execute `get_component_measures`: Valide `cognitive_complexity` e métricas de dívida técnica.
+4.  **Varredura Sistêmica**:
+    *   **`search_sonar_issues_in_projects`**: Liste issues OPEN com severidade `HIGH` ou `BLOCKER`.
+    *   **`search_files_by_coverage`**: Liste os 5 arquivos com menor cobertura para auditoria prioritária.
+    *   **`search_duplicated_files`**: Identifique blocos de código duplicados que violam o DRY.
+5.  **A Prova Real (Backtracking)**:
+    *   Sempre que uma correção for aplicada durante este workflow, utilize **`analyze_code_snippet`** imediatamente.
+    *   **Regra de Ouro**: Se o Sonar ainda detectar o erro, **reverta a alteração**, volte à fase de planejamento e reinicie a correção. O ciclo só fecha com o "Clean" do Sonar.
+
+---
+
 ### FASE 1 — Bugs e Erros Críticos 🐛
 
 Verificar ARQUIVO POR ARQUIVO:
@@ -33,16 +52,18 @@ Verificar ARQUIVO POR ARQUIVO:
 |:---|:-----------|:-----|
 | BUG-01 | `Optional.get()` sem `isPresent()`/`orElseThrow()` | CRÍTICA |
 | BUG-02 | `@Transactional` ausente em escrita (save/update/delete) | CRÍTICA |
-| BUG-03 | NullPointer potencial: campo nullable acessado sem check | CRÍTICA |
+| BUG-03 | **S2259**: NullPointer potencial: campo nullable acessado sem check | CRÍTICA |
 | BUG-04 | Comparação de objetos com `==` ao invés de `.equals()` | ALTA |
 | BUG-05 | `@NotNull`/`@NotBlank` no domínio sem `@Valid` no Controller | ALTA |
 | BUG-06 | Exceção engolida (catch vazio ou log sem re-throw) | ALTA |
 | BUG-07 | Return prematuro ignorando limpeza de estado/recurso | ALTA |
 | BUG-08 | Lógica condicional invertida (`!` esquecido ou comparação trocada) | ALTA |
-| BUG-09 | Loop infinito potencial ou off-by-one | MÉDIA |
-| BUG-10 | Estado mutável compartilhado (`static` mutável em singleton `@Service`) | MÉDIA |
+| BUG-09 | **S2123 / BUG-09**: Loop infinito potencial ou off-by-one | MÉDIA |
+| BUG-10 | **S2250**: Estado mutável compartilhado ou Check-then-act não atômico | MÉDIA |
 | BUG-11 | Cast inseguro sem `instanceof` | MÉDIA |
 | BUG-12 | `@ToString` incluindo `@OneToMany` → StackOverflow em lazy collections | MÉDIA |
+| BUG-13 | **S1656 / S2111**: Self-assignment ou BigDecimal constructor (double) | ALTA |
+| BUG-14 | **S2095**: Resource Leak (Falta de try-with-resources) | ALTA |
 
 ---
 
@@ -50,16 +71,17 @@ Verificar ARQUIVO POR ARQUIVO:
 
 | ID | Verificação | Sev. |
 |:---|:-----------|:-----|
-| SEC-01 | Concatenação de strings em `@Query` (SQL Injection) | CRÍTICA |
+| SEC-01 | **S2077**: Concatenação de strings em `@Query` (SQL Injection) | CRÍTICA |
 | SEC-02 | PII (email, CPF, password, token) em log info/warn/error | CRÍTICA |
-| SEC-03 | Secret/senha hardcoded no código-fonte | CRÍTICA |
+| SEC-03 | **S6437**: Secret/senha hardcoded no código ou config | CRÍTICA |
 | SEC-04 | Endpoint sem autenticação (`@PreAuthorize`/`@Secured`) | ALTA |
 | SEC-05 | Response expondo campos internos sensíveis (password, auditFields) | ALTA |
 | SEC-06 | Entity JPA retornada diretamente como Response (sem DTO) | ALTA |
-| SEC-07 | CORS com `allowedOrigins("*")` | MÉDIA |
+| SEC-07 | **S5122**: CORS com `allowedOrigins("*")` | MÉDIA |
 | SEC-08 | Dependência com CVE conhecida no `pom.xml` | MÉDIA |
-| SEC-09 | Mass Assignment: Request DTO com campos não-editáveis (role, active) | MÉDIA |
-| SEC-10 | Falta de Rate Limiting em endpoints críticos (login, reset) | MÉDIA |
+| SEC-09 | **S5131 / S2083**: XSS ou Path Traversal via input do usuário | ALTA |
+| SEC-10 | **S4502 / S5527**: CSRF Protection ou SSL validation desabilitado | ALTA |
+| SEC-11 | **S5144 / S2245**: SSRF ou Weak Randomness | ALTA |
 
 ---
 
@@ -74,10 +96,12 @@ Verificar ARQUIVO POR ARQUIVO:
 | PERF-05 | Algoritmo O(n²) onde O(n) é possível | ALTA |
 | PERF-06 | Stream/Connection/Resource sem try-with-resources | ALTA |
 | PERF-07 | `LazyInitializationException` potencial fora de `@Transactional` | ALTA |
-| PERF-08 | Concatenação de String em loop (usar StringBuilder) | MÉDIA |
+| PERF-08 | **S1643**: Concatenação de String em loop (usar StringBuilder) | MÉDIA |
 | PERF-09 | Falta de `@Cacheable` em dados lidos frequentemente | MÉDIA |
 | PERF-10 | `SELECT *` quando poucos campos são necessários | MÉDIA |
 | PERF-11 | `@Transactional` de leitura sem `readOnly = true` | MÉDIA |
+| PERF-12 | **S1155**: Usar `.isEmpty()` em vez de `.size() == 0` | MÉDIA |
+| PERF-13 | **S3824 / S2119**: Map.computeIfAbsent ou Random repetido | MÉDIA |
 
 ---
 

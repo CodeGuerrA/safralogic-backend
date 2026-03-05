@@ -4,11 +4,11 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.farm.application.exception.FarmPersistenceException;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 import com.safralogic.backend.modules.farm.domain.port.FarmUpdatePort;
+import com.safralogic.backend.modules.farm.infrastructure.exception.FarmPersistenceException;
 import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
@@ -53,7 +53,7 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
             log.error("Erro ao salvar fazenda no banco: producerId={}, erro={}", farm.getProducerId(), e.getMessage(),
                     e);
             throw new FarmPersistenceException(
-                    FarmErrorCode.FARM_CREATION_FAILED.getMessageKey(),
+                    FarmErrorCode.FARM_CREATION_FAILED,
                     "Erro ao salvar fazenda",
                     farm.getId(),
                     e);
@@ -74,7 +74,7 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar fazenda no banco: id={}, erro={}", farm.getId(), e.getMessage(), e);
             throw new FarmPersistenceException(
-                    FarmErrorCode.FARM_UPDATE_FAILED.getMessageKey(),
+                    FarmErrorCode.FARM_UPDATE_FAILED,
                     "Erro ao atualizar fazenda",
                     farm.getId(),
                     e);

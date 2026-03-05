@@ -1,0 +1,39 @@
+package com.safralogic.backend.modules.operation.api.dto.response;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+public record OperationResponse(
+        @Schema(description = "Operation ID", example = "1") Long id,
+
+        @Schema(description = "ID of the associated field", example = "1") Long fieldId,
+
+        @Schema(description = "Type of operation", example = "PLANTING") OperationType type,
+
+        @Schema(description = "Date of the operation") LocalDate date,
+
+        @Schema(description = "Time of the operation") LocalTime time,
+
+        @Schema(description = "Operating area in hectares", example = "150.0") BigDecimal area,
+
+        @Schema(description = "Equipment used") String equipment,
+
+        @Schema(description = "Operator name") String operator,
+
+        @Schema(description = "Product description (if applicable)") String productDescription,
+
+        @Schema(description = "Dosage (if applicable)") String dosage,
+
+        @Schema(description = "Crop variety (if Harvesting)") String cropVariety,
+
+        @Schema(description = "Estimated yield (if Harvesting)") BigDecimal estimatedYield,
+
+        @Schema(description = "Grain moisture percentage (if Harvesting)") BigDecimal grainMoisture,
+
+        @Schema(description = "Destination or Storage (if Harvesting)") String destination) {
+}

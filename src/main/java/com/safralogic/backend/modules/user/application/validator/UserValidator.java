@@ -25,7 +25,7 @@ public class UserValidator {
     public void validateExistence(String userId) {
         log.debug("Validando existência do usuário: {}", userId);
         if (!userExistencePort.existsByKeycloakId(userId)) {
-            throw new UserNotFoundException(userId);
+            throw new UserNotFoundException("Usuario nao encontrado", userId);
         }
     }
 }
