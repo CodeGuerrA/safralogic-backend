@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.operation.domain.dto.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
@@ -53,7 +54,7 @@ public class OperationFixture {
     public static OperationJpaEntity validJpaEntity() {
         return OperationJpaEntity.builder()
                 .id(1L)
-                .fieldId(1L)
+                .field(FieldJpaEntity.builder().id(1L).build())
                 .type(OperationType.PLANTING)
                 .date(LocalDate.now())
                 .time(LocalTime.of(8, 0))

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -17,6 +18,9 @@ import com.safralogic.backend.modules.field.infrastructure.exception.FieldPersis
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapperImpl;
+import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
+import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
+import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 
 @DataJpaTest
 @Import({ FieldPersistenceAdapter.class, FieldPersistenceMapperImpl.class })
@@ -28,15 +32,37 @@ class FieldPersistenceAdapterTest {
     @Autowired
     private FieldRepository repository;
 
+    @Autowired
+    private TestEntityManager entityManager;
+
+    private Long farmId;
+
     @BeforeEach
     void setup() {
         repository.deleteAll();
+        
+        // Persistir Producer
+        ProducerJpaEntity producer = ProducerFixture.validJpaEntity();
+        producer.setId(null);
+        producer = entityManager.persistAndFlush(producer);
+
+        // Persistir Farm
+        FarmJpaEntity farm = FarmJpaEntity.builder()
+                .id(null)
+                .name("Fazenda Teste")
+                .city("Uberlândia")
+                .state("MG")
+                .producer(producer)
+                .active(true)
+                .build();
+        farm = entityManager.persistAndFlush(farm);
+        farmId = farm.getId();
     }
 
     @Test
     void should_save_newField() {
         Field field = Field.builder()
-                .farmId(1L)
+                .farmId(farmId)
                 .identification("Gleba Nova")
                 .area(new BigDecimal("100.5"))
                 .soilType("Argiloso")
@@ -55,7 +81,7 @@ class FieldPersistenceAdapterTest {
     @Test
     void should_update_existingField() {
         Field fieldToUpdate = Field.builder()
-                .farmId(100L)
+                .farmId(farmId)
                 .identification("T1 Alterado")
                 .area(BigDecimal.TEN)
                 .soilType("A")
@@ -73,11 +99,7 @@ class FieldPersistenceAdapterTest {
 
     @Test
     void should_throwPersistenceException_on_error() {
-        // ID not null mas não existe -> pode dar erro ou JPA faz insert dependendo.
-        // Para forçar falha no JPA com save, usamos dados inválidos que quebram as
-        // constraints:
         Field invalidField = Field.builder().farmId(null).identification("Test").build();
-
         assertThrows(FieldPersistenceException.class, () -> adapter.save(invalidField));
     }
 }

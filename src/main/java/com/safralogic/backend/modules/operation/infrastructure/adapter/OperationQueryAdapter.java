@@ -8,10 +8,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.operation.application.exception.OperationPersistenceException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
-import com.safralogic.backend.modules.operation.infrastructure.exception.OperationPersistenceException;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
 

@@ -18,6 +18,9 @@ import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapperImpl;
+import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
+import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
+import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 
 @DataJpaTest
 @Import({ FieldQueryAdapter.class, FieldPersistenceMapperImpl.class })
@@ -32,9 +35,24 @@ class FieldQueryAdapterTest {
     @Autowired
     private TestEntityManager entityManager;
 
+    private FarmJpaEntity farm1;
+    private FarmJpaEntity farm2;
+
     @BeforeEach
     void setup() {
         repository.deleteAll();
+        
+        ProducerJpaEntity producer = ProducerFixture.validJpaEntity();
+        producer.setId(null);
+        producer = entityManager.persistAndFlush(producer);
+
+        farm1 = FarmJpaEntity.builder()
+                .name("Farm 1").city("C1").state("ST").producer(producer).active(true).build();
+        farm1 = entityManager.persistAndFlush(farm1);
+
+        farm2 = FarmJpaEntity.builder()
+                .name("Farm 2").city("C2").state("ST").producer(producer).active(true).build();
+        farm2 = entityManager.persistAndFlush(farm2);
     }
 
     @Test
@@ -46,7 +64,7 @@ class FieldQueryAdapterTest {
     @Test
     void should_findById_andReturnField() {
         FieldJpaEntity entity = FieldJpaEntity.builder()
-                .farmId(1L)
+                .farm(farm1)
                 .identification("F1")
                 .area(BigDecimal.TEN)
                 .soilType("S")
@@ -63,7 +81,7 @@ class FieldQueryAdapterTest {
     @Test
     void should_notFindById_whenFieldIsInactive() {
         FieldJpaEntity entity = FieldJpaEntity.builder()
-                .farmId(1L)
+                .farm(farm1)
                 .identification("F1")
                 .area(BigDecimal.TEN)
                 .soilType("S")
@@ -79,11 +97,11 @@ class FieldQueryAdapterTest {
 
     @Test
     void should_findAllByFarmId_paginated() {
-        FieldJpaEntity entity1 = FieldJpaEntity.builder().farmId(1L).identification("F1").area(BigDecimal.ONE)
+        FieldJpaEntity entity1 = FieldJpaEntity.builder().farm(farm1).identification("F1").area(BigDecimal.ONE)
                 .soilType("S").active(true).build();
-        FieldJpaEntity entity2 = FieldJpaEntity.builder().farmId(1L).identification("F2").area(BigDecimal.ONE)
+        FieldJpaEntity entity2 = FieldJpaEntity.builder().farm(farm1).identification("F2").area(BigDecimal.ONE)
                 .soilType("S").active(true).build();
-        FieldJpaEntity entity3 = FieldJpaEntity.builder().farmId(2L).identification("F3").area(BigDecimal.ONE)
+        FieldJpaEntity entity3 = FieldJpaEntity.builder().farm(farm2).identification("F3").area(BigDecimal.ONE)
                 .soilType("S").active(true).build();
 
         entityManager.persist(entity1);
@@ -91,7 +109,7 @@ class FieldQueryAdapterTest {
         entityManager.persistAndFlush(entity3);
 
         PageRequest pageRequest = PageRequest.of(0, 10);
-        Page<Field> result = adapter.findAllByFarmId(1L, pageRequest);
+        Page<Field> result = adapter.findAllByFarmId(farm1.getId(), pageRequest);
 
         assertThat(result.getTotalElements()).isEqualTo(2);
     }
@@ -99,7 +117,7 @@ class FieldQueryAdapterTest {
     @Test
     void should_findByIdAndFarmId() {
         FieldJpaEntity entity = FieldJpaEntity.builder()
-                .farmId(1L)
+                .farm(farm1)
                 .identification("F1")
                 .area(BigDecimal.TEN)
                 .soilType("S")
@@ -107,8 +125,8 @@ class FieldQueryAdapterTest {
                 .build();
         entity = entityManager.persistAndFlush(entity);
 
-        Optional<Field> result1 = adapter.findByIdAndFarmId(entity.getId(), 1L);
-        Optional<Field> result2 = adapter.findByIdAndFarmId(entity.getId(), 2L);
+        Optional<Field> result1 = adapter.findByIdAndFarmId(entity.getId(), farm1.getId());
+        Optional<Field> result2 = adapter.findByIdAndFarmId(entity.getId(), farm2.getId());
 
         assertThat(result1).isPresent();
         assertThat(result2).isEmpty();

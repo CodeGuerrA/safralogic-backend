@@ -4,10 +4,10 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.operation.application.exception.OperationPersistenceException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationDeletePort;
 import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
-import com.safralogic.backend.modules.operation.infrastructure.exception.OperationPersistenceException;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
@@ -36,6 +36,7 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
     public Operation save(Operation operation) {
         log.debug("context=saveOperation, fieldId={}", operation.getFieldId());
         try {
+            // Converte domínio para JPA (dispara o método default do mapper para vincular o fieldId)
             OperationJpaEntity entity = mapper.toJpaEntity(operation);
             OperationJpaEntity saved = repository.save(entity);
             return mapper.toDomain(saved);

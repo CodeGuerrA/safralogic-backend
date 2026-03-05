@@ -11,9 +11,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import com.safralogic.backend.modules.operation.application.exception.OperationPersistenceException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.fixture.OperationFixture;
-import com.safralogic.backend.modules.operation.infrastructure.exception.OperationPersistenceException;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;

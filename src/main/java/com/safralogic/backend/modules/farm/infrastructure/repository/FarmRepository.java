@@ -33,6 +33,6 @@ public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
      * @param pageable   parâmetros de paginação e ordenação
      * @return página de fazendas ativas do produtor
      */
-    @Query(value = "SELECT f FROM FarmJpaEntity f WHERE f.producerId = :producerId", countQuery = "SELECT COUNT(f) FROM FarmJpaEntity f WHERE f.producerId = :producerId")
+    @Query(value = "SELECT f FROM FarmJpaEntity f WHERE f.producer.id = :producerId", countQuery = "SELECT COUNT(f) FROM FarmJpaEntity f WHERE f.producer.id = :producerId")
     Page<FarmJpaEntity> findAllByProducerId(@Param("producerId") Long producerId, Pageable pageable);
 }

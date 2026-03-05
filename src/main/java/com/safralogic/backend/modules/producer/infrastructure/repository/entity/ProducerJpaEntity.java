@@ -1,11 +1,14 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository.entity;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.*;
 
 import org.hibernate.annotations.SQLRestriction;
 
+import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
 
 import lombok.*;
@@ -56,6 +59,10 @@ public class ProducerJpaEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, name = "document_type")
     private DocumentType documentType;
+
+    @Builder.Default
+    @OneToMany(mappedBy = "producer", fetch = FetchType.LAZY)
+    private List<FarmJpaEntity> farms = new ArrayList<>();
 
     // Flag de soft delete. true=ativo, false=desativado (invisível nas queries).
     // @Builder.Default garante que novos registros já nasçam com active=true.

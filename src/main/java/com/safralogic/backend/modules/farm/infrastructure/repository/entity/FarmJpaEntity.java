@@ -1,10 +1,15 @@
 package com.safralogic.backend.modules.farm.infrastructure.repository.entity;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.*;
 
 import org.hibernate.annotations.SQLRestriction;
+
+import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
+import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
 import lombok.*;
 
@@ -16,11 +21,6 @@ import lombok.*;
  * O campo 'active' é o mecanismo de soft delete da fazenda.
  * @SQLRestriction("active = true") garante que apenas fazendas ativas sejam
  * retornadas automaticamente em todas as queries JPA.
- *
- * ISOLAMENTO MODULAR:
- * O relacionamento com Producer é armazenado apenas como Long (producer_id),
- * sem @ManyToOne, respeitando os limites do Bounded Context (Modular Monolith).
- * A validação de producer ativo é feita na camada de Application (Services).
  */
 @Entity
 @Table(name = "farms")
@@ -46,10 +46,13 @@ public class FarmJpaEntity {
     @Column(nullable = false, length = 2, name = "state")
     private String state;
 
-    // FK lógica para o módulo Producer — sem @ManyToOne para respeitar os
-    // limites do Bounded Context no Modular Monolith.
-    @Column(nullable = false, name = "producer_id")
-    private Long producerId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "producer_id", nullable = false)
+    private ProducerJpaEntity producer;
+
+    @Builder.Default
+    @OneToMany(mappedBy = "farm", fetch = FetchType.LAZY)
+    private List<FieldJpaEntity> fields = new ArrayList<>();
 
     // Flag de soft delete. true=ativa, false=desativada (invisível nas queries).
     @Builder.Default

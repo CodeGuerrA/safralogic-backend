@@ -4,12 +4,13 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
+import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 
 /**
  * Serviço responsável pela exclusão (soft delete) de uma fazenda.
@@ -21,6 +22,7 @@ public class DeleteFarmService {
 
     private final FarmFindPort findPort;
     private final FarmSavePort savePort;
+    private final ProducerModuleFacade producerModuleFacade;
 
     /**
      * Realiza o soft delete de uma fazenda: busca, desativa e salva.
@@ -33,6 +35,10 @@ public class DeleteFarmService {
 
         Farm farm = findPort.findById(id)
                 .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", id));
+
+        // Valida se o produtor está ativo, caso contrário não faria sentido inativar
+        // algo que já estaria inativado em cascata lógica.
+        producerModuleFacade.findProducerById(farm.getProducerId());
 
         farm.deactivate();
         savePort.save(farm);

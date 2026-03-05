@@ -20,13 +20,13 @@ import lombok.extern.slf4j.Slf4j;
 public class CreateFieldService {
 
     private final FieldSavePort savePort;
-    private final FarmModuleFacade farmModuleFacade;
+    private final FarmModuleFacade farmFacade;
 
     public Field execute(CreateFieldDomainRequest request) {
         log.info("Iniciando criacao de talhao: farmId={}", request.farmId());
 
         // Valida se a fazenda existe e está ativa
-        farmModuleFacade.findFarmById(request.farmId());
+        farmFacade.findFarmById(request.farmId());
 
         Field newField = Field.builder()
                 .farmId(request.farmId())

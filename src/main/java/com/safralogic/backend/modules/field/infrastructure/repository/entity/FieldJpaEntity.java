@@ -2,10 +2,15 @@ package com.safralogic.backend.modules.field.infrastructure.repository.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.*;
 
 import org.hibernate.annotations.SQLRestriction;
+
+import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
+import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 
 import lombok.*;
 
@@ -13,8 +18,6 @@ import lombok.*;
  * ENTIDADE JPA: Representa a tabela 'fields' (talhões) no banco de dados.
  *
  * SOFT DELETE: O campo active restringe as buscas SQL.
- * MODULARIZAÇÃO: Referência por ID para simular foreign key limitando o bounded
- * context de Farm.
  */
 @Entity
 @Table(name = "fields")
@@ -31,8 +34,13 @@ public class FieldJpaEntity {
     @Column(name = "id", nullable = false, updatable = false)
     private Long id;
 
-    @Column(name = "farm_id", nullable = false)
-    private Long farmId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "farm_id", nullable = false)
+    private FarmJpaEntity farm;
+
+    @Builder.Default
+    @OneToMany(mappedBy = "field", fetch = FetchType.LAZY)
+    private List<OperationJpaEntity> operations = new ArrayList<>();
 
     @Column(name = "identification", nullable = false)
     private String identification;

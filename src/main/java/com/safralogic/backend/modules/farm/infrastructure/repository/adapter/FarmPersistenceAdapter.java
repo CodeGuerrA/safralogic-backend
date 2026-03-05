@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 import com.safralogic.backend.modules.farm.domain.port.FarmUpdatePort;
 import com.safralogic.backend.modules.farm.infrastructure.exception.FarmPersistenceException;
@@ -45,6 +44,7 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
     public Farm save(Farm farm) {
         log.debug("Salvando fazenda no banco: producerId={}", farm.getProducerId());
         try {
+            // Converte domínio para JPA (dispara o método default do mapper para vincular o producerId)
             FarmJpaEntity entity = mapper.toJpaEntity(farm);
             FarmJpaEntity saved = farmRepository.save(entity);
             log.info("Fazenda salva no banco com sucesso: id={}", saved.getId());
@@ -66,6 +66,7 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
     public Farm update(Farm farm) {
         log.debug("Atualizando fazenda no banco: id={}", farm.getId());
         try {
+            // Converte domínio para JPA (dispara o método default do mapper para vincular o producerId)
             FarmJpaEntity entity = mapper.toJpaEntity(farm);
             FarmJpaEntity updated = farmRepository.save(entity);
             log.info("Fazenda atualizada no banco com sucesso: id={}", updated.getId());

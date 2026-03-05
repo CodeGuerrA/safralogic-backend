@@ -42,6 +42,7 @@ public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort {
 
     private Field persist(Field field) {
         try {
+            // Converte domínio para JPA (dispara o método default do mapper para vincular o farmId)
             FieldJpaEntity entity = mapper.toJpaEntity(field);
             FieldJpaEntity savedEntity = repository.save(entity);
             return mapper.toDomainEntity(savedEntity);

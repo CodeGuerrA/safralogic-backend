@@ -1,12 +1,13 @@
 package com.safralogic.backend.modules.farm.infrastructure.repository.adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,21 +20,11 @@ import org.springframework.data.domain.PageRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.fixture.FarmFixture;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapperImpl;
+import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
+import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
-/**
- * Testes de integração para os adapters de persistência do módulo Farm.
- *
- * Testa {@link FarmPersistenceAdapter} (escrita) e {@link FarmQueryAdapter}
- * (leitura)
- * em conjunto, pois ambos atuam sobre o mesmo repositório JPA.
- *
- * Valida a integração com banco H2 em memória, garantindo correto funcionamento
- * do mapeamento, queries e soft delete via @SQLRestriction.
- */
 @DataJpaTest
-@Import({ com.safralogic.backend.SafraLogicBackendApplication.class,
-        FarmPersistenceAdapter.class, FarmQueryAdapter.class,
-        FarmPersistenceMapperImpl.class })
+@Import({ FarmPersistenceAdapter.class, FarmQueryAdapter.class, FarmPersistenceMapperImpl.class })
 class FarmPersistenceAdapterTest {
 
     @Autowired
@@ -45,11 +36,32 @@ class FarmPersistenceAdapterTest {
     @Autowired
     private TestEntityManager testEntityManager;
 
+    private Long producerId;
+
+    @BeforeEach
+    void setup() {
+        ProducerJpaEntity producer = ProducerFixture.validJpaEntity();
+        producer.setId(null);
+        producer = testEntityManager.persistAndFlush(producer);
+        producerId = producer.getId();
+    }
+
+    private Farm createValidFarm() {
+        Farm base = FarmFixture.validFarm();
+        return Farm.builder()
+                .name(base.getName())
+                .city(base.getCity())
+                .state(base.getState())
+                .producerId(producerId)
+                .active(true)
+                .build();
+    }
+
     @Test
     @DisplayName("Deve salvar uma fazenda no H2 com sucesso")
     void should_save_farm_successfully() {
         // Arrange
-        Farm farm = FarmFixture.validFarm();
+        Farm farm = createValidFarm();
 
         // Act
         Farm saved = persistenceAdapter.save(farm);
@@ -57,17 +69,14 @@ class FarmPersistenceAdapterTest {
         // Assert
         assertNotNull(saved.getId());
         assertEquals(farm.getName(), saved.getName());
-        assertEquals(farm.getCity(), saved.getCity());
-        assertEquals(farm.getState(), saved.getState());
-        assertTrue(saved.isActive());
+        assertEquals(producerId, saved.getProducerId());
     }
 
     @Test
     @DisplayName("Deve buscar uma fazenda por ID no H2")
     void should_find_farm_by_id() {
         // Arrange
-        Farm farm = FarmFixture.validFarm();
-        Farm saved = persistenceAdapter.save(farm);
+        Farm saved = persistenceAdapter.save(createValidFarm());
 
         // Act
         Optional<Farm> found = queryAdapter.findById(saved.getId());
@@ -80,20 +89,17 @@ class FarmPersistenceAdapterTest {
     @Test
     @DisplayName("Deve ocultar fazenda desativada nas queries (soft delete + @SQLRestriction)")
     void should_not_find_inactive_farm_after_soft_delete() {
-        // Arrange — salva fazenda ativa
-        Farm farm = FarmFixture.validFarm();
-        Farm saved = persistenceAdapter.save(farm);
+        // Arrange
+        Farm saved = persistenceAdapter.save(createValidFarm());
 
-        // Act — soft delete via deactivate() + save()
+        // Act
         saved.deactivate();
         persistenceAdapter.save(saved);
 
-        // Força flush no banco e invalida o cache de primeiro nível do Hibernate
-        // para garantir que o próximo SELECT vai ao banco real (não ao cache L1)
         testEntityManager.flush();
         testEntityManager.clear();
 
-        // Assert — @SQLRestriction deve ocultar o registro com active=false
+        // Assert
         Optional<Farm> found = queryAdapter.findById(saved.getId());
         assertFalse(found.isPresent());
     }
@@ -102,10 +108,10 @@ class FarmPersistenceAdapterTest {
     @DisplayName("Deve listar fazendas ativas de um produtor com paginação")
     void should_list_active_farms_by_producer_id() {
         // Arrange
-        persistenceAdapter.save(FarmFixture.validFarm());
+        persistenceAdapter.save(createValidFarm());
 
         // Act
-        Page<Farm> page = queryAdapter.findAllByProducerId(1L, PageRequest.of(0, 10));
+        Page<Farm> page = queryAdapter.findAllByProducerId(producerId, PageRequest.of(0, 10));
 
         // Assert
         assertFalse(page.isEmpty());

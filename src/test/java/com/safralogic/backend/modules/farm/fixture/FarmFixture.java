@@ -9,6 +9,7 @@ import com.safralogic.backend.modules.farm.domain.dto.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.dto.UpdateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
+import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
 /**
  * FIXTURE FACTORY: Fábrica de dados para os testes do módulo Farm.
@@ -59,7 +60,7 @@ public final class FarmFixture {
                 .name("Fazenda Boa Vista")
                 .city("Uberlândia")
                 .state("MG")
-                .producerId(1L)
+                .producer(ProducerJpaEntity.builder().id(1L).build())
                 .active(true)
                 .createdAt(LocalDateTime.now())
                 .build();

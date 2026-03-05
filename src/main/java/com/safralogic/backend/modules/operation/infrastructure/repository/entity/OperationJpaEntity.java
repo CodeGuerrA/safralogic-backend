@@ -6,6 +6,7 @@ import java.time.LocalTime;
 
 import jakarta.persistence.*;
 
+import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 import lombok.*;
@@ -26,8 +27,9 @@ public class OperationJpaEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "field_id", nullable = false)
-    private Long fieldId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "field_id", nullable = false)
+    private FieldJpaEntity field;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)

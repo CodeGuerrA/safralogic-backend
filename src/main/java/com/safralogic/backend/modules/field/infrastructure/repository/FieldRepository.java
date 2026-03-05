@@ -33,7 +33,7 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
      * @param farmId ID da fazenda (parâmetro nomeado — previne SQL Injection)
      * @return Optional com o talhão, se encontrado e ativo
      */
-    @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.id = :id AND fi.farmId = :farmId")
+    @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.id = :id AND fi.farm.id = :farmId")
     Optional<FieldJpaEntity> findByIdAndFarmId(@Param("id") Long id, @Param("farmId") Long farmId);
 
     /**
@@ -46,6 +46,6 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
      * @param pageable parâmetros de paginação e ordenação
      * @return página de talhões ativos da fazenda
      */
-    @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farmId = :farmId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farmId = :farmId")
+    @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId")
     Page<FieldJpaEntity> findAllByFarmId(@Param("farmId") Long farmId, Pageable pageable);
 }
