@@ -38,9 +38,25 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
 
     /**
      * Lista todos os talhões ativos de uma fazenda com paginação.
-     * O @SQLRestriction da entidade filtra inativos automaticamente.
      *
-     * countQuery separado evita joins desnecessários no COUNT do Hibernate.
+     * ENTENDENDO A QUERY E SEGURANÇA:
+     * - "SELECT fi FROM FieldJpaEntity fi": Busca a entidade Java (FieldJpaEntity)
+     * e dá a ela o alias 'fi', não acessando a tabela do banco diretamente.
+     * - "WHERE fi.farm.id = :farmId": Filtra pelo ID da fazenda relacionada. O
+     * ':farmId'
+     * é um parâmetro nomeado (injetado via @Param), o que passa o valor como um
+     * PreparedStatement para o banco, prevenindo totalmente SQL Injection.
+     * - O @SQLRestriction("active = true") na classe da entidade injeta
+     * silenciosamente
+     * este filtro no final da query. Por isso não precisamos escrever "AND
+     * fi.active = true".
+     *
+     * PERFORMANCE (countQuery):
+     * - O countQuery separado é executado para saber o Total de registros (para a
+     * Paginação).
+     * - Escrevê-lo na mão (fazendo um SELECT COUNT simples) evita que o Hibernate
+     * tente
+     * adivinhar a query de contagem e acabe fazendo JOINs pesados e desnecessários.
      *
      * @param farmId   ID da fazenda (parâmetro nomeado — previne SQL Injection)
      * @param pageable parâmetros de paginação e ordenação

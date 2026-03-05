@@ -22,6 +22,7 @@ public interface FarmPersistenceMapper {
      * @return entidade JPA
      */
     @Mapping(target = "producer", source = "producerId")
+    @Mapping(target = "fields", ignore = true)
     FarmJpaEntity toJpaEntity(Farm farm);
 
     /**

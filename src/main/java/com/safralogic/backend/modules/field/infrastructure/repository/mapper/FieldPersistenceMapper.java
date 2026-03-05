@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.field.infrastructure.repository.entity.Fie
 public interface FieldPersistenceMapper {
 
     @Mapping(target = "farm", source = "farmId")
+    @Mapping(target = "operations", ignore = true)
     FieldJpaEntity toJpaEntity(Field field);
 
     @Mapping(target = "farmId", source = "jpaEntity.farm.id")
