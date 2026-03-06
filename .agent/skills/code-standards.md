@@ -110,6 +110,7 @@ Este documento é o **guia supremo de referência técnica** para todo o desenvo
 - Máximo de **20 linhas** por método (exceção: builder chains até 30).
 - Aninhamento máximo: 2 níveis (use early return).
 - **PROIBIDO**: `return null`, `.get()` sem verificação, `.orElse(null)`, código comentado, imports não usados.
+- **Imports**: Sempre prefira imports no topo do arquivo, NUNCA utilize fully qualified names diretamente no código.
 - **DRY**: ≥ 3 linhas duplicadas em 2+ locais → extrair. Cross-file também vale.
 - **KISS**: Se remover uma camada e funciona igual → over-engineering.
 
@@ -189,6 +190,7 @@ Este documento é o **guia supremo de referência técnica** para todo o desenvo
 
 - **Domain Entity** (`domain/entity/`): POJO puro, sem framework.
 - **JPA Entity** (`infrastructure/repository/entity/`): sufixo `*JpaEntity`.
+- **PROIBIDO**: Utilizar cascade (ex: `cascade = CascadeType.ALL`). Sempre utilizar anotações de mapeamento de relacionamento explicitamente.
 - Anotações JPA em `domain/` → **VIOLAÇÃO Alta**.
 - Mapper obrigatório entre Domain Entity ↔ JPA Entity: Deve-se utilizar **OBRIGATORIAMENTE o MapStruct**.
 
@@ -238,15 +240,13 @@ Este documento é o **guia supremo de referência técnica** para todo o desenvo
 - ErrorCodes em Enums (`ProducerErrorCode`, `UserErrorCode`), NUNCA hardcoded. Use `.getMessageKey()`.
 - Cada ErrorCode DEVE ter entrada no `messages.properties` com `chave` + `chave.detail`.
 - Metadata contextual via `addMetadata()` no corpo do construtor, NÃO via `Map.of()` no `super()`.
-- **Template de Construtor:**
+- **Template de Construtor (Padrão Obrigatório):**
 ```java
-public ProducerNotFoundException(Long producerId) {
-    super(
-        ProducerErrorCode.PRODUCER_NOT_FOUND.getMessageKey(),
-        "Producer not found",
-        HttpStatus.NOT_FOUND,
-        producerId  // campo contextual do ModuleException
-    );
+public FieldNotFoundException(String message, Long fieldId, Throwable cause) {
+    super(FieldErrorCode.FIELD_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
+    this.fieldErrorCode = FieldErrorCode.FIELD_NOT_FOUND;
+    this.fieldId = fieldId;
+    addMetadata(METADATA_FIELD_ID, fieldId);
 }
 ```
 - **PersistenceException**: Exceções de infra devem preservar `cause` e usar construtor com `Throwable`.

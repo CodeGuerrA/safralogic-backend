@@ -62,9 +62,9 @@ public class UserQueryAdapter implements UserFindPort {
     public List<User> findAll() {
         log.debug("Buscando todos os usuarios");
         try {
-            return userRepository.findAll().stream()
-                    .map(mapper::toDomain)
-                    .toList();
+            return userRepository.findAll().stream() // 1. Cria o Stream da lista do banco
+                    .map(mapper::toDomain) // 2. Transforma cada JpaEntity em User (Domínio)
+                    .toList(); // 3. Fecha o stream e gera uma nova List<User>
         } catch (DataAccessException e) {
             log.error("Erro ao buscar todos os usuarios: {}", e.getMessage(), e);
             throw new UserPersistenceException("Erro ao buscar todos os usuários", null, e);

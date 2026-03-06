@@ -54,9 +54,9 @@ public class KeycloakRoleAssignmentAdapter implements UserRoleAssignmentPort {
     @Override
     public List<String> getUserRoles(String keycloakUserId) {
         return keycloakRoleFinder.findUserRealmRoles(keycloakUserId)
-                .stream()
-                .map(RoleRepresentation::getName)
-                .toList();
+                .stream() // 1. Cria o Stream de objetos do Keycloak
+                .map(RoleRepresentation::getName)// 2. Extrai apenas a string do nome da Role
+                .toList(); // 3. Devolve a lista final de strings
     }
 
     @Override
