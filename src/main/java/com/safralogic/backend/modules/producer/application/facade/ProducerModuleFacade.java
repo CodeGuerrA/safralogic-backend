@@ -52,4 +52,13 @@ public interface ProducerModuleFacade {
      * @param id ID do produtor a ser desativado
      */
     void deleteProducer(Long id);
+
+    /**
+     * Busca produtores por nome (case-insensitive) ou documento.
+     *
+     * @param query    termo de busca
+     * @param pageable parâmetros de paginação
+     * @return página de produtores correspondentes
+     */
+    Page<Producer> searchProducers(String query, Pageable pageable);
 }

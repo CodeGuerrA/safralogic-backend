@@ -21,9 +21,18 @@ import lombok.*;
  * O campo 'active' é o mecanismo de soft delete da fazenda.
  * @SQLRestriction("active = true") garante que apenas fazendas ativas sejam
  * retornadas automaticamente em todas as queries JPA.
+ *
+ * ÍNDICES:
+ * O PostgreSQL NÃO cria índice automático em colunas de FK — apenas na PK
+ * referenciada. Sem o índice em producer_id, qualquer busca de fazendas por
+ * produtor (FarmRepository.findAllByProducerId) faria um Sequential Scan
+ * completo da tabela, lendo todas as fazendas para encontrar as de um produtor.
+ * O índice abaixo resolve isso, reduzindo o custo de O(n) para O(log n).
  */
 @Entity
-@Table(name = "farms")
+@Table(name = "farms", indexes = {
+        @Index(name = "idx_farms_producer_id", columnList = "producer_id")
+})
 @SQLRestriction("active = true")
 @Getter
 @Setter

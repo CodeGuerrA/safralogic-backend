@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.producer.api.dto.request.CreateProducerRequest;
 import com.safralogic.backend.modules.producer.api.dto.request.UpdateProducerRequest;
+import com.safralogic.backend.modules.producer.application.validator.DocumentUtils;
 import com.safralogic.backend.modules.producer.api.dto.response.ProducerResponse;
 import com.safralogic.backend.modules.producer.api.mapper.ProducerApiMapper;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
@@ -59,7 +60,9 @@ public class ProducerController {
 
                 CreateProducerDomainRequest domainRequest = new CreateProducerDomainRequest(
                                 request.name(), request.email(), request.phone(),
-                                request.whatsapp(), request.document(), request.documentType());
+                                request.whatsapp(),
+                                DocumentUtils.resolveDocument(request.cpf(), request.cnpj()),
+                                DocumentUtils.resolveDocumentType(request.cpf(), request.cnpj()));
 
                 Producer savedProducer = producerModuleFacade.createProducer(domainRequest);
 
@@ -137,7 +140,9 @@ public class ProducerController {
 
                 UpdateProducerDomainRequest domainRequest = new UpdateProducerDomainRequest(
                                 id, request.name(), request.email(), request.phone(),
-                                request.whatsapp(), request.document(), request.documentType());
+                                request.whatsapp(),
+                                DocumentUtils.resolveDocument(request.cpf(), request.cnpj()),
+                                DocumentUtils.resolveDocumentType(request.cpf(), request.cnpj()));
 
                 Producer updatedProducer = producerModuleFacade.updateProducer(domainRequest);
 
@@ -145,6 +150,32 @@ public class ProducerController {
 
                 log.info("Produtor atualizado com sucesso: id={}", id);
                 return ResponseEntity.ok(response);
+        }
+
+        @GetMapping("/search")
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Buscar produtores", description = """
+                        Busca produtores por nome ou documento (CPF/CNPJ) para uso na barra de pesquisa.
+
+                        **Exemplos de chamada:**
+                        - Por nome: `GET /api/v1/producers/search?query=João&page=0&size=10`
+                        - Por documento: `GET /api/v1/producers/search?query=123.456&page=0&size=10`
+                        """)
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Resultados da busca retornados com sucesso"),
+                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<Page<ProducerResponse>> searchProducers(
+                        @Parameter(description = "Termo de busca (nome ou documento)", required = true) @RequestParam String query,
+                        @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
+
+                log.info("Recebida requisicao de busca de produtores: query='{}'", query);
+
+                Page<Producer> producersPage = producerModuleFacade.searchProducers(query, pageable);
+                Page<ProducerResponse> responsePage = producersPage.map(producerApiMapper::toResponse);
+
+                log.info("Busca de produtores concluida: query='{}', total={}", query, producersPage.getTotalElements());
+                return ResponseEntity.ok(responsePage);
         }
 
         @DeleteMapping("/{id}")

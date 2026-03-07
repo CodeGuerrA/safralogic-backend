@@ -15,9 +15,18 @@ import lombok.*;
  * Mapeia a tabela 'agricultural_library' e gerencia o ciclo de vida dos dados
  * históricos e técnicos.
  * Segue o padrão de Soft Delete via @SQLRestriction.
+ *
+ * ÍNDICES:
+ * user_id não é uma FK JPA formal (é um Long simples que referencia o usuário),
+ * portanto o Hibernate não cria índice automático nela. Sem o índice, as queries
+ * AgriculturalLibraryRepository.findByIdAndUserId e search() — que filtram por
+ * userId em todo resultado — fariam Sequential Scan completo da tabela.
+ * O índice abaixo garante que o banco localize os itens do usuário em O(log n).
  */
 @Entity
-@Table(name = "agricultural_library")
+@Table(name = "agricultural_library", indexes = {
+        @Index(name = "idx_agricultural_library_user_id", columnList = "user_id")
+})
 @SQLRestriction("active = true")
 @Getter
 @Setter

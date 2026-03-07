@@ -26,7 +26,7 @@ public class CreateProducerService {
      * @return produtor criado e persistido
      */
     public Producer execute(CreateProducerDomainRequest request) {
-        log.info("Iniciando criacao de produtor");
+        log.info("Iniciando criação de produtor: {}", request.name());
 
         Producer producer = Producer.builder()
                 .name(request.name())
@@ -39,7 +39,8 @@ public class CreateProducerService {
 
         Producer savedProducer = savePort.save(producer);
 
-        log.info("Produtor criado com sucesso: id={}", savedProducer.getId());
+        log.info("Produtor criado com sucesso: id={}, nome={}", savedProducer.getId(), savedProducer.getName());
         return savedProducer;
     }
+
 }

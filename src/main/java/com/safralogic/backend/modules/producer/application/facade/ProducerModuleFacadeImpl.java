@@ -26,6 +26,7 @@ public class ProducerModuleFacadeImpl implements ProducerModuleFacade {
     private final ListProducerService listProducerService;
     private final UpdateProducerService updateProducerService;
     private final DeleteProducerService deleteProducerService;
+    private final SearchProducerService searchProducerService;
 
     @Override
     public Producer createProducer(CreateProducerDomainRequest request) {
@@ -55,5 +56,11 @@ public class ProducerModuleFacadeImpl implements ProducerModuleFacade {
     public void deleteProducer(Long id) {
         log.info("Facade: delegando soft delete de produtor: id={}", id);
         deleteProducerService.execute(id);
+    }
+
+    @Override
+    public Page<Producer> searchProducers(String query, Pageable pageable) {
+        log.info("Facade: delegando busca de produtores: query='{}'", query);
+        return searchProducerService.execute(query, pageable);
     }
 }

@@ -103,7 +103,7 @@ public final class ProducerFixture {
     }
 
     /**
-     * Retorna um DTO de requisição de API para criação de produtores.
+     * Retorna um DTO de requisição de API para criação de produtores (CPF).
      */
     public static CreateProducerRequest validCreateRequest() {
         return new CreateProducerRequest(
@@ -111,12 +111,12 @@ public final class ProducerFixture {
                 "joao.silva@email.com",
                 "(34) 3333-4444",
                 "(34) 99999-8888",
-                "123.456.789-00",
-                DocumentType.CPF);
+                "529.982.247-25",
+                null);
     }
 
     /**
-     * Retorna um DTO de requisição de API para atualização de produtores.
+     * Retorna um DTO de requisição de API para atualização de produtores (CPF).
      */
     public static UpdateProducerRequest validUpdateRequest() {
         return new UpdateProducerRequest(
@@ -124,8 +124,8 @@ public final class ProducerFixture {
                 "joao.atualizado@email.com",
                 "(34) 3333-5555",
                 "(34) 99999-7777",
-                "123.456.789-00",
-                DocumentType.CPF);
+                "529.982.247-25",
+                null);
     }
 
     /**

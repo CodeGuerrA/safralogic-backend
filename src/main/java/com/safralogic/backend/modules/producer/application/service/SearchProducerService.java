@@ -1,0 +1,32 @@
+package com.safralogic.backend.modules.producer.application.service;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.domain.port.ProducerSearchPort;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Serviço responsável pela busca de produtores por nome ou documento.
+ * Utilizado pela barra de pesquisa do frontend.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SearchProducerService {
+
+    private final ProducerSearchPort searchPort;
+
+    public Page<Producer> execute(String query, Pageable pageable) {
+        log.info("Buscando produtores: query='{}', page={}, size={}", query, pageable.getPageNumber(), pageable.getPageSize());
+
+        Page<Producer> result = searchPort.search(query, pageable);
+
+        log.info("Busca concluída: query='{}', total={}", query, result.getTotalElements());
+        return result;
+    }
+}

@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Repository;
 
@@ -34,4 +35,12 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
      */
     @Query(value = "SELECT p FROM ProducerJpaEntity p", countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p")
     Page<ProducerJpaEntity> findAllProducers(@NonNull Pageable pageable);
+
+    @Query(value = "SELECT p FROM ProducerJpaEntity p WHERE " +
+            "LOWER(p.name) LIKE LOWER(CONCAT(:query, '%')) OR " +
+            "p.document LIKE CONCAT(:query, '%')",
+            countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p WHERE " +
+            "LOWER(p.name) LIKE LOWER(CONCAT(:query, '%')) OR " +
+            "p.document LIKE CONCAT(:query, '%')")
+    Page<ProducerJpaEntity> search(@Param("query") String query, Pageable pageable);
 }

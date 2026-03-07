@@ -12,6 +12,7 @@ import com.safralogic.backend.modules.producer.application.exception.ProducerPer
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerListPort;
+import com.safralogic.backend.modules.producer.domain.port.ProducerSearchPort;
 import com.safralogic.backend.modules.producer.infrastructure.repository.ProducerRepository;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapper;
 
@@ -26,6 +27,7 @@ import lombok.extern.slf4j.Slf4j;
  * - ProducerFindPort: busca por ID (apenas ativos, via @SQLRestriction na
  * entidade)
  * - ProducerListPort: listagem paginada (apenas ativos)
+ * - ProducerSearchPort: busca por nome ou documento (barra de pesquisa)
  *
  * SEGURANÇA: Todas as queries são gerenciadas pelo JPA/Hibernate via
  * PreparedStatements.
@@ -35,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort {
+public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort, ProducerSearchPort {
 
     private final ProducerRepository producerRepository;
     private final ProducerPersistenceMapper mapper;
@@ -72,6 +74,24 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort 
             log.error("Erro ao listar produtores: {}", e.getMessage(), e);
             throw new ProducerPersistenceException(
                     "Erro ao listar produtores",
+                    null,
+                    e);
+        }
+    }
+
+    /**
+     * Busca produtores por nome (case-insensitive) ou documento.
+     * Usada pela barra de pesquisa do frontend.
+     */
+    @Override
+    public Page<Producer> search(String query, Pageable pageable) {
+        log.debug("Buscando produtores: query='{}', page={}, size={}", query, pageable.getPageNumber(), pageable.getPageSize());
+        try {
+            return producerRepository.search(query, pageable).map(mapper::toDomain);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar produtores com query='{}': {}", query, e.getMessage(), e);
+            throw new ProducerPersistenceException(
+                    "Erro ao buscar produtores",
                     null,
                     e);
         }

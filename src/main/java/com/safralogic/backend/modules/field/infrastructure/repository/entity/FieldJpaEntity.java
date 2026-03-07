@@ -18,9 +18,18 @@ import lombok.*;
  * ENTIDADE JPA: Representa a tabela 'fields' (talhões) no banco de dados.
  *
  * SOFT DELETE: O campo active restringe as buscas SQL.
+ *
+ * ÍNDICES:
+ * O PostgreSQL NÃO cria índice automático em colunas de FK — apenas na PK
+ * referenciada. Sem o índice em farm_id, qualquer busca de talhões por fazenda
+ * (FieldRepository.findAllByFarmId, findByIdAndFarmId) faria um Sequential Scan
+ * completo da tabela, lendo todos os talhões para encontrar os de uma fazenda.
+ * O índice abaixo resolve isso, reduzindo o custo de O(n) para O(log n).
  */
 @Entity
-@Table(name = "fields")
+@Table(name = "fields", indexes = {
+        @Index(name = "idx_fields_farm_id", columnList = "farm_id")
+})
 @SQLRestriction("active = true")
 @Getter
 @Setter
