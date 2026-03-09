@@ -32,10 +32,8 @@ import lombok.extern.slf4j.Slf4j;
 public class McpClientConfig {
 
     @Bean
-    public HttpClientSseClientTransport mcpSseTransport(McpProperties properties) {
+    public HttpClientSseClientTransport mcpSseTransport(McpProperties properties, ObjectMapper objectMapper) {
         log.info("Criando transporte SSE para MCP Agronomia em: {}", properties.agronomia().serverUrl());
-        ObjectMapper objectMapper = new ObjectMapper()
-                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         return new HttpClientSseClientTransport(HttpClient.newBuilder(), properties.agronomia().serverUrl(), objectMapper);
     }
 

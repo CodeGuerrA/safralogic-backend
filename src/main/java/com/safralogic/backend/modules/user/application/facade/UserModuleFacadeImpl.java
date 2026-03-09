@@ -2,7 +2,7 @@ package com.safralogic.backend.modules.user.application.facade;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.application.orchestrator.DesactiveUserOrchestrator;
+import com.safralogic.backend.modules.user.application.orchestrator.DeactivateUserOrchestrator;
 import com.safralogic.backend.modules.user.application.orchestrator.ReactivateUserOrchestrator;
 import com.safralogic.backend.modules.user.application.orchestrator.SaveUserOrchestrator;
 import com.safralogic.backend.modules.user.application.orchestrator.UpdateUserOrchestrator;
@@ -31,7 +31,7 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
     private final UserDeletionService userDeletionService;
     private final UserReactivationService userReactivationService;
     private final SaveUserOrchestrator saveUserOrchestrator;
-    private final DesactiveUserOrchestrator deleteUserOrchestrator;
+    private final DeactivateUserOrchestrator deactivateUserOrchestrator;
     private final ReactivateUserOrchestrator reactivateUserOrchestrator;
     private final UpdateUserOrchestrator updateUserOrchestrator;
     private final UserPermanentPasswordService userPermanentPasswordService;
@@ -71,7 +71,7 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
         User user = userDeletionService.findForDeletion(userId);
 
         // 2. Delega a orquestração da deleção (Keycloak + Banco)
-        deleteUserOrchestrator.execute(user);
+        deactivateUserOrchestrator.execute(user);
     }
 
     @Override

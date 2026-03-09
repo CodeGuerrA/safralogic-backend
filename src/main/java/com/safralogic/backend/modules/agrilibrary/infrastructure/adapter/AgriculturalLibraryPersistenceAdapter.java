@@ -95,7 +95,7 @@ public class AgriculturalLibraryPersistenceAdapter
                 .name(domain.getName())
                 .type(domain.getType())
                 .userId(domain.getUserId())
-                .active(true)
+                .active(domain.isActive())
                 .build();
     }
 
@@ -107,6 +107,7 @@ public class AgriculturalLibraryPersistenceAdapter
                 .name(jpaEntity.getName())
                 .type(jpaEntity.getType())
                 .userId(jpaEntity.getUserId())
+                .active(jpaEntity.isActive())
                 .build();
     }
 }

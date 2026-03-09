@@ -28,7 +28,10 @@ import reactor.core.scheduler.Schedulers;
 @Component
 public class SpringAiAgentAdapter implements AgentChatPort {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private final ObjectMapper mapper;
+    private final ChatClient chatClient;
+    private final AgronomicExpertWorker expertWorker;
+    private final ReviewerAgentWorker reviewerWorker;
 
     private static final String SYSTEM_PROMPT = """
             <role>
@@ -122,13 +125,10 @@ public class SpringAiAgentAdapter implements AgentChatPort {
             </capability_response>
             """;
 
-    private final ChatClient chatClient;
-    private final AgronomicExpertWorker expertWorker;
-    private final ReviewerAgentWorker reviewerWorker;
-
     public SpringAiAgentAdapter(ChatClient.Builder builder,
             AgronomicExpertWorker expertWorker,
-            ReviewerAgentWorker reviewerWorker) {
+            ReviewerAgentWorker reviewerWorker,
+            ObjectMapper mapper) {
         this.chatClient = builder
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultOptions(OpenAiChatOptions.builder()
@@ -139,6 +139,7 @@ public class SpringAiAgentAdapter implements AgentChatPort {
                 .build();
         this.expertWorker = expertWorker;
         this.reviewerWorker = reviewerWorker;
+        this.mapper = mapper;
         log.info("SpringAiAgentAdapter (Supervisor) inicializado com ferramentas de roteamento conectadas.");
     }
 
@@ -234,7 +235,7 @@ public class SpringAiAgentAdapter implements AgentChatPort {
      */
     private String wrapAsJson(String token) {
         try {
-            return MAPPER.writeValueAsString(Map.of("content", token));
+            return mapper.writeValueAsString(Map.of("content", token));
         } catch (Exception e) {
             log.warn("Falha ao serializar token SSE como JSON: {}", e.getMessage());
             return "{\"content\":\"\"}";

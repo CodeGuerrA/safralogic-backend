@@ -9,19 +9,21 @@ See: .planning/PROJECT.md (updated 2026-03-09)
 
 ## Current Position
 
-Phase: Phase 3 — Bug Fixes
+Phase: Phase 4 — Database Migrations & Production Config
 Plan: Not yet planned
 Status: Ready to plan
-Last activity: 2026-03-09 — Phase 2 (Security Enforcement & Auth Hardening) completed successfully.
+Last activity: 2026-03-09 — Phase 3 (Bug Fixes) completed successfully.
 
 ## Accumulated Context
 
 - Codebase fully analyzed and mapped (see `.planning/codebase/`)
 - **Phase 1 Complete**: Rate Limiting (Bucket4j) and AgriLibrary Identity Refactor.
-- **Phase 2 Complete**: 
-    - Global security hardening applied in `SecurityConfig.java`.
-    - All business endpoints (Producers, Farms, Fields, Operations, AI Agent) now require authentication.
-    - Whitelist preserved for Auth, Registration, and Documentation.
+- **Phase 2 Complete**: Global security hardening applied in `SecurityConfig.java`.
+- **Phase 3 Complete**: 
+    - `AgriculturalLibraryController` API fixed (@PostMapping).
+    - `AgriculturalLibraryPersistenceAdapter` data integrity fixed (active field mapping).
+    - AI module dependency injection fixed (ObjectMapper injected).
+    - User module nomenclature standardized (DeactivateUserOrchestrator).
 - AI module: zero tests, core product differentiator — scheduled for Phase 5.
 
 ## Blockers

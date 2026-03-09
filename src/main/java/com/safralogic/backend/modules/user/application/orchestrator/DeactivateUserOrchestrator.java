@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class DesactiveUserOrchestrator {
+public class DeactivateUserOrchestrator {
 
     private final UserSavePort userSavePort;
     private final IdentityProviderPort identityProviderPort;

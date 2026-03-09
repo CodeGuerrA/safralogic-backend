@@ -18,4 +18,11 @@ public class AgriculturalLibrary {
     private String name;
     private AgriculturalLibraryType type;
     private String userId;
+
+    @Builder.Default
+    private boolean active = true;
+
+    public void deactivate() {
+        this.active = false;
+    }
 }
