@@ -1,13 +1,8 @@
 package com.safralogic.backend.modules.farm.application.service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.*;
 
 import java.util.Optional;
 
@@ -58,8 +53,8 @@ class UpdateFarmServiceTest {
                 .id(1L).name(request.name()).city(request.city()).state(request.state())
                 .producerId(1L).active(true).build();
 
-        when(findPort.findById(request.id())).thenReturn(Optional.of(farm));
-        when(producerFindPort.findById(farm.getProducerId())).thenReturn(Optional.of(producer));
+        when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.of(farm));
+        when(producerFindPort.findById(farm.getProducerId(), request.userId())).thenReturn(Optional.of(producer));
         when(updatePort.update(any(Farm.class))).thenReturn(updatedFarm);
 
         // Act
@@ -68,8 +63,8 @@ class UpdateFarmServiceTest {
         // Assert
         assertNotNull(result);
         assertEquals(request.name(), result.getName());
-        verify(findPort, times(1)).findById(request.id());
-        verify(producerFindPort, times(1)).findById(farm.getProducerId());
+        verify(findPort, times(1)).findById(request.id(), request.userId());
+        verify(producerFindPort, times(1)).findById(farm.getProducerId(), request.userId());
         verify(updatePort, times(1)).update(any(Farm.class));
     }
 
@@ -78,7 +73,7 @@ class UpdateFarmServiceTest {
     void should_throw_farm_not_found_when_farm_does_not_exist() {
         // Arrange
         UpdateFarmDomainRequest request = FarmFixture.validUpdateDomainRequest();
-        when(findPort.findById(request.id())).thenReturn(Optional.empty());
+        when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(FarmNotFoundException.class, () -> updateFarmService.execute(request));
@@ -92,8 +87,8 @@ class UpdateFarmServiceTest {
         UpdateFarmDomainRequest request = FarmFixture.validUpdateDomainRequest();
         Farm farm = FarmFixture.validFarmWithId();
 
-        when(findPort.findById(request.id())).thenReturn(Optional.of(farm));
-        when(producerFindPort.findById(farm.getProducerId())).thenReturn(Optional.empty());
+        when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.of(farm));
+        when(producerFindPort.findById(farm.getProducerId(), request.userId())).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(ProducerNotFoundException.class, () -> updateFarmService.execute(request));

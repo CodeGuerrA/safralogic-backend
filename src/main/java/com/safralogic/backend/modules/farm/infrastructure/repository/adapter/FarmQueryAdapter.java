@@ -45,10 +45,10 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
      * (via @SQLRestriction).
      */
     @Override
-    public Optional<Farm> findById(Long id) {
+    public Optional<Farm> findById(Long id, String userId) {
         log.debug("Buscando fazenda por id={}", id);
         try {
-            return farmRepository.findById(id).map(mapper::toDomain);
+            return farmRepository.findByIdAndUserId(id, userId).map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar fazenda por id={}: {}", id, e.getMessage(), e);
             throw new FarmPersistenceException(
@@ -63,11 +63,11 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
      * A @SQLRestriction na FarmJpaEntity filtra automaticamente inativos.
      */
     @Override
-    public Page<Farm> findAllByProducerId(Long producerId, Pageable pageable) {
+    public Page<Farm> findAllByProducerId(Long producerId, String userId, Pageable pageable) {
         log.debug("Listando fazendas do produtor: producerId={}, page={}, size={}",
                 producerId, pageable.getPageNumber(), pageable.getPageSize());
         try {
-            return farmRepository.findAllByProducerId(producerId, pageable).map(mapper::toDomain);
+            return farmRepository.findAllByProducerIdAndUserId(producerId, userId, pageable).map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro ao listar fazendas do produtor: producerId={}, erro={}", producerId, e.getMessage(), e);
             throw new FarmPersistenceException(

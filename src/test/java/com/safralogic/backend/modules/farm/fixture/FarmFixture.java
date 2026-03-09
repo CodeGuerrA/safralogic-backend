@@ -74,7 +74,8 @@ public final class FarmFixture {
                 "Fazenda Boa Vista",
                 "Uberlândia",
                 "MG",
-                1L);
+                1L,
+                "user-test");
     }
 
     /**
@@ -85,7 +86,8 @@ public final class FarmFixture {
                 1L,
                 "Fazenda Boa Vista Renovada",
                 "Araguari",
-                "GO");
+                "GO",
+                "user-test");
     }
 
     /**

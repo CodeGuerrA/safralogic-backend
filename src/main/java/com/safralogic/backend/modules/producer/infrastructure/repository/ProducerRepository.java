@@ -33,14 +33,17 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
      * @param pageable parâmetros de paginação e ordenação
      * @return página de produtores ativos
      */
-    @Query(value = "SELECT p FROM ProducerJpaEntity p", countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p")
-    Page<ProducerJpaEntity> findAllProducers(@NonNull Pageable pageable);
+    @Query(value = "SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId", countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p WHERE p.userId = :userId")
+    Page<ProducerJpaEntity> findAllProducers(@Param("userId") String userId, @NonNull Pageable pageable);
 
-    @Query(value = "SELECT p FROM ProducerJpaEntity p WHERE " +
+    @Query(value = "SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId AND (" +
             "LOWER(p.name) LIKE LOWER(CONCAT(:query, '%')) OR " +
-            "p.document LIKE CONCAT(:query, '%')",
-            countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p WHERE " +
-            "LOWER(p.name) LIKE LOWER(CONCAT(:query, '%')) OR " +
-            "p.document LIKE CONCAT(:query, '%')")
-    Page<ProducerJpaEntity> search(@Param("query") String query, Pageable pageable);
+            "p.document LIKE CONCAT(:query, '%'))", countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p WHERE p.userId = :userId AND ("
+                    +
+                    "LOWER(p.name) LIKE LOWER(CONCAT(:query, '%')) OR " +
+                    "p.document LIKE CONCAT(:query, '%'))")
+    Page<ProducerJpaEntity> search(@Param("userId") String userId, @Param("query") String query, Pageable pageable);
+
+    @Query("SELECT p FROM ProducerJpaEntity p WHERE p.id = :id AND p.userId = :userId")
+    java.util.Optional<ProducerJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 }

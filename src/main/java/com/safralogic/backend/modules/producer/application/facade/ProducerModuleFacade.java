@@ -28,15 +28,16 @@ public interface ProducerModuleFacade {
      * @param id ID do produtor
      * @return produtor encontrado
      */
-    Producer findProducerById(Long id);
+    Producer findProducerById(Long id, String userId);
 
     /**
      * Lista todos os produtores ativos com paginação.
      *
+     * @param userId   ID do usuário logado
      * @param pageable parâmetros de paginação
      * @return página de produtores
      */
-    Page<Producer> listProducers(Pageable pageable);
+    Page<Producer> listProducers(String userId, Pageable pageable);
 
     /**
      * Atualiza os dados de um produtor existente.
@@ -49,16 +50,18 @@ public interface ProducerModuleFacade {
     /**
      * Realiza o soft delete de um produtor.
      *
-     * @param id ID do produtor a ser desativado
+     * @param id     ID do produtor a ser desativado
+     * @param userId ID do usuário logado
      */
-    void deleteProducer(Long id);
+    void deleteProducer(Long id, String userId);
 
     /**
      * Busca produtores por nome (case-insensitive) ou documento.
      *
+     * @param userId   ID do usuário logado
      * @param query    termo de busca
      * @param pageable parâmetros de paginação
      * @return página de produtores correspondentes
      */
-    Page<Producer> searchProducers(String query, Pageable pageable);
+    Page<Producer> searchProducers(String userId, String query, Pageable pageable);
 }

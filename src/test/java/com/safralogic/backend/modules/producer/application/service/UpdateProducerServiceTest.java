@@ -1,13 +1,8 @@
 package com.safralogic.backend.modules.producer.application.service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.*;
 
 import java.util.Optional;
 
@@ -60,7 +55,7 @@ class UpdateProducerServiceTest {
         updatedProducer.update(request.name(), request.email(), request.phone(), request.whatsapp(), request.document(),
                 request.documentType());
 
-        when(findPort.findById(request.id())).thenReturn(Optional.of(existingProducer));
+        when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.of(existingProducer));
         when(updatePort.update(any(Producer.class))).thenReturn(updatedProducer);
 
         // Act
@@ -70,7 +65,7 @@ class UpdateProducerServiceTest {
         assertNotNull(result);
         assertEquals(request.name(), result.getName());
         assertEquals(request.email(), result.getEmail());
-        verify(findPort, times(1)).findById(request.id());
+        verify(findPort, times(1)).findById(request.id(), request.userId());
         verify(updatePort, times(1)).update(any(Producer.class));
     }
 
@@ -83,7 +78,7 @@ class UpdateProducerServiceTest {
     void should_throw_exception_when_producer_not_found() {
         // Arrange
         UpdateProducerDomainRequest request = ProducerFixture.validUpdateDomainRequest();
-        when(findPort.findById(request.id())).thenReturn(Optional.empty());
+        when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(ProducerNotFoundException.class, () -> updateProducerService.execute(request));

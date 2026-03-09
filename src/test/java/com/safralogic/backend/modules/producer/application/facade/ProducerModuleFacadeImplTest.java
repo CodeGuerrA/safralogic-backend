@@ -2,9 +2,7 @@ package com.safralogic.backend.modules.producer.application.facade;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.*;
 
 import java.util.Collections;
 
@@ -19,11 +17,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import com.safralogic.backend.modules.producer.application.service.UpdateProducerService;
-import com.safralogic.backend.modules.producer.application.service.CreateProducerService;
-import com.safralogic.backend.modules.producer.application.service.DeleteProducerService;
-import com.safralogic.backend.modules.producer.application.service.ListProducerService;
-import com.safralogic.backend.modules.producer.application.service.FindProducerService;
+import com.safralogic.backend.modules.producer.application.service.*;
 import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
@@ -78,12 +72,13 @@ class ProducerModuleFacadeImplTest {
     @DisplayName("Deve delegar busca para o FindProducerService")
     void should_delegate_find_producer() {
         Long id = 1L;
-        when(findProducerService.execute(id)).thenReturn(ProducerFixture.validProducerWithId());
+        String userId = "user-test";
+        when(findProducerService.execute(id, userId)).thenReturn(ProducerFixture.validProducerWithId());
 
-        Producer result = facade.findProducerById(id);
+        Producer result = facade.findProducerById(id, userId);
 
         assertNotNull(result);
-        verify(findProducerService, times(1)).execute(id);
+        verify(findProducerService, times(1)).execute(id, userId);
     }
 
     /**
@@ -93,14 +88,15 @@ class ProducerModuleFacadeImplTest {
     @Test
     @DisplayName("Deve delegar listagem para o ListProducerService")
     void should_delegate_list_producers() {
+        String userId = "user-test";
         Pageable pageable = PageRequest.of(0, 10);
         Page<Producer> page = new PageImpl<>(Collections.singletonList(ProducerFixture.validProducerWithId()));
-        when(listProducerService.execute(pageable)).thenReturn(page);
+        when(listProducerService.execute(userId, pageable)).thenReturn(page);
 
-        Page<Producer> result = facade.listProducers(pageable);
+        Page<Producer> result = facade.listProducers(userId, pageable);
 
         assertNotNull(result);
-        verify(listProducerService, times(1)).execute(pageable);
+        verify(listProducerService, times(1)).execute(userId, pageable);
     }
 
     /**
@@ -127,9 +123,10 @@ class ProducerModuleFacadeImplTest {
     @DisplayName("Deve delegar soft delete para o DeleteProducerService")
     void should_delegate_delete_producer() {
         Long id = 1L;
+        String userId = "user-test";
 
-        facade.deleteProducer(id);
+        facade.deleteProducer(id, userId);
 
-        verify(deleteProducerService, times(1)).execute(id);
+        verify(deleteProducerService, times(1)).execute(id, userId);
     }
 }

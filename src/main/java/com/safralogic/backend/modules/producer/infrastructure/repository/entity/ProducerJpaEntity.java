@@ -18,11 +18,14 @@ import lombok.*;
  * Utilizada exclusivamente na camada de infraestrutura.
  *
  * SOFT DELETE:
- * O campo 'active' é o mecanismo de soft delete. Ao invés de executar um DELETE SQL,
- * atualizamos active=false. O registro permanece no banco para fins de integridade
+ * O campo 'active' é o mecanismo de soft delete. Ao invés de executar um DELETE
+ * SQL,
+ * atualizamos active=false. O registro permanece no banco para fins de
+ * integridade
  * referencial, mas fica invisível para o restante do sistema.
  *
- * @SQLRestriction("active = true") — adiciona automaticamente "AND active = true"
+ * @SQLRestriction("active = true") — adiciona automaticamente "AND active =
+ * true"
  * em todas as queries geradas pelo JPA/Hibernate para esta entidade,
  * sem precisar filtrar manualmente em cada repositório ou serviço.
  */
@@ -60,6 +63,9 @@ public class ProducerJpaEntity {
     @Column(nullable = false, name = "document_type")
     private DocumentType documentType;
 
+    @Column(nullable = false, name = "user_id")
+    private String userId;
+
     @Builder.Default
     @OneToMany(mappedBy = "producer", fetch = FetchType.LAZY)
     private List<FarmJpaEntity> farms = new ArrayList<>();
@@ -70,12 +76,16 @@ public class ProducerJpaEntity {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
-    // updatable=false: o createdAt é definido uma vez no @PrePersist e nunca mais alterado.
+    // updatable=false: o createdAt é definido uma vez no @PrePersist e nunca mais
+    // alterado.
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @Column(name = "deactivated_at")
+    private LocalDateTime deactivatedAt;
 
     // Preenchido automaticamente pelo JPA antes do primeiro INSERT.
     @PrePersist

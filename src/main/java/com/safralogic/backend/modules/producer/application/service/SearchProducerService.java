@@ -21,10 +21,11 @@ public class SearchProducerService {
 
     private final ProducerSearchPort searchPort;
 
-    public Page<Producer> execute(String query, Pageable pageable) {
-        log.info("Buscando produtores: query='{}', page={}, size={}", query, pageable.getPageNumber(), pageable.getPageSize());
+    public Page<Producer> execute(String userId, String query, Pageable pageable) {
+        log.info("Buscando produtores para o userId={}: query='{}', page={}, size={}", userId, query,
+                pageable.getPageNumber(), pageable.getPageSize());
 
-        Page<Producer> result = searchPort.search(query, pageable);
+        Page<Producer> result = searchPort.search(userId, query, pageable);
 
         log.info("Busca concluída: query='{}', total={}", query, result.getTotalElements());
         return result;

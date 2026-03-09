@@ -35,6 +35,7 @@ public class CreateProducerService {
                 .whatsapp(request.whatsapp())
                 .document(request.document())
                 .documentType(request.documentType())
+                .userId(request.userId())
                 .build();
 
         Producer savedProducer = savePort.save(producer);

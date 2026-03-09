@@ -26,10 +26,11 @@ public class ListProducerService {
      * @param pageable parâmetros de paginação
      * @return página de produtores
      */
-    public Page<Producer> execute(Pageable pageable) {
-        log.info("Listando produtores: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+    public Page<Producer> execute(String userId, Pageable pageable) {
+        log.info("Listando produtores para o userId={}: page={}, size={}", userId, pageable.getPageNumber(),
+                pageable.getPageSize());
 
-        Page<Producer> producers = listPort.findAll(pageable);
+        Page<Producer> producers = listPort.findAll(userId, pageable);
 
         log.info("Produtores listados: total={}", producers.getTotalElements());
         return producers;

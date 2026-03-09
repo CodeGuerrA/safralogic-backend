@@ -9,14 +9,15 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.producer.api.dto.request.CreateProducerRequest;
 import com.safralogic.backend.modules.producer.api.dto.request.UpdateProducerRequest;
-import com.safralogic.backend.modules.producer.application.validator.DocumentUtils;
 import com.safralogic.backend.modules.producer.api.dto.response.ProducerResponse;
 import com.safralogic.backend.modules.producer.api.mapper.ProducerApiMapper;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
+import com.safralogic.backend.modules.producer.application.validator.DocumentUtils;
 import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
@@ -54,15 +55,17 @@ public class ProducerController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<ProducerResponse> createProducer(
-                        @RequestBody @Valid CreateProducerRequest request) {
+                        @RequestBody @Valid CreateProducerRequest request,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de criacao de produtor");
+                log.info("Recebida requisicao de criacao de produtor para o usuário {}", authentication.getName());
 
                 CreateProducerDomainRequest domainRequest = new CreateProducerDomainRequest(
                                 request.name(), request.email(), request.phone(),
                                 request.whatsapp(),
                                 DocumentUtils.resolveDocument(request.cpf(), request.cnpj()),
-                                DocumentUtils.resolveDocumentType(request.cpf(), request.cnpj()));
+                                DocumentUtils.resolveDocumentType(request.cpf(), request.cnpj()),
+                                authentication.getName());
 
                 Producer savedProducer = producerModuleFacade.createProducer(domainRequest);
 
@@ -81,11 +84,12 @@ public class ProducerController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<ProducerResponse> findProducerById(
-                        @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id) {
+                        @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de busca de produtor: id={}", id);
+                log.info("Recebida requisicao de busca de produtor: id={}, userId={}", id, authentication.getName());
 
-                Producer producer = producerModuleFacade.findProducerById(id);
+                Producer producer = producerModuleFacade.findProducerById(id, authentication.getName());
                 ProducerResponse response = producerApiMapper.toResponse(producer);
 
                 log.info("Produtor encontrado: id={}", id);
@@ -111,12 +115,13 @@ public class ProducerController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<Page<ProducerResponse>> listProducers(
-                        @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
+                        @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de listagem de produtores: page={}, size={}",
-                                pageable.getPageNumber(), pageable.getPageSize());
+                log.info("Recebida requisicao de listagem de produtores para o usuário {}: page={}, size={}",
+                                authentication.getName(), pageable.getPageNumber(), pageable.getPageSize());
 
-                Page<Producer> producersPage = producerModuleFacade.listProducers(pageable);
+                Page<Producer> producersPage = producerModuleFacade.listProducers(authentication.getName(), pageable);
                 Page<ProducerResponse> responsePage = producersPage.map(producerApiMapper::toResponse);
 
                 log.info("Produtores listados: total={}", producersPage.getTotalElements());
@@ -134,15 +139,18 @@ public class ProducerController {
         })
         public ResponseEntity<ProducerResponse> updateProducer(
                         @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id,
-                        @RequestBody @Valid UpdateProducerRequest request) {
+                        @RequestBody @Valid UpdateProducerRequest request,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de atualizacao de produtor: id={}", id);
+                log.info("Recebida requisicao de atualizacao de produtor: id={}, userId={}", id,
+                                authentication.getName());
 
                 UpdateProducerDomainRequest domainRequest = new UpdateProducerDomainRequest(
                                 id, request.name(), request.email(), request.phone(),
                                 request.whatsapp(),
                                 DocumentUtils.resolveDocument(request.cpf(), request.cnpj()),
-                                DocumentUtils.resolveDocumentType(request.cpf(), request.cnpj()));
+                                DocumentUtils.resolveDocumentType(request.cpf(), request.cnpj()),
+                                authentication.getName());
 
                 Producer updatedProducer = producerModuleFacade.updateProducer(domainRequest);
 
@@ -167,14 +175,18 @@ public class ProducerController {
         })
         public ResponseEntity<Page<ProducerResponse>> searchProducers(
                         @Parameter(description = "Termo de busca (nome ou documento)", required = true) @RequestParam String query,
-                        @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
+                        @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de busca de produtores: query='{}'", query);
+                log.info("Recebida requisicao de busca de produtores para o usuário {}: query='{}'",
+                                authentication.getName(), query);
 
-                Page<Producer> producersPage = producerModuleFacade.searchProducers(query, pageable);
+                Page<Producer> producersPage = producerModuleFacade.searchProducers(authentication.getName(), query,
+                                pageable);
                 Page<ProducerResponse> responsePage = producersPage.map(producerApiMapper::toResponse);
 
-                log.info("Busca de produtores concluida: query='{}', total={}", query, producersPage.getTotalElements());
+                log.info("Busca de produtores concluida: query='{}', total={}", query,
+                                producersPage.getTotalElements());
                 return ResponseEntity.ok(responsePage);
         }
 
@@ -187,11 +199,13 @@ public class ProducerController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<Void> deleteProducer(
-                        @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id) {
+                        @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de soft delete de produtor: id={}", id);
+                log.info("Recebida requisicao de soft delete de produtor: id={}, userId={}", id,
+                                authentication.getName());
 
-                producerModuleFacade.deleteProducer(id);
+                producerModuleFacade.deleteProducer(id, authentication.getName());
 
                 log.info("Produtor desativado com sucesso: id={}", id);
                 return ResponseEntity.noContent().build();

@@ -48,12 +48,12 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
      * (via @SQLRestriction).
      */
     @Override
-    public Optional<Producer> findById(Long id) {
-        log.debug("Buscando produtor por id={}", id);
+    public Optional<Producer> findById(Long id, String userId) {
+        log.debug("Buscando produtor por id={} e userId={}", id, userId);
         try {
-            return producerRepository.findById(id).map(mapper::toDomain);
+            return producerRepository.findByIdAndUserId(id, userId).map(mapper::toDomain);
         } catch (DataAccessException e) {
-            log.error("Erro ao buscar produtor por id={}: {}", id, e.getMessage(), e);
+            log.error("Erro ao buscar produtor por id={} e userId={}: {}", id, userId, e.getMessage(), e);
             throw new ProducerPersistenceException(
                     "Erro ao buscar produtor por ID",
                     id,
@@ -66,12 +66,13 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
      * A @SQLRestriction na ProducerJpaEntity filtra automaticamente inativos.
      */
     @Override
-    public Page<Producer> findAll(Pageable pageable) {
-        log.debug("Listando produtores: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+    public Page<Producer> findAll(String userId, Pageable pageable) {
+        log.debug("Listando produtores para o userId={}: page={}, size={}", userId, pageable.getPageNumber(),
+                pageable.getPageSize());
         try {
-            return producerRepository.findAll(pageable).map(mapper::toDomain);
+            return producerRepository.findAllProducers(userId, pageable).map(mapper::toDomain);
         } catch (DataAccessException e) {
-            log.error("Erro ao listar produtores: {}", e.getMessage(), e);
+            log.error("Erro ao listar produtores para o usuário {}: {}", userId, e.getMessage(), e);
             throw new ProducerPersistenceException(
                     "Erro ao listar produtores",
                     null,
@@ -84,12 +85,14 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
      * Usada pela barra de pesquisa do frontend.
      */
     @Override
-    public Page<Producer> search(String query, Pageable pageable) {
-        log.debug("Buscando produtores: query='{}', page={}, size={}", query, pageable.getPageNumber(), pageable.getPageSize());
+    public Page<Producer> search(String userId, String query, Pageable pageable) {
+        log.debug("Buscando produtores para o userId={}: query='{}', page={}, size={}", userId, query,
+                pageable.getPageNumber(), pageable.getPageSize());
         try {
-            return producerRepository.search(query, pageable).map(mapper::toDomain);
+            return producerRepository.search(userId, query, pageable).map(mapper::toDomain);
         } catch (DataAccessException e) {
-            log.error("Erro ao buscar produtores com query='{}': {}", query, e.getMessage(), e);
+            log.error("Erro ao buscar produtores para o usuário {} com query='{}': {}", userId, query, e.getMessage(),
+                    e);
             throw new ProducerPersistenceException(
                     "Erro ao buscar produtores",
                     null,

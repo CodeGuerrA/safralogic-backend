@@ -5,8 +5,9 @@ package com.safralogic.backend.modules.farm.domain.dto;
  * Java puro — zero dependências de frameworks.
  */
 public record UpdateFarmDomainRequest(
-        Long id,
-        String name,
-        String city,
-        String state) {
+                Long id,
+                String name,
+                String city,
+                String state,
+                String userId) {
 }

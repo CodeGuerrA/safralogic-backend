@@ -1,9 +1,6 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository.adapter;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Optional;
 
@@ -16,7 +13,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
-import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapperImpl;
 
 /**
@@ -45,7 +41,13 @@ class ProducerPersistenceAdapterTest {
     @DisplayName("Deve salvar um produtor no H2 com sucesso")
     void should_save_producer_successfully() {
         // Arrange
-        Producer producer = ProducerFixture.validProducer();
+        Producer producer = Producer.builder()
+                .name("João da Silva")
+                .email("joao@test.com")
+                .document("123.456.789-00")
+                .documentType(com.safralogic.backend.modules.producer.domain.enums.DocumentType.CPF)
+                .userId("user-test")
+                .build();
 
         // Act
         Producer saved = persistenceAdapter.save(producer);
@@ -63,11 +65,17 @@ class ProducerPersistenceAdapterTest {
     @DisplayName("Deve buscar um produtor por ID no H2")
     void should_find_producer_by_id() {
         // Arrange
-        Producer producer = ProducerFixture.validProducer();
+        Producer producer = Producer.builder()
+                .name("João da Silva")
+                .email("joao@test.com")
+                .document("123.456.789-00")
+                .documentType(com.safralogic.backend.modules.producer.domain.enums.DocumentType.CPF)
+                .userId("user-test")
+                .build();
         Producer saved = persistenceAdapter.save(producer);
 
         // Act
-        Optional<Producer> found = queryAdapter.findById(saved.getId());
+        Optional<Producer> found = queryAdapter.findById(saved.getId(), "user-test");
 
         // Assert
         assertTrue(found.isPresent());
@@ -81,10 +89,17 @@ class ProducerPersistenceAdapterTest {
     @DisplayName("Deve listar produtores ativos com paginacao no H2")
     void should_list_active_producers() {
         // Arrange
-        persistenceAdapter.save(ProducerFixture.validProducer());
+        Producer producer = Producer.builder()
+                .name("João da Silva")
+                .email("joao@test.com")
+                .document("123.456.789-00")
+                .documentType(com.safralogic.backend.modules.producer.domain.enums.DocumentType.CPF)
+                .userId("user-test")
+                .build();
+        persistenceAdapter.save(producer);
 
         // Act
-        Page<Producer> page = queryAdapter.findAll(PageRequest.of(0, 10));
+        Page<Producer> page = queryAdapter.findAll("user-test", PageRequest.of(0, 10));
 
         // Assert
         assertFalse(page.isEmpty());

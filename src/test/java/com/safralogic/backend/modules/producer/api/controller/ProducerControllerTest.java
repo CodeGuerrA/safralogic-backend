@@ -3,9 +3,7 @@ package com.safralogic.backend.modules.producer.api.controller;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 
 import com.safralogic.backend.modules.producer.api.dto.request.CreateProducerRequest;
 import com.safralogic.backend.modules.producer.api.dto.response.ProducerResponse;
@@ -32,6 +31,9 @@ class ProducerControllerTest {
     @Mock
     private ProducerApiMapper mapper;
 
+    @Mock
+    private Authentication authentication;
+
     @InjectMocks
     private ProducerController controller;
 
@@ -43,11 +45,12 @@ class ProducerControllerTest {
         Producer producer = ProducerFixture.validProducerWithId();
         ProducerResponse response = ProducerFixture.validResponse();
 
+        when(authentication.getName()).thenReturn("user-test");
         when(facade.createProducer(any())).thenReturn(producer);
         when(mapper.toResponse(any())).thenReturn(response);
 
         // Act
-        ResponseEntity<ProducerResponse> result = controller.createProducer(request);
+        ResponseEntity<ProducerResponse> result = controller.createProducer(request, authentication);
 
         // Assert
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
@@ -62,11 +65,13 @@ class ProducerControllerTest {
         // Arrange
         Long id = 1L;
 
+        when(authentication.getName()).thenReturn("user-test");
+
         // Act
-        ResponseEntity<Void> result = controller.deleteProducer(id);
+        ResponseEntity<Void> result = controller.deleteProducer(id, authentication);
 
         // Assert
         assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
-        verify(facade, times(1)).deleteProducer(id);
+        verify(facade, times(1)).deleteProducer(id, "user-test");
     }
 }

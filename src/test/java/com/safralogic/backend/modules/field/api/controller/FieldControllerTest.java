@@ -19,6 +19,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 
 import com.safralogic.backend.modules.field.api.dto.request.CreateFieldRequest;
 import com.safralogic.backend.modules.field.api.dto.request.UpdateFieldRequest;
@@ -38,6 +39,9 @@ class FieldControllerTest {
         @Mock
         private FieldApiMapper mapper;
 
+        @Mock
+        private Authentication authentication;
+
         @InjectMocks
         private FieldController controller;
 
@@ -50,10 +54,11 @@ class FieldControllerTest {
                 FieldResponse response = new FieldResponse(2L, 1L, "Gleba A", new BigDecimal("100.5"), "Soja",
                                 "Argiloso", null, null);
 
+                when(authentication.getName()).thenReturn("user-test");
                 when(facade.createField(any(CreateFieldDomainRequest.class))).thenReturn(field);
                 when(mapper.toResponse(field)).thenReturn(response);
 
-                ResponseEntity<FieldResponse> result = controller.createField(request);
+                ResponseEntity<FieldResponse> result = controller.createField(request, authentication);
 
                 assertEquals(HttpStatus.CREATED, result.getStatusCode());
                 assertEquals(2L, java.util.Objects.requireNonNull(result.getBody()).id());
@@ -66,10 +71,11 @@ class FieldControllerTest {
                 FieldResponse response = new FieldResponse(1L, 2L, "Gleba A", new BigDecimal("100"), null, "Arenoso",
                                 null, null);
 
-                when(facade.findFieldById(1L)).thenReturn(field);
+                when(authentication.getName()).thenReturn("user-test");
+                when(facade.findFieldById(1L, "user-test")).thenReturn(field);
                 when(mapper.toResponse(field)).thenReturn(response);
 
-                ResponseEntity<FieldResponse> result = controller.findFieldById(1L);
+                ResponseEntity<FieldResponse> result = controller.findFieldById(1L, authentication);
 
                 assertEquals(HttpStatus.OK, result.getStatusCode());
                 assertEquals(1L, java.util.Objects.requireNonNull(result.getBody()).id());
@@ -80,10 +86,12 @@ class FieldControllerTest {
                 Page<Field> page = new PageImpl<>(List.of(Field.builder().id(1L).build()));
                 FieldResponse response = new FieldResponse(1L, 2L, "G", BigDecimal.ONE, null, "A", null, null);
 
-                when(facade.listFieldsByFarm(eq(2L), any(PageRequest.class))).thenReturn(page);
+                when(authentication.getName()).thenReturn("user-test");
+                when(facade.listFieldsByFarm(eq(2L), eq("user-test"), any(PageRequest.class))).thenReturn(page);
                 when(mapper.toResponse(any(Field.class))).thenReturn(response);
 
-                ResponseEntity<Page<FieldResponse>> result = controller.listFieldsByFarm(2L, PageRequest.of(0, 10));
+                ResponseEntity<Page<FieldResponse>> result = controller.listFieldsByFarm(2L, PageRequest.of(0, 10),
+                                authentication);
 
                 assertEquals(HttpStatus.OK, result.getStatusCode());
                 assertEquals(1, java.util.Objects.requireNonNull(result.getBody()).getContent().size());
@@ -97,10 +105,11 @@ class FieldControllerTest {
                 FieldResponse response = new FieldResponse(1L, 2L, "Gleba B", new BigDecimal("150"), "Milho", "Arenoso",
                                 null, null);
 
+                when(authentication.getName()).thenReturn("user-test");
                 when(facade.updateField(any(UpdateFieldDomainRequest.class))).thenReturn(field);
                 when(mapper.toResponse(field)).thenReturn(response);
 
-                ResponseEntity<FieldResponse> result = controller.updateField(1L, request);
+                ResponseEntity<FieldResponse> result = controller.updateField(1L, request, authentication);
 
                 assertEquals(HttpStatus.OK, result.getStatusCode());
                 assertEquals("Gleba B", java.util.Objects.requireNonNull(result.getBody()).identification());
@@ -108,9 +117,10 @@ class FieldControllerTest {
 
         @Test
         void should_deleteField_andReturn204() {
-                ResponseEntity<Void> result = controller.deleteField(1L);
+                when(authentication.getName()).thenReturn("user-test");
+                ResponseEntity<Void> result = controller.deleteField(1L, authentication);
 
                 assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
-                verify(facade).deleteField(1L);
+                verify(facade).deleteField(1L, "user-test");
         }
 }

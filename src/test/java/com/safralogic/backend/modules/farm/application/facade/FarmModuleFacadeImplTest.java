@@ -71,14 +71,14 @@ class FarmModuleFacadeImplTest {
     void should_delegate_to_find_service_when_finding() {
         // Arrange
         Farm expected = FarmFixture.validFarmWithId();
-        when(findFarmService.execute(1L)).thenReturn(expected);
+        when(findFarmService.execute(1L, "user-test")).thenReturn(expected);
 
         // Act
-        Farm result = facade.findFarmById(1L);
+        Farm result = facade.findFarmById(1L, "user-test");
 
         // Assert
         assertNotNull(result);
-        verify(findFarmService, times(1)).execute(1L);
+        verify(findFarmService, times(1)).execute(1L, "user-test");
     }
 
     @Test
@@ -86,15 +86,15 @@ class FarmModuleFacadeImplTest {
     void should_delegate_to_list_service_when_listing() {
         // Arrange
         Page<Farm> expectedPage = new PageImpl<>(List.of(FarmFixture.validFarmWithId()));
-        when(listFarmService.execute(1L, PageRequest.of(0, 10))).thenReturn(expectedPage);
+        when(listFarmService.execute(1L, "user-test", PageRequest.of(0, 10))).thenReturn(expectedPage);
 
         // Act
-        Page<Farm> result = facade.listFarmsByProducer(1L, PageRequest.of(0, 10));
+        Page<Farm> result = facade.listFarmsByProducer(1L, "user-test", PageRequest.of(0, 10));
 
         // Assert
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
-        verify(listFarmService, times(1)).execute(1L, PageRequest.of(0, 10));
+        verify(listFarmService, times(1)).execute(1L, "user-test", PageRequest.of(0, 10));
     }
 
     @Test
@@ -117,9 +117,9 @@ class FarmModuleFacadeImplTest {
     @DisplayName("Deve delegar soft delete ao DeleteFarmService")
     void should_delegate_to_delete_service_when_deleting() {
         // Act
-        facade.deleteFarm(1L);
+        facade.deleteFarm(1L, "user-test");
 
         // Assert
-        verify(deleteFarmService, times(1)).execute(1L);
+        verify(deleteFarmService, times(1)).execute(1L, "user-test");
     }
 }

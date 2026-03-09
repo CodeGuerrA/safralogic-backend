@@ -30,6 +30,7 @@ public class Farm {
     private String city;
     private String state;
     private Long producerId;
+    private String userId;
 
     // Controla se a fazenda está ativa. Padrão: true (ativa ao criar).
     // Quando false, a fazenda é considerada "deletada" (soft delete).
@@ -38,6 +39,7 @@ public class Farm {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime deactivatedAt;
 
     /**
      * Atualiza os dados da fazenda.
@@ -61,5 +63,6 @@ public class Farm {
      */
     public void deactivate() {
         this.active = false;
+        this.deactivatedAt = LocalDateTime.now();
     }
 }

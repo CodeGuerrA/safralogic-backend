@@ -35,6 +35,7 @@ public class Producer {
     private String whatsapp;
     private String document;
     private DocumentType documentType;
+    private String userId;
 
     // Controla se o produtor está ativo. Padrão: true (ativo ao criar).
     // Quando false, o produtor é considerado "deletado" (soft delete).
@@ -45,6 +46,7 @@ public class Producer {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime deactivatedAt;
 
     /**
      * Atualiza os dados do produtor.
@@ -68,6 +70,7 @@ public class Producer {
      */
     public void deactivate() {
         this.active = false;
+        this.deactivatedAt = LocalDateTime.now();
     }
 
 }

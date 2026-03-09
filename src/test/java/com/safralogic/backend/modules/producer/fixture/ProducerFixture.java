@@ -85,7 +85,8 @@ public final class ProducerFixture {
                 "(34) 3333-4444",
                 "(34) 99999-8888",
                 "123.456.789-00",
-                DocumentType.CPF);
+                DocumentType.CPF,
+                "user-test");
     }
 
     /**
@@ -99,7 +100,8 @@ public final class ProducerFixture {
                 "(34) 3333-5555",
                 "(34) 99999-7777",
                 "123.456.789-00",
-                DocumentType.CPF);
+                DocumentType.CPF,
+                "user-test");
     }
 
     /**

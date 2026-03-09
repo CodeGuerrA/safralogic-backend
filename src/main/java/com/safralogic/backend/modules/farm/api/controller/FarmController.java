@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.farm.api.dto.request.CreateFarmRequest;
@@ -54,12 +55,15 @@ public class FarmController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<FarmResponse> createFarm(
-                        @RequestBody @Valid CreateFarmRequest request) {
+                        @RequestBody @Valid CreateFarmRequest request,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de criacao de fazenda: producerId={}", request.producerId());
+                log.info("Recebida requisicao de criacao de fazenda: producerId={}, userId={}", request.producerId(),
+                                authentication.getName());
 
                 CreateFarmDomainRequest domainRequest = new CreateFarmDomainRequest(
-                                request.name(), request.city(), request.state(), request.producerId());
+                                request.name(), request.city(), request.state(), request.producerId(),
+                                authentication.getName());
 
                 Farm savedFarm = farmModuleFacade.createFarm(domainRequest);
                 FarmResponse response = farmApiMapper.toResponse(savedFarm);
@@ -77,11 +81,12 @@ public class FarmController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<FarmResponse> findFarmById(
-                        @Parameter(description = "ID da fazenda", example = "1", required = true) @PathVariable Long id) {
+                        @Parameter(description = "ID da fazenda", example = "1", required = true) @PathVariable Long id,
+                        Authentication authentication) {
 
-                log.debug("Recebida requisicao de busca de fazenda: id={}", id);
+                log.debug("Recebida requisicao de busca de fazenda: id={}, userId={}", id, authentication.getName());
 
-                Farm farm = farmModuleFacade.findFarmById(id);
+                Farm farm = farmModuleFacade.findFarmById(id, authentication.getName());
                 FarmResponse response = farmApiMapper.toResponse(farm);
 
                 log.debug("Fazenda encontrada: id={}", id);
@@ -109,12 +114,14 @@ public class FarmController {
         })
         public ResponseEntity<Page<FarmResponse>> listFarmsByProducer(
                         @Parameter(description = "ID do produtor", example = "1", required = true) @RequestParam Long producerId,
-                        @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
+                        @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
+                        Authentication authentication) {
 
-                log.debug("Recebida requisicao de listagem de fazendas: producerId={}, page={}, size={}",
-                                producerId, pageable.getPageNumber(), pageable.getPageSize());
+                log.debug("Recebida requisicao de listagem de fazendas: producerId={}, userId={}, page={}, size={}",
+                                producerId, authentication.getName(), pageable.getPageNumber(), pageable.getPageSize());
 
-                Page<Farm> farmsPage = farmModuleFacade.listFarmsByProducer(producerId, pageable);
+                Page<Farm> farmsPage = farmModuleFacade.listFarmsByProducer(producerId, authentication.getName(),
+                                pageable);
                 Page<FarmResponse> responsePage = farmsPage.map(farmApiMapper::toResponse);
 
                 log.debug("Fazendas listadas: producerId={}, total={}", producerId, farmsPage.getTotalElements());
@@ -132,12 +139,14 @@ public class FarmController {
         })
         public ResponseEntity<FarmResponse> updateFarm(
                         @Parameter(description = "ID da fazenda", example = "1", required = true) @PathVariable Long id,
-                        @RequestBody @Valid UpdateFarmRequest request) {
+                        @RequestBody @Valid UpdateFarmRequest request,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de atualizacao de fazenda: id={}", id);
+                log.info("Recebida requisicao de atualizacao de fazenda: id={}, userId={}", id,
+                                authentication.getName());
 
                 UpdateFarmDomainRequest domainRequest = new UpdateFarmDomainRequest(
-                                id, request.name(), request.city(), request.state());
+                                id, request.name(), request.city(), request.state(), authentication.getName());
 
                 Farm updatedFarm = farmModuleFacade.updateFarm(domainRequest);
                 FarmResponse response = farmApiMapper.toResponse(updatedFarm);
@@ -155,11 +164,13 @@ public class FarmController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<Void> deleteFarm(
-                        @Parameter(description = "ID da fazenda", example = "1", required = true) @PathVariable Long id) {
+                        @Parameter(description = "ID da fazenda", example = "1", required = true) @PathVariable Long id,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de soft delete de fazenda: id={}", id);
+                log.info("Recebida requisicao de soft delete de fazenda: id={}, userId={}", id,
+                                authentication.getName());
 
-                farmModuleFacade.deleteFarm(id);
+                farmModuleFacade.deleteFarm(id, authentication.getName());
 
                 log.info("Fazenda desativada com sucesso: id={}", id);
                 return ResponseEntity.noContent().build();

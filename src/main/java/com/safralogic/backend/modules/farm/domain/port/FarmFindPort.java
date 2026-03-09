@@ -19,5 +19,5 @@ public interface FarmFindPort {
      * @param id identificador da fazenda
      * @return Optional com a fazenda, ou vazio
      */
-    Optional<Farm> findById(Long id);
+    Optional<Farm> findById(Long id, String userId);
 }

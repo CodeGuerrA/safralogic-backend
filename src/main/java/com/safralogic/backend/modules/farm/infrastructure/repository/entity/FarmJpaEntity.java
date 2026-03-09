@@ -59,6 +59,9 @@ public class FarmJpaEntity {
     @JoinColumn(name = "producer_id", nullable = false)
     private ProducerJpaEntity producer;
 
+    @Column(nullable = false, name = "user_id")
+    private String userId;
+
     @Builder.Default
     @OneToMany(mappedBy = "farm", fetch = FetchType.LAZY)
     private List<FieldJpaEntity> fields = new ArrayList<>();
@@ -75,6 +78,9 @@ public class FarmJpaEntity {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @Column(name = "deactivated_at")
+    private LocalDateTime deactivatedAt;
 
     // Preenchido automaticamente pelo JPA antes do primeiro INSERT.
     @PrePersist

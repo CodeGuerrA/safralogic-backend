@@ -6,11 +6,11 @@ import com.safralogic.backend.modules.farm.domain.dto.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 
 /**
  * Serviço responsável pela criação de uma nova fazenda associada a um produtor.
@@ -32,10 +32,11 @@ public class CreateFarmService {
      * @return fazenda criada e persistida
      */
     public Farm execute(CreateFarmDomainRequest request) {
-        log.info("Iniciando criacao de fazenda: producerId={}", request.producerId());
+        log.info("Iniciando criacao de fazenda: producerId={}, userId={}", request.producerId(), request.userId());
 
-        producerFindPort.findById(request.producerId())
-                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND, "Produtor não encontrado", request.producerId()));
+        producerFindPort.findById(request.producerId(), request.userId())
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND,
+                        "Produtor não encontrado", request.producerId()));
 
         Farm farm = Farm.builder()
                 .name(request.name())

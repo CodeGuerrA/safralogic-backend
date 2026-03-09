@@ -30,15 +30,16 @@ public class DeleteFarmService {
      * @param id ID da fazenda a ser desativada
      * @throws FarmNotFoundException se a fazenda não existir ou estiver inativa
      */
-    public void execute(Long id) {
-        log.info("Iniciando soft delete de fazenda: id={}", id);
+    public void execute(Long id, String userId) {
+        log.info("Iniciando soft delete de fazenda: id={}, userId={}", id, userId);
 
-        Farm farm = findPort.findById(id)
-                .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", id));
+        Farm farm = findPort.findById(id, userId)
+                .orElseThrow(
+                        () -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", id));
 
         // Valida se o produtor está ativo, caso contrário não faria sentido inativar
         // algo que já estaria inativado em cascata lógica.
-        producerModuleFacade.findProducerById(farm.getProducerId());
+        producerModuleFacade.findProducerById(farm.getProducerId(), userId);
 
         farm.deactivate();
         savePort.save(farm);

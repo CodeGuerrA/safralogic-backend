@@ -28,7 +28,7 @@ public interface FarmModuleFacade {
      * @param id ID da fazenda
      * @return fazenda encontrada
      */
-    Farm findFarmById(Long id);
+    Farm findFarmById(Long id, String userId);
 
     /**
      * Lista todas as fazendas ativas de um produtor com paginação.
@@ -37,7 +37,7 @@ public interface FarmModuleFacade {
      * @param pageable   parâmetros de paginação
      * @return página de fazendas
      */
-    Page<Farm> listFarmsByProducer(Long producerId, Pageable pageable);
+    Page<Farm> listFarmsByProducer(Long producerId, String userId, Pageable pageable);
 
     /**
      * Atualiza os dados de uma fazenda existente.
@@ -52,5 +52,5 @@ public interface FarmModuleFacade {
      *
      * @param id ID da fazenda a ser desativada
      */
-    void deleteFarm(Long id);
+    void deleteFarm(Long id, String userId);
 }

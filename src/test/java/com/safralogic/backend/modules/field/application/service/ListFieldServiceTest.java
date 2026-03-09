@@ -3,9 +3,7 @@ package com.safralogic.backend.modules.field.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.*;
 
 import java.util.List;
 
@@ -21,9 +19,9 @@ import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 
 @ExtendWith(MockitoExtension.class)
 class ListFieldServiceTest {
@@ -45,18 +43,19 @@ class ListFieldServiceTest {
 
         when(listPort.findAllByFarmId(2L, pageable)).thenReturn(page);
 
-        Page<Field> result = service.execute(2L, pageable);
+        Page<Field> result = service.execute(2L, "user-test", pageable);
 
         assertThat(result.getContent()).hasSize(1);
-        verify(farmModuleFacade).findFarmById(2L);
+        verify(farmModuleFacade).findFarmById(2L, "user-test");
     }
 
     @Test
     void should_throwFarmNotFound_when_farmInactive() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(farmModuleFacade.findFarmById(2L)).thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 2L));
+        when(farmModuleFacade.findFarmById(2L, "user-test"))
+                .thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 2L));
 
-        assertThrows(FarmNotFoundException.class, () -> service.execute(2L, pageable));
+        assertThrows(FarmNotFoundException.class, () -> service.execute(2L, "user-test", pageable));
         verify(listPort, never()).findAllByFarmId(any(), any());
     }
 }

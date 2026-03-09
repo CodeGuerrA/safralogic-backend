@@ -1,9 +1,6 @@
 package com.safralogic.backend.modules.farm.infrastructure.repository.adapter;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Optional;
 
@@ -18,9 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.farm.fixture.FarmFixture;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapperImpl;
-import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
 @DataJpaTest
@@ -40,19 +35,25 @@ class FarmPersistenceAdapterTest {
 
     @BeforeEach
     void setup() {
-        ProducerJpaEntity producer = ProducerFixture.validJpaEntity();
-        producer.setId(null);
+        ProducerJpaEntity producer = ProducerJpaEntity.builder()
+                .name("Produtor Teste")
+                .email("produtor@test.com")
+                .document("12345678901")
+                .documentType(com.safralogic.backend.modules.producer.domain.enums.DocumentType.CPF)
+                .userId("user-test")
+                .active(true)
+                .build();
         producer = testEntityManager.persistAndFlush(producer);
         producerId = producer.getId();
     }
 
     private Farm createValidFarm() {
-        Farm base = FarmFixture.validFarm();
         return Farm.builder()
-                .name(base.getName())
-                .city(base.getCity())
-                .state(base.getState())
+                .name("Fazenda Boa Vista")
+                .city("Uberlândia")
+                .state("MG")
                 .producerId(producerId)
+                .userId("user-test")
                 .active(true)
                 .build();
     }
@@ -79,7 +80,7 @@ class FarmPersistenceAdapterTest {
         Farm saved = persistenceAdapter.save(createValidFarm());
 
         // Act
-        Optional<Farm> found = queryAdapter.findById(saved.getId());
+        Optional<Farm> found = queryAdapter.findById(saved.getId(), "user-test");
 
         // Assert
         assertTrue(found.isPresent());
@@ -100,7 +101,7 @@ class FarmPersistenceAdapterTest {
         testEntityManager.clear();
 
         // Assert
-        Optional<Farm> found = queryAdapter.findById(saved.getId());
+        Optional<Farm> found = queryAdapter.findById(saved.getId(), "user-test");
         assertFalse(found.isPresent());
     }
 
@@ -111,7 +112,7 @@ class FarmPersistenceAdapterTest {
         persistenceAdapter.save(createValidFarm());
 
         // Act
-        Page<Farm> page = queryAdapter.findAllByProducerId(producerId, PageRequest.of(0, 10));
+        Page<Farm> page = queryAdapter.findAllByProducerId(producerId, "user-test", PageRequest.of(0, 10));
 
         // Assert
         assertFalse(page.isEmpty());

@@ -5,12 +5,12 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
 import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 
 /**
  * Serviço responsável pela atualização de dados de um produtor existente.
@@ -32,10 +32,11 @@ public class UpdateProducerService {
      *                                   inativo
      */
     public Producer execute(UpdateProducerDomainRequest request) {
-        log.info("Iniciando atualizacao de produtor: id={}", request.id());
+        log.info("Iniciando atualizacao de produtor: id={}, userId={}", request.id(), request.userId());
 
-        Producer producer = findPort.findById(request.id())
-                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND, "Produtor não encontrado", request.id()));
+        Producer producer = findPort.findById(request.id(), request.userId())
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND,
+                        "Produtor não encontrado", request.id()));
 
         producer.update(
                 request.name(),

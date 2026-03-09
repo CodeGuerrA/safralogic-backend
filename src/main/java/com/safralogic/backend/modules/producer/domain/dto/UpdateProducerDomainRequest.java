@@ -7,11 +7,12 @@ import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
  * Java puro — zero dependências de frameworks.
  */
 public record UpdateProducerDomainRequest(
-        Long id,
-        String name,
-        String email,
-        String phone,
-        String whatsapp,
-        String document,
-        DocumentType documentType) {
+                Long id,
+                String name,
+                String email,
+                String phone,
+                String whatsapp,
+                String document,
+                DocumentType documentType,
+                String userId) {
 }

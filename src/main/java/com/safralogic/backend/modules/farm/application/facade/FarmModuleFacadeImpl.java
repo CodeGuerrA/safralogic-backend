@@ -29,31 +29,32 @@ public class FarmModuleFacadeImpl implements FarmModuleFacade {
 
     @Override
     public Farm createFarm(CreateFarmDomainRequest request) {
-        log.info("Facade: delegando criacao de fazenda: producerId={}", request.producerId());
+        log.info("Facade: delegando criacao de fazenda: producerId={}, userId={}", request.producerId(),
+                request.userId());
         return createFarmService.execute(request);
     }
 
     @Override
-    public Farm findFarmById(Long id) {
-        log.debug("Facade: delegando busca de fazenda: id={}", id);
-        return findFarmService.execute(id);
+    public Farm findFarmById(Long id, String userId) {
+        log.debug("Facade: delegando busca de fazenda: id={}, userId={}", id, userId);
+        return findFarmService.execute(id, userId);
     }
 
     @Override
-    public Page<Farm> listFarmsByProducer(Long producerId, Pageable pageable) {
-        log.debug("Facade: delegando listagem de fazendas: producerId={}", producerId);
-        return listFarmService.execute(producerId, pageable);
+    public Page<Farm> listFarmsByProducer(Long producerId, String userId, Pageable pageable) {
+        log.debug("Facade: delegando listagem de fazendas: producerId={}, userId={}", producerId, userId);
+        return listFarmService.execute(producerId, userId, pageable);
     }
 
     @Override
     public Farm updateFarm(UpdateFarmDomainRequest request) {
-        log.info("Facade: delegando atualizacao de fazenda: id={}", request.id());
+        log.info("Facade: delegando atualizacao de fazenda: id={}, userId={}", request.id(), request.userId());
         return updateFarmService.execute(request);
     }
 
     @Override
-    public void deleteFarm(Long id) {
-        log.info("Facade: delegando soft delete de fazenda: id={}", id);
-        deleteFarmService.execute(id);
+    public void deleteFarm(Long id, String userId) {
+        log.info("Facade: delegando soft delete de fazenda: id={}, userId={}", id, userId);
+        deleteFarmService.execute(id, userId);
     }
 }

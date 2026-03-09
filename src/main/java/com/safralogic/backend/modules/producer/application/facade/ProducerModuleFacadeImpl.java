@@ -30,37 +30,37 @@ public class ProducerModuleFacadeImpl implements ProducerModuleFacade {
 
     @Override
     public Producer createProducer(CreateProducerDomainRequest request) {
-        log.info("Facade: delegando criacao de produtor");
+        log.info("Facade: delegando criacao de produtor para o usuário {}", request.userId());
         return createProducerService.execute(request);
     }
 
     @Override
-    public Producer findProducerById(Long id) {
-        log.info("Facade: delegando busca de produtor: id={}", id);
-        return findProducerService.execute(id);
+    public Producer findProducerById(Long id, String userId) {
+        log.info("Facade: delegando busca de produtor: id={}, userId={}", id, userId);
+        return findProducerService.execute(id, userId);
     }
 
     @Override
-    public Page<Producer> listProducers(Pageable pageable) {
-        log.info("Facade: delegando listagem de produtores");
-        return listProducerService.execute(pageable);
+    public Page<Producer> listProducers(String userId, Pageable pageable) {
+        log.info("Facade: delegando listagem de produtores para o usuário {}", userId);
+        return listProducerService.execute(userId, pageable);
     }
 
     @Override
     public Producer updateProducer(UpdateProducerDomainRequest request) {
-        log.info("Facade: delegando atualizacao de produtor: id={}", request.id());
+        log.info("Facade: delegando atualizacao de produtor: id={}, userId={}", request.id(), request.userId());
         return updateProducerService.execute(request);
     }
 
     @Override
-    public void deleteProducer(Long id) {
-        log.info("Facade: delegando soft delete de produtor: id={}", id);
-        deleteProducerService.execute(id);
+    public void deleteProducer(Long id, String userId) {
+        log.info("Facade: delegando soft delete de produtor: id={}, userId={}", id, userId);
+        deleteProducerService.execute(id, userId);
     }
 
     @Override
-    public Page<Producer> searchProducers(String query, Pageable pageable) {
-        log.info("Facade: delegando busca de produtores: query='{}'", query);
-        return searchProducerService.execute(query, pageable);
+    public Page<Producer> searchProducers(String userId, String query, Pageable pageable) {
+        log.info("Facade: delegando busca de produtores: query='{}', userId={}", query, userId);
+        return searchProducerService.execute(userId, query, pageable);
     }
 }

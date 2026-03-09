@@ -7,11 +7,11 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmListPort;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 
 /**
  * Serviço responsável pela listagem de fazendas de um produtor.
@@ -36,14 +36,15 @@ public class ListFarmService {
      * @throws ProducerNotFoundException se o produtor não existir ou estiver
      *                                   inativo
      */
-    public Page<Farm> execute(Long producerId, Pageable pageable) {
-        log.debug("Listando fazendas do produtor: producerId={}, page={}, size={}",
-                producerId, pageable.getPageNumber(), pageable.getPageSize());
+    public Page<Farm> execute(Long producerId, String userId, Pageable pageable) {
+        log.debug("Listando fazendas do produtor: producerId={}, userId={}, page={}, size={}",
+                producerId, userId, pageable.getPageNumber(), pageable.getPageSize());
 
-        producerFindPort.findById(producerId)
-                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND, "Produtor não encontrado", producerId));
+        producerFindPort.findById(producerId, userId)
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND,
+                        "Produtor não encontrado", producerId));
 
-        Page<Farm> farms = listPort.findAllByProducerId(producerId, pageable);
+        Page<Farm> farms = listPort.findAllByProducerId(producerId, userId, pageable);
 
         log.debug("Fazendas listadas: producerId={}, total={}", producerId, farms.getTotalElements());
         return farms;

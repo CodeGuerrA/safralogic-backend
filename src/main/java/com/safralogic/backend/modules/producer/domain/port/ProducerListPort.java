@@ -19,5 +19,5 @@ public interface ProducerListPort {
      * @param pageable parâmetros de paginação
      * @return página de produtores
      */
-    Page<Producer> findAll(Pageable pageable);
+    Page<Producer> findAll(String userId, Pageable pageable);
 }

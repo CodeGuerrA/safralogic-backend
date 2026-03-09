@@ -3,9 +3,7 @@ package com.safralogic.backend.modules.farm.api.controller;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 
 import com.safralogic.backend.modules.farm.api.dto.request.CreateFarmRequest;
 import com.safralogic.backend.modules.farm.api.dto.response.FarmResponse;
@@ -36,6 +35,9 @@ class FarmControllerTest {
     @Mock
     private FarmApiMapper mapper;
 
+    @Mock
+    private Authentication authentication;
+
     @InjectMocks
     private FarmController controller;
 
@@ -47,11 +49,12 @@ class FarmControllerTest {
         Farm farm = FarmFixture.validFarmWithId();
         FarmResponse response = FarmFixture.validResponse();
 
+        when(authentication.getName()).thenReturn("user-test");
         when(facade.createFarm(any())).thenReturn(farm);
         when(mapper.toResponse(any())).thenReturn(response);
 
         // Act
-        ResponseEntity<FarmResponse> result = controller.createFarm(request);
+        ResponseEntity<FarmResponse> result = controller.createFarm(request, authentication);
 
         // Assert
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
@@ -67,27 +70,30 @@ class FarmControllerTest {
         Farm farm = FarmFixture.validFarmWithId();
         FarmResponse response = FarmFixture.validResponse();
 
-        when(facade.findFarmById(1L)).thenReturn(farm);
+        when(authentication.getName()).thenReturn("user-test");
+        when(facade.findFarmById(1L, "user-test")).thenReturn(farm);
         when(mapper.toResponse(any())).thenReturn(response);
 
         // Act
-        ResponseEntity<FarmResponse> result = controller.findFarmById(1L);
+        ResponseEntity<FarmResponse> result = controller.findFarmById(1L, authentication);
 
         // Assert
         assertEquals(HttpStatus.OK, result.getStatusCode());
         assertNotNull(result.getBody());
         assertEquals(response.id(), java.util.Objects.requireNonNull(result.getBody()).id());
-        verify(facade, times(1)).findFarmById(1L);
+        verify(facade, times(1)).findFarmById(1L, "user-test");
     }
 
     @Test
     @DisplayName("Deve retornar 204 ao deletar fazenda")
     void should_return_204_when_deleting_farm() {
+        when(authentication.getName()).thenReturn("user-test");
+
         // Act
-        ResponseEntity<Void> result = controller.deleteFarm(1L);
+        ResponseEntity<Void> result = controller.deleteFarm(1L, authentication);
 
         // Assert
         assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
-        verify(facade, times(1)).deleteFarm(1L);
+        verify(facade, times(1)).deleteFarm(1L, "user-test");
     }
 }

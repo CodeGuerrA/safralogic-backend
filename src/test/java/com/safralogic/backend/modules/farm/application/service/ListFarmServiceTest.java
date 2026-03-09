@@ -1,13 +1,8 @@
 package com.safralogic.backend.modules.farm.application.service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.*;
 
 import java.util.List;
 import java.util.Optional;
@@ -56,17 +51,17 @@ class ListFarmServiceTest {
         Farm farm = FarmFixture.validFarmWithId();
         Page<Farm> expectedPage = new PageImpl<>(List.of(farm));
 
-        when(producerFindPort.findById(producerId)).thenReturn(Optional.of(producer));
-        when(listPort.findAllByProducerId(producerId, pageable)).thenReturn(expectedPage);
+        when(producerFindPort.findById(producerId, "user-test")).thenReturn(Optional.of(producer));
+        when(listPort.findAllByProducerId(producerId, "user-test", pageable)).thenReturn(expectedPage);
 
         // Act
-        Page<Farm> result = listFarmService.execute(producerId, pageable);
+        Page<Farm> result = listFarmService.execute(producerId, "user-test", pageable);
 
         // Assert
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
-        verify(producerFindPort, times(1)).findById(producerId);
-        verify(listPort, times(1)).findAllByProducerId(producerId, pageable);
+        verify(producerFindPort, times(1)).findById(producerId, "user-test");
+        verify(listPort, times(1)).findAllByProducerId(producerId, "user-test", pageable);
     }
 
     @Test
@@ -76,11 +71,11 @@ class ListFarmServiceTest {
         Long producerId = 1L;
         Pageable pageable = PageRequest.of(0, 10);
 
-        when(producerFindPort.findById(producerId)).thenReturn(Optional.empty());
+        when(producerFindPort.findById(producerId, "user-test")).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThrows(ProducerNotFoundException.class, () -> listFarmService.execute(producerId, pageable));
-        verify(producerFindPort, times(1)).findById(producerId);
-        verify(listPort, never()).findAllByProducerId(any(), any());
+        assertThrows(ProducerNotFoundException.class, () -> listFarmService.execute(producerId, "user-test", pageable));
+        verify(producerFindPort, times(1)).findById(producerId, "user-test");
+        verify(listPort, never()).findAllByProducerId(any(), any(), any());
     }
 }
