@@ -38,7 +38,8 @@ public class SecurityConfig {
         public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
                 http
                                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                                .addFilterBefore(rateLimitingFilter, org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
+                                .addFilterBefore(rateLimitingFilter,
+                                                org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
                                 // CSRF desabilitado pois a API é Stateless e usa JWT para autenticação.
                                 // Tokens JWT são passados no header Authorization, não via cookies de sessão,
                                 // mitigando ataques CSRF tradicionais.
@@ -118,7 +119,6 @@ public class SecurityConfig {
         public CorsConfigurationSource corsConfigurationSource() {
                 CorsConfiguration configuration = new CorsConfiguration();
                 configuration.setAllowedOriginPatterns(Arrays.asList(
-                                "*",
                                 "http://localhost:5173",
                                 "http://localhost:3000",
                                 "http://localhost:5500",

@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.modelcontextprotocol.client.McpClient;
@@ -34,7 +33,8 @@ public class McpClientConfig {
     @Bean
     public HttpClientSseClientTransport mcpSseTransport(McpProperties properties, ObjectMapper objectMapper) {
         log.info("Criando transporte SSE para MCP Agronomia em: {}", properties.agronomia().serverUrl());
-        return new HttpClientSseClientTransport(HttpClient.newBuilder(), properties.agronomia().serverUrl(), objectMapper);
+        return new HttpClientSseClientTransport(HttpClient.newBuilder(), properties.agronomia().serverUrl(),
+                objectMapper);
     }
 
     @Bean(destroyMethod = "close")
