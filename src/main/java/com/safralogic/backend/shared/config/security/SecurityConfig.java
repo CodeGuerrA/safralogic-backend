@@ -80,20 +80,23 @@ public class SecurityConfig {
                                                 .permitAll()
 
                                                 // Gerenciamento de Agentes de IA
-                                                .requestMatchers("/v1/agent/**").permitAll()
+                                                .requestMatchers("/v1/agent/**").authenticated()
 
                                                 // ===== ENDPOINTS PRIVADOS (requerem Bearer token JWT) =====
                                                 // Gerenciamento de Produtores
-                                                .requestMatchers("/api/v1/producers/**").permitAll()
+                                                .requestMatchers("/api/v1/producers/**").authenticated()
 
                                                 // Gerenciamento de Fazendas
-                                                .requestMatchers("/api/v1/farms/**").permitAll()
+                                                .requestMatchers("/api/v1/farms/**").authenticated()
 
                                                 // Gerenciamento de Talhões
-                                                .requestMatchers("/api/v1/fields/**").permitAll()
+                                                .requestMatchers("/api/v1/fields/**").authenticated()
 
                                                 // Gerenciamento de Operações
-                                                .requestMatchers("/api/v1/operations/**").permitAll()
+                                                .requestMatchers("/api/v1/operations/**").authenticated()
+
+                                                // Biblioteca Agrícola (Refatorada na Fase 1)
+                                                .requestMatchers("/api/v1/agricultural-libraries/**").authenticated()
 
                                                 // Configurações de Usuário (autenticado)
                                                 // DELETE /api/v1/users/{id} - deletar usuario (autenticado)

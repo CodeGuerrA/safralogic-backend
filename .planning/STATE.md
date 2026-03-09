@@ -9,18 +9,19 @@ See: .planning/PROJECT.md (updated 2026-03-09)
 
 ## Current Position
 
-Phase: Phase 2 — Security Enforcement & Auth Hardening
+Phase: Phase 3 — Bug Fixes
 Plan: Not yet planned
 Status: Ready to plan
-Last activity: 2026-03-09 — Phase 1 (Identity Refactoring & Rate Limiting) completed successfully.
+Last activity: 2026-03-09 — Phase 2 (Security Enforcement & Auth Hardening) completed successfully.
 
 ## Accumulated Context
 
 - Codebase fully analyzed and mapped (see `.planning/codebase/`)
-- **Phase 1 Complete**: 
-    - `RateLimitingFilter` implemented with Bucket4j (10/min auth, 20/min general).
-    - `AgriculturalLibrary` module refactored to use `String userId` from JWT `Authentication`.
-    - Removed insecure `@RequestParam userId` and request body dependency.
+- **Phase 1 Complete**: Rate Limiting (Bucket4j) and AgriLibrary Identity Refactor.
+- **Phase 2 Complete**: 
+    - Global security hardening applied in `SecurityConfig.java`.
+    - All business endpoints (Producers, Farms, Fields, Operations, AI Agent) now require authentication.
+    - Whitelist preserved for Auth, Registration, and Documentation.
 - AI module: zero tests, core product differentiator — scheduled for Phase 5.
 
 ## Blockers
