@@ -5,26 +5,27 @@
 See: .planning/PROJECT.md (updated 2026-03-09)
 
 **Core value:** AI agent must deliver accurate, traceable agronomic analysis.
-**Current focus:** Cycle finalized — Quality & Security baseline established.
+**Current focus:** Planning Next Milestone (v1.1)
 
 ## Current Position
 
-Phase: Finalized
+Phase: Transition
 Plan: N/A
-Status: 🏁 Milestone v1.0 (Partially Completed)
-Last activity: 2026-03-09 — Phases 1, 2, and 3 successfully implemented and verified.
+Status: 🏁 Milestone v1.0 Shipped (Partial)
+Last activity: 2026-03-09 — Milestone v1.0 archived; system baseline for security and quality established.
 
 ## Accumulated Context
 
-- **System secured**: All agricultural modules now require a valid JWT.
-- **Identity refactored**: AgriLibrary module is now decoupled from sequence-based IDs, using Keycloak ID directly.
-- **Resilience added**: Rate Limiting (Bucket4j) prevents brute-force and excessive API costs.
-- **Codebase cleaned**: Fixed common bugs in persistence and AI module dependency injection.
+- **Security Hardened**: JWT mandatory for business modules; IP-based Rate Limiting active.
+- **Identity Refactored**: AgriLibrary module integrated with Keycloak ID system.
+- **Technical Debt Reduced**: Critical bugs fixed in controllers and persistence adapters.
+- **Next Up**: Need to address deferred database migration (Flyway) and test coverage.
 
-## Next Milestone (Draft)
+## Blockers
 
-- **Flyway Integration**: Manage database evolution.
-- **AI Coverage**: Reach 80%+ test coverage in the `ai` module.
+None.
 
----
-*State finalized on 2026-03-09*
+## Pending Todos
+
+- Initialize requirements for v1.1.
+- Plan Phase 4 (Flyway) which was deferred.

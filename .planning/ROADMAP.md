@@ -1,39 +1,27 @@
 # Roadmap — SafraLogic Backend
 
-## Milestone v1.0 — Security & Quality
+## Milestones
 
-**Goal:** Secure the API identity, fix known bugs, and harden the security infrastructure.
-**Status:** 🏁 Partially Completed (Phases 1-3)
-**Completed on:** 2026-03-09
+- ✅ **v1.0 Security & Quality** — Phases 1-3 (shipped 2026-03-09)
+- 🚧 **v1.1 Advanced Infrastructure** — Phases 4-5 + New Features (planned)
 
----
+## Phases
 
-## Phase 1 — Identity Refactoring & Rate Limiting
-**Status:** ✅ COMPLETED
-- Refactored `AgriculturalLibrary` to use String identity from JWT.
-- Implemented `Bucket4j` rate limiting filter (10/min auth, 20/min general).
+<details>
+<summary>✅ v1.0 Security & Quality (Phases 1-3) — SHIPPED 2026-03-09</summary>
 
-## Phase 2 — Security Enforcement & Auth Hardening
-**Status:** ✅ COMPLETED
-- Hardened `SecurityConfig.java` to enforce `.authenticated()` globally on business modules.
-- Preserved whitelist for Auth, User Creation, and Documentation.
+- [x] Phase 1: Identity Refactoring & Rate Limiting — completed 2026-03-09
+- [x] Phase 2: Security Enforcement & Auth Hardening — completed 2026-03-09
+- [x] Phase 3: Bug Fixes — completed 2026-03-09
 
-## Phase 3 — Bug Fixes
-**Status:** ✅ COMPLETED
-- Fixed AgriculturalLibrary create endpoint annotations.
-- Fixed persistence mapping for the `active` flag.
-- Refactored AI module to use Spring-managed `ObjectMapper`.
-- Standardized user module nomenclature (DeactivateOrchestrator).
+See archive: `.planning/milestones/v1.0-ROADMAP.md`
+</details>
+
+### 🚧 v1.1 Advanced Infrastructure (Deferred & Planned)
+
+- [ ] Phase 4: Database Migrations (Flyway)
+- [ ] Phase 5: Test Coverage: AI & Orchestrator
+- [ ] Phase 6: Contact Management Module
 
 ---
-
-## DEFERRED TO FUTURE CYCLE
-
-### Phase 4 — Database Migrations & Production Config
-**Goal:** Introduce Flyway to manage schema history and switch to `ddl-auto=validate`.
-
-### Phase 5 — Test Coverage: AI & Orchestrator
-**Goal:** Add unit and integration tests for the AI module and business orchestrators.
-
----
-**Cycle Finalized: 2026-03-09**
+_Last updated: 2026-03-09_
