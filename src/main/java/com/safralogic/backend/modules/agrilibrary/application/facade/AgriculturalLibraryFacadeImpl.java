@@ -29,25 +29,25 @@ public class AgriculturalLibraryFacadeImpl implements AgriculturalLibraryFacade 
     }
 
     @Override
-    public AgriculturalLibrary findById(Long id, Long userId) {
+    public AgriculturalLibrary findById(Long id, String userId) {
         log.debug("Facade findById: id={}", id);
         return findService.execute(id, userId);
     }
 
     @Override
-    public AgriculturalLibrary update(Long id, Long userId, AgriculturalLibrary updateData) {
+    public AgriculturalLibrary update(Long id, String userId, AgriculturalLibrary updateData) {
         log.debug("Facade update: id={}", id);
         return updateService.execute(id, userId, updateData);
     }
 
     @Override
-    public void delete(Long id, Long userId) {
+    public void delete(Long id, String userId) {
         log.debug("Facade delete: id={}", id);
         deleteService.execute(id, userId);
     }
 
     @Override
-    public Page<AgriculturalLibrary> search(Long userId, AgriculturalLibraryType type, String name, Pageable pageable) {
+    public Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name, Pageable pageable) {
         log.debug("Facade search: userId={}, type={}, name={}", userId, type, name);
         return listService.execute(userId, type, name, pageable);
     }

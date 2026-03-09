@@ -12,7 +12,5 @@ public record AgriculturalLibraryRequest(
 
                 @Schema(description = "Nome do item na biblioteca", example = "Ferrugem Asiática") @NotBlank(message = "Name is required") @Size(max = 255, message = "Name must be less than 255 characters") String name,
 
-                @Schema(description = "Tipo do item", example = "DISEASE") @NotNull(message = "Type is required") AgriculturalLibraryType type,
-
-                @Schema(description = "ID do usuário do item da biblioteca", example = "1") @NotNull(message = "User ID is required") Long userId) {
+                @Schema(description = "Tipo do item", example = "DISEASE") @NotNull(message = "Type is required") AgriculturalLibraryType type) {
 }

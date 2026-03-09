@@ -17,6 +17,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * Configuracao de seguranca do Spring Security com OAuth2/JWT.
  * Habilita @PreAuthorize para autorizacao baseada em roles.
@@ -24,7 +26,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
+
+        private final com.safralogic.backend.shared.config.security.filter.RateLimitingFilter rateLimitingFilter;
 
         @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}")
         private String jwkSetUri;
@@ -33,6 +38,7 @@ public class SecurityConfig {
         public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
                 http
                                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                                .addFilterBefore(rateLimitingFilter, org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
                                 // CSRF desabilitado pois a API é Stateless e usa JWT para autenticação.
                                 // Tokens JWT são passados no header Authorization, não via cookies de sessão,
                                 // mitigando ataques CSRF tradicionais.

@@ -17,7 +17,7 @@ public class FindAgriculturalLibraryService {
 
     private final FindAgriLibraryPort findPort;
 
-    public AgriculturalLibrary execute(Long id, Long userId) {
+    public AgriculturalLibrary execute(Long id, String userId) {
         log.debug("Finding agricultural library item: id={}, userId={}", id, userId);
 
         return findPort.findByIdAndUserId(id, userId)

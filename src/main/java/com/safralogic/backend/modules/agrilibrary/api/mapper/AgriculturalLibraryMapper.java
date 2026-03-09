@@ -12,7 +12,7 @@ public interface AgriculturalLibraryMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "userId", source = "userId")
-    AgriculturalLibrary toEntity(AgriculturalLibraryRequest request, Long userId);
+    AgriculturalLibrary toEntity(AgriculturalLibraryRequest request, String userId);
 
     AgriculturalLibraryResponse toResponse(AgriculturalLibrary entity);
 }

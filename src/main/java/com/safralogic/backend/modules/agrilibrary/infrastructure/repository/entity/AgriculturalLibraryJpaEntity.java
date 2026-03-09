@@ -48,7 +48,7 @@ public class AgriculturalLibraryJpaEntity {
     private AgriculturalLibraryType type;
 
     @Column(nullable = false, name = "user_id")
-    private Long userId;
+    private String userId;
 
     @Builder.Default
     @Column(nullable = false, name = "active")

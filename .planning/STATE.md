@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-03-09)
 
 ## Current Position
 
-Phase: Phase 1 — Security Enforcement & Rate Limiting
+Phase: Phase 2 — Security Enforcement & Auth Hardening
 Plan: Not yet planned
 Status: Ready to plan
-Last activity: 2026-03-09 — Roadmap v1.0 approved
+Last activity: 2026-03-09 — Phase 1 (Identity Refactoring & Rate Limiting) completed successfully.
 
 ## Accumulated Context
 
 - Codebase fully analyzed and mapped (see `.planning/codebase/`)
-- Critical security gap: all business endpoints are `permitAll()` — first priority
-- AI module: zero tests, core product differentiator — highest test priority
-- Spring AI 1.0.0-M6: milestone API, stay on it this cycle, plan GA upgrade separately
-- MCP server uses dual transport (SSE legacy + Streamable HTTP), Spring AI uses /sse
-- All system prompts in English, user-facing content in pt-BR
+- **Phase 1 Complete**: 
+    - `RateLimitingFilter` implemented with Bucket4j (10/min auth, 20/min general).
+    - `AgriculturalLibrary` module refactored to use `String userId` from JWT `Authentication`.
+    - Removed insecure `@RequestParam userId` and request body dependency.
+- AI module: zero tests, core product differentiator — scheduled for Phase 5.
 
 ## Blockers
 
@@ -29,4 +29,4 @@ None.
 
 ## Pending Todos
 
-None — milestone just started.
+None — Milestone v1.0 progressing according to roadmap.

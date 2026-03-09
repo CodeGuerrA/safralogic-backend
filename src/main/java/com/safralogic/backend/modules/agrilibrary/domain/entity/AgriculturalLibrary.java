@@ -17,5 +17,5 @@ public class AgriculturalLibrary {
     private Long id;
     private String name;
     private AgriculturalLibraryType type;
-    private Long userId;
+    private String userId;
 }

@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.agrilibrary.api.dto.request.AgriculturalLibraryRequest;
@@ -31,9 +32,14 @@ public class AgriculturalLibraryController {
     private final AgriculturalLibraryFacade facade;
     private final AgriculturalLibraryMapper mapper;
 
-    public AgriculturalLibraryResponse create(@RequestBody @Valid AgriculturalLibraryRequest request) {
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Criar item", description = "Cria um novo item na biblioteca agrícola.")
+    public AgriculturalLibraryResponse create(
+            @RequestBody @Valid AgriculturalLibraryRequest request,
+            Authentication authentication) {
         log.info("Request to create agricultural library item");
-        Long userId = request.userId();
+        String userId = authentication.getName();
         AgriculturalLibrary entityToCreate = mapper.toEntity(request, userId);
         AgriculturalLibrary createdEntity = facade.create(entityToCreate);
         return mapper.toResponse(createdEntity);
@@ -46,7 +52,8 @@ public class AgriculturalLibraryController {
     @ApiResponse(responseCode = "404", description = "Item não encontrado")
     public AgriculturalLibraryResponse findById(
             @PathVariable Long id,
-            @RequestParam Long userId) {
+            Authentication authentication) {
+        String userId = authentication.getName();
         log.info("Request to find agricultural library item: id={}, userId={}", id, userId);
         AgriculturalLibrary entity = facade.findById(id, userId);
         return mapper.toResponse(entity);
@@ -59,9 +66,10 @@ public class AgriculturalLibraryController {
     @ApiResponse(responseCode = "404", description = "Item não encontrado")
     public AgriculturalLibraryResponse update(
             @PathVariable Long id,
-            @RequestBody @Valid AgriculturalLibraryRequest request) {
-        log.info("Request to update agricultural library item: id={}, userId={}", id, request.userId());
-        Long userId = request.userId();
+            @RequestBody @Valid AgriculturalLibraryRequest request,
+            Authentication authentication) {
+        String userId = authentication.getName();
+        log.info("Request to update agricultural library item: id={}, userId={}", id, userId);
         AgriculturalLibrary targetEntity = mapper.toEntity(request, userId);
         AgriculturalLibrary updatedEntity = facade.update(id, userId, targetEntity);
         return mapper.toResponse(updatedEntity);
@@ -74,7 +82,8 @@ public class AgriculturalLibraryController {
     @ApiResponse(responseCode = "404", description = "Item não encontrado")
     public void delete(
             @PathVariable Long id,
-            @RequestParam Long userId) {
+            Authentication authentication) {
+        String userId = authentication.getName();
         log.info("Request to delete agricultural library item: id={}, userId={}", id, userId);
         facade.delete(id, userId);
     }
@@ -87,7 +96,8 @@ public class AgriculturalLibraryController {
             @Parameter(description = "Tipo de item (PEST, DISEASE, DEFICIENCY)") @RequestParam(required = false) AgriculturalLibraryType type,
             @Parameter(description = "Busca parcial pelo nome") @RequestParam(required = false) String name,
             @Parameter(hidden = true) Pageable pageable,
-            @Parameter(description = "ID do usuário da biblioteca") @RequestParam Long userId) {
+            Authentication authentication) {
+        String userId = authentication.getName();
         log.info("Request to search agricultural library items: type={}, name={}, userId={}", type, name, userId);
         Page<AgriculturalLibrary> result = facade.search(userId, type, name, pageable);
         return result.map(mapper::toResponse);

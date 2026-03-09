@@ -18,7 +18,7 @@ public class ListAgriculturalLibraryService {
 
     private final ListAgriLibraryPort listPort;
 
-    public Page<AgriculturalLibrary> execute(Long userId, AgriculturalLibraryType type, String name,
+    public Page<AgriculturalLibrary> execute(String userId, AgriculturalLibraryType type, String name,
             Pageable pageable) {
         log.debug("Listing agricultural library items: userId={}, type={}, name={}, pageable={}", userId, type, name,
                 pageable);

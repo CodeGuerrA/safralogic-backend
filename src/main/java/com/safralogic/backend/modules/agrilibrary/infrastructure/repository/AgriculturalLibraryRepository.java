@@ -14,13 +14,13 @@ import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.enti
 public interface AgriculturalLibraryRepository extends JpaRepository<AgriculturalLibraryJpaEntity, Long> {
 
     @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.id = :id AND a.userId = :userId")
-    Optional<AgriculturalLibraryJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
+    Optional<AgriculturalLibraryJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
     @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.userId = :userId " +
             "AND (:type IS NULL OR a.type = :type) " +
             "AND (:name IS NULL OR LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%')))")
     Page<AgriculturalLibraryJpaEntity> search(
-            @Param("userId") Long userId,
+            @Param("userId") String userId,
             @Param("type") AgriculturalLibraryType type,
             @Param("name") String name,
             Pageable pageable);

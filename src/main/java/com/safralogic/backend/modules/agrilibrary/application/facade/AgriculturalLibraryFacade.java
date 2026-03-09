@@ -12,11 +12,11 @@ import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibra
 public interface AgriculturalLibraryFacade {
     AgriculturalLibrary create(AgriculturalLibrary entity);
 
-    AgriculturalLibrary findById(Long id, Long userId);
+    AgriculturalLibrary findById(Long id, String userId);
 
-    AgriculturalLibrary update(Long id, Long userId, AgriculturalLibrary updateData);
+    AgriculturalLibrary update(Long id, String userId, AgriculturalLibrary updateData);
 
-    void delete(Long id, Long userId);
+    void delete(Long id, String userId);
 
-    Page<AgriculturalLibrary> search(Long userId, AgriculturalLibraryType type, String name, Pageable pageable);
+    Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name, Pageable pageable);
 }

@@ -7,5 +7,5 @@ import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibr
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
 
 public interface ListAgriLibraryPort {
-    Page<AgriculturalLibrary> search(Long userId, AgriculturalLibraryType type, String name, Pageable pageable);
+    Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name, Pageable pageable);
 }

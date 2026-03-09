@@ -16,7 +16,7 @@ public class DeleteAgriculturalLibraryService {
     private final FindAgriculturalLibraryService findService;
     private final DeleteAgriLibraryPort deletePort;
 
-    public void execute(Long id, Long userId) {
+    public void execute(Long id, String userId) {
         log.info("Deleting agricultural library item: id={}, userId={}", id, userId);
 
         // Garante que existe e pertence ao usuário antes de deletar

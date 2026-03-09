@@ -48,7 +48,7 @@ public class AgriculturalLibraryPersistenceAdapter
     }
 
     @Override
-    public Optional<AgriculturalLibrary> findByIdAndUserId(Long id, Long userId) {
+    public Optional<AgriculturalLibrary> findByIdAndUserId(Long id, String userId) {
         log.debug("Finding agricultural library item in DB: id={}, userId={}", id, userId);
         try {
             return repository.findByIdAndUserId(id, userId).map(this::toDomainEntity);
@@ -73,7 +73,7 @@ public class AgriculturalLibraryPersistenceAdapter
     }
 
     @Override
-    public Page<AgriculturalLibrary> search(Long userId, AgriculturalLibraryType type, String name, Pageable pageable) {
+    public Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name, Pageable pageable) {
         log.debug("Searching agricultural library items in DB: userId={}, type={}, name={}", userId, type, name);
         try {
             String sanitizedName = name != null ? name.trim().replaceAll("[%_\\\\]", "") : null;

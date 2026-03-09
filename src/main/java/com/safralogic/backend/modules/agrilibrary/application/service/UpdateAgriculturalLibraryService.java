@@ -31,7 +31,7 @@ public class UpdateAgriculturalLibraryService {
      * @param updateData Objeto de domínio contendo as novas informações.
      * @return O item da biblioteca atualizado.
      */
-    public AgriculturalLibrary execute(Long id, Long userId, AgriculturalLibrary updateData) {
+    public AgriculturalLibrary execute(Long id, String userId, AgriculturalLibrary updateData) {
         log.info("Updating agricultural library item: id={}, userId={}", id, userId);
 
         AgriculturalLibrary existing = findService.execute(id, userId);
