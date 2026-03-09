@@ -13,10 +13,12 @@ import com.safralogic.backend.modules.operation.domain.entity.Operation;
 @Mapper(componentModel = "spring")
 public interface OperationApiMapper {
 
-    CreateOperationDomainRequest toDomainRequest(CreateOperationRequest request);
+    @Mapping(target = "userId", source = "userId")
+    CreateOperationDomainRequest toDomainRequest(CreateOperationRequest request, String userId);
 
     @Mapping(target = "id", source = "id")
-    UpdateOperationDomainRequest toDomainRequest(Long id, UpdateOperationRequest request);
+    @Mapping(target = "userId", source = "userId")
+    UpdateOperationDomainRequest toDomainRequest(Long id, UpdateOperationRequest request, String userId);
 
     OperationResponse toResponse(Operation operation);
 }

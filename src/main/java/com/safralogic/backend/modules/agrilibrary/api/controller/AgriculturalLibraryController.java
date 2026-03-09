@@ -12,6 +12,7 @@ import com.safralogic.backend.modules.agrilibrary.api.dto.request.AgriculturalLi
 import com.safralogic.backend.modules.agrilibrary.api.dto.response.AgriculturalLibraryResponse;
 import com.safralogic.backend.modules.agrilibrary.api.mapper.AgriculturalLibraryMapper;
 import com.safralogic.backend.modules.agrilibrary.application.facade.AgriculturalLibraryFacade;
+import com.safralogic.backend.modules.agrilibrary.domain.dto.AgriculturalLibraryDto;
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
 
@@ -40,7 +41,8 @@ public class AgriculturalLibraryController {
             Authentication authentication) {
         log.info("Request to create agricultural library item");
         String userId = authentication.getName();
-        AgriculturalLibrary entityToCreate = mapper.toEntity(request, userId);
+        AgriculturalLibraryDto domainDto = mapper.toDto(request, userId);
+        AgriculturalLibrary entityToCreate = mapper.toEntity(domainDto);
         AgriculturalLibrary createdEntity = facade.create(entityToCreate);
         return mapper.toResponse(createdEntity);
     }
@@ -70,7 +72,8 @@ public class AgriculturalLibraryController {
             Authentication authentication) {
         String userId = authentication.getName();
         log.info("Request to update agricultural library item: id={}, userId={}", id, userId);
-        AgriculturalLibrary targetEntity = mapper.toEntity(request, userId);
+        AgriculturalLibraryDto domainDto = mapper.toDto(request, userId);
+        AgriculturalLibrary targetEntity = mapper.toEntity(domainDto);
         AgriculturalLibrary updatedEntity = facade.update(id, userId, targetEntity);
         return mapper.toResponse(updatedEntity);
     }

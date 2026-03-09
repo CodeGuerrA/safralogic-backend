@@ -6,9 +6,10 @@ import java.math.BigDecimal;
  * Domain Request para criar um Field (Talhão).
  */
 public record CreateFieldDomainRequest(
-        Long farmId,
-        String identification,
-        BigDecimal area,
-        String currentCrop,
-        String soilType) {
+                Long farmId,
+                String identification,
+                BigDecimal area,
+                String currentCrop,
+                String soilType,
+                String userId) {
 }

@@ -15,10 +15,10 @@ public class DeleteOperationService {
     private final FindOperationService findOperationService;
     private final OperationDeletePort deletePort;
 
-    public void execute(Long id) {
-        log.info("context=execute, action=deleteOperation, id={}", id);
+    public void execute(Long id, String userId) {
+        log.info("context=execute, action=deleteOperation, id={}, userId={}", id, userId);
         // Garante que existe antes de deletar
-        findOperationService.execute(id);
+        findOperationService.execute(id, userId);
         deletePort.deleteById(id);
     }
 }

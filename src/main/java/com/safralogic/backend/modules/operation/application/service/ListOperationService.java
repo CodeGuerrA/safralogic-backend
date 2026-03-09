@@ -17,8 +17,8 @@ public class ListOperationService {
 
     private final OperationListPort listPort;
 
-    public Page<Operation> execute(Long fieldId, Pageable pageable) {
-        log.info("context=execute, action=listOperations, fieldId={}", fieldId);
+    public Page<Operation> execute(Long fieldId, String userId, Pageable pageable) {
+        log.info("context=execute, action=listOperations, fieldId={}, userId={}", fieldId, userId);
         return listPort.listByFieldId(fieldId, pageable);
     }
 }

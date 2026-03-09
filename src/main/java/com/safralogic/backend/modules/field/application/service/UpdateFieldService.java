@@ -6,12 +6,12 @@ import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.dto.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.field.domain.port.FieldUpdatePort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 
 /**
  * Serviço responsável por atualizar os dados de um talhão existente.
@@ -26,13 +26,14 @@ public class UpdateFieldService {
     private final FarmModuleFacade farmModuleFacade;
 
     public Field execute(UpdateFieldDomainRequest request) {
-        log.info("Iniciando atualizacao de talhao: id={}", request.id());
+        log.info("Iniciando atualizacao de talhao: id={}, userId={}", request.id(), request.userId());
 
         Field field = findPort.findById(request.id())
-                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", request.id()));
+                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado",
+                        request.id()));
 
         // Valida se a fazenda relacionada ainda está ativa
-        farmModuleFacade.findFarmById(field.getFarmId());
+        farmModuleFacade.findFarmById(field.getFarmId(), request.userId());
 
         field.setIdentification(request.identification());
         field.setArea(request.area());

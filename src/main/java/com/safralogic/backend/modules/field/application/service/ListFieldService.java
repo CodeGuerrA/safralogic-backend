@@ -22,12 +22,12 @@ public class ListFieldService {
     private final FieldListPort listPort;
     private final FarmModuleFacade farmModuleFacade;
 
-    public Page<Field> execute(Long farmId, Pageable pageable) {
-        log.debug("Listando talhoes da fazenda: farmId={}, page={}, size={}",
-                farmId, pageable.getPageNumber(), pageable.getPageSize());
+    public Page<Field> execute(Long farmId, String userId, Pageable pageable) {
+        log.debug("Listando talhoes da fazenda: farmId={}, userId={}, page={}, size={}",
+                farmId, userId, pageable.getPageNumber(), pageable.getPageSize());
 
         // Valida a existência da fazenda (e atrelado, o produtor)
-        farmModuleFacade.findFarmById(farmId);
+        farmModuleFacade.findFarmById(farmId, userId);
 
         Page<Field> fields = listPort.findAllByFarmId(farmId, pageable);
 

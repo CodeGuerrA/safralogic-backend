@@ -28,8 +28,10 @@ public class Field {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime deactivatedAt;
 
     public void deactivate() {
         this.active = false;
+        this.deactivatedAt = LocalDateTime.now();
     }
 }

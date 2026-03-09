@@ -16,11 +16,11 @@ public interface FieldModuleFacade {
 
     Field createField(CreateFieldDomainRequest request);
 
-    Field findFieldById(Long id);
+    Field findFieldById(Long id, String userId);
 
-    Page<Field> listFieldsByFarm(Long farmId, Pageable pageable);
+    Page<Field> listFieldsByFarm(Long farmId, String userId, Pageable pageable);
 
     Field updateField(UpdateFieldDomainRequest request);
 
-    void deleteField(Long id);
+    void deleteField(Long id, String userId);
 }

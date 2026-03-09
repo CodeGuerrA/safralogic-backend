@@ -27,13 +27,13 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     }
 
     @Override
-    public Operation findOperationById(Long id) {
-        return findService.execute(id);
+    public Operation findOperationById(Long id, String userId) {
+        return findService.execute(id, userId);
     }
 
     @Override
-    public Page<Operation> listOperationsByField(Long fieldId, Pageable pageable) {
-        return listService.execute(fieldId, pageable);
+    public Page<Operation> listOperationsByField(Long fieldId, String userId, Pageable pageable) {
+        return listService.execute(fieldId, userId, pageable);
     }
 
     @Override
@@ -42,7 +42,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     }
 
     @Override
-    public void deleteOperation(Long id) {
-        deleteService.execute(id);
+    public void deleteOperation(Long id, String userId) {
+        deleteService.execute(id, userId);
     }
 }

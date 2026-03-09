@@ -24,15 +24,16 @@ public class DeleteFieldService {
     private final FieldSavePort savePort;
     private final FarmModuleFacade farmModuleFacade;
 
-    public void execute(Long id) {
-        log.info("Iniciando soft delete de talhao: id={}", id);
+    public void execute(Long id, String userId) {
+        log.info("Iniciando soft delete de talhao: id={}, userId={}", id, userId);
 
         Field field = findPort.findById(id)
-                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", id));
+                .orElseThrow(
+                        () -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", id));
 
         // Valida se a fazenda está ativa, caso contrário não faria sentido inativar
         // algo que já estaria inativado em cascata lógica.
-        farmModuleFacade.findFarmById(field.getFarmId());
+        farmModuleFacade.findFarmById(field.getFarmId(), userId);
 
         field.deactivate();
         savePort.save(field);

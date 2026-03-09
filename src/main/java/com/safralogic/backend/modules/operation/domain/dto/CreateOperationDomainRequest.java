@@ -7,17 +7,18 @@ import java.time.LocalTime;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 public record CreateOperationDomainRequest(
-        Long fieldId,
-        OperationType type,
-        LocalDate date,
-        LocalTime time,
-        BigDecimal area,
-        String equipment,
-        String operator,
-        String productDescription,
-        String dosage,
-        String cropVariety,
-        BigDecimal estimatedYield,
-        BigDecimal grainMoisture,
-        String destination) {
+                Long fieldId,
+                OperationType type,
+                LocalDate date,
+                LocalTime time,
+                BigDecimal area,
+                String equipment,
+                String operator,
+                String productDescription,
+                String dosage,
+                String cropVariety,
+                BigDecimal estimatedYield,
+                BigDecimal grainMoisture,
+                String destination,
+                String userId) {
 }

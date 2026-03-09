@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.operation.api.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -71,7 +72,7 @@ class OperationControllerTest {
         Operation operation = OperationFixture.validPlantingOperation();
 
         when(facade.createOperation(any())).thenReturn(operation);
-        when(mapper.toDomainRequest(any())).thenReturn(OperationFixture.validCreatePlantingRequest());
+        when(mapper.toDomainRequest(any(), anyString())).thenReturn(OperationFixture.validCreatePlantingRequest());
 
         // Act & Assert
         /** Simulação de Controller respondendo 201 Created para nova Operação. */

@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.field.api.dto.request.CreateFieldRequest;
@@ -54,16 +55,19 @@ public class FieldController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<FieldResponse> createField(
-                        @RequestBody @Valid CreateFieldRequest request) {
+                        @RequestBody @Valid CreateFieldRequest request,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de criacao de talhao: farmId={}", request.farmId());
+                log.info("Recebida requisicao de criacao de talhao: farmId={}, userId={}", request.farmId(),
+                                authentication.getName());
 
                 CreateFieldDomainRequest domainRequest = new CreateFieldDomainRequest(
                                 request.farmId(),
                                 request.identification(),
                                 request.area(),
                                 request.currentCrop(),
-                                request.soilType());
+                                request.soilType(),
+                                authentication.getName());
 
                 Field savedField = fieldModuleFacade.createField(domainRequest);
                 FieldResponse response = fieldApiMapper.toResponse(savedField);
@@ -81,11 +85,12 @@ public class FieldController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<FieldResponse> findFieldById(
-                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long id) {
+                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long id,
+                        Authentication authentication) {
 
-                log.debug("Recebida requisicao de busca de talhao: id={}", id);
+                log.debug("Recebida requisicao de busca de talhao: id={}, userId={}", id, authentication.getName());
 
-                Field field = fieldModuleFacade.findFieldById(id);
+                Field field = fieldModuleFacade.findFieldById(id, authentication.getName());
                 FieldResponse response = fieldApiMapper.toResponse(field);
 
                 log.debug("Talhao encontrado: id={}", id);
@@ -113,12 +118,13 @@ public class FieldController {
         })
         public ResponseEntity<Page<FieldResponse>> listFieldsByFarm(
                         @Parameter(description = "ID da fazenda", example = "1", required = true) @RequestParam Long farmId,
-                        @ParameterObject @PageableDefault(size = 10, sort = "identification", direction = Sort.Direction.ASC) Pageable pageable) {
+                        @ParameterObject @PageableDefault(size = 10, sort = "identification", direction = Sort.Direction.ASC) Pageable pageable,
+                        Authentication authentication) {
 
-                log.debug("Recebida requisicao de listagem de talhoes: farmId={}, page={}, size={}",
-                                farmId, pageable.getPageNumber(), pageable.getPageSize());
+                log.debug("Recebida requisicao de listagem de talhoes: farmId={}, userId={}, page={}, size={}",
+                                farmId, authentication.getName(), pageable.getPageNumber(), pageable.getPageSize());
 
-                Page<Field> fieldsPage = fieldModuleFacade.listFieldsByFarm(farmId, pageable);
+                Page<Field> fieldsPage = fieldModuleFacade.listFieldsByFarm(farmId, authentication.getName(), pageable);
                 Page<FieldResponse> responsePage = fieldsPage.map(fieldApiMapper::toResponse);
 
                 log.debug("Talhoes listados: farmId={}, total={}", farmId, fieldsPage.getTotalElements());
@@ -136,16 +142,19 @@ public class FieldController {
         })
         public ResponseEntity<FieldResponse> updateField(
                         @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long id,
-                        @RequestBody @Valid UpdateFieldRequest request) {
+                        @RequestBody @Valid UpdateFieldRequest request,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de atualizacao de talhao: id={}", id);
+                log.info("Recebida requisicao de atualizacao de talhao: id={}, userId={}", id,
+                                authentication.getName());
 
                 UpdateFieldDomainRequest domainRequest = new UpdateFieldDomainRequest(
                                 id,
                                 request.identification(),
                                 request.area(),
                                 request.currentCrop(),
-                                request.soilType());
+                                request.soilType(),
+                                authentication.getName());
 
                 Field updatedField = fieldModuleFacade.updateField(domainRequest);
                 FieldResponse response = fieldApiMapper.toResponse(updatedField);
@@ -163,11 +172,13 @@ public class FieldController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<Void> deleteField(
-                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long id) {
+                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long id,
+                        Authentication authentication) {
 
-                log.info("Recebida requisicao de soft delete de talhao: id={}", id);
+                log.info("Recebida requisicao de soft delete de talhao: id={}, userId={}", id,
+                                authentication.getName());
 
-                fieldModuleFacade.deleteField(id);
+                fieldModuleFacade.deleteField(id, authentication.getName());
 
                 log.info("Talhao desativado com sucesso: id={}", id);
                 return ResponseEntity.noContent().build();

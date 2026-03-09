@@ -1,8 +1,7 @@
 package com.safralogic.backend.modules.operation.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -38,7 +37,7 @@ class CreateOperationServiceTest {
         Operation savedOperation = OperationFixture.validPlantingOperation();
 
         // Simula que o Talhão existe no módulo vizinho
-        when(fieldFacade.findFieldById(anyLong())).thenReturn(Field.builder().id(1L).build());
+        when(fieldFacade.findFieldById(anyLong(), anyString())).thenReturn(Field.builder().id(1L).build());
 
         when(savePort.save(any(Operation.class))).thenReturn(savedOperation);
 
@@ -48,7 +47,7 @@ class CreateOperationServiceTest {
         // Assert
         /** Simulação de criar operação com sucesso e delegação ao savePort. */
         assertThat(result).isNotNull();
-        verify(fieldFacade).findFieldById(request.fieldId());
+        verify(fieldFacade).findFieldById(request.fieldId(), request.userId());
         verify(savePort).save(any(Operation.class));
     }
 }

@@ -23,10 +23,10 @@ public class CreateFieldService {
     private final FarmModuleFacade farmFacade;
 
     public Field execute(CreateFieldDomainRequest request) {
-        log.info("Iniciando criacao de talhao: farmId={}", request.farmId());
+        log.info("Iniciando criacao de talhao: farmId={}, userId={}", request.farmId(), request.userId());
 
         // Valida se a fazenda existe e está ativa
-        farmFacade.findFarmById(request.farmId());
+        farmFacade.findFarmById(request.farmId(), request.userId());
 
         Field newField = Field.builder()
                 .farmId(request.farmId())

@@ -41,6 +41,7 @@ public class User {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime deactivatedAt;
 
     /**
      * SOFT DELETE: Desativa o usuário sem remover o registro do banco.
@@ -49,6 +50,7 @@ public class User {
      */
     public void deactivate() {
         this.active = false;
+        this.deactivatedAt = LocalDateTime.now();
     }
 
     /**
@@ -58,6 +60,7 @@ public class User {
      */
     public void reactivate() {
         this.active = true;
+        this.deactivatedAt = null;
     }
 
     /**

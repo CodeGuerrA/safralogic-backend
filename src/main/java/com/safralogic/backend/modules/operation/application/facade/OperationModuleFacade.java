@@ -11,11 +11,11 @@ public interface OperationModuleFacade {
 
     Operation createOperation(CreateOperationDomainRequest request);
 
-    Operation findOperationById(Long id);
+    Operation findOperationById(Long id, String userId);
 
-    Page<Operation> listOperationsByField(Long fieldId, Pageable pageable);
+    Page<Operation> listOperationsByField(Long fieldId, String userId, Pageable pageable);
 
     Operation updateOperation(UpdateOperationDomainRequest request);
 
-    void deleteOperation(Long id);
+    void deleteOperation(Long id, String userId);
 }

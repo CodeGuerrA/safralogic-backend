@@ -30,31 +30,31 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
 
     @Override
     public Field createField(CreateFieldDomainRequest request) {
-        log.info("Facade: delegando criacao de talhao. farmId={}", request.farmId());
+        log.info("Facade: delegando criacao de talhao. farmId={}, userId={}", request.farmId(), request.userId());
         return createFieldService.execute(request);
     }
 
     @Override
-    public Field findFieldById(Long id) {
-        log.debug("Facade: delegando busca de talhao. id={}", id);
-        return findFieldService.execute(id);
+    public Field findFieldById(Long id, String userId) {
+        log.debug("Facade: delegando busca de talhao. id={}, userId={}", id, userId);
+        return findFieldService.execute(id, userId);
     }
 
     @Override
-    public Page<Field> listFieldsByFarm(Long farmId, Pageable pageable) {
-        log.debug("Facade: delegando listagem de talhoes. farmId={}", farmId);
-        return listFieldService.execute(farmId, pageable);
+    public Page<Field> listFieldsByFarm(Long farmId, String userId, Pageable pageable) {
+        log.debug("Facade: delegando listagem de talhoes. farmId={}, userId={}", farmId, userId);
+        return listFieldService.execute(farmId, userId, pageable);
     }
 
     @Override
     public Field updateField(UpdateFieldDomainRequest request) {
-        log.info("Facade: delegando atualizacao de talhao. id={}", request.id());
+        log.info("Facade: delegando atualizacao de talhao. id={}, userId={}", request.id(), request.userId());
         return updateFieldService.execute(request);
     }
 
     @Override
-    public void deleteField(Long id) {
-        log.info("Facade: delegando soft delete de talhao. id={}", id);
-        deleteFieldService.execute(id);
+    public void deleteField(Long id, String userId) {
+        log.info("Facade: delegando soft delete de talhao. id={}, userId={}", id, userId);
+        deleteFieldService.execute(id, userId);
     }
 }

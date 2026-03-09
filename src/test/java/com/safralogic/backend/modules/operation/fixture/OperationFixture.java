@@ -48,7 +48,7 @@ public class OperationFixture {
         return new CreateOperationDomainRequest(
                 1L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
                 new BigDecimal("150.0"), "Uniport 3030", "João Silva",
-                "Semente Soy", "120 kg/ha", null, null, null, null);
+                "Semente Soy", "120 kg/ha", null, null, null, null, "user-test");
     }
 
     public static OperationJpaEntity validJpaEntity() {

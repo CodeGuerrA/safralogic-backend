@@ -18,8 +18,8 @@ public class UpdateOperationService {
     private final OperationSavePort savePort;
 
     public Operation execute(UpdateOperationDomainRequest request) {
-        log.info("context=execute, action=updateOperation, id={}", request.id());
-        Operation existing = findOperationService.execute(request.id());
+        log.info("context=execute, action=updateOperation, id={}, userId={}", request.id(), request.userId());
+        Operation existing = findOperationService.execute(request.id(), request.userId());
 
         existing.setFieldId(request.fieldId());
         existing.setType(request.type());

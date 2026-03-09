@@ -25,7 +25,8 @@ public class CreateOperationService {
      * sanitiza os campos dependendo do tipo da operação e salva no adapter.
      */
     public Operation execute(CreateOperationDomainRequest request) {
-        log.info("context=execute, action=createOperation, fieldId={}, type={}", request.fieldId(), request.type());
+        log.info("context=execute, action=createOperation, fieldId={}, type={}, userId={}", request.fieldId(),
+                request.type(), request.userId());
 
         // VALIDAÇÃO CROSS-MODULE: O Relacionamento solto (Loose Coupling)
         // Antes de tentar inserir no banco, bateremos no módulo do Talhão para
@@ -33,7 +34,7 @@ public class CreateOperationService {
         // se essa Identidade (fieldId) pertence a um Talhão vivo e válido de fato.
         // Se a entidade Field não existir ou estiver inativa, ela mesma arremessa um
         // erro e pára o fluxo.
-        fieldFacade.findFieldById(request.fieldId());
+        fieldFacade.findFieldById(request.fieldId(), request.userId());
 
         Operation operation = Operation.builder()
                 .fieldId(request.fieldId())

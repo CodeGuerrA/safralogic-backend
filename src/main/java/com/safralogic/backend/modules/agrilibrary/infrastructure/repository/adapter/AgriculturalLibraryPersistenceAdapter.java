@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.agrilibrary.infrastructure.adapter;
+package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.adapter;
 
 import java.util.Optional;
 
@@ -15,6 +15,7 @@ import com.safralogic.backend.modules.agrilibrary.domain.port.SaveAgriLibraryPor
 import com.safralogic.backend.modules.agrilibrary.infrastructure.exception.AgriLibraryPersistenceException;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.AgriculturalLibraryRepository;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.entity.AgriculturalLibraryJpaEntity;
+import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,14 +34,15 @@ public class AgriculturalLibraryPersistenceAdapter
     private static final String CONTEXT_ERROR_LOG = "contexto: id={}, erro={}";
 
     private final AgriculturalLibraryRepository repository;
+    private final AgriculturalLibraryPersistenceMapper persistenceMapper;
 
     @Override
     public AgriculturalLibrary save(AgriculturalLibrary entity) {
         log.debug("Saving agricultural library item: name={}, userId={}", entity.getName(), entity.getUserId());
         try {
-            AgriculturalLibraryJpaEntity jpaEntity = toJpaEntity(entity);
+            AgriculturalLibraryJpaEntity jpaEntity = persistenceMapper.toJpaEntity(entity);
             AgriculturalLibraryJpaEntity saved = repository.save(jpaEntity);
-            return toDomainEntity(saved);
+            return persistenceMapper.toDomainEntity(saved);
         } catch (Exception e) {
             log.error(CONTEXT_ERROR_LOG, entity.getId(), e.getMessage(), e);
             throw new AgriLibraryPersistenceException("Erro ao salvar item na biblioteca agricola", entity.getId(), e);
@@ -51,7 +53,7 @@ public class AgriculturalLibraryPersistenceAdapter
     public Optional<AgriculturalLibrary> findByIdAndUserId(Long id, String userId) {
         log.debug("Finding agricultural library item in DB: id={}, userId={}", id, userId);
         try {
-            return repository.findByIdAndUserId(id, userId).map(this::toDomainEntity);
+            return repository.findByIdAndUserId(id, userId).map(persistenceMapper::toDomainEntity);
         } catch (Exception e) {
             log.error(CONTEXT_ERROR_LOG, id, e.getMessage(), e);
             throw new AgriLibraryPersistenceException("Erro ao buscar item na biblioteca agricola", id, e);
@@ -64,6 +66,7 @@ public class AgriculturalLibraryPersistenceAdapter
         try {
             repository.findById(id).ifPresent(entity -> {
                 entity.setActive(false);
+                entity.setDeactivatedAt(java.time.LocalDateTime.now());
                 repository.save(entity);
             });
         } catch (Exception e) {
@@ -73,41 +76,18 @@ public class AgriculturalLibraryPersistenceAdapter
     }
 
     @Override
-    public Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name, Pageable pageable) {
+    public Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name,
+            Pageable pageable) {
         log.debug("Searching agricultural library items in DB: userId={}, type={}, name={}", userId, type, name);
         try {
             String sanitizedName = name != null ? name.trim().replaceAll("[%_\\\\]", "") : null;
             if (sanitizedName != null && sanitizedName.isEmpty()) {
                 sanitizedName = null;
             }
-            return repository.search(userId, type, sanitizedName, pageable).map(this::toDomainEntity);
+            return repository.search(userId, type, sanitizedName, pageable).map(persistenceMapper::toDomainEntity);
         } catch (Exception e) {
             log.error(CONTEXT_ERROR_LOG, userId, e.getMessage(), e);
             throw new AgriLibraryPersistenceException("Erro ao pesquisar itens da biblioteca agricola", null, e);
         }
-    }
-
-    private AgriculturalLibraryJpaEntity toJpaEntity(AgriculturalLibrary domain) {
-        if (domain == null)
-            return null;
-        return AgriculturalLibraryJpaEntity.builder()
-                .id(domain.getId())
-                .name(domain.getName())
-                .type(domain.getType())
-                .userId(domain.getUserId())
-                .active(domain.isActive())
-                .build();
-    }
-
-    private AgriculturalLibrary toDomainEntity(AgriculturalLibraryJpaEntity jpaEntity) {
-        if (jpaEntity == null)
-            return null;
-        return AgriculturalLibrary.builder()
-                .id(jpaEntity.getId())
-                .name(jpaEntity.getName())
-                .type(jpaEntity.getType())
-                .userId(jpaEntity.getUserId())
-                .active(jpaEntity.isActive())
-                .build();
     }
 }

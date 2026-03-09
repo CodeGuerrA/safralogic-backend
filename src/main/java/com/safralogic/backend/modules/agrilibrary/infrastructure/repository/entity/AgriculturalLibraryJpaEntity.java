@@ -8,7 +8,10 @@ import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * Entidade JPA que representa um item na Biblioteca Agrícola.
@@ -18,7 +21,8 @@ import lombok.*;
  *
  * ÍNDICES:
  * user_id não é uma FK JPA formal (é um Long simples que referencia o usuário),
- * portanto o Hibernate não cria índice automático nela. Sem o índice, as queries
+ * portanto o Hibernate não cria índice automático nela. Sem o índice, as
+ * queries
  * AgriculturalLibraryRepository.findByIdAndUserId e search() — que filtram por
  * userId em todo resultado — fariam Sequential Scan completo da tabela.
  * O índice abaixo garante que o banco localize os itens do usuário em O(log n).
@@ -30,7 +34,6 @@ import lombok.*;
 @SQLRestriction("active = true")
 @Getter
 @Setter
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class AgriculturalLibraryJpaEntity {
@@ -50,7 +53,6 @@ public class AgriculturalLibraryJpaEntity {
     @Column(nullable = false, name = "user_id")
     private String userId;
 
-    @Builder.Default
     @Column(nullable = false, name = "active")
     private boolean active = true;
 
@@ -59,6 +61,9 @@ public class AgriculturalLibraryJpaEntity {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @Column(name = "deactivated_at")
+    private LocalDateTime deactivatedAt;
 
     @PrePersist
     protected void onCreate() {
