@@ -1,8 +1,6 @@
 package com.safralogic.backend.shared.config.security.filter;
 
-import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
-import io.github.bucket4j.Refill;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -74,9 +72,8 @@ public class RateLimitingFilter implements Filter {
     }
 
     private Bucket createNewBucket(int limit) {
-        Bandwidth bandwidth = Bandwidth.classic(limit, Refill.greedy(limit, Duration.ofMinutes(1)));
         return Bucket.builder()
-                .addLimit(bandwidth)
+                .addLimit(l -> l.capacity(limit).refillGreedy(limit, Duration.ofMinutes(1)))
                 .build();
     }
 }
