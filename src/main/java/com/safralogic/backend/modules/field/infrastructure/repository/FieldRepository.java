@@ -18,10 +18,7 @@ import com.safralogic.backend.modules.field.infrastructure.repository.entity.Fie
  * SEGURANÇA: Todas as queries utilizam JPQL com parâmetros nomeados (@Param),
  * gerados como PreparedStatements pelo Hibernate. Nenhum valor é concatenado
  * diretamente nas queries, eliminando o risco de SQL Injection.
- *
- * SOFT DELETE: O @SQLRestriction("active = true") na entidade FieldJpaEntity
- * garante que apenas talhões ativos são retornados automaticamente em todas as
- * queries, sem necessidade de filtrar manualmente no JPQL.
+ * 
  */
 @Repository
 public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
@@ -66,6 +63,8 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
     @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId")
     Page<FieldJpaEntity> findAllByFarmId(@Param("farmId") Long farmId, Pageable pageable);
 
+    // Lista todos os talhões ativos de uma fazenda (sem paginação — usado na
+    // cascata de soft delete)
     @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId")
     List<FieldJpaEntity> findByFarmId(@Param("farmId") Long farmId);
 }

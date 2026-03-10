@@ -1,15 +1,22 @@
 package com.safralogic.backend.modules.user.api.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * DTO de resposta para login.
+ *
+ * IMPORTANTE: Os campos boolean com prefixo "is" recebem @JsonProperty
+ * explícito
+ * para garantir que Jackson serialize com o nome exato do campo, evitando
+ * que o prefixo "is" seja removido automaticamente (ex: isSuccess → success).
  */
 public record LoginResponse(
 
-        @Schema(description = "Indica se o login foi bem sucedido") boolean isSuccess,
+        @JsonProperty("isSuccess") @Schema(description = "Indica se o login foi bem sucedido") boolean isSuccess,
 
-        @Schema(description = "Indica se o usuario precisa definir senha permanente") boolean isPasswordChangeRequired,
+        @JsonProperty("isPasswordChangeRequired") @Schema(description = "Indica se o usuario precisa definir senha permanente") boolean isPasswordChangeRequired,
 
         @Schema(description = "Token de acesso JWT") String accessToken,
 

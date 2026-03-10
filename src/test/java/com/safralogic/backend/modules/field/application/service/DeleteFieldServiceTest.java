@@ -12,15 +12,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
+import com.safralogic.backend.modules.field.application.event.FieldDeletedEvent;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 
 @ExtendWith(MockitoExtension.class)
 class DeleteFieldServiceTest {
@@ -35,7 +36,7 @@ class DeleteFieldServiceTest {
     private FarmFindPort farmFindPort;
 
     @Mock
-    private OperationModuleFacade operationModuleFacade;
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private DeleteFieldService service;
@@ -51,7 +52,7 @@ class DeleteFieldServiceTest {
         assertFalse(field.isActive());
         verify(farmFindPort).findById(2L, "user-test");
         verify(savePort).save(field);
-        verify(operationModuleFacade).deactivateOperationsByFieldId(1L, "user-test");
+        verify(eventPublisher).publishEvent(new FieldDeletedEvent(1L, "user-test"));
     }
 
     @Test

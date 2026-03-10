@@ -16,7 +16,17 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Serviço responsável por inativar (Soft Delete) todos os produtores de um
  * usuário.
- * Utilizado na cascata de exclusões lógicas originada no módulo User.
+ * Utilizado na cascata de exclusões lógicas originada no módulo User (User →
+ * Producer → Farm → Field → Operation).
+ *
+ * <p>
+ * Estratégia de performance: aplica soft delete em memória em todos os
+ * produtores e persiste
+ * em um único batch ({@code saveAll}), evitando N queries individuais. Em
+ * seguida, publica
+ * um evento {@code ProducerDeletedEvent} por produtor para propagar a cascata
+ * aos módulos inferiores
+ * sem criar acoplamento direto entre os módulos.
  */
 @Slf4j
 @Service
@@ -29,9 +39,14 @@ public class DeactivateProducersByUserIdService {
 
     /**
      * Inativa logicamente todos os produtores associados ao userId.
-     * Publica eventos ProducerDeletedEvent para cascata nos módulos inferiores.
+     * Publica eventos {@code ProducerDeletedEvent} para cascata nos módulos
+     * inferiores (Farm, Field, Operation).
      *
-     * @param userId O usuário logado que está sendo inativado
+     * <p>
+     * Os saves são feitos em batch antes da publicação dos eventos para garantir
+     * que as entidades já estejam persistidas quando os listeners forem acionados.
+     *
+     * @param userId O ID do usuário sendo inativado
      */
     public void execute(String userId) {
         log.info("Iniciando inativacao em cascata de produtores para o usuario: userId={}", userId);
@@ -43,18 +58,19 @@ public class DeactivateProducersByUserIdService {
             return;
         }
 
-        int count = 0;
-        for (Producer producer : producers) {
-            producer.deactivate();
-            savePort.save(producer);
+        // Passo 1: aplica o soft delete em memória em todos os produtores e persiste em
+        // batch
+        producers.forEach(Producer::deactivate);
+        savePort.saveAll(producers);
 
-            // Publica evento para cascata lógica de soft delete sem acoplamento direto
+        // Passo 2: publica um evento por produtor para acionar a cascata nos módulos
+        // inferiores (Farm)
+        producers.forEach(producer -> {
             log.info("Publicando evento de inativacao para produtor: id={}, userId={}", producer.getId(), userId);
             eventPublisher.publishEvent(new ProducerDeletedEvent(producer.getId(), userId));
+        });
 
-            count++;
-        }
-
-        log.info("Inativados {} produtores (e eventos de cascata publicados) do usuario: userId={}", count, userId);
+        log.info("Inativados {} produtores (e eventos de cascata publicados) do usuario em batch: userId={}",
+                producers.size(), userId);
     }
 }

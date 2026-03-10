@@ -2,12 +2,13 @@ package com.safralogic.backend.modules.farm.application.service;
 
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.farm.application.event.FarmDeletedEvent;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,11 +25,11 @@ public class DeactivateFarmsByProducerIdService {
 
     private final FarmFindPort findPort;
     private final FarmSavePort savePort;
-    private final FieldModuleFacade fieldModuleFacade;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * Inativa logicamente todas as fazendas associadas ao producerId.
-     * Repassa o comando em cascata para o módulo de Talhões.
+     * Publica eventos FarmDeletedEvent para cascata nos módulos inferiores.
      *
      * @param producerId O ID do produtor que está sendo inativado
      * @param userId     O usuário logado que deflagrou a ação
@@ -49,12 +50,13 @@ public class DeactivateFarmsByProducerIdService {
             farm.deactivate();
             savePort.save(farm);
 
-            // Repassando a cascata para os módulos inferiores
-            fieldModuleFacade.deactivateFieldsByFarmId(farm.getId(), userId);
+            log.info("Publicando evento de inativacao para fazenda: id={}, userId={}", farm.getId(), userId);
+            eventPublisher.publishEvent(new FarmDeletedEvent(farm.getId(), userId));
 
             count++;
         }
 
-        log.info("Inativadas {} fazendas (e cascada disparada) do produtor: producerId={}", count, producerId);
+        log.info("Inativadas {} fazendas (e eventos de cascata publicados) do produtor: producerId={}", count,
+                producerId);
     }
 }

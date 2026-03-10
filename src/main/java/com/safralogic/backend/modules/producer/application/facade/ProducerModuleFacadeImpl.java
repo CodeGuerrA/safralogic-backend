@@ -27,7 +27,6 @@ public class ProducerModuleFacadeImpl implements ProducerModuleFacade {
     private final UpdateProducerService updateProducerService;
     private final DeleteProducerService deleteProducerService;
     private final SearchProducerService searchProducerService;
-    private final DeactivateProducersByUserIdService deactivateProducersByUserIdService;
 
     @Override
     public Producer createProducer(CreateProducerDomainRequest request) {
@@ -65,9 +64,4 @@ public class ProducerModuleFacadeImpl implements ProducerModuleFacade {
         return searchProducerService.execute(userId, query, pageable);
     }
 
-    @Override
-    public void deactivateProducersByUserId(String userId) {
-        log.info("Facade: delegando inativacao em cascata de produtores do usuario: userId={}", userId);
-        deactivateProducersByUserIdService.execute(userId);
-    }
 }

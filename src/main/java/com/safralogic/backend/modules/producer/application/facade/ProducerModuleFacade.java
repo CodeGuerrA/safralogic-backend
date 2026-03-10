@@ -64,12 +64,4 @@ public interface ProducerModuleFacade {
      * @return página de produtores correspondentes
      */
     Page<Producer> searchProducers(String userId, String query, Pageable pageable);
-
-    /**
-     * Inativa logicamente todos os produtores associados ao userId.
-     * Repassa o comando em cascata para os módulos inferiores.
-     *
-     * @param userId O usuário logado que está sendo inativado
-     */
-    void deactivateProducersByUserId(String userId);
 }

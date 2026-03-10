@@ -27,7 +27,6 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     private final ListFieldService listFieldService;
     private final UpdateFieldService updateFieldService;
     private final DeleteFieldService deleteFieldService;
-    private final DeactivateFieldsByFarmIdService deactivateFieldsByFarmIdService;
 
     @Override
     public Field createField(CreateFieldDomainRequest request) {
@@ -57,12 +56,5 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     public void deleteField(Long id, String userId) {
         log.info("Facade: delegando soft delete de talhao. id={}, userId={}", id, userId);
         deleteFieldService.execute(id, userId);
-    }
-
-    @Override
-    public void deactivateFieldsByFarmId(Long farmId, String userId) {
-        log.info("Facade: delegando soft delete em cascata de talhoes da fazenda. farmId={}, userId={}", farmId,
-                userId);
-        deactivateFieldsByFarmIdService.execute(farmId, userId);
     }
 }

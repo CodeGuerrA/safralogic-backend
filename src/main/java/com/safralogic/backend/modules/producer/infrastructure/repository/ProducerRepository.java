@@ -34,10 +34,14 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
      *
      * @param pageable parâmetros de paginação e ordenação
      * @return página de produtores ativos
+     *         A primeira query traz os produtores do usuário.
+     *
+     *         A countQuery conta quantos produtores esse usuário tem.
      */
     @Query(value = "SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId", countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p WHERE p.userId = :userId")
     Page<ProducerJpaEntity> findAllProducers(@Param("userId") String userId, @NonNull Pageable pageable);
 
+    // Busca paginada por nome (prefixo, case-insensitive) ou documento (prefixo)
     @Query(value = "SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId AND (" +
             "LOWER(p.name) LIKE LOWER(CONCAT(:query, '%')) OR " +
             "p.document LIKE CONCAT(:query, '%'))", countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p WHERE p.userId = :userId AND ("
@@ -46,9 +50,13 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
                     "p.document LIKE CONCAT(:query, '%'))")
     Page<ProducerJpaEntity> search(@Param("userId") String userId, @Param("query") String query, Pageable pageable);
 
+    // Busca um produtor pelo ID garantindo que pertence ao usuário (isolamento de
+    // dados)
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.id = :id AND p.userId = :userId")
     java.util.Optional<ProducerJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
+    // Lista todos os produtores ativos do usuário (sem paginação — usado na cascata
+    // de soft delete)
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId")
     List<ProducerJpaEntity> findByUserId(@Param("userId") String userId);
 }

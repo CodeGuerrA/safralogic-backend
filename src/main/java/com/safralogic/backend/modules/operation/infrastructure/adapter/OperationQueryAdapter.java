@@ -57,7 +57,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
                     .collect(Collectors.toList());
         } catch (DataAccessException e) {
             log.error("context=findOperationByFieldId, fieldId={}, error={}", fieldId, e.getMessage(), e);
-            throw new OperationPersistenceException("Erro ao buscar operacoes", null, e);
+            throw new OperationPersistenceException("Erro ao buscar operacoes por fieldId", fieldId, e);
         }
     }
 

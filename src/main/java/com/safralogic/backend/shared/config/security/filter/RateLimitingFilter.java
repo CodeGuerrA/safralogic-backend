@@ -18,24 +18,29 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Filtro de Rate Limiting baseado em IP para proteção contra abuso e controle de custos de IA.
- * Utiliza a biblioteca Bucket4j com armazenamento em memória (ConcurrentHashMap).
+ * Filtro de Rate Limiting baseado em IP para proteção contra abuso e controle
+ * de custos de IA.
+ * Utiliza a biblioteca Bucket4j com armazenamento em memória, separando limites
+ * por criticidade técnica e financeira.
  */
 @Slf4j
 @Component
 public class RateLimitingFilter implements Filter {
 
     private final Map<String, Bucket> authBuckets = new ConcurrentHashMap<>();
+    private final Map<String, Bucket> aiBuckets = new ConcurrentHashMap<>();
     private final Map<String, Bucket> generalBuckets = new ConcurrentHashMap<>();
 
-    // Limites (Configuráveis no futuro via application.properties)
-    private static final int AUTH_LIMIT = 10;
-    private static final int GENERAL_LIMIT = 20;
+    // Limites Padrão Corporativo Profissional (Requisições por Minuto)
+    private static final int AUTH_LIMIT = 10; // Para prevenir Bruteforce e Credential Stuffing no /login
+    private static final int AI_LIMIT = 15; // Para controlar custos altos com chamadas aos modelos (LLMs)
+    private static final int GENERAL_LIMIT = 300; // API Limite comum (permite fluxo de navegação e componentes
+                                                  // dashboard sem erro p/ o usuário)
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
-        
+
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         HttpServletResponse httpResponse = (HttpServletResponse) response;
 
@@ -45,6 +50,8 @@ public class RateLimitingFilter implements Filter {
         Bucket bucket;
         if (isAuthPath(path)) {
             bucket = authBuckets.computeIfAbsent(clientIp, k -> createNewBucket(AUTH_LIMIT));
+        } else if (isAiPath(path)) {
+            bucket = aiBuckets.computeIfAbsent(clientIp, k -> createNewBucket(AI_LIMIT));
         } else {
             bucket = generalBuckets.computeIfAbsent(clientIp, k -> createNewBucket(GENERAL_LIMIT));
         }
@@ -52,10 +59,11 @@ public class RateLimitingFilter implements Filter {
         if (bucket.tryConsume(1)) {
             chain.doFilter(request, response);
         } else {
-            log.warn("Rate limit exceeded for IP: {} on path: {}", clientIp, path);
+            log.warn("Rate limit excedido para IP: {} no caminho: {}", clientIp, path);
             httpResponse.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
-            httpResponse.setContentType("application/json");
-            httpResponse.getWriter().write("{\"error\": \"RATE_LIMIT_EXCEEDED\", \"message\": \"Muitas requisições. Tente novamente em breve.\"}");
+            httpResponse.setContentType("application/json;charset=UTF-8");
+            httpResponse.getWriter().write(
+                    "{\"error\": \"RATE_LIMIT_EXCEEDED\", \"message\": \"Muitas requisições efetuadas. Tente novamente aguardando alguns segundos.\"}");
         }
     }
 
@@ -68,7 +76,11 @@ public class RateLimitingFilter implements Filter {
     }
 
     private boolean isAuthPath(String path) {
-        return path.contains("/api/v1/auth") || path.contains("/api/v1/users");
+        return path != null && (path.contains("/v1/auth") || path.contains("/v1/users"));
+    }
+
+    private boolean isAiPath(String path) {
+        return path != null && (path.contains("/v1/agent") || path.contains("/v1/ai"));
     }
 
     private Bucket createNewBucket(int limit) {

@@ -25,23 +25,16 @@ import com.safralogic.backend.modules.farm.infrastructure.repository.entity.Farm
 @Repository
 public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
 
-    /**
-     * Lista todas as fazendas ativas de um produtor com paginação.
-     * O @SQLRestriction da entidade filtra inativos automaticamente.
-     *
-     * countQuery separado evita joins desnecessários no COUNT do Hibernate.
-     *
-     * @param producerId ID do produtor (parâmetro nomeado — previne SQL Injection)
-     * @param pageable   parâmetros de paginação e ordenação
-     * @return página de fazendas ativas do produtor
-     */
+    // Busca uma fazenda pelo ID garantindo que pertence ao usuário (isolamento de dados)
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.id = :id AND f.userId = :userId")
     java.util.Optional<FarmJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
+    // Lista fazendas ativas de um produtor com paginação (countQuery separado evita JOIN desnecessário no COUNT)
     @Query(value = "SELECT f FROM FarmJpaEntity f WHERE f.producer.id = :producerId AND f.userId = :userId", countQuery = "SELECT COUNT(f) FROM FarmJpaEntity f WHERE f.producer.id = :producerId AND f.userId = :userId")
     Page<FarmJpaEntity> findAllByProducerIdAndUserId(@Param("producerId") Long producerId,
             @Param("userId") String userId, Pageable pageable);
 
+    // Lista todas as fazendas ativas de um produtor (sem paginação — usado na cascata de soft delete)
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.producer.id = :producerId AND f.userId = :userId")
     List<FarmJpaEntity> findByProducerIdAndUserId(@Param("producerId") Long producerId, @Param("userId") String userId);
 }

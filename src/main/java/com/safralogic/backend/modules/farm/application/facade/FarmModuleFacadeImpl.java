@@ -26,7 +26,6 @@ public class FarmModuleFacadeImpl implements FarmModuleFacade {
     private final ListFarmService listFarmService;
     private final UpdateFarmService updateFarmService;
     private final DeleteFarmService deleteFarmService;
-    private final DeactivateFarmsByProducerIdService deactivateFarmsByProducerIdService;
 
     @Override
     public Farm createFarm(CreateFarmDomainRequest request) {
@@ -57,12 +56,5 @@ public class FarmModuleFacadeImpl implements FarmModuleFacade {
     public void deleteFarm(Long id, String userId) {
         log.info("Facade: delegando soft delete de fazenda: id={}, userId={}", id, userId);
         deleteFarmService.execute(id, userId);
-    }
-
-    @Override
-    public void deactivateFarmsByProducerId(Long producerId, String userId) {
-        log.info("Facade: delegando soft delete em cascata de fazendas do produtor: producerId={}, userId={}",
-                producerId, userId);
-        deactivateFarmsByProducerIdService.execute(producerId, userId);
     }
 }

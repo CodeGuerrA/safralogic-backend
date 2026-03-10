@@ -20,7 +20,6 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     private final ListOperationService listService;
     private final UpdateOperationService updateService;
     private final DeleteOperationService deleteService;
-    private final DeactivateOperationsByFieldIdService deactivateOperationsByFieldIdService;
 
     @Override
     public Operation createOperation(CreateOperationDomainRequest request) {
@@ -45,10 +44,5 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     @Override
     public void deleteOperation(Long id, String userId) {
         deleteService.execute(id, userId);
-    }
-
-    @Override
-    public void deactivateOperationsByFieldId(Long fieldId, String userId) {
-        deactivateOperationsByFieldIdService.execute(fieldId, userId);
     }
 }

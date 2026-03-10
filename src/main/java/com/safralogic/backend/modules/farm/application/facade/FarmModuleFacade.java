@@ -53,13 +53,4 @@ public interface FarmModuleFacade {
      * @param id ID da fazenda a ser desativada
      */
     void deleteFarm(Long id, String userId);
-
-    /**
-     * Inativa logicamente todas as fazendas associadas ao producerId.
-     * Repassa o comando em cascata para os módulos inferiores.
-     *
-     * @param producerId O ID do produtor que está sendo inativado
-     * @param userId     O usuário logado que deflagrou a ação
-     */
-    void deactivateFarmsByProducerId(Long producerId, String userId);
 }

@@ -2,12 +2,13 @@ package com.safralogic.backend.modules.field.application.service;
 
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.field.application.event.FieldDeletedEvent;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,11 +25,11 @@ public class DeactivateFieldsByFarmIdService {
 
     private final FieldFindPort findPort;
     private final FieldSavePort savePort;
-    private final OperationModuleFacade operationModuleFacade;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * Inativa logicamente todos os talhões associados ao farmId.
-     * Repassa o comando em cascata para o módulo de Operações.
+     * Publica eventos FieldDeletedEvent para cascata nos módulos inferiores.
      *
      * @param farmId O ID da fazenda que está sendo inativada
      * @param userId O usuário logado que deflagrou a ação
@@ -48,12 +49,12 @@ public class DeactivateFieldsByFarmIdService {
             field.deactivate();
             savePort.save(field);
 
-            // Repassando a cascata para os módulos inferiores
-            operationModuleFacade.deactivateOperationsByFieldId(field.getId(), userId);
+            log.info("Publicando evento de inativacao para talhao: id={}, userId={}", field.getId(), userId);
+            eventPublisher.publishEvent(new FieldDeletedEvent(field.getId(), userId));
 
             count++;
         }
 
-        log.info("Inativados {} talhoes (e cascata disparada) da fazenda: farmId={}", count, farmId);
+        log.info("Inativados {} talhoes (e eventos de cascata publicados) da fazenda: farmId={}", count, farmId);
     }
 }

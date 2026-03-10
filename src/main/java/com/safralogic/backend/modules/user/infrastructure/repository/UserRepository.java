@@ -75,6 +75,8 @@ public interface UserRepository extends JpaRepository<UserJpaEntity, String> {
     @Query("SELECT u.username FROM UserJpaEntity u WHERE u.username = :baseUsername OR u.username LIKE CONCAT(:baseUsername, '%')")
     List<String> findUsernamesByBaseUsername(@Param("baseUsername") String baseUsername);
 
+    // Retorna o keycloakId de um usuário pelo username (usado para resolver ID após
+    // login)
     @Query("SELECT u.keycloakId FROM UserJpaEntity u WHERE u.username = :username")
     String findIdByUsername(@Param("username") String username);
 }

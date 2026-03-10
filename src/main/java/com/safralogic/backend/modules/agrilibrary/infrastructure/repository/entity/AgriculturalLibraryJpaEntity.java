@@ -29,7 +29,7 @@ import lombok.Setter;
  */
 @Entity
 @Table(name = "agricultural_library", indexes = {
-        @Index(name = "idx_agricultural_library_user_id", columnList = "user_id")
+        @Index(name = "idx_agricultural_library_user_id_active", columnList = "user_id, active")
 })
 @SQLRestriction("active = true")
 @Getter

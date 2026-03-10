@@ -13,13 +13,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
+import com.safralogic.backend.modules.farm.application.event.FarmDeletedEvent;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 import com.safralogic.backend.modules.farm.fixture.FarmFixture;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 
 /**
@@ -38,7 +39,7 @@ class DeleteFarmServiceTest {
     private ProducerModuleFacade producerModuleFacade;
 
     @Mock
-    private FieldModuleFacade fieldModuleFacade;
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private DeleteFarmService deleteFarmService;
@@ -61,7 +62,7 @@ class DeleteFarmServiceTest {
         // Assert
         verify(findPort, times(1)).findById(1L, "user-test");
         verify(savePort, times(1)).save(any(Farm.class));
-        verify(fieldModuleFacade, times(1)).deactivateFieldsByFarmId(1L, "user-test");
+        verify(eventPublisher, times(1)).publishEvent(any(FarmDeletedEvent.class));
         assertFalse(farm.isActive());
     }
 

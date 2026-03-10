@@ -10,6 +10,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.farm.api.dto.request.CreateFarmRequest;
@@ -58,12 +59,14 @@ public class FarmController {
                         @RequestBody @Valid CreateFarmRequest request,
                         Authentication authentication) {
 
+                String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
+
                 log.info("Recebida requisicao de criacao de fazenda: producerId={}, userId={}", request.producerId(),
                                 authentication.getName());
 
                 CreateFarmDomainRequest domainRequest = new CreateFarmDomainRequest(
                                 request.name(), request.city(), request.state(), request.producerId(),
-                                authentication.getName());
+                                userId);
 
                 Farm savedFarm = farmModuleFacade.createFarm(domainRequest);
                 FarmResponse response = farmApiMapper.toResponse(savedFarm);
@@ -84,9 +87,11 @@ public class FarmController {
                         @Parameter(description = "ID da fazenda", example = "1", required = true) @PathVariable Long id,
                         Authentication authentication) {
 
+                String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
+
                 log.debug("Recebida requisicao de busca de fazenda: id={}, userId={}", id, authentication.getName());
 
-                Farm farm = farmModuleFacade.findFarmById(id, authentication.getName());
+                Farm farm = farmModuleFacade.findFarmById(id, userId);
                 FarmResponse response = farmApiMapper.toResponse(farm);
 
                 log.debug("Fazenda encontrada: id={}", id);
@@ -117,10 +122,12 @@ public class FarmController {
                         @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
                         Authentication authentication) {
 
+                String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
+
                 log.debug("Recebida requisicao de listagem de fazendas: producerId={}, userId={}, page={}, size={}",
                                 producerId, authentication.getName(), pageable.getPageNumber(), pageable.getPageSize());
 
-                Page<Farm> farmsPage = farmModuleFacade.listFarmsByProducer(producerId, authentication.getName(),
+                Page<Farm> farmsPage = farmModuleFacade.listFarmsByProducer(producerId, userId,
                                 pageable);
                 Page<FarmResponse> responsePage = farmsPage.map(farmApiMapper::toResponse);
 
@@ -142,11 +149,13 @@ public class FarmController {
                         @RequestBody @Valid UpdateFarmRequest request,
                         Authentication authentication) {
 
+                String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
+
                 log.info("Recebida requisicao de atualizacao de fazenda: id={}, userId={}", id,
                                 authentication.getName());
 
                 UpdateFarmDomainRequest domainRequest = new UpdateFarmDomainRequest(
-                                id, request.name(), request.city(), request.state(), authentication.getName());
+                                id, request.name(), request.city(), request.state(), userId);
 
                 Farm updatedFarm = farmModuleFacade.updateFarm(domainRequest);
                 FarmResponse response = farmApiMapper.toResponse(updatedFarm);
@@ -167,10 +176,12 @@ public class FarmController {
                         @Parameter(description = "ID da fazenda", example = "1", required = true) @PathVariable Long id,
                         Authentication authentication) {
 
+                String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
+
                 log.info("Recebida requisicao de soft delete de fazenda: id={}, userId={}", id,
                                 authentication.getName());
 
-                farmModuleFacade.deleteFarm(id, authentication.getName());
+                farmModuleFacade.deleteFarm(id, userId);
 
                 log.info("Fazenda desativada com sucesso: id={}", id);
                 return ResponseEntity.noContent().build();

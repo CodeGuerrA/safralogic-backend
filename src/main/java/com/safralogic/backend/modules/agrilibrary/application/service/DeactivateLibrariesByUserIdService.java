@@ -13,7 +13,11 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Serviço responsável por inativar todas as bibliotecas de um usuário.
- * Utilizado na cascata de inativação de usuários (Soft Delete).
+ * Utilizado na cascata de inativação de usuários (User → AgriculturalLibrary).
+ *
+ * <p>
+ * Utiliza {@code saveAll} em batch ao invés de N saves individuais para evitar
+ * N+1 queries ao banco durante a cascata de soft delete.
  */
 @Slf4j
 @Service
@@ -25,11 +29,12 @@ public class DeactivateLibrariesByUserIdService {
 
     /**
      * Inativa (Soft Delete) todas as bibliotecas agrícolas vinculadas ao userId.
+     * Aplica soft delete em batch para garantir performance.
      *
      * @param userId O ID do usuário sendo inativado
      */
     public void execute(String userId) {
-        log.info("Iniciando inativacao em cascata de bibliotecas do usuario: {}", userId);
+        log.info("Iniciando inativacao em cascata de bibliotecas do usuario: userId={}", userId);
 
         List<AgriculturalLibrary> libraries = findPort.findByUserId(userId);
 
@@ -38,13 +43,11 @@ public class DeactivateLibrariesByUserIdService {
             return;
         }
 
-        int count = 0;
-        for (AgriculturalLibrary library : libraries) {
-            library.deactivate();
-            savePort.save(library);
-            count++;
-        }
+        // Aplica o soft delete em memória em todas as bibliotecas antes de persistir em
+        // batch
+        libraries.forEach(AgriculturalLibrary::deactivate);
+        savePort.saveAll(libraries);
 
-        log.info("Inativadas {} bibliotecas do usuario: {}", count, userId);
+        log.info("Inativadas {} bibliotecas do usuario em batch: userId={}", libraries.size(), userId);
     }
 }

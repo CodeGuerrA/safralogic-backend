@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.operation.infrastructure.repository.entit
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import jakarta.persistence.*;
@@ -26,7 +27,7 @@ import lombok.*;
  */
 @Entity
 @Table(name = "operations", indexes = {
-        @Index(name = "idx_operations_field_id", columnList = "field_id")
+        @Index(name = "idx_operations_field_id_active", columnList = "field_id, active")
 })
 @SQLRestriction("active = true")
 @Getter
@@ -86,5 +87,5 @@ public class OperationJpaEntity {
     private boolean active = true;
 
     @Column(name = "deactivated_at")
-    private java.time.LocalDateTime deactivatedAt;
+    private LocalDateTime deactivatedAt;
 }

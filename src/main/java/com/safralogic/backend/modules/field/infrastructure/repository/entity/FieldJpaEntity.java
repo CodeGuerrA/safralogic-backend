@@ -28,7 +28,7 @@ import lombok.*;
  */
 @Entity
 @Table(name = "fields", indexes = {
-        @Index(name = "idx_fields_farm_id", columnList = "farm_id")
+        @Index(name = "idx_fields_farm_id_active", columnList = "farm_id, active")
 })
 @SQLRestriction("active = true")
 @Getter

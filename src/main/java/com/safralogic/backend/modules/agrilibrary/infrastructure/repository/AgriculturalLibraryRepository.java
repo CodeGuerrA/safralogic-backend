@@ -14,11 +14,14 @@ import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.enti
 
 public interface AgriculturalLibraryRepository extends JpaRepository<AgriculturalLibraryJpaEntity, Long> {
 
+        // Busca uma biblioteca pelo ID garantindo que pertence ao usuário (isolamento de dados)
         @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.id = :id AND a.userId = :userId")
         Optional<AgriculturalLibraryJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
+        // Lista todas as bibliotecas ativas do usuário (sem paginação — usado na cascata de soft delete)
         List<AgriculturalLibraryJpaEntity> findByUserId(String userId);
 
+        // Busca paginada com filtros opcionais por tipo e nome (type e name nulos = sem filtro)
         @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.userId = :userId " +
                         "AND (:type IS NULL OR a.type = :type) " +
                         "AND (:name IS NULL OR LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%')))")

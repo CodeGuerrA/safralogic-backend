@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.adapter;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -81,7 +82,7 @@ public class AgriculturalLibraryPersistenceAdapter
         try {
             repository.findById(id).ifPresent(entity -> {
                 entity.setActive(false);
-                entity.setDeactivatedAt(java.time.LocalDateTime.now());
+                entity.setDeactivatedAt(LocalDateTime.now());
                 repository.save(entity);
             });
         } catch (Exception e) {
@@ -103,6 +104,27 @@ public class AgriculturalLibraryPersistenceAdapter
         } catch (Exception e) {
             log.error(CONTEXT_ERROR_LOG, userId, e.getMessage(), e);
             throw new AgriLibraryPersistenceException("Erro ao pesquisar itens da biblioteca agricola", null, e);
+        }
+    }
+
+    /**
+     * Persiste uma lista de itens da biblioteca em batch (saveAll do
+     * JpaRepository).
+     * Evita N queries individuais na cascata de soft delete de usuários.
+     */
+    @Override
+    public List<AgriculturalLibrary> saveAll(List<AgriculturalLibrary> entities) {
+        log.debug("Salvando {} itens da biblioteca em batch", entities.size());
+        try {
+            List<AgriculturalLibraryJpaEntity> jpaEntities = entities.stream()
+                    .map(persistenceMapper::toJpaEntity)
+                    .collect(Collectors.toList());
+            return repository.saveAll(jpaEntities).stream()
+                    .map(persistenceMapper::toDomainEntity)
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            log.error(CONTEXT_ERROR_LOG, "batch", e.getMessage(), e);
+            throw new AgriLibraryPersistenceException("Erro ao salvar itens da biblioteca em batch", null, e);
         }
     }
 }

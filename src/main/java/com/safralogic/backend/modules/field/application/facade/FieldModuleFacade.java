@@ -23,6 +23,4 @@ public interface FieldModuleFacade {
     Field updateField(UpdateFieldDomainRequest request);
 
     void deleteField(Long id, String userId);
-
-    void deactivateFieldsByFarmId(Long farmId, String userId);
 }

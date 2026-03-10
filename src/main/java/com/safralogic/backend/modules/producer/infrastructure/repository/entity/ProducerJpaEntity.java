@@ -30,7 +30,9 @@ import lombok.*;
  * sem precisar filtrar manualmente em cada repositório ou serviço.
  */
 @Entity
-@Table(name = "producers")
+@Table(name = "producers", indexes = {
+        @Index(name = "idx_producers_user_id_active", columnList = "user_id, active")
+})
 @SQLRestriction("active = true")
 @Getter
 @Setter

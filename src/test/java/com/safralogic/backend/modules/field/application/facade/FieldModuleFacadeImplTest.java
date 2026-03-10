@@ -34,8 +34,6 @@ class FieldModuleFacadeImplTest {
     private UpdateFieldService updateService;
     @Mock
     private DeleteFieldService deleteService;
-    @Mock
-    private DeactivateFieldsByFarmIdService deactivateFieldsByFarmIdService;
 
     @InjectMocks
     private FieldModuleFacadeImpl facade;
