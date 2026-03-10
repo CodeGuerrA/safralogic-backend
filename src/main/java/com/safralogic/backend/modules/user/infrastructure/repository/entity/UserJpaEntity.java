@@ -6,6 +6,8 @@ import jakarta.persistence.*;
 
 import org.hibernate.annotations.SQLRestriction;
 
+import com.safralogic.backend.modules.user.domain.enums.UserRole;
+
 import lombok.*;
 
 /**
@@ -43,6 +45,10 @@ public class UserJpaEntity {
 
     @Column(nullable = false, unique = true, name = "user_email")
     private String email;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "user_role")
+    private UserRole role;
 
     // Flag de soft delete. true=ativo, false=desativado (invisível nas queries).
     // @Builder.Default garante que novos registros já nasçam com active=true.

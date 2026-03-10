@@ -31,7 +31,6 @@ public class Producer {
     private Long id;
     private String name;
     private String email;
-    private String phone;
     private String whatsapp;
     private String document;
     private DocumentType documentType;
@@ -53,11 +52,10 @@ public class Producer {
      * Toda mutação de estado ocorre via este método — nunca diretamente pelos
      * campos.
      */
-    public void update(String name, String email, String phone,
+    public void update(String name, String email,
             String whatsapp, String document, DocumentType documentType) {
         this.name = name;
         this.email = email;
-        this.phone = phone;
         this.whatsapp = whatsapp;
         this.document = document;
         this.documentType = documentType;

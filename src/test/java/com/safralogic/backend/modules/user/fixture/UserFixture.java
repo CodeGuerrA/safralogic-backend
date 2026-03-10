@@ -62,6 +62,7 @@ public final class UserFixture {
                 "joao.silva",
                 "Joao",
                 "Silva",
-                "joao.silva@email.com");
+                "joao.silva@email.com",
+                null);
     }
 }

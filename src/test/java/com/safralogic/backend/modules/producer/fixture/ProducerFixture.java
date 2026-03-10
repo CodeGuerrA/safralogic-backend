@@ -30,7 +30,6 @@ public final class ProducerFixture {
         return Producer.builder()
                 .name("João da Silva")
                 .email("joao.silva@email.com")
-                .phone("(34) 3333-4444")
                 .whatsapp("(34) 99999-8888")
                 .document("123.456.789-00")
                 .documentType(DocumentType.CPF)
@@ -48,7 +47,6 @@ public final class ProducerFixture {
                 .id(1L)
                 .name("João da Silva")
                 .email("joao.silva@email.com")
-                .phone("(34) 3333-4444")
                 .whatsapp("(34) 99999-8888")
                 .document("123.456.789-00")
                 .documentType(DocumentType.CPF)
@@ -66,7 +64,6 @@ public final class ProducerFixture {
                 .id(1L)
                 .name("João da Silva")
                 .email("joao.silva@email.com")
-                .phone("(34) 3333-4444")
                 .whatsapp("(34) 99999-8888")
                 .document("123.456.789-00")
                 .documentType(DocumentType.CPF)
@@ -82,7 +79,6 @@ public final class ProducerFixture {
         return new CreateProducerDomainRequest(
                 "João da Silva",
                 "joao.silva@email.com",
-                "(34) 3333-4444",
                 "(34) 99999-8888",
                 "123.456.789-00",
                 DocumentType.CPF,
@@ -97,7 +93,6 @@ public final class ProducerFixture {
                 1L,
                 "João da Silva Atualizado",
                 "joao.atualizado@email.com",
-                "(34) 3333-5555",
                 "(34) 99999-7777",
                 "123.456.789-00",
                 DocumentType.CPF,
@@ -111,7 +106,6 @@ public final class ProducerFixture {
         return new CreateProducerRequest(
                 "João da Silva",
                 "joao.silva@email.com",
-                "(34) 3333-4444",
                 "(34) 99999-8888",
                 "529.982.247-25",
                 null);
@@ -124,7 +118,6 @@ public final class ProducerFixture {
         return new UpdateProducerRequest(
                 "João da Silva Atualizado",
                 "joao.atualizado@email.com",
-                "(34) 3333-5555",
                 "(34) 99999-7777",
                 "529.982.247-25",
                 null);
@@ -138,7 +131,6 @@ public final class ProducerFixture {
                 1L,
                 "João da Silva",
                 "joao.silva@email.com",
-                "(34) 3333-4444",
                 "(34) 99999-8888",
                 "123.456.789-00",
                 DocumentType.CPF,

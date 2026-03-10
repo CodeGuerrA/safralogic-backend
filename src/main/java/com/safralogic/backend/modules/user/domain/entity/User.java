@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.user.domain.entity;
 
 import java.time.LocalDateTime;
 
+import com.safralogic.backend.modules.user.domain.enums.UserRole;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -31,6 +33,7 @@ public class User {
     private String keycloakId;
     private String firstName;
     private String lastName;
+    private UserRole role;
 
     // Controla se o usuário está ativo. Padrão: true (ativo ao criar).
     // Quando false, o usuário é considerado "deletado" (soft delete).
@@ -74,5 +77,14 @@ public class User {
             throw new IllegalArgumentException("keycloakId não pode ser nulo ou vazio");
         }
         this.keycloakId = keycloakId;
+    }
+
+    /**
+     * Atribui ou altera o cargo do usuário localmente.
+     * 
+     * @param role Cargo a ser atribuído
+     */
+    public void updateRole(UserRole role) {
+        this.role = role;
     }
 }

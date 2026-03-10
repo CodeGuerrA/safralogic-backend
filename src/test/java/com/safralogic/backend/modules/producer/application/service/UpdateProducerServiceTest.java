@@ -52,7 +52,7 @@ class UpdateProducerServiceTest {
         UpdateProducerDomainRequest request = ProducerFixture.validUpdateDomainRequest();
         Producer existingProducer = ProducerFixture.validProducerWithId();
         Producer updatedProducer = ProducerFixture.validProducerWithId();
-        updatedProducer.update(request.name(), request.email(), request.phone(), request.whatsapp(), request.document(),
+        updatedProducer.update(request.name(), request.email(), request.whatsapp(), request.document(),
                 request.documentType());
 
         when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.of(existingProducer));

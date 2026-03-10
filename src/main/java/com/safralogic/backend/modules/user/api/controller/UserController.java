@@ -6,15 +6,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import com.safralogic.backend.modules.user.api.dto.request.ChangePasswordRequest;
-import com.safralogic.backend.modules.user.api.dto.request.CreateUserRequest;
-import com.safralogic.backend.modules.user.api.dto.request.UpdateEmailRequest;
-import com.safralogic.backend.modules.user.api.dto.request.UserSetPasswordRequest;
+import com.safralogic.backend.modules.user.api.dto.request.*;
 import com.safralogic.backend.modules.user.api.dto.response.UserResponse;
 import com.safralogic.backend.modules.user.api.mapper.UserMapper;
 import com.safralogic.backend.modules.user.application.facade.UserModuleFacade;
 import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
 import com.safralogic.backend.modules.user.domain.entity.User;
+import com.safralogic.backend.modules.user.domain.enums.UserRole;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -165,6 +163,49 @@ public class UserController {
                 userModuleFacade.changePassword(id, request.currentPassword(), request.newPassword());
 
                 log.info("Senha alterada com sucesso: userId={}", id);
+                return ResponseEntity.noContent().build();
+        }
+
+        @PostMapping("/{id}/roles")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        // @PreAuthorize("hasRole('DEV')")
+        @Operation(summary = "Atribuir role", description = "Atribui uma role específica ao usuário no Keycloak. Requer role DEV.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "204", description = "Role atribuída com sucesso"),
+                        @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Usuário não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<Void> assignRole(
+                        @Parameter(description = "ID do usuário (Keycloak ID)", example = "123e4567-e89b-12d3-a456-426614174000", required = true) @PathVariable String id,
+                        @RequestBody @Valid AssignRoleRequest request) {
+
+                log.info("Recebida requisição de atribuição de role: userId={}, role={}", id, request.role());
+
+                userModuleFacade.assignRole(id, request.role());
+
+                log.info("Role {} atribuída com sucesso: userId={}", request.role(), id);
+                return ResponseEntity.noContent().build();
+        }
+
+        @DeleteMapping("/{id}/roles/{role}")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        // @PreAuthorize("hasRole('DEV')")
+        @Operation(summary = "Remover role", description = "Remove uma role específica do usuário no Keycloak. Requer role DEV.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "204", description = "Role removida com sucesso"),
+                        @ApiResponse(responseCode = "404", description = "Usuário ou role não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<Void> removeRole(
+                        @Parameter(description = "ID do usuário (Keycloak ID)", example = "123e4567-e89b-12d3-a456-426614174000", required = true) @PathVariable String id,
+                        @Parameter(description = "Role a ser removida", example = "AGRONOMO", required = true) @PathVariable UserRole role) {
+
+                log.info("Recebida requisição de remoção de role: userId={}, role={}", id, role);
+
+                userModuleFacade.removeRole(id, role);
+
+                log.info("Role {} removida com sucesso: userId={}", role, id);
                 return ResponseEntity.noContent().build();
         }
 }

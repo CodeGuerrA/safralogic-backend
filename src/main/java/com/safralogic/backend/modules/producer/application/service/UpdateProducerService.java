@@ -41,7 +41,6 @@ public class UpdateProducerService {
         producer.update(
                 request.name(),
                 request.email(),
-                request.phone(),
                 request.whatsapp(),
                 request.document(),
                 request.documentType());

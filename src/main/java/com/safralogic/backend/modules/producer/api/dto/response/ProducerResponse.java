@@ -17,8 +17,6 @@ public record ProducerResponse(
 
         @Schema(description = "Email do produtor", example = "joao.silva@email.com") String email,
 
-        @Schema(description = "Telefone do produtor", example = "(34) 3333-4444") String phone,
-
         @Schema(description = "WhatsApp do produtor", example = "(34) 99999-8888") String whatsapp,
 
         @Schema(description = "Documento do produtor", example = "123.456.789-00") String document,

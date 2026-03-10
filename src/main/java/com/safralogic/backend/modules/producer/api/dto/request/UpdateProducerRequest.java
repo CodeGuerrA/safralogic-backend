@@ -20,8 +20,6 @@ public record UpdateProducerRequest(
 
                 @Schema(description = "Email do produtor", example = "joao.novo@email.com") @NotBlank(message = "O email é obrigatório") @Email(message = "O email deve ser válido") String email,
 
-                @Schema(description = "Telefone do produtor", example = "(34) 3333-4444") String phone,
-
                 @Schema(description = "WhatsApp do produtor", example = "(34) 99999-8888") String whatsapp,
 
                 @Schema(description = "CPF do produtor (preencher se pessoa física)", example = "123.456.789-09") @CPF(message = "CPF inválido") String cpf,

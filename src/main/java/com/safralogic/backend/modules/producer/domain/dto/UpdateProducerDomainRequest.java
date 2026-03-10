@@ -10,7 +10,6 @@ public record UpdateProducerDomainRequest(
                 Long id,
                 String name,
                 String email,
-                String phone,
                 String whatsapp,
                 String document,
                 DocumentType documentType,

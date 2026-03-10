@@ -51,7 +51,7 @@ class ProducerTest {
         String newEmail = "maria@email.com";
 
         // Act
-        producer.update(newName, newEmail, "3411112222", "34988887777", "98765432100", DocumentType.CPF);
+        producer.update(newName, newEmail, "34988887777", "98765432100", DocumentType.CPF);
 
         // Assert
         assertEquals(newName, producer.getName());

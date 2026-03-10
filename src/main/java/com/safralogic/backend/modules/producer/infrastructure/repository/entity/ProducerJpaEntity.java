@@ -50,9 +50,6 @@ public class ProducerJpaEntity {
     @Column(nullable = false, unique = true, name = "email")
     private String email;
 
-    @Column(name = "phone")
-    private String phone;
-
     @Column(name = "whatsapp")
     private String whatsapp;
 

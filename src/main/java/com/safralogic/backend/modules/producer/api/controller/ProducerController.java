@@ -10,6 +10,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.producer.api.dto.request.CreateProducerRequest;
@@ -58,17 +59,20 @@ public class ProducerController {
                         @RequestBody @Valid CreateProducerRequest request,
                         Authentication authentication) {
 
-                log.info("Recebida requisicao de criacao de produtor para o usuário {}", authentication.getName());
+                JwtAuthenticationToken jwtAuth = (JwtAuthenticationToken) authentication;
+                String userId = jwtAuth.getToken().getSubject(); // O UUID para o banco de dados
+
+                log.info("Recebida requisicao de criacao de produtor para o usuário {} (ID: {})",
+                                authentication.getName(), userId);
 
                 CreateProducerDomainRequest domainRequest = new CreateProducerDomainRequest(
-                                request.name(), request.email(), request.phone(),
+                                request.name(), request.email(),
                                 request.whatsapp(),
                                 DocumentUtils.resolveDocument(request.cpf(), request.cnpj()),
                                 DocumentUtils.resolveDocumentType(request.cpf(), request.cnpj()),
-                                authentication.getName());
+                                userId);
 
                 Producer savedProducer = producerModuleFacade.createProducer(domainRequest);
-
                 ProducerResponse response = producerApiMapper.toResponse(savedProducer);
 
                 log.info("Produtor criado com sucesso: id={}", savedProducer.getId());
@@ -87,9 +91,12 @@ public class ProducerController {
                         @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id,
                         Authentication authentication) {
 
-                log.info("Recebida requisicao de busca de produtor: id={}, userId={}", id, authentication.getName());
+                JwtAuthenticationToken jwtAuth = (JwtAuthenticationToken) authentication;
+                String userId = jwtAuth.getToken().getSubject();
 
-                Producer producer = producerModuleFacade.findProducerById(id, authentication.getName());
+                log.info("Recebida requisicao de busca de produtor: id={}, usuario={}", id, authentication.getName());
+
+                Producer producer = producerModuleFacade.findProducerById(id, userId);
                 ProducerResponse response = producerApiMapper.toResponse(producer);
 
                 log.info("Produtor encontrado: id={}", id);
@@ -118,10 +125,13 @@ public class ProducerController {
                         @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
                         Authentication authentication) {
 
+                JwtAuthenticationToken jwtAuth = (JwtAuthenticationToken) authentication;
+                String userId = jwtAuth.getToken().getSubject();
+
                 log.info("Recebida requisicao de listagem de produtores para o usuário {}: page={}, size={}",
                                 authentication.getName(), pageable.getPageNumber(), pageable.getPageSize());
 
-                Page<Producer> producersPage = producerModuleFacade.listProducers(authentication.getName(), pageable);
+                Page<Producer> producersPage = producerModuleFacade.listProducers(userId, pageable);
                 Page<ProducerResponse> responsePage = producersPage.map(producerApiMapper::toResponse);
 
                 log.info("Produtores listados: total={}", producersPage.getTotalElements());
@@ -146,7 +156,7 @@ public class ProducerController {
                                 authentication.getName());
 
                 UpdateProducerDomainRequest domainRequest = new UpdateProducerDomainRequest(
-                                id, request.name(), request.email(), request.phone(),
+                                id, request.name(), request.email(),
                                 request.whatsapp(),
                                 DocumentUtils.resolveDocument(request.cpf(), request.cnpj()),
                                 DocumentUtils.resolveDocumentType(request.cpf(), request.cnpj()),

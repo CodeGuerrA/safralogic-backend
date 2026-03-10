@@ -13,7 +13,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 import com.safralogic.backend.modules.producer.api.dto.request.CreateProducerRequest;
 import com.safralogic.backend.modules.producer.api.dto.response.ProducerResponse;
@@ -32,7 +33,7 @@ class ProducerControllerTest {
     private ProducerApiMapper mapper;
 
     @Mock
-    private Authentication authentication;
+    private JwtAuthenticationToken authentication;
 
     @InjectMocks
     private ProducerController controller;
@@ -45,6 +46,9 @@ class ProducerControllerTest {
         Producer producer = ProducerFixture.validProducerWithId();
         ProducerResponse response = ProducerFixture.validResponse();
 
+        Jwt jwt = mock(Jwt.class);
+        when(jwt.getSubject()).thenReturn("user-id-123");
+        when(authentication.getToken()).thenReturn(jwt);
         when(authentication.getName()).thenReturn("user-test");
         when(facade.createProducer(any())).thenReturn(producer);
         when(mapper.toResponse(any())).thenReturn(response);

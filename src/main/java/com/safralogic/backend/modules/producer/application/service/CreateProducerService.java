@@ -31,7 +31,6 @@ public class CreateProducerService {
         Producer producer = Producer.builder()
                 .name(request.name())
                 .email(request.email())
-                .phone(request.phone())
                 .whatsapp(request.whatsapp())
                 .document(request.document())
                 .documentType(request.documentType())

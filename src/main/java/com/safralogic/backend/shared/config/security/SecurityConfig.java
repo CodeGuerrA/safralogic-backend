@@ -45,14 +45,19 @@ public class SecurityConfig {
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .authorizeHttpRequests(auth -> auth
-                                                .anyRequest().permitAll());
-                /*
-                 * .oauth2ResourceServer(oauth2 -> oauth2
-                 * .jwt(jwt -> {
-                 * jwt.jwtAuthenticationConverter(new JwtAuthConverter());
-                 * jwt.decoder(jwtDecoder());
-                 * }))
-                 */
+                                                .requestMatchers(
+                                                                "/v3/api-docs/**",
+                                                                "/swagger-ui/**",
+                                                                "/swagger-ui.html",
+                                                                "/api/v1/auth/**",
+                                                                "/actuator/health")
+                                                .permitAll()
+                                                .anyRequest().authenticated())
+                                .oauth2ResourceServer(oauth2 -> oauth2
+                                                .jwt(jwt -> {
+                                                        jwt.jwtAuthenticationConverter(new JwtAuthConverter());
+                                                        jwt.decoder(jwtDecoder());
+                                                }));
                 return http.build();
         }
 

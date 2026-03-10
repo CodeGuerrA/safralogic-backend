@@ -9,7 +9,6 @@ import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
 public record CreateProducerDomainRequest(
         String name,
         String email,
-        String phone,
         String whatsapp,
         String document,
         DocumentType documentType,
