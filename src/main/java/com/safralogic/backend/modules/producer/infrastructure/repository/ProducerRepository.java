@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -46,4 +48,7 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
 
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.id = :id AND p.userId = :userId")
     java.util.Optional<ProducerJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+
+    @Query("SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId")
+    List<ProducerJpaEntity> findByUserId(@Param("userId") String userId);
 }

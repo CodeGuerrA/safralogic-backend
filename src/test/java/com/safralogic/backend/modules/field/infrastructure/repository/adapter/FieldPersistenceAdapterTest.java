@@ -13,14 +13,14 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
+import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.infrastructure.exception.FieldPersistenceException;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapperImpl;
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
-import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
+import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
 @DataJpaTest
 @Import({ FieldPersistenceAdapter.class, FieldPersistenceMapperImpl.class })
@@ -40,10 +40,11 @@ class FieldPersistenceAdapterTest {
     @BeforeEach
     void setup() {
         repository.deleteAll();
-        
+
         // Persistir Producer
         ProducerJpaEntity producer = ProducerFixture.validJpaEntity();
         producer.setId(null);
+        producer.setUserId("user-test");
         producer = entityManager.persistAndFlush(producer);
 
         // Persistir Farm
@@ -53,6 +54,7 @@ class FieldPersistenceAdapterTest {
                 .city("Uberlândia")
                 .state("MG")
                 .producer(producer)
+                .userId("user-test")
                 .active(true)
                 .build();
         farm = entityManager.persistAndFlush(farm);

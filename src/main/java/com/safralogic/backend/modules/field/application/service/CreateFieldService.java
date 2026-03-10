@@ -2,7 +2,9 @@ package com.safralogic.backend.modules.field.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.domain.dto.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
@@ -20,13 +22,15 @@ import lombok.extern.slf4j.Slf4j;
 public class CreateFieldService {
 
     private final FieldSavePort savePort;
-    private final FarmModuleFacade farmFacade;
+    private final FarmFindPort farmFindPort;
 
     public Field execute(CreateFieldDomainRequest request) {
         log.info("Iniciando criacao de talhao: farmId={}, userId={}", request.farmId(), request.userId());
 
         // Valida se a fazenda existe e está ativa
-        farmFacade.findFarmById(request.farmId(), request.userId());
+        farmFindPort.findById(request.farmId(), request.userId())
+                .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada",
+                        request.farmId()));
 
         Field newField = Field.builder()
                 .farmId(request.farmId())

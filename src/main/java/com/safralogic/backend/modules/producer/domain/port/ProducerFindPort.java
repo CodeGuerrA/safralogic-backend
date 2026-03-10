@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.producer.domain.port;
 
+import java.util.List;
 import java.util.Optional;
 
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
@@ -17,4 +18,6 @@ public interface ProducerFindPort {
      * Retorna vazio se o produtor não existir ou estiver inativo (soft delete).
      */
     Optional<Producer> findById(Long id, String userId);
+
+    List<Producer> findByUserId(String userId);
 }

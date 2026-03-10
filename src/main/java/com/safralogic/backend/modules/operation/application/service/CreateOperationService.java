@@ -2,7 +2,9 @@ package com.safralogic.backend.modules.operation.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
+import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
+import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.operation.domain.dto.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
@@ -16,9 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CreateOperationService {
 
     private final OperationSavePort savePort;
-
-    // Dependência crucial (Pilar Hexagonal) para checar dados de outro Módulo
-    private final FieldModuleFacade fieldFacade;
+    private final FieldFindPort fieldFindPort;
 
     /**
      * Instancia uma nova Operação baseada no request de domínio,
@@ -28,13 +28,10 @@ public class CreateOperationService {
         log.info("context=execute, action=createOperation, fieldId={}, type={}, userId={}", request.fieldId(),
                 request.type(), request.userId());
 
-        // VALIDAÇÃO CROSS-MODULE: O Relacionamento solto (Loose Coupling)
-        // Antes de tentar inserir no banco, bateremos no módulo do Talhão para
-        // confirmar
-        // se essa Identidade (fieldId) pertence a um Talhão vivo e válido de fato.
-        // Se a entidade Field não existir ou estiver inativa, ela mesma arremessa um
-        // erro e pára o fluxo.
-        fieldFacade.findFieldById(request.fieldId(), request.userId());
+        // Valida se o talhão existe e está ativo antes de criar a operação
+        fieldFindPort.findById(request.fieldId())
+                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
+                        "Talhão não encontrado", request.fieldId()));
 
         Operation operation = Operation.builder()
                 .fieldId(request.fieldId())

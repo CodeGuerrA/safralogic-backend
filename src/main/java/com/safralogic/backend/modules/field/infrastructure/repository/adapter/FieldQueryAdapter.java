@@ -1,6 +1,8 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
@@ -51,6 +53,20 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
         } catch (Exception e) {
             log.error("Erro na busca de talhao por farmId: erro={}", e.getMessage(), e);
             throw new FieldPersistenceException("Erro ao buscar talhao por ID e Farm ID", id, e); // Updated this line
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Field> findByFarmId(Long farmId) {
+        try {
+            log.debug("Listando talhoes da fazenda de forma completa (sem paginação): farmId={}", farmId);
+            return repository.findByFarmId(farmId).stream()
+                    .map(mapper::toDomainEntity)
+                    .collect(Collectors.toList());
+        } catch (DataAccessException e) {
+            log.error("Erro na listagem completa de talhoes por fazenda: erro={}", e.getMessage(), e);
+            throw new FieldPersistenceException("Erro ao listar talhoes", farmId, e);
         }
     }
 

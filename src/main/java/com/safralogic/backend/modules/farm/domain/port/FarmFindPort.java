@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.farm.domain.port;
 
+import java.util.List;
 import java.util.Optional;
 
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
@@ -20,4 +21,6 @@ public interface FarmFindPort {
      * @return Optional com a fazenda, ou vazio
      */
     Optional<Farm> findById(Long id, String userId);
+
+    List<Farm> findByProducerId(Long producerId, String userId);
 }

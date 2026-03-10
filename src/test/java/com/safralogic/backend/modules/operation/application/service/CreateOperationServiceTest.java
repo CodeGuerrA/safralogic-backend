@@ -11,8 +11,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import java.util.Optional;
+
 import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.operation.domain.dto.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
@@ -25,7 +27,7 @@ class CreateOperationServiceTest {
     private OperationSavePort savePort;
 
     @Mock
-    private FieldModuleFacade fieldFacade;
+    private FieldFindPort fieldFindPort;
 
     @InjectMocks
     private CreateOperationService service;
@@ -36,18 +38,15 @@ class CreateOperationServiceTest {
         CreateOperationDomainRequest request = OperationFixture.validCreatePlantingRequest();
         Operation savedOperation = OperationFixture.validPlantingOperation();
 
-        // Simula que o Talhão existe no módulo vizinho
-        when(fieldFacade.findFieldById(anyLong(), anyString())).thenReturn(Field.builder().id(1L).build());
-
+        when(fieldFindPort.findById(anyLong())).thenReturn(Optional.of(Field.builder().id(1L).build()));
         when(savePort.save(any(Operation.class))).thenReturn(savedOperation);
 
         // Act
         Operation result = service.execute(request);
 
         // Assert
-        /** Simulação de criar operação com sucesso e delegação ao savePort. */
         assertThat(result).isNotNull();
-        verify(fieldFacade).findFieldById(request.fieldId(), request.userId());
+        verify(fieldFindPort).findById(request.fieldId());
         verify(savePort).save(any(Operation.class));
     }
 }

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,9 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.domain.dto.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
@@ -28,7 +28,7 @@ class CreateFieldServiceTest {
     private FieldSavePort savePort;
 
     @Mock
-    private FarmModuleFacade farmModuleFacade;
+    private FarmFindPort farmFindPort;
 
     @InjectMocks
     private CreateFieldService service;
@@ -39,8 +39,8 @@ class CreateFieldServiceTest {
         CreateFieldDomainRequest request = new CreateFieldDomainRequest(
                 1L, "Gleba A", new BigDecimal("100.0"), "Soja", "Argiloso", "user-test");
 
-        when(farmModuleFacade.findFarmById(anyLong(), anyString()))
-                .thenReturn(Farm.builder().id(1L).active(true).build());
+        when(farmFindPort.findById(anyLong(), anyString()))
+                .thenReturn(Optional.of(Farm.builder().id(1L).active(true).build()));
 
         Field savedField = Field.builder()
                 .id(1L)
@@ -59,7 +59,7 @@ class CreateFieldServiceTest {
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo(1L);
         assertThat(result.isActive()).isTrue();
-        verify(farmModuleFacade).findFarmById(1L, "user-test");
+        verify(farmFindPort).findById(1L, "user-test");
         verify(savePort).save(any(Field.class));
     }
 
@@ -69,8 +69,7 @@ class CreateFieldServiceTest {
         CreateFieldDomainRequest request = new CreateFieldDomainRequest(
                 1L, "Gleba A", new BigDecimal("100.0"), "Soja", "Argiloso", "user-test");
 
-        when(farmModuleFacade.findFarmById(1L, "user-test"))
-                .thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 1L));
+        when(farmFindPort.findById(1L, "user-test")).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(FarmNotFoundException.class, () -> service.execute(request));

@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.operation.domain.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
@@ -40,6 +41,11 @@ public class Operation {
     private BigDecimal grainMoisture;
     private String destination;
 
+    @Builder.Default
+    private boolean active = true;
+
+    private LocalDateTime deactivatedAt;
+
     /**
      * Valida formalmente a consistência do objeto mantendo
      * integridade se é Colheita vs Outros.
@@ -56,5 +62,10 @@ public class Operation {
             this.grainMoisture = null;
             this.destination = null;
         }
+    }
+
+    public void deactivate() {
+        this.active = false;
+        this.deactivatedAt = LocalDateTime.now();
     }
 }

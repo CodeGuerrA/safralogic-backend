@@ -34,6 +34,8 @@ class FieldModuleFacadeImplTest {
     private UpdateFieldService updateService;
     @Mock
     private DeleteFieldService deleteService;
+    @Mock
+    private DeactivateFieldsByFarmIdService deactivateFieldsByFarmIdService;
 
     @InjectMocks
     private FieldModuleFacadeImpl facade;
@@ -54,6 +56,8 @@ class FieldModuleFacadeImplTest {
     @Test
     void should_delegateFind() {
         Field field = Field.builder().id(1L).build();
+        when(findService.execute(1L, "user-test")).thenReturn(field);
+
         Field result = facade.findFieldById(1L, "user-test");
 
         assertThat(result).isEqualTo(field);

@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.agrilibrary.infrastructure.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -13,15 +14,17 @@ import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.enti
 
 public interface AgriculturalLibraryRepository extends JpaRepository<AgriculturalLibraryJpaEntity, Long> {
 
-    @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.id = :id AND a.userId = :userId")
-    Optional<AgriculturalLibraryJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+        @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.id = :id AND a.userId = :userId")
+        Optional<AgriculturalLibraryJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
-    @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.userId = :userId " +
-            "AND (:type IS NULL OR a.type = :type) " +
-            "AND (:name IS NULL OR LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%')))")
-    Page<AgriculturalLibraryJpaEntity> search(
-            @Param("userId") String userId,
-            @Param("type") AgriculturalLibraryType type,
-            @Param("name") String name,
-            Pageable pageable);
+        List<AgriculturalLibraryJpaEntity> findByUserId(String userId);
+
+        @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.userId = :userId " +
+                        "AND (:type IS NULL OR a.type = :type) " +
+                        "AND (:name IS NULL OR LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%')))")
+        Page<AgriculturalLibraryJpaEntity> search(
+                        @Param("userId") String userId,
+                        @Param("type") AgriculturalLibraryType type,
+                        @Param("name") String name,
+                        Pageable pageable);
 }

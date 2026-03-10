@@ -2,7 +2,8 @@ package com.safralogic.backend.modules.operation.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.operation.domain.port.OperationDeletePort;
+import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,12 +14,15 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteOperationService {
 
     private final FindOperationService findOperationService;
-    private final OperationDeletePort deletePort;
+    private final OperationSavePort savePort;
 
     public void execute(Long id, String userId) {
         log.info("context=execute, action=deleteOperation, id={}, userId={}", id, userId);
-        // Garante que existe antes de deletar
-        findOperationService.execute(id, userId);
-        deletePort.deleteById(id);
+
+        Operation operation = findOperationService.execute(id, userId);
+        operation.deactivate();
+        savePort.save(operation);
+
+        log.info("Operacao desativada com sucesso: id={}", id);
     }
 }

@@ -1,6 +1,8 @@
 package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.adapter;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -57,6 +59,19 @@ public class AgriculturalLibraryPersistenceAdapter
         } catch (Exception e) {
             log.error(CONTEXT_ERROR_LOG, id, e.getMessage(), e);
             throw new AgriLibraryPersistenceException("Erro ao buscar item na biblioteca agricola", id, e);
+        }
+    }
+
+    @Override
+    public List<AgriculturalLibrary> findByUserId(String userId) {
+        log.debug("Finding agricultural library items by user ID: userId={}", userId);
+        try {
+            return repository.findByUserId(userId).stream()
+                    .map(persistenceMapper::toDomainEntity)
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            log.error(CONTEXT_ERROR_LOG, userId, e.getMessage(), e);
+            throw new AgriLibraryPersistenceException("Erro ao buscar bibliotecas do usuario", null, e);
         }
     }
 

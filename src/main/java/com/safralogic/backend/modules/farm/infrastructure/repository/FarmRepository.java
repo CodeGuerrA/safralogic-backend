@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.farm.infrastructure.repository;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -39,4 +41,7 @@ public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
     @Query(value = "SELECT f FROM FarmJpaEntity f WHERE f.producer.id = :producerId AND f.userId = :userId", countQuery = "SELECT COUNT(f) FROM FarmJpaEntity f WHERE f.producer.id = :producerId AND f.userId = :userId")
     Page<FarmJpaEntity> findAllByProducerIdAndUserId(@Param("producerId") Long producerId,
             @Param("userId") String userId, Pageable pageable);
+
+    @Query("SELECT f FROM FarmJpaEntity f WHERE f.producer.id = :producerId AND f.userId = :userId")
+    List<FarmJpaEntity> findByProducerIdAndUserId(@Param("producerId") Long producerId, @Param("userId") String userId);
 }

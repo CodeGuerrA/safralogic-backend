@@ -7,6 +7,7 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class DeleteFarmService {
     private final FarmFindPort findPort;
     private final FarmSavePort savePort;
     private final ProducerModuleFacade producerModuleFacade;
+    private final FieldModuleFacade fieldModuleFacade;
 
     /**
      * Realiza o soft delete de uma fazenda: busca, desativa e salva.
@@ -44,6 +46,10 @@ public class DeleteFarmService {
         farm.deactivate();
         savePort.save(farm);
 
-        log.info("Fazenda desativada com sucesso: id={}", id);
+        // Cascata lógica de soft delete para módulos inferiores (Módulo de Talhão)
+        log.info("Disparando desativacao em cascata para talhoes da fazenda: id={}, userId={}", id, userId);
+        fieldModuleFacade.deactivateFieldsByFarmId(farm.getId(), userId);
+
+        log.info("Fazenda desativada com sucesso (incluindo talhoes vinculados): id={}", id);
     }
 }

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,8 +19,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
 
@@ -30,7 +31,7 @@ class ListFieldServiceTest {
     private FieldListPort listPort;
 
     @Mock
-    private FarmModuleFacade farmModuleFacade;
+    private FarmFindPort farmFindPort;
 
     @InjectMocks
     private ListFieldService service;
@@ -41,19 +42,19 @@ class ListFieldServiceTest {
         Field field = Field.builder().id(1L).farmId(2L).build();
         Page<Field> page = new PageImpl<>(List.of(field));
 
+        when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.of(Farm.builder().id(2L).build()));
         when(listPort.findAllByFarmId(2L, pageable)).thenReturn(page);
 
         Page<Field> result = service.execute(2L, "user-test", pageable);
 
         assertThat(result.getContent()).hasSize(1);
-        verify(farmModuleFacade).findFarmById(2L, "user-test");
+        verify(farmFindPort).findById(2L, "user-test");
     }
 
     @Test
     void should_throwFarmNotFound_when_farmInactive() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(farmModuleFacade.findFarmById(2L, "user-test"))
-                .thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 2L));
+        when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.empty());
 
         assertThrows(FarmNotFoundException.class, () -> service.execute(2L, "user-test", pageable));
         verify(listPort, never()).findAllByFarmId(any(), any());

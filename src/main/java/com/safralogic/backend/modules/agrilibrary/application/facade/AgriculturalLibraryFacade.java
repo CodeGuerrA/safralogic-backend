@@ -19,4 +19,6 @@ public interface AgriculturalLibraryFacade {
     void delete(Long id, String userId);
 
     Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name, Pageable pageable);
+
+    void deactivateLibrariesByUserId(String userId);
 }

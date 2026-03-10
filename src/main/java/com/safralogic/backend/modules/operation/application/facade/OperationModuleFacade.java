@@ -18,4 +18,6 @@ public interface OperationModuleFacade {
     Operation updateOperation(UpdateOperationDomainRequest request);
 
     void deleteOperation(Long id, String userId);
+
+    void deactivateOperationsByFieldId(Long fieldId, String userId);
 }

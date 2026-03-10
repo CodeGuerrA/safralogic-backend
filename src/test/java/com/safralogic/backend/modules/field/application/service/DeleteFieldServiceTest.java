@@ -14,12 +14,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
+import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 
 @ExtendWith(MockitoExtension.class)
 class DeleteFieldServiceTest {
@@ -31,7 +32,10 @@ class DeleteFieldServiceTest {
     private FieldSavePort savePort;
 
     @Mock
-    private FarmModuleFacade farmModuleFacade;
+    private FarmFindPort farmFindPort;
+
+    @Mock
+    private OperationModuleFacade operationModuleFacade;
 
     @InjectMocks
     private DeleteFieldService service;
@@ -40,12 +44,14 @@ class DeleteFieldServiceTest {
     void should_deactivateField_when_foundAndFarmActive() {
         Field field = Field.builder().id(1L).farmId(2L).active(true).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(field));
+        when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.of(Farm.builder().id(2L).build()));
 
         service.execute(1L, "user-test");
 
         assertFalse(field.isActive());
-        verify(farmModuleFacade).findFarmById(2L, "user-test");
+        verify(farmFindPort).findById(2L, "user-test");
         verify(savePort).save(field);
+        verify(operationModuleFacade).deactivateOperationsByFieldId(1L, "user-test");
     }
 
     @Test
@@ -53,7 +59,7 @@ class DeleteFieldServiceTest {
         when(findPort.findById(1L)).thenReturn(Optional.empty());
 
         assertThrows(FieldNotFoundException.class, () -> service.execute(1L, "user-test"));
-        verify(farmModuleFacade, never()).findFarmById(any(), any());
+        verify(farmFindPort, never()).findById(any(), any());
         verify(savePort, never()).save(any());
     }
 
@@ -61,8 +67,7 @@ class DeleteFieldServiceTest {
     void should_throwFarmNotFound_when_farmInactive() {
         Field field = Field.builder().id(1L).farmId(2L).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(field));
-        when(farmModuleFacade.findFarmById(2L, "user-test"))
-                .thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 2L));
+        when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.empty());
 
         assertThrows(FarmNotFoundException.class, () -> service.execute(1L, "user-test"));
         verify(savePort, never()).save(any());

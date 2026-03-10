@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.field.infrastructure.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -64,4 +65,7 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
      */
     @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId")
     Page<FieldJpaEntity> findAllByFarmId(@Param("farmId") Long farmId, Pageable pageable);
+
+    @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId")
+    List<FieldJpaEntity> findByFarmId(@Param("farmId") Long farmId);
 }

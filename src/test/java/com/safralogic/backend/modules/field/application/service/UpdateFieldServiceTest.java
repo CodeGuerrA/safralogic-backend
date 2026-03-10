@@ -15,8 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.dto.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -33,7 +33,7 @@ class UpdateFieldServiceTest {
     private FieldFindPort findPort;
 
     @Mock
-    private FarmModuleFacade farmModuleFacade;
+    private FarmFindPort farmFindPort;
 
     @InjectMocks
     private UpdateFieldService service;
@@ -45,13 +45,13 @@ class UpdateFieldServiceTest {
 
         Field existingField = Field.builder().id(1L).farmId(2L).identification("Gleba A").build();
         when(findPort.findById(1L)).thenReturn(Optional.of(existingField));
-
+        when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.of(Farm.builder().id(2L).build()));
         when(updatePort.update(any(Field.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Field result = service.execute(request);
 
         assertThat(result.getIdentification()).isEqualTo("Gleba B");
-        verify(farmModuleFacade).findFarmById(2L, "user-test");
+        verify(farmFindPort).findById(2L, "user-test");
         verify(updatePort).update(existingField);
     }
 
@@ -63,7 +63,7 @@ class UpdateFieldServiceTest {
         when(findPort.findById(1L)).thenReturn(Optional.empty());
 
         assertThrows(FieldNotFoundException.class, () -> service.execute(request));
-        verify(farmModuleFacade, never()).findFarmById(any(), any());
+        verify(farmFindPort, never()).findById(any(), any());
         verify(updatePort, never()).update(any());
     }
 
@@ -74,8 +74,7 @@ class UpdateFieldServiceTest {
 
         Field existingField = Field.builder().id(1L).farmId(2L).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(existingField));
-        when(farmModuleFacade.findFarmById(2L, "user-test"))
-                .thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 2L));
+        when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.empty());
 
         assertThrows(FarmNotFoundException.class, () -> service.execute(request));
         verify(updatePort, never()).update(any());

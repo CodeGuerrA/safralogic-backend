@@ -21,6 +21,7 @@ public class AgriculturalLibraryFacadeImpl implements AgriculturalLibraryFacade 
     private final UpdateAgriculturalLibraryService updateService;
     private final DeleteAgriculturalLibraryService deleteService;
     private final ListAgriculturalLibraryService listService;
+    private final DeactivateLibrariesByUserIdService deactivateByUserIdService;
 
     @Override
     public AgriculturalLibrary create(AgriculturalLibrary entity) {
@@ -47,8 +48,15 @@ public class AgriculturalLibraryFacadeImpl implements AgriculturalLibraryFacade 
     }
 
     @Override
-    public Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name, Pageable pageable) {
+    public Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name,
+            Pageable pageable) {
         log.debug("Facade search: userId={}, type={}, name={}", userId, type, name);
         return listService.execute(userId, type, name, pageable);
+    }
+
+    @Override
+    public void deactivateLibrariesByUserId(String userId) {
+        log.debug("Facade deactivateLibrariesByUserId: userId={}", userId);
+        deactivateByUserIdService.execute(userId);
     }
 }

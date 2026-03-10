@@ -6,6 +6,8 @@ import java.time.LocalTime;
 
 import jakarta.persistence.*;
 
+import org.hibernate.annotations.SQLRestriction;
+
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
@@ -16,7 +18,8 @@ import lombok.*;
  *
  * ÍNDICES:
  * O PostgreSQL NÃO cria índice automático em colunas de FK — apenas na PK
- * referenciada. Sem o índice em field_id, qualquer busca de operações por talhão
+ * referenciada. Sem o índice em field_id, qualquer busca de operações por
+ * talhão
  * (OperationRepository.findByFieldId) faria um Sequential Scan completo da
  * tabela, lendo todas as operações para encontrar as de um talhão.
  * O índice abaixo resolve isso, reduzindo o custo de O(n) para O(log n).
@@ -25,6 +28,7 @@ import lombok.*;
 @Table(name = "operations", indexes = {
         @Index(name = "idx_operations_field_id", columnList = "field_id")
 })
+@SQLRestriction("active = true")
 @Getter
 @Setter
 @Builder
@@ -76,4 +80,11 @@ public class OperationJpaEntity {
 
     @Column(length = 255)
     private String destination;
+
+    @Builder.Default
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+
+    @Column(name = "deactivated_at")
+    private java.time.LocalDateTime deactivatedAt;
 }

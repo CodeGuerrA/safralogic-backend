@@ -2,7 +2,9 @@ package com.safralogic.backend.modules.field.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.dto.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -23,7 +25,7 @@ public class UpdateFieldService {
 
     private final FieldUpdatePort updatePort;
     private final FieldFindPort findPort;
-    private final FarmModuleFacade farmModuleFacade;
+    private final FarmFindPort farmFindPort;
 
     public Field execute(UpdateFieldDomainRequest request) {
         log.info("Iniciando atualizacao de talhao: id={}, userId={}", request.id(), request.userId());
@@ -33,7 +35,9 @@ public class UpdateFieldService {
                         request.id()));
 
         // Valida se a fazenda relacionada ainda está ativa
-        farmModuleFacade.findFarmById(field.getFarmId(), request.userId());
+        farmFindPort.findById(field.getFarmId(), request.userId())
+                .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada",
+                        field.getFarmId()));
 
         field.setIdentification(request.identification());
         field.setArea(request.area());

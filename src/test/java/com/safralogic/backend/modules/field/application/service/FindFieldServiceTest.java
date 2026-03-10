@@ -14,8 +14,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
@@ -27,7 +28,7 @@ class FindFieldServiceTest {
     private FieldFindPort findPort;
 
     @Mock
-    private FarmModuleFacade farmModuleFacade;
+    private FarmFindPort farmFindPort;
 
     @InjectMocks
     private FindFieldService service;
@@ -36,11 +37,12 @@ class FindFieldServiceTest {
     void should_returnField_when_foundAndFarmActive() {
         Field field = Field.builder().id(1L).farmId(2L).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(field));
+        when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.of(Farm.builder().id(2L).build()));
 
         Field result = service.execute(1L, "user-test");
 
         assertThat(result).isEqualTo(field);
-        verify(farmModuleFacade).findFarmById(2L, "user-test");
+        verify(farmFindPort).findById(2L, "user-test");
     }
 
     @Test
@@ -48,15 +50,14 @@ class FindFieldServiceTest {
         when(findPort.findById(1L)).thenReturn(Optional.empty());
 
         assertThrows(FieldNotFoundException.class, () -> service.execute(1L, "user-test"));
-        verify(farmModuleFacade, never()).findFarmById(any(), any());
+        verify(farmFindPort, never()).findById(any(), any());
     }
 
     @Test
     void should_throwFarmNotFound_when_farmInactive() {
         Field field = Field.builder().id(1L).farmId(2L).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(field));
-        when(farmModuleFacade.findFarmById(2L, "user-test"))
-                .thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 2L));
+        when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.empty());
 
         assertThrows(FarmNotFoundException.class, () -> service.execute(1L, "user-test"));
     }

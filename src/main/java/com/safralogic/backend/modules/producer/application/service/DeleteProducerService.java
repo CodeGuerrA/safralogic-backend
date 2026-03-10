@@ -1,7 +1,9 @@
 package com.safralogic.backend.modules.producer.application.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.producer.application.event.ProducerDeletedEvent;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
@@ -21,11 +23,14 @@ public class DeleteProducerService {
 
     private final ProducerFindPort findPort;
     private final ProducerSavePort savePort;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * Realiza o soft delete de um produtor: busca, desativa e salva.
+     * Publica o evento ProducerDeletedEvent para inativação em cascata.
      *
-     * @param id ID do produtor a ser desativado
+     * @param id     ID do produtor a ser desativado
+     * @param userId ID do usuário que solicitou a desativação
      * @throws ProducerNotFoundException se o produtor não existir ou estiver
      *                                   inativo
      */
@@ -38,6 +43,10 @@ public class DeleteProducerService {
 
         producer.deactivate();
         savePort.save(producer);
+
+        // Publica evento para cascata lógica de soft delete sem acoplamento direto
+        log.info("Publicando evento para desativacao em cascata de fazendas do produtor: id={}, userId={}", id, userId);
+        eventPublisher.publishEvent(new ProducerDeletedEvent(producer.getId(), userId));
 
         log.info("Produtor desativado com sucesso: id={}", id);
     }

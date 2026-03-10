@@ -4,7 +4,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
 
@@ -20,14 +22,16 @@ import lombok.extern.slf4j.Slf4j;
 public class ListFieldService {
 
     private final FieldListPort listPort;
-    private final FarmModuleFacade farmModuleFacade;
+    private final FarmFindPort farmFindPort;
 
     public Page<Field> execute(Long farmId, String userId, Pageable pageable) {
         log.debug("Listando talhoes da fazenda: farmId={}, userId={}, page={}, size={}",
                 farmId, userId, pageable.getPageNumber(), pageable.getPageSize());
 
         // Valida a existência da fazenda (e atrelado, o produtor)
-        farmModuleFacade.findFarmById(farmId, userId);
+        farmFindPort.findById(farmId, userId)
+                .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada",
+                        farmId));
 
         Page<Field> fields = listPort.findAllByFarmId(farmId, pageable);
 

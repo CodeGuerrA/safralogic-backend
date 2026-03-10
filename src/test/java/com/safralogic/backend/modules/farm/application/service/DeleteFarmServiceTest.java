@@ -19,6 +19,7 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 import com.safralogic.backend.modules.farm.fixture.FarmFixture;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 
 /**
@@ -35,6 +36,9 @@ class DeleteFarmServiceTest {
 
     @Mock
     private ProducerModuleFacade producerModuleFacade;
+
+    @Mock
+    private FieldModuleFacade fieldModuleFacade;
 
     @InjectMocks
     private DeleteFarmService deleteFarmService;
@@ -57,6 +61,7 @@ class DeleteFarmServiceTest {
         // Assert
         verify(findPort, times(1)).findById(1L, "user-test");
         verify(savePort, times(1)).save(any(Farm.class));
+        verify(fieldModuleFacade, times(1)).deactivateFieldsByFarmId(1L, "user-test");
         assertFalse(farm.isActive());
     }
 
