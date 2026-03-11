@@ -14,7 +14,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 import com.safralogic.backend.modules.producer.api.dto.request.CreateProducerRequest;
 import com.safralogic.backend.modules.producer.api.dto.response.ProducerResponse;
@@ -33,7 +32,7 @@ class ProducerControllerTest {
     private ProducerApiMapper mapper;
 
     @Mock
-    private JwtAuthenticationToken authentication;
+    private Jwt jwt;
 
     @InjectMocks
     private ProducerController controller;
@@ -46,15 +45,12 @@ class ProducerControllerTest {
         Producer producer = ProducerFixture.validProducerWithId();
         ProducerResponse response = ProducerFixture.validResponse();
 
-        Jwt jwt = mock(Jwt.class);
         when(jwt.getSubject()).thenReturn("user-id-123");
-        when(authentication.getToken()).thenReturn(jwt);
-        when(authentication.getName()).thenReturn("user-test");
         when(facade.createProducer(any())).thenReturn(producer);
         when(mapper.toResponse(any())).thenReturn(response);
 
         // Act
-        ResponseEntity<ProducerResponse> result = controller.createProducer(request, authentication);
+        ResponseEntity<ProducerResponse> result = controller.createProducer(request, jwt);
 
         // Assert
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
@@ -69,10 +65,10 @@ class ProducerControllerTest {
         // Arrange
         Long id = 1L;
 
-        when(authentication.getName()).thenReturn("user-test");
+        when(jwt.getSubject()).thenReturn("user-test");
 
         // Act
-        ResponseEntity<Void> result = controller.deleteProducer(id, authentication);
+        ResponseEntity<Void> result = controller.deleteProducer(id, jwt);
 
         // Assert
         assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());

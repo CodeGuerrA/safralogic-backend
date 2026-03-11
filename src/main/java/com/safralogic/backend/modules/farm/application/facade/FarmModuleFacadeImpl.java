@@ -41,7 +41,7 @@ public class FarmModuleFacadeImpl implements FarmModuleFacade {
     }
 
     @Override
-    public Page<Farm> listFarmsByProducer(Long producerId, String userId, Pageable pageable) {
+    public Page<Farm> listFarms(Long producerId, String userId, Pageable pageable) {
         log.debug("Facade: delegando listagem de fazendas: producerId={}, userId={}", producerId, userId);
         return listFarmService.execute(producerId, userId, pageable);
     }

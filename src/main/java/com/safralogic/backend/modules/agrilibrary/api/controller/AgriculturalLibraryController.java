@@ -5,7 +5,8 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.agrilibrary.api.dto.request.AgriculturalLibraryRequest;
@@ -38,9 +39,9 @@ public class AgriculturalLibraryController {
     @Operation(summary = "Criar item", description = "Cria um novo item na biblioteca agrícola.")
     public AgriculturalLibraryResponse create(
             @RequestBody @Valid AgriculturalLibraryRequest request,
-            Authentication authentication) {
+            @AuthenticationPrincipal Jwt jwt) {
         log.info("Request to create agricultural library item");
-        String userId = authentication.getName();
+        String userId = jwt.getSubject();
         AgriculturalLibraryDto domainDto = mapper.toDto(request, userId);
         AgriculturalLibrary entityToCreate = mapper.toEntity(domainDto);
         AgriculturalLibrary createdEntity = facade.create(entityToCreate);
@@ -54,8 +55,8 @@ public class AgriculturalLibraryController {
     @ApiResponse(responseCode = "404", description = "Item não encontrado")
     public AgriculturalLibraryResponse findById(
             @PathVariable Long id,
-            Authentication authentication) {
-        String userId = authentication.getName();
+            @AuthenticationPrincipal Jwt jwt) {
+        String userId = jwt.getSubject();
         log.info("Request to find agricultural library item: id={}, userId={}", id, userId);
         AgriculturalLibrary entity = facade.findById(id, userId);
         return mapper.toResponse(entity);
@@ -69,8 +70,8 @@ public class AgriculturalLibraryController {
     public AgriculturalLibraryResponse update(
             @PathVariable Long id,
             @RequestBody @Valid AgriculturalLibraryRequest request,
-            Authentication authentication) {
-        String userId = authentication.getName();
+            @AuthenticationPrincipal Jwt jwt) {
+        String userId = jwt.getSubject();
         log.info("Request to update agricultural library item: id={}, userId={}", id, userId);
         AgriculturalLibraryDto domainDto = mapper.toDto(request, userId);
         AgriculturalLibrary targetEntity = mapper.toEntity(domainDto);
@@ -85,8 +86,8 @@ public class AgriculturalLibraryController {
     @ApiResponse(responseCode = "404", description = "Item não encontrado")
     public void delete(
             @PathVariable Long id,
-            Authentication authentication) {
-        String userId = authentication.getName();
+            @AuthenticationPrincipal Jwt jwt) {
+        String userId = jwt.getSubject();
         log.info("Request to delete agricultural library item: id={}, userId={}", id, userId);
         facade.delete(id, userId);
     }
@@ -99,8 +100,8 @@ public class AgriculturalLibraryController {
             @Parameter(description = "Tipo de item (PEST, DISEASE, DEFICIENCY)") @RequestParam(required = false) AgriculturalLibraryType type,
             @Parameter(description = "Busca parcial pelo nome") @RequestParam(required = false) String name,
             @Parameter(hidden = true) Pageable pageable,
-            Authentication authentication) {
-        String userId = authentication.getName();
+            @AuthenticationPrincipal Jwt jwt) {
+        String userId = jwt.getSubject();
         log.info("Request to search agricultural library items: type={}, name={}, userId={}", type, name, userId);
         Page<AgriculturalLibrary> result = facade.search(userId, type, name, pageable);
         return result.map(mapper::toResponse);

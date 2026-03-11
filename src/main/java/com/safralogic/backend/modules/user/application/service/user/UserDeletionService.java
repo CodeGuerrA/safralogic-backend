@@ -2,7 +2,7 @@ package com.safralogic.backend.modules.user.application.service.user;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.user.application.exception.UserDeleteException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
@@ -21,7 +21,7 @@ public class UserDeletionService {
         log.info("Buscando usuário para deleção: userId={}", userId);
 
         User user = userFindPort.findByKeycloakId(userId)
-                .orElseThrow(() -> new UserDeleteException(
+                .orElseThrow(() -> new UserBusinessException(
                         UserErrorCode.USER_NOT_FOUND,
                         "Usuário não encontrado para deleção",
                         userId));

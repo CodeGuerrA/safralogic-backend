@@ -9,7 +9,8 @@ import org.keycloak.representations.idm.RoleRepresentation;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesClient;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakRoleException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +40,8 @@ public class KeycloakRoleFinder {
             return roles;
         } catch (WebApplicationException e) {
             log.error("Erro ao consultar roles no Keycloak", e);
-            throw new KeycloakRoleException("Erro ao consultar roles no Keycloak", keycloakUserId, e);
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_ROLE_ERROR, "Erro ao consultar roles no Keycloak",
+                    keycloakUserId, e);
         }
     }
 }

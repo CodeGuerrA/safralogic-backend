@@ -135,6 +135,7 @@ public final class ProducerFixture {
                 "123.456.789-00",
                 DocumentType.CPF,
                 LocalDateTime.now(),
+                0,
                 null);
     }
 }

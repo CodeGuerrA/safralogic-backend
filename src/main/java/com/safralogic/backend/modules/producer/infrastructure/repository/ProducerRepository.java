@@ -27,16 +27,8 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.entity.
 public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Long> {
 
     /**
-     * Lista todos os produtores ativos com paginação.
-     * O @SQLRestriction da entidade filtra inativos automaticamente.
-     *
-     * countQuery separado evita joins desnecessários no COUNT do Hibernate.
-     *
-     * @param pageable parâmetros de paginação e ordenação
-     * @return página de produtores ativos
-     *         A primeira query traz os produtores do usuário.
-     *
-     *         A countQuery conta quantos produtores esse usuário tem.
+     * Lista produtores ativos do usuário com paginação.
+     * Filtro de inativos é automático via @SQLRestriction.
      */
     @Query(value = "SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId", countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p WHERE p.userId = :userId")
     Page<ProducerJpaEntity> findAllProducers(@Param("userId") String userId, @NonNull Pageable pageable);
@@ -59,4 +51,7 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
     // de soft delete)
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId")
     List<ProducerJpaEntity> findByUserId(@Param("userId") String userId);
+
+    // Verifica se um email já existe
+    boolean existsByEmail(String email);
 }

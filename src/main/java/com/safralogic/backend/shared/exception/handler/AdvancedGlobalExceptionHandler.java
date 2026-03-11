@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 
-import com.safralogic.backend.modules.user.application.exception.AuthenticationException;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
 import lombok.RequiredArgsConstructor;
@@ -58,13 +57,6 @@ public class AdvancedGlobalExceptionHandler {
             AccessDeniedException ex, WebRequest request) {
         log.debug("Delegando para SecurityHandler (AccessDenied)");
         return securityHandler.handleAccessDenied(ex, request);
-    }
-
-    @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<AdvancedErrorResponse> handleAuthenticationException(
-            AuthenticationException ex, WebRequest request) {
-        log.debug("Delegando para SecurityHandler (Authentication)");
-        return securityHandler.handleAuthenticationException(ex, request);
     }
 
     @ExceptionHandler(EntityNotFoundException.class)

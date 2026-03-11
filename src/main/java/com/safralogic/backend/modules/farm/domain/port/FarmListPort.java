@@ -21,5 +21,5 @@ public interface FarmListPort {
      * @param pageable   parâmetros de paginação
      * @return página de fazendas
      */
-    Page<Farm> findAllByProducerId(Long producerId, String userId, Pageable pageable);
+    Page<Farm> listAll(Long producerId, String userId, Pageable pageable);
 }

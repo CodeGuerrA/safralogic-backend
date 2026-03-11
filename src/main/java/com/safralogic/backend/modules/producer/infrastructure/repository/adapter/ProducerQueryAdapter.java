@@ -10,8 +10,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.producer.application.exception.ProducerPersistenceException;
+import com.safralogic.backend.modules.producer.application.exception.ProducerBusinessException;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerListPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSearchPort;
@@ -56,9 +57,10 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
             return producerRepository.findByIdAndUserId(id, userId).map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar produtor por id={} e userId={}: {}", id, userId, e.getMessage(), e);
-            throw new ProducerPersistenceException(
+            throw new ProducerBusinessException(
+                    ProducerErrorCode.PRODUCER_UPDATE_FAILED,
                     "Erro ao buscar produtor por ID",
-                    id,
+                    String.valueOf(id),
                     e);
         }
     }
@@ -72,7 +74,7 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
                     .collect(Collectors.toList());
         } catch (DataAccessException e) {
             log.error("Erro ao listar todos os produtores para o userId={}: {}", userId, e.getMessage(), e);
-            throw new ProducerPersistenceException("Erro ao buscar os produtores", null, e);
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_UPDATE_FAILED, "Erro ao buscar os produtores", userId, e);
         }
     }
 
@@ -88,9 +90,10 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
             return producerRepository.findAllProducers(userId, pageable).map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro ao listar produtores para o usuário {}: {}", userId, e.getMessage(), e);
-            throw new ProducerPersistenceException(
+            throw new ProducerBusinessException(
+                    ProducerErrorCode.PRODUCER_UPDATE_FAILED,
                     "Erro ao listar produtores",
-                    null,
+                    userId,
                     e);
         }
     }
@@ -108,9 +111,10 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
         } catch (DataAccessException e) {
             log.error("Erro ao buscar produtores para o usuário {} com query='{}': {}", userId, query, e.getMessage(),
                     e);
-            throw new ProducerPersistenceException(
+            throw new ProducerBusinessException(
+                    ProducerErrorCode.PRODUCER_UPDATE_FAILED,
                     "Erro ao buscar produtores",
-                    null,
+                    userId,
                     e);
         }
     }

@@ -6,7 +6,6 @@ import com.safralogic.backend.modules.user.application.validator.UserEmailValida
 import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.service.NameNormalizer;
-import com.safralogic.backend.modules.user.domain.util.EmailNormalizer;
 import com.safralogic.backend.shared.util.StringSanitizer;
 
 import lombok.RequiredArgsConstructor;
@@ -26,8 +25,7 @@ public class UserCreationService {
         log.info("Iniciando criação de usuário");
         log.debug("Detalhes de criação: email={}", request.email());
 
-        String normalizedEmail = EmailNormalizer.normalize(request.email());
-        userEmailValidator.validateEmailNotExists(normalizedEmail);
+        String normalizedEmail = userEmailValidator.validateEmail(request.email());
 
         String username = usernameGeneratorAppService.generate(request.firstName(), request.lastName());
 

@@ -4,7 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakIntegrationException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 
 import lombok.extern.slf4j.Slf4j;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
@@ -22,7 +22,7 @@ public class KeycloakResponseHandler {
 
     /**
      * Extrai o body da resposta se for válida (200 OK + body não nulo).
-     * Lança KeycloakIntegrationException se a resposta for inesperada.
+     * Lança KeycloakException se a resposta for inesperada.
      *
      * @param response resposta HTTP do Keycloak
      * @return o body da resposta
@@ -32,6 +32,6 @@ public class KeycloakResponseHandler {
             log.info("Resposta do Keycloak processada com sucesso");
             return response.getBody();
         }
-        throw new KeycloakIntegrationException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR, "Falha na comunicação com Keycloak: resposta inválida.", null);
+        throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR, "Falha na comunicação com Keycloak: resposta inválida.", null);
     }
 }

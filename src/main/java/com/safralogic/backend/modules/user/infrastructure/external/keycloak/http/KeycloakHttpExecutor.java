@@ -10,8 +10,8 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakConnectivityException;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakIntegrationException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,9 +22,8 @@ import lombok.extern.slf4j.Slf4j;
  * Evita duplicar o bloco try-catch de tratamento de erros HTTP em cada classe
  * (KeycloakAuthenticator, KeycloakTokenRefresher, KeycloakLogout).
  *
- * - HttpClientErrorException (ex: 400, 401) → KeycloakIntegrationException
- * - RestClientException (ex: timeout, conexão recusada) →
- * KeycloakConnectivityException
+ * - HttpClientErrorException (ex: 400, 401) → KeycloakException(KEYCLOAK_INTEGRATION_ERROR)
+ * - RestClientException (ex: timeout, conexão recusada) → KeycloakException(KEYCLOAK_CONNECTIVITY_ERROR)
  */
 @Slf4j
 @Component
@@ -79,12 +78,12 @@ public class KeycloakHttpExecutor {
             // Tratamento genérico: erro de comunicação com Keycloak (400, 401, etc)
             log.error("Erro de cliente ao {}: {} - {}", operationName, e.getStatusCode(),
                     e.getResponseBodyAsString());
-            throw new KeycloakIntegrationException(
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR,
                     "Erro na comunicação com Keycloak ao " + operationName + ".", null, e);
         } catch (RestClientException e) {
             // Erro de rede: timeout, conexão recusada, DNS, etc
             log.error("Erro ao {}", operationName, e);
-            throw new KeycloakConnectivityException(
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_CONNECTIVITY_ERROR,
                     "Erro de rede ao tentar " + operationName + ". Tente novamente mais tarde.", null, e);
         }
     }

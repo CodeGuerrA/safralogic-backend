@@ -7,9 +7,8 @@ import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesClient;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakUpdateException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakUserNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +32,7 @@ public class KeycloakUserUpdater {
 
             if (user == null) {
                 log.error("Usuario nao encontrado no Keycloak: keycloakId={}", keycloakId);
-                throw new KeycloakUserNotFoundException(KeycloakErrorCode.KEYCLOAK_USER_NOT_FOUND, "Usuario nao encontrado no Keycloak", keycloakId);
+                throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_USER_NOT_FOUND, "Usuario nao encontrado no Keycloak", keycloakId);
             }
 
             user.setEmail(email);
@@ -44,11 +43,11 @@ public class KeycloakUserUpdater {
                     .update(user);
 
             log.info("Email atualizado com sucesso no Keycloak: keycloakId={}", keycloakId);
-        } catch (KeycloakUserNotFoundException e) {
+        } catch (KeycloakException e) {
             throw e;
         } catch (WebApplicationException e) {
             log.error("Erro ao atualizar email no Keycloak: keycloakId={}, erro={}", keycloakId, e.getMessage(), e);
-            throw new KeycloakUpdateException("Erro ao atualizar email no Keycloak", keycloakId, e);
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_USER_UPDATE_FAILED, "Erro ao atualizar email no Keycloak", keycloakId, e);
         }
     }
 }

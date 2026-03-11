@@ -9,8 +9,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.field.api.dto.request.CreateFieldRequest;
@@ -57,12 +57,12 @@ public class FieldController {
         })
         public ResponseEntity<FieldResponse> createField(
                         @RequestBody @Valid CreateFieldRequest request,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
 
-                String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
+                String userId = jwt.getSubject();
 
                 log.info("Recebida requisicao de criacao de talhao: farmId={}, userId={}", request.farmId(),
-                                authentication.getName());
+                                userId);
 
                 CreateFieldDomainRequest domainRequest = new CreateFieldDomainRequest(
                                 request.farmId(),
@@ -89,11 +89,11 @@ public class FieldController {
         })
         public ResponseEntity<FieldResponse> findFieldById(
                         @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long id,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
 
-                String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
+                String userId = jwt.getSubject();
 
-                log.debug("Recebida requisicao de busca de talhao: id={}, userId={}", id, authentication.getName());
+                log.debug("Recebida requisicao de busca de talhao: id={}, userId={}", id, userId);
 
                 Field field = fieldModuleFacade.findFieldById(id, userId);
                 FieldResponse response = fieldApiMapper.toResponse(field);
@@ -124,12 +124,12 @@ public class FieldController {
         public ResponseEntity<Page<FieldResponse>> listFieldsByFarm(
                         @Parameter(description = "ID da fazenda", example = "1", required = true) @RequestParam Long farmId,
                         @ParameterObject @PageableDefault(size = 10, sort = "identification", direction = Sort.Direction.ASC) Pageable pageable,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
 
-                String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
+                String userId = jwt.getSubject();
 
                 log.debug("Recebida requisicao de listagem de talhoes: farmId={}, userId={}, page={}, size={}",
-                                farmId, authentication.getName(), pageable.getPageNumber(), pageable.getPageSize());
+                                farmId, userId, pageable.getPageNumber(), pageable.getPageSize());
 
                 Page<Field> fieldsPage = fieldModuleFacade.listFieldsByFarm(farmId, userId, pageable);
                 Page<FieldResponse> responsePage = fieldsPage.map(fieldApiMapper::toResponse);
@@ -150,12 +150,12 @@ public class FieldController {
         public ResponseEntity<FieldResponse> updateField(
                         @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long id,
                         @RequestBody @Valid UpdateFieldRequest request,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
 
-                String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
+                String userId = jwt.getSubject();
 
                 log.info("Recebida requisicao de atualizacao de talhao: id={}, userId={}", id,
-                                authentication.getName());
+                                userId);
 
                 UpdateFieldDomainRequest domainRequest = new UpdateFieldDomainRequest(
                                 id,
@@ -182,12 +182,12 @@ public class FieldController {
         })
         public ResponseEntity<Void> deleteField(
                         @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long id,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
 
-                String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
+                String userId = jwt.getSubject();
 
                 log.info("Recebida requisicao de soft delete de talhao: id={}, userId={}", id,
-                                authentication.getName());
+                                userId);
 
                 fieldModuleFacade.deleteField(id, userId);
 

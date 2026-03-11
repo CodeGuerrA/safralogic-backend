@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesClient;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakRoleException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +50,8 @@ public class KeycloakRoleAssigner {
             log.info("Role {} atribuida com sucesso", role);
         } catch (WebApplicationException e) {
             log.error("Erro ao atribuir role no Keycloak: role={}", role, e);
-            throw new KeycloakRoleException("Erro ao atribuir role no Keycloak: " + role, keycloakUserId, e);
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_ROLE_ERROR,
+                    "Erro ao atribuir role no Keycloak: " + role, keycloakUserId, e);
         }
     }
 }

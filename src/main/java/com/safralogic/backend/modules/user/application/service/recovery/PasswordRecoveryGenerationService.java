@@ -6,7 +6,7 @@ import java.time.Duration;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.user.domain.port.auth.PasswordRecoveryCodePort;
-import com.safralogic.backend.modules.user.domain.util.EmailNormalizer;
+import com.safralogic.backend.modules.user.domain.service.EmailNormalizer;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

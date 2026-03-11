@@ -4,6 +4,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
+import com.safralogic.backend.shared.exception.BusinessException;
+
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.core.Response;
 
@@ -30,9 +33,9 @@ public class KeycloakErrorAnalyzer {
      * como "update_password" ou "account is not fully set up".
      */
     public boolean isPasswordChangeRequired(Exception e) {
-        // Desembrulha KeycloakIntegrationException se necessário
+        // Desembrulha KeycloakException se necessário
         Throwable cause = e;
-        if (e instanceof com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakIntegrationException
+        if (e instanceof KeycloakException
                 && e.getCause() != null) {
             cause = e.getCause();
         }

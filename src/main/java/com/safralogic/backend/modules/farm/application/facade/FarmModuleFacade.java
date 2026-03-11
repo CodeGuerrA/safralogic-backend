@@ -37,7 +37,7 @@ public interface FarmModuleFacade {
      * @param pageable   parâmetros de paginação
      * @return página de fazendas
      */
-    Page<Farm> listFarmsByProducer(Long producerId, String userId, Pageable pageable);
+    Page<Farm> listFarms(Long producerId, String userId, Pageable pageable);
 
     /**
      * Atualiza os dados de uma fazenda existente.

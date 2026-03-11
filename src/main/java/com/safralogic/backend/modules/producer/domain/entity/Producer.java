@@ -35,6 +35,7 @@ public class Producer {
     private String document;
     private DocumentType documentType;
     private String userId;
+    private Integer farmCount;
 
     // Controla se o produtor está ativo. Padrão: true (ativo ao criar).
     // Quando false, o produtor é considerado "deletado" (soft delete).

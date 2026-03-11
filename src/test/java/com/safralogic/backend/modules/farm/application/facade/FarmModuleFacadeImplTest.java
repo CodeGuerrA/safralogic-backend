@@ -89,7 +89,7 @@ class FarmModuleFacadeImplTest {
         when(listFarmService.execute(1L, "user-test", PageRequest.of(0, 10))).thenReturn(expectedPage);
 
         // Act
-        Page<Farm> result = facade.listFarmsByProducer(1L, "user-test", PageRequest.of(0, 10));
+        Page<Farm> result = facade.listFarms(1L, "user-test", PageRequest.of(0, 10));
 
         // Assert
         assertNotNull(result);

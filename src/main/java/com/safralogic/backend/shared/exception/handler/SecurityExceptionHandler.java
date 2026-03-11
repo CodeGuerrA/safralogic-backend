@@ -6,7 +6,6 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.WebRequest;
 
-import com.safralogic.backend.modules.user.application.exception.AuthenticationException;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
 import lombok.RequiredArgsConstructor;
@@ -29,17 +28,5 @@ public class SecurityExceptionHandler {
 
         log.warn("AccessDeniedException at {}", WebRequestUtils.extractPath(request), ex);
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
-    }
-
-    public ResponseEntity<AdvancedErrorResponse> handleAuthenticationException(AuthenticationException ex,
-            WebRequest request) {
-        AdvancedErrorResponse response = responseBuilder.build(
-                HttpStatus.UNAUTHORIZED,
-                "Falha na Autenticação",
-                ex.getMessage(),
-                request);
-
-        log.info("AuthenticationException at {}: {}", WebRequestUtils.extractPath(request), ex.getMessage());
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 }

@@ -2,7 +2,7 @@ package com.safralogic.backend.modules.user.application.facade;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.application.exception.InvalidRecoveryCodeException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.application.exception.UserNotFoundException;
 import com.safralogic.backend.modules.user.application.service.auth.UserAuthenticator;
 import com.safralogic.backend.modules.user.application.service.auth.UserLogout;
@@ -68,7 +68,7 @@ public class AuthFacadeImpl implements AuthFacade {
 
         boolean isValid = passwordRecoveryValidationService.validate(email, code);
         if (!isValid) {
-            throw new InvalidRecoveryCodeException(UserErrorCode.RECOVERY_CODE_INVALID, "Código de recuperação inválido", email);
+            throw new UserBusinessException(UserErrorCode.RECOVERY_CODE_INVALID, "Código de recuperação inválido", email);
         }
 
         var user = userFindPort.findByEmail(email)

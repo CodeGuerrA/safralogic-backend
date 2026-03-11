@@ -6,6 +6,7 @@ import java.util.List;
 
 import jakarta.persistence.*;
 
+import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
@@ -74,6 +75,10 @@ public class ProducerJpaEntity {
     @Builder.Default
     @Column(name = "active", nullable = false)
     private boolean active = true;
+
+    // vim aqui dps
+    @Formula("(SELECT COUNT(f.id) FROM farms f WHERE f.producer_id = id AND f.active = true)")
+    private Integer farmCount;
 
     // updatable=false: o createdAt é definido uma vez no @PrePersist e nunca mais
     // alterado.

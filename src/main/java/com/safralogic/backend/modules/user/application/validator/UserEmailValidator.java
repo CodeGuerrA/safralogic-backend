@@ -2,7 +2,7 @@ package com.safralogic.backend.modules.user.application.validator;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.application.exception.UserCreationException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserExistencePort;
 
@@ -16,13 +16,15 @@ public class UserEmailValidator {
 
     private final UserExistencePort userExistencePort;
 
-    public void validateEmailNotExists(String normalizedEmail) {
-        if (userExistencePort.existsByEmail(normalizedEmail)) {
+    public String validateEmail(String email) {
+        if (userExistencePort.existsByEmail(email)) {
             log.warn("Validacao falhou: email ja cadastrado no sistema");
-            throw new UserCreationException(
+            throw new UserBusinessException(
                     UserErrorCode.EMAIL_ALREADY_EXISTS,
                     "Email já cadastrado no sistema",
-                    normalizedEmail);
+                    email);
+        } else {
+            return email.trim().toLowerCase();
         }
     }
 }

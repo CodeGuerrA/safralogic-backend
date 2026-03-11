@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -16,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -29,6 +29,7 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.operation.fixture.OperationFixture;
 import com.safralogic.backend.shared.config.security.JwtAuthConverter;
 import com.safralogic.backend.shared.config.security.SecurityConfig;
+import com.safralogic.backend.shared.exception.handler.*;
 
 @WebMvcTest(OperationController.class)
 @Import({ SecurityConfig.class, JwtAuthConverter.class })
@@ -48,22 +49,21 @@ class OperationControllerTest {
     private OperationApiMapper mapper;
 
     @MockitoBean
-    private com.safralogic.backend.shared.exception.handler.ValidationExceptionHandler validationHandler;
+    private ValidationExceptionHandler validationHandler;
 
     @MockitoBean
-    private com.safralogic.backend.shared.exception.handler.BusinessExceptionHandler businessHandler;
+    private BusinessExceptionHandler businessHandler;
 
     @MockitoBean
-    private com.safralogic.backend.shared.exception.handler.SecurityExceptionHandler securityHandler;
+    private SecurityExceptionHandler securityHandler;
 
     @MockitoBean
-    private com.safralogic.backend.shared.exception.handler.PersistenceExceptionHandler persistenceHandler;
+    private PersistenceExceptionHandler persistenceHandler;
 
     @MockitoBean
-    private com.safralogic.backend.shared.exception.handler.GenericExceptionHandler genericHandler;
+    private GenericExceptionHandler genericHandler;
 
     @Test
-    @WithMockUser
     void should_ReturnCreated_when_PostOperation() throws Exception {
         // Arrange
         CreateOperationRequest request = new CreateOperationRequest(
@@ -78,6 +78,7 @@ class OperationControllerTest {
         /** Simulação de Controller respondendo 201 Created para nova Operação. */
         mockMvc.perform(post("/api/v1/operations")
                 .with(csrf())
+                .with(jwt().jwt(builder -> builder.subject("user-test")))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());

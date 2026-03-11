@@ -7,8 +7,7 @@ import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.application.exception.RoleAssignmentException;
-import com.safralogic.backend.modules.user.application.exception.UserNotFoundException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 import com.safralogic.backend.modules.user.domain.port.identity.UserRoleAssignmentPort;
@@ -37,7 +36,7 @@ public class UserRoleValidator {
 
     public void validateUserExists(String keycloakId) {
         userFindPort.findByKeycloakId(keycloakId)
-                .orElseThrow(() -> new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuario nao encontrado",
+                .orElseThrow(() -> new UserBusinessException(UserErrorCode.USER_NOT_FOUND, "Usuario nao encontrado",
                         keycloakId));
     }
 
@@ -47,7 +46,7 @@ public class UserRoleValidator {
         for (String currentRole : currentRoles) {
             if (SYSTEM_ROLE_NAMES.contains(currentRole)) {
                 log.warn("Usuario ja possui um cargo do sistema atribuido");
-                throw new RoleAssignmentException(UserErrorCode.ROLE_ASSIGNMENT_FAILED,
+                throw new UserBusinessException(UserErrorCode.ROLE_ASSIGNMENT_FAILED,
                         "Usuario ja possui um cargo atribuido. Nao e possivel adicionar outro", keycloakId);
             }
         }

@@ -2,11 +2,11 @@ package com.safralogic.backend.modules.user.application.orchestrator;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.user.application.exception.UserCreationException;
-import com.safralogic.backend.modules.user.application.exception.UserPersistenceException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationRequest;
 import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationResponse;
 import com.safralogic.backend.modules.user.domain.entity.User;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.port.identity.IdentityProviderPort;
 import com.safralogic.backend.modules.user.domain.port.identity.UserRollbackPort;
 import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
@@ -49,27 +49,16 @@ public class SaveUserOrchestrator {
             log.info("Usuário criado com sucesso: username={}", user.getUsername());
             return savedUser;
 
-        } catch (UserPersistenceException e) {
-            log.error("Erro ao salvar usuário no banco: username={}", user.getUsername(), e);
+        } catch (Exception e) {
+            log.error("Erro ao criar usuário: username={}, erro={}", user.getUsername(), e.getMessage(), e);
 
             if (identityProviderId != null) {
                 userRollbackPort.performRollback(identityProviderId, user.getUsername());
             }
 
-            throw new UserCreationException(
-                    "Erro ao persistir usuário no banco de dados",
-                    user.getEmail(),
-                    e);
-
-        } catch (BusinessException e) {
-            log.error("Erro ao criar usuário: username={}", user.getUsername(), e);
-
-            if (identityProviderId != null) {
-                userRollbackPort.performRollback(identityProviderId, user.getUsername());
-            }
-
-            throw new UserCreationException(
-                    "Erro ao criar usuário",
+            throw new UserBusinessException(
+                    UserErrorCode.USER_CREATION_FAILED,
+                    "Erro ao criar usuário: " + e.getMessage(),
                     user.getEmail(),
                     e);
         }

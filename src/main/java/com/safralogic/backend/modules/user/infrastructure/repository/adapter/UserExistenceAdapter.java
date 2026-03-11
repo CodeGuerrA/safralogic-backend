@@ -3,7 +3,8 @@ package com.safralogic.backend.modules.user.infrastructure.repository.adapter;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.application.exception.UserPersistenceException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserExistencePort;
 import com.safralogic.backend.modules.user.infrastructure.repository.UserRepository;
 
@@ -24,7 +25,7 @@ public class UserExistenceAdapter implements UserExistencePort {
             return userRepository.existsById(keycloakId);
         } catch (DataAccessException e) {
             log.error("Erro ao verificar existencia por keycloakId={}: {}", keycloakId, e.getMessage(), e);
-            throw new UserPersistenceException("Erro ao verificar existência de usuário por Keycloak ID", null, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao verificar existência de usuário por Keycloak ID", keycloakId, e);
         }
     }
 
@@ -35,7 +36,7 @@ public class UserExistenceAdapter implements UserExistencePort {
             return userRepository.existsByEmail(email);
         } catch (DataAccessException e) {
             log.error("Erro ao verificar existencia por email: {}", e.getMessage(), e);
-            throw new UserPersistenceException("Erro ao verificar existência de usuário por email", email, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao verificar existência de usuário por email", email, e);
         }
     }
 
@@ -46,7 +47,7 @@ public class UserExistenceAdapter implements UserExistencePort {
             return userRepository.existsByUsername(username);
         } catch (DataAccessException e) {
             log.error("Erro ao verificar existencia por username={}: {}", username, e.getMessage(), e);
-            throw new UserPersistenceException("Erro ao verificar existência de usuário por username", null, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao verificar existência de usuário por username", username, e);
         }
     }
 }

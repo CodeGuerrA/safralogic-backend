@@ -9,8 +9,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.producer.api.dto.request.CreateProducerRequest;
@@ -57,13 +57,12 @@ public class ProducerController {
         })
         public ResponseEntity<ProducerResponse> createProducer(
                         @RequestBody @Valid CreateProducerRequest request,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
 
-                JwtAuthenticationToken jwtAuth = (JwtAuthenticationToken) authentication;
-                String userId = jwtAuth.getToken().getSubject(); // O UUID para o banco de dados
+                String userId = jwt.getSubject();
 
                 log.info("Recebida requisicao de criacao de produtor para o usuário {} (ID: {})",
-                                authentication.getName(), userId);
+                                userId, userId);
 
                 CreateProducerDomainRequest domainRequest = new CreateProducerDomainRequest(
                                 request.name(), request.email(),
@@ -89,12 +88,11 @@ public class ProducerController {
         })
         public ResponseEntity<ProducerResponse> findProducerById(
                         @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
 
-                JwtAuthenticationToken jwtAuth = (JwtAuthenticationToken) authentication;
-                String userId = jwtAuth.getToken().getSubject();
+                String userId = jwt.getSubject();
 
-                log.info("Recebida requisicao de busca de produtor: id={}, usuario={}", id, authentication.getName());
+                log.info("Recebida requisicao de busca de produtor: id={}, usuario={}", id, userId);
 
                 Producer producer = producerModuleFacade.findProducerById(id, userId);
                 ProducerResponse response = producerApiMapper.toResponse(producer);
@@ -123,13 +121,12 @@ public class ProducerController {
         })
         public ResponseEntity<Page<ProducerResponse>> listProducers(
                         @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
 
-                JwtAuthenticationToken jwtAuth = (JwtAuthenticationToken) authentication;
-                String userId = jwtAuth.getToken().getSubject();
+                String userId = jwt.getSubject();
 
                 log.info("Recebida requisicao de listagem de produtores para o usuário {}: page={}, size={}",
-                                authentication.getName(), pageable.getPageNumber(), pageable.getPageSize());
+                                userId, pageable.getPageNumber(), pageable.getPageSize());
 
                 Page<Producer> producersPage = producerModuleFacade.listProducers(userId, pageable);
                 Page<ProducerResponse> responsePage = producersPage.map(producerApiMapper::toResponse);
@@ -150,17 +147,19 @@ public class ProducerController {
         public ResponseEntity<ProducerResponse> updateProducer(
                         @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id,
                         @RequestBody @Valid UpdateProducerRequest request,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
+
+                String userId = jwt.getSubject();
 
                 log.info("Recebida requisicao de atualizacao de produtor: id={}, userId={}", id,
-                                authentication.getName());
+                                userId);
 
                 UpdateProducerDomainRequest domainRequest = new UpdateProducerDomainRequest(
                                 id, request.name(), request.email(),
                                 request.whatsapp(),
                                 DocumentUtils.resolveDocument(request.cpf(), request.cnpj()),
                                 DocumentUtils.resolveDocumentType(request.cpf(), request.cnpj()),
-                                authentication.getName());
+                                userId);
 
                 Producer updatedProducer = producerModuleFacade.updateProducer(domainRequest);
 
@@ -186,12 +185,14 @@ public class ProducerController {
         public ResponseEntity<Page<ProducerResponse>> searchProducers(
                         @Parameter(description = "Termo de busca (nome ou documento)", required = true) @RequestParam String query,
                         @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
+
+                String userId = jwt.getSubject();
 
                 log.info("Recebida requisicao de busca de produtores para o usuário {}: query='{}'",
-                                authentication.getName(), query);
+                                userId, query);
 
-                Page<Producer> producersPage = producerModuleFacade.searchProducers(authentication.getName(), query,
+                Page<Producer> producersPage = producerModuleFacade.searchProducers(userId, query,
                                 pageable);
                 Page<ProducerResponse> responsePage = producersPage.map(producerApiMapper::toResponse);
 
@@ -210,12 +211,14 @@ public class ProducerController {
         })
         public ResponseEntity<Void> deleteProducer(
                         @Parameter(description = "ID do produtor", example = "1", required = true) @PathVariable Long id,
-                        Authentication authentication) {
+                        @AuthenticationPrincipal Jwt jwt) {
+
+                String userId = jwt.getSubject();
 
                 log.info("Recebida requisicao de soft delete de produtor: id={}, userId={}", id,
-                                authentication.getName());
+                                userId);
 
-                producerModuleFacade.deleteProducer(id, authentication.getName());
+                producerModuleFacade.deleteProducer(id, userId);
 
                 log.info("Produtor desativado com sucesso: id={}", id);
                 return ResponseEntity.noContent().build();

@@ -112,7 +112,7 @@ class FarmPersistenceAdapterTest {
         persistenceAdapter.save(createValidFarm());
 
         // Act
-        Page<Farm> page = queryAdapter.findAllByProducerId(producerId, "user-test", PageRequest.of(0, 10));
+        Page<Farm> page = queryAdapter.listAll(producerId, "user-test", PageRequest.of(0, 10));
 
         // Assert
         assertFalse(page.isEmpty());

@@ -12,9 +12,12 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import com.safralogic.backend.shared.config.security.filter.RateLimitingFilter;
 
 import lombok.RequiredArgsConstructor;
 
@@ -28,7 +31,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-        private final com.safralogic.backend.shared.config.security.filter.RateLimitingFilter rateLimitingFilter;
+        private final RateLimitingFilter rateLimitingFilter;
 
         @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}")
         private String jwkSetUri;
@@ -37,8 +40,7 @@ public class SecurityConfig {
         public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
                 http
                                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                                .addFilterBefore(rateLimitingFilter,
-                                                org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
+                                .addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class)
                                 // CSRF desabilitado pois a API é Stateless e usa JWT para autenticação.
                                 // Tokens JWT são passados no header Authorization, não via cookies de sessão,
                                 // mitigando ataques CSRF tradicionais.

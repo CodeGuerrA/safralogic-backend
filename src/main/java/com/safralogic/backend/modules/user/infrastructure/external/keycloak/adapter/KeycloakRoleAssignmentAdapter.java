@@ -5,14 +5,15 @@ import java.util.List;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.application.exception.RoleAssignmentException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 import com.safralogic.backend.modules.user.domain.port.identity.UserRoleAssignmentPort;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakRoleAssigner;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakRoleCleaner;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakRoleFinder;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakRoleRemover;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakRoleException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,9 +36,9 @@ public class KeycloakRoleAssignmentAdapter implements UserRoleAssignmentPort {
     public void assignRole(String keycloakUserId, UserRole role) {
         try {
             keycloakRoleAssigner.assignRealmRole(keycloakUserId, role);
-        } catch (KeycloakRoleException e) {
+        } catch (KeycloakException e) {
             log.error("Falha ao atribuir role {}", role, e);
-            throw new RoleAssignmentException("Falha ao atribuir role", keycloakUserId, e);
+            throw new UserBusinessException(UserErrorCode.ROLE_ASSIGNMENT_FAILED, "Falha ao atribuir role", keycloakUserId, e);
         }
     }
 
@@ -45,9 +46,9 @@ public class KeycloakRoleAssignmentAdapter implements UserRoleAssignmentPort {
     public void removeRole(String keycloakUserId, UserRole role) {
         try {
             keycloakRoleRemove.removeRealmRole(keycloakUserId, role);
-        } catch (KeycloakRoleException e) {
+        } catch (KeycloakException e) {
             log.error("Falha ao remover role {}", role, e);
-            throw new RoleAssignmentException("Falha ao remover role", keycloakUserId, e);
+            throw new UserBusinessException(UserErrorCode.ROLE_ASSIGNMENT_FAILED, "Falha ao remover role", keycloakUserId, e);
         }
     }
 

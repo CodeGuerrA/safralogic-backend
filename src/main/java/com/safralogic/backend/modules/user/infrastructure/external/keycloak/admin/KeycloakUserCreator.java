@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesClient;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.dto.request.KeycloakUserCreationRequest;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.dto.response.KeycloakUserResponse;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakCreationException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.factory.KeycloakUserRepresentationFactory;
 
@@ -50,7 +50,7 @@ public class KeycloakUserCreator {
                         : NO_ERROR_DETAILS;
                 log.error("Falha ao criar usuario no Keycloak: username={}, status={}, erro={}",
                         request.username(), userCreationResponse.getStatus(), errorBody);
-                throw new KeycloakCreationException(KeycloakErrorCode.KEYCLOAK_USER_CREATION_FAILED,
+                throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_USER_CREATION_FAILED,
                         "Falha ao criar usuario no Keycloak: HTTP " + userCreationResponse.getStatus() + " - "
                                 + errorBody, request.username());
             }
@@ -64,7 +64,7 @@ public class KeycloakUserCreator {
         } catch (WebApplicationException e) {
             log.error("Erro de comunicacao com Keycloak ao criar usuario: username={}, erro={}",
                     request.username(), e.getMessage(), e);
-            throw new KeycloakCreationException("Erro de comunicacao com Keycloak: " + e.getMessage(), null, e);
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_USER_CREATION_FAILED, "Erro de comunicacao com Keycloak: " + e.getMessage(), null, e);
 
         } finally {
             if (userCreationResponse != null) {

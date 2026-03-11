@@ -7,7 +7,8 @@ import org.keycloak.representations.idm.CredentialRepresentation;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesClient;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakPasswordException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.factory.CredentialFactory;
 
 import lombok.RequiredArgsConstructor;
@@ -38,7 +39,8 @@ public class KeycloakPermanentPassword {
         } catch (WebApplicationException e) {
             log.error("Erro ao definir senha permanente para usuario com keycloakId={}, erro={}", keycloakId,
                     e.getMessage(), e);
-            throw new KeycloakPasswordException("Erro ao definir senha permanente", keycloakId, e);
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_PASSWORD_UPDATE_FAILED,
+                    "Erro ao definir senha permanente", keycloakId, e);
         }
     }
 }

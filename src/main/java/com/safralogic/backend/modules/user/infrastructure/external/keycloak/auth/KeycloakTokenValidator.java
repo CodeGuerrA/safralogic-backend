@@ -2,7 +2,7 @@ package com.safralogic.backend.modules.user.infrastructure.external.keycloak.aut
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakIntegrationException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
 
 /**
@@ -16,7 +16,7 @@ public class KeycloakTokenValidator {
 
     public void validate(String refreshToken) {
         if (refreshToken == null || refreshToken.isBlank()) {
-            throw new KeycloakIntegrationException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR, "Refresh token inválido. Faça login novamente.", null);
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR, "Refresh token inválido. Faça login novamente.", null);
         }
     }
 }

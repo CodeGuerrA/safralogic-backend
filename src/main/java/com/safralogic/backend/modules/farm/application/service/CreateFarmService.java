@@ -43,6 +43,7 @@ public class CreateFarmService {
                 .city(request.city())
                 .state(request.state())
                 .producerId(request.producerId())
+                .userId(request.userId())
                 .build();
 
         Farm savedFarm = savePort.save(farm);

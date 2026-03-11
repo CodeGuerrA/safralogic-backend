@@ -5,7 +5,8 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.user.domain.port.identity.IdentityProviderPort;
 import com.safralogic.backend.modules.user.domain.port.identity.UserRollbackPort;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakRollbackException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +28,8 @@ public class KeycloakRollback implements UserRollbackPort {
             log.info("Rollback concluido com sucesso: username={}", username);
         } catch (BusinessException e) {
             log.error("Falha no rollback: identityProviderId={}, username={}", identityProviderId, username, e);
-            throw new KeycloakRollbackException("Falha ao executar rollback no provedor de identidade",
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_ROLLBACK_FAILED,
+                    "Falha ao executar rollback no provedor de identidade",
                     identityProviderId, e);
         }
     }

@@ -6,7 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MultiValueMap;
 
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakIntegrationException;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.factory.KeycloakRequestFactory;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.http.KeycloakErrorAnalyzer;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.http.KeycloakHttpExecutor;
@@ -50,7 +50,7 @@ public class KeycloakTokenRefresher {
                 e -> {
                     if (errorAnalyzer.isInvalidGrant(e)) {
                         log.warn("Refresh token expirado ou já utilizado: {}", e.getResponseBodyAsString());
-                        throw new KeycloakIntegrationException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR, "Sessão expirada ou Token inválido. Por favor, faça login novamente.", null);
+                        throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR, "Sessão expirada ou Token inválido. Por favor, faça login novamente.", null);
                     }
                 });
 

@@ -23,30 +23,33 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ListFarmService {
 
-    private final FarmListPort listPort;
-    private final ProducerFindPort producerFindPort;
+        private final FarmListPort listPort;
+        private final ProducerFindPort producerFindPort;
 
-    /**
-     * Lista todas as fazendas ativas de um produtor com paginação.
-     * Se o produtor estiver inativo, lança ProducerNotFoundException.
-     *
-     * @param producerId ID do produtor
-     * @param pageable   parâmetros de paginação
-     * @return página de fazendas
-     * @throws ProducerNotFoundException se o produtor não existir ou estiver
-     *                                   inativo
-     */
-    public Page<Farm> execute(Long producerId, String userId, Pageable pageable) {
-        log.debug("Listando fazendas do produtor: producerId={}, userId={}, page={}, size={}",
-                producerId, userId, pageable.getPageNumber(), pageable.getPageSize());
+        /**
+         * Lista todas as fazendas ativas de um produtor com paginação.
+         * Se o produtor estiver inativo, lança ProducerNotFoundException.
+         *
+         * @param producerId ID do produtor
+         * @param pageable   parâmetros de paginação
+         * @return página de fazendas
+         * @throws ProducerNotFoundException se o produtor não existir ou estiver
+         *                                   inativo
+         */
+        public Page<Farm> execute(Long producerId, String userId, Pageable pageable) {
+                log.debug("Listando fazendas: producerId={}, userId={}, page={}, size={}",
+                                producerId, userId, pageable.getPageNumber(), pageable.getPageSize());
 
-        producerFindPort.findById(producerId, userId)
-                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND,
-                        "Produtor não encontrado", producerId));
+                if (producerId != null) {
+                        producerFindPort.findById(producerId, userId)
+                                        .orElseThrow(() -> new ProducerNotFoundException(
+                                                        ProducerErrorCode.PRODUCER_NOT_FOUND,
+                                                        "Produtor não encontrado", producerId));
+                }
 
-        Page<Farm> farms = listPort.findAllByProducerId(producerId, userId, pageable);
+                Page<Farm> farms = listPort.listAll(producerId, userId, pageable);
 
-        log.debug("Fazendas listadas: producerId={}, total={}", producerId, farms.getTotalElements());
-        return farms;
-    }
+                log.debug("Fazendas listadas: total={}", farms.getTotalElements());
+                return farms;
+        }
 }

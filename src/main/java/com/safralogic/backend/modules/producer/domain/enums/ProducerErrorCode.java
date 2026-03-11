@@ -21,7 +21,10 @@ public enum ProducerErrorCode {
     PRODUCER_UPDATE_FAILED("producer.update.failed"),
 
     // erros de deleção
-    PRODUCER_DELETION_FAILED("producer.deletion.failed");
+    PRODUCER_DELETION_FAILED("producer.deletion.failed"),
+
+    EMAIL_ALREADY_EXISTS("producer.email.already.exists"),
+    EMAIL_UNCHANGED("producer.email.unchanged");
 
     private final String messageKey;
 }

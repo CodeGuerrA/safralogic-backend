@@ -3,9 +3,7 @@ package com.safralogic.backend.modules.user.infrastructure.external.keycloak.ada
 import org.keycloak.representations.AccessTokenResponse;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.application.exception.AuthenticationException;
-import com.safralogic.backend.modules.user.application.exception.LogoutException;
-import com.safralogic.backend.modules.user.application.exception.UserPasswordChangeRequiredException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
 import com.safralogic.backend.modules.user.domain.port.auth.AuthPort;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.auth.KeycloakAuthenticator;
@@ -44,11 +42,11 @@ public class KeycloakAuthAdapter implements AuthPort {
         } catch (Exception e) {
             if (keycloakErrorAnalyzer.isPasswordChangeRequired(e)) {
                 log.info("Usuario precisa definir senha permanente");
-                throw new UserPasswordChangeRequiredException(UserErrorCode.MANDATORY_PASSWORD_CHANGE, "Usuário precisa definir senha permanente no primeiro acesso.", username);
+                throw new UserBusinessException(UserErrorCode.MANDATORY_PASSWORD_CHANGE, "Usuário precisa definir senha permanente no primeiro acesso.", username);
             }
 
             log.error("Falha na autenticacao do usuario: {}", e.getMessage(), e);
-            throw new AuthenticationException("Credenciais inválidas", username, e);
+            throw new UserBusinessException(UserErrorCode.AUTHENTICATION_FAILED, "Credenciais inválidas", username, e);
         }
     }
 
@@ -61,7 +59,7 @@ public class KeycloakAuthAdapter implements AuthPort {
             return keycloakAuthMapper.toAuthTokenResult(response);
         } catch (Exception e) {
             log.error("Falha ao renovar token: {}", e.getMessage(), e);
-            throw new AuthenticationException("Erro ao renovar token", (String) null, e);
+            throw new UserBusinessException(UserErrorCode.TOKEN_REFRESH_FAILED, "Erro ao renovar token", (String) null, e);
         }
     }
 
@@ -73,7 +71,7 @@ public class KeycloakAuthAdapter implements AuthPort {
             keycloakLogout.logout(refreshToken);
         } catch (Exception e) {
             log.error("Falha ao realizar logout: {}", e.getMessage(), e);
-            throw new LogoutException("Erro ao realizar logout", (String) null, e);
+            throw new UserBusinessException(UserErrorCode.LOGOUT_FAILED, "Erro ao realizar logout", (String) null, e);
         }
     }
 }

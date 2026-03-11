@@ -77,15 +77,22 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
     /**
      * Lista todas as fazendas ativas de um produtor com paginação.
      * A @SQLRestriction na FarmJpaEntity filtra automaticamente inativos.
+     * vim aqui dps
      */
     @Override
-    public Page<Farm> findAllByProducerId(Long producerId, String userId, Pageable pageable) {
-        log.debug("Listando fazendas do produtor: producerId={}, page={}, size={}",
-                producerId, pageable.getPageNumber(), pageable.getPageSize());
+    public Page<Farm> listAll(Long producerId, String userId, Pageable pageable) {
+        log.debug("Listando fazendas: producerId={}, userId={}, page={}, size={}",
+                producerId, userId, pageable.getPageNumber(), pageable.getPageSize());
         try {
-            return farmRepository.findAllByProducerIdAndUserId(producerId, userId, pageable).map(mapper::toDomain);
+            // Se o producerId for enviado, filtra por Produtor + Usuário
+            if (producerId != null) {
+                return farmRepository.findAllByProducerIdAndUserId(producerId, userId, pageable).map(mapper::toDomain);
+            }
+            // Se o producerId for nulo, busca todas as fazendas do usuario.
+            return farmRepository.findAllByUserId(userId, pageable).map(mapper::toDomain);
         } catch (DataAccessException e) {
-            log.error("Erro ao listar fazendas do produtor: producerId={}, erro={}", producerId, e.getMessage(), e);
+            log.error("Erro ao listar fazendas: producerId={}, userId={}, erro={}", producerId, userId, e.getMessage(),
+                    e);
             throw new FarmPersistenceException(
                     "Erro ao listar fazendas",
                     null,

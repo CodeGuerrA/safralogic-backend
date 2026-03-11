@@ -13,7 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import com.safralogic.backend.modules.farm.api.dto.request.CreateFarmRequest;
 import com.safralogic.backend.modules.farm.api.dto.response.FarmResponse;
@@ -36,7 +36,7 @@ class FarmControllerTest {
     private FarmApiMapper mapper;
 
     @Mock
-    private Authentication authentication;
+    private Jwt jwt;
 
     @InjectMocks
     private FarmController controller;
@@ -49,12 +49,12 @@ class FarmControllerTest {
         Farm farm = FarmFixture.validFarmWithId();
         FarmResponse response = FarmFixture.validResponse();
 
-        when(authentication.getName()).thenReturn("user-test");
+        when(jwt.getSubject()).thenReturn("user-test");
         when(facade.createFarm(any())).thenReturn(farm);
         when(mapper.toResponse(any())).thenReturn(response);
 
         // Act
-        ResponseEntity<FarmResponse> result = controller.createFarm(request, authentication);
+        ResponseEntity<FarmResponse> result = controller.createFarm(request, jwt);
 
         // Assert
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
@@ -70,12 +70,12 @@ class FarmControllerTest {
         Farm farm = FarmFixture.validFarmWithId();
         FarmResponse response = FarmFixture.validResponse();
 
-        when(authentication.getName()).thenReturn("user-test");
+        when(jwt.getSubject()).thenReturn("user-test");
         when(facade.findFarmById(1L, "user-test")).thenReturn(farm);
         when(mapper.toResponse(any())).thenReturn(response);
 
         // Act
-        ResponseEntity<FarmResponse> result = controller.findFarmById(1L, authentication);
+        ResponseEntity<FarmResponse> result = controller.findFarmById(1L, jwt);
 
         // Assert
         assertEquals(HttpStatus.OK, result.getStatusCode());
@@ -87,10 +87,10 @@ class FarmControllerTest {
     @Test
     @DisplayName("Deve retornar 204 ao deletar fazenda")
     void should_return_204_when_deleting_farm() {
-        when(authentication.getName()).thenReturn("user-test");
+        when(jwt.getSubject()).thenReturn("user-test");
 
         // Act
-        ResponseEntity<Void> result = controller.deleteFarm(1L, authentication);
+        ResponseEntity<Void> result = controller.deleteFarm(1L, jwt);
 
         // Assert
         assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());

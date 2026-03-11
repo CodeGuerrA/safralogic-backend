@@ -52,7 +52,7 @@ class ListFarmServiceTest {
         Page<Farm> expectedPage = new PageImpl<>(List.of(farm));
 
         when(producerFindPort.findById(producerId, "user-test")).thenReturn(Optional.of(producer));
-        when(listPort.findAllByProducerId(producerId, "user-test", pageable)).thenReturn(expectedPage);
+        when(listPort.listAll(producerId, "user-test", pageable)).thenReturn(expectedPage);
 
         // Act
         Page<Farm> result = listFarmService.execute(producerId, "user-test", pageable);
@@ -61,7 +61,7 @@ class ListFarmServiceTest {
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
         verify(producerFindPort, times(1)).findById(producerId, "user-test");
-        verify(listPort, times(1)).findAllByProducerId(producerId, "user-test", pageable);
+        verify(listPort, times(1)).listAll(producerId, "user-test", pageable);
     }
 
     @Test
@@ -76,6 +76,6 @@ class ListFarmServiceTest {
         // Act & Assert
         assertThrows(ProducerNotFoundException.class, () -> listFarmService.execute(producerId, "user-test", pageable));
         verify(producerFindPort, times(1)).findById(producerId, "user-test");
-        verify(listPort, never()).findAllByProducerId(any(), any(), any());
+        verify(listPort, never()).listAll(any(), any(), any());
     }
 }

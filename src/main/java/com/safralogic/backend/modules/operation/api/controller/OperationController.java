@@ -8,7 +8,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.operation.api.dto.request.CreateOperationRequest;
@@ -49,13 +50,12 @@ public class OperationController {
         })
         public OperationResponse create(
                         @Valid @RequestBody CreateOperationRequest request,
-                        Authentication authentication) {
-                String userId = authentication.getName();
+                        @AuthenticationPrincipal Jwt jwt) {
+                String userId = jwt.getSubject();
                 log.info("context=OperationController, action=create, fieldId={}, userId={}", request.fieldId(),
                                 userId);
-                com.safralogic.backend.modules.operation.domain.entity.Operation operation = facade
-                                .createOperation(mapper.toDomainRequest(request, userId));
-                return mapper.toResponse(operation);
+                return mapper.toResponse(
+                                facade.createOperation(mapper.toDomainRequest(request, userId)));
         }
 
         @GetMapping("/{id}")
@@ -68,8 +68,8 @@ public class OperationController {
         })
         public OperationResponse findById(
                         @Parameter(description = "ID da operação", required = true) @PathVariable Long id,
-                        Authentication authentication) {
-                String userId = authentication.getName();
+                        @AuthenticationPrincipal Jwt jwt) {
+                String userId = jwt.getSubject();
                 log.info("context=OperationController, action=findById, id={}, userId={}", id, userId);
                 return mapper.toResponse(facade.findOperationById(id, userId));
         }
@@ -92,8 +92,8 @@ public class OperationController {
         public Page<OperationResponse> listByField(
                         @Parameter(description = "ID do talhão", required = true) @RequestParam Long fieldId,
                         @ParameterObject @PageableDefault(size = 10, sort = "date", direction = Sort.Direction.DESC) Pageable pageable,
-                        Authentication authentication) {
-                String userId = authentication.getName();
+                        @AuthenticationPrincipal Jwt jwt) {
+                String userId = jwt.getSubject();
                 log.info("context=OperationController, action=listByField, fieldId={}, userId={}", fieldId, userId);
                 return facade.listOperationsByField(fieldId, userId, pageable).map(mapper::toResponse);
         }
@@ -110,12 +110,11 @@ public class OperationController {
         public OperationResponse update(
                         @Parameter(description = "ID da operação", required = true) @PathVariable Long id,
                         @Valid @RequestBody UpdateOperationRequest request,
-                        Authentication authentication) {
-                String userId = authentication.getName();
+                        @AuthenticationPrincipal Jwt jwt) {
+                String userId = jwt.getSubject();
                 log.info("context=OperationController, action=update, id={}, userId={}", id, userId);
-                com.safralogic.backend.modules.operation.domain.entity.Operation operation = facade
-                                .updateOperation(mapper.toDomainRequest(id, request, userId));
-                return mapper.toResponse(operation);
+                return mapper.toResponse(
+                                facade.updateOperation(mapper.toDomainRequest(id, request, userId)));
         }
 
         @DeleteMapping("/{id}")
@@ -128,8 +127,8 @@ public class OperationController {
         })
         public void delete(
                         @Parameter(description = "ID da operação", required = true) @PathVariable Long id,
-                        Authentication authentication) {
-                String userId = authentication.getName();
+                        @AuthenticationPrincipal Jwt jwt) {
+                String userId = jwt.getSubject();
                 log.info("context=OperationController, action=delete, id={}, userId={}", id, userId);
                 facade.deleteOperation(id, userId);
         }

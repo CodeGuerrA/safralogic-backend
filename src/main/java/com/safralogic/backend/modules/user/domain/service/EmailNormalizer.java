@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.user.domain.util;
+package com.safralogic.backend.modules.user.domain.service;
 
 public final class EmailNormalizer {
 

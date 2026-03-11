@@ -9,7 +9,8 @@ import lombok.Getter;
 
 /**
  * Exceção lançada quando um produtor não é encontrado no sistema.
- * Segue o padrão de BusinessException com metadados para auditoria.
+ * Segue o padrão de BusinessException para integração com o handler i18n e 
+ * mapeia para o status HTTP 404 Not Found.
  */
 @Getter
 public class ProducerNotFoundException extends BusinessException {
@@ -19,12 +20,11 @@ public class ProducerNotFoundException extends BusinessException {
     private final Long producerId;
 
     /**
-     * Construtor para violações de regras de negócio (Camada de Aplicação).
-     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
-     *
-     * @param errorCode Código de erro específico do domínio
-     * @param message Mensagem detalhada para log e depuração
-     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
+     * Construtor para recurso não encontrado com identificador.
+     * 
+     * @param errorCode Código de erro específico (geralmente PRODUCER_NOT_FOUND)
+     * @param message Mensagem de log interna
+     * @param producerId ID do produtor não encontrado
      */
     public ProducerNotFoundException(ProducerErrorCode errorCode, String message, Long producerId) {
         super(errorCode.getMessageKey(), message, HttpStatus.NOT_FOUND);
@@ -34,12 +34,11 @@ public class ProducerNotFoundException extends BusinessException {
     }
 
     /**
-     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
-     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
-     *
-     * @param message Mensagem descrevendo a falha técnica
-     * @param identifier Identificador do recurso relacionado
-     * @param cause A causa raiz da exceção
+     * Construtor para recurso não encontrado com causa raiz.
+     * 
+     * @param message Mensagem de log interna
+     * @param producerId ID do produtor não encontrado
+     * @param cause Causa original da exceção
      */
     public ProducerNotFoundException(String message, Long producerId, Throwable cause) {
         super(ProducerErrorCode.PRODUCER_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);

@@ -7,8 +7,9 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.producer.application.exception.ProducerPersistenceException;
+import com.safralogic.backend.modules.producer.application.exception.ProducerBusinessException;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
 import com.safralogic.backend.modules.producer.infrastructure.repository.ProducerRepository;
@@ -53,21 +54,20 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
             ProducerJpaEntity saved = producerRepository.save(entity);
             log.info("Produtor salvo no banco com sucesso: id={}", saved.getId());
             return mapper.toDomain(saved);
-        } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            log.warn("Falha de integridade ao salvar produtor no banco: id={}, erro={}", producer.getId(),
-                    e.getMessage());
-            throw e; // Deixa o AdvancedGlobalExceptionHandler cuidar do 409 Conflict
         } catch (DataAccessException e) {
             log.error("Erro ao salvar produtor no banco: id={}, erro={}", producer.getId(), e.getMessage(), e);
-            throw new ProducerPersistenceException(
+            throw new ProducerBusinessException(
+                    ProducerErrorCode.PRODUCER_CREATION_FAILED,
                     "Erro ao salvar produtor",
-                    producer.getId(),
+                    String.valueOf(producer.getId()),
                     e);
         }
     }
 
     /**
-     * Persiste atualizações de dados de um produtor existente.
+     * Persiste atualizações de dados de um produtor existente, dps vir aqui
+     * verirficar try catch, para eles retornar os erros personalizados para o
+     * usuarios.
      */
     @Override
     public Producer update(Producer producer) {
@@ -77,15 +77,12 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
             ProducerJpaEntity updated = producerRepository.save(entity);
             log.info("Produtor atualizado no banco com sucesso: id={}", updated.getId());
             return mapper.toDomain(updated);
-        } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            log.warn("Falha de integridade ao atualizar produtor no banco: id={}, erro={}", producer.getId(),
-                    e.getMessage());
-            throw e; // Deixa o AdvancedGlobalExceptionHandler cuidar do 409 Conflict
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar produtor no banco: id={}, erro={}", producer.getId(), e.getMessage(), e);
-            throw new ProducerPersistenceException(
+            throw new ProducerBusinessException(
+                    ProducerErrorCode.PRODUCER_UPDATE_FAILED,
                     "Erro ao atualizar produtor",
-                    producer.getId(),
+                    String.valueOf(producer.getId()),
                     e);
         }
     }
@@ -104,12 +101,9 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
             return producerRepository.saveAll(entities).stream()
                     .map(mapper::toDomain)
                     .collect(Collectors.toList());
-        } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            log.warn("Falha de integridade ao salvar produtores em batch: erro={}", e.getMessage());
-            throw e; // Deixa o AdvancedGlobalExceptionHandler cuidar do 409 Conflict
         } catch (DataAccessException e) {
             log.error("Erro ao salvar produtores em batch: erro={}", e.getMessage(), e);
-            throw new ProducerPersistenceException("Erro ao salvar produtores em batch", null, e);
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_UPDATE_FAILED, "Erro ao salvar produtores em batch", null, e);
         }
     }
 }

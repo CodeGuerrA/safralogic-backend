@@ -25,16 +25,23 @@ import com.safralogic.backend.modules.farm.infrastructure.repository.entity.Farm
 @Repository
 public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
 
-    // Busca uma fazenda pelo ID garantindo que pertence ao usuário (isolamento de dados)
+    // Busca uma fazenda pelo ID garantindo que pertence ao usuário (isolamento de
+    // dados)
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.id = :id AND f.userId = :userId")
     java.util.Optional<FarmJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
-    // Lista fazendas ativas de um produtor com paginação (countQuery separado evita JOIN desnecessário no COUNT)
+    // Lista todas as fazendas ativas do usuario com paginacao
+    @Query(value = "SELECT f FROM FarmJpaEntity f WHERE f.userId = :userId", countQuery = "SELECT COUNT(f) FROM FarmJpaEntity f WHERE f.userId = :userId")
+    Page<FarmJpaEntity> findAllByUserId(@Param("userId") String userId, Pageable pageable);
+
+    // Lista fazendas ativas de um produtor com paginação (countQuery separado evita
+    // JOIN desnecessário no COUNT)
     @Query(value = "SELECT f FROM FarmJpaEntity f WHERE f.producer.id = :producerId AND f.userId = :userId", countQuery = "SELECT COUNT(f) FROM FarmJpaEntity f WHERE f.producer.id = :producerId AND f.userId = :userId")
     Page<FarmJpaEntity> findAllByProducerIdAndUserId(@Param("producerId") Long producerId,
             @Param("userId") String userId, Pageable pageable);
 
-    // Lista todas as fazendas ativas de um produtor (sem paginação — usado na cascata de soft delete)
+    // Lista todas as fazendas ativas de um produtor (sem paginação — usado na
+    // cascata de soft delete)
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.producer.id = :producerId AND f.userId = :userId")
     List<FarmJpaEntity> findByProducerIdAndUserId(@Param("producerId") Long producerId, @Param("userId") String userId);
 }

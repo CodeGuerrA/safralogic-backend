@@ -6,8 +6,9 @@ import java.util.Optional;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.application.exception.UserPersistenceException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.domain.entity.User;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 import com.safralogic.backend.modules.user.infrastructure.repository.UserRepository;
 import com.safralogic.backend.modules.user.infrastructure.repository.mapper.UserPersistenceMapper;
@@ -30,7 +31,7 @@ public class UserQueryAdapter implements UserFindPort {
             return userRepository.findById(keycloakId).map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar usuario por keycloakId={}: {}", keycloakId, e.getMessage(), e);
-            throw new UserPersistenceException("Erro ao buscar usuário por Keycloak ID", keycloakId, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao buscar usuário por Keycloak ID", keycloakId, e);
         }
     }
 
@@ -42,7 +43,7 @@ public class UserQueryAdapter implements UserFindPort {
         } catch (DataAccessException e) {
             log.error("Erro ao buscar usuario (incluindo inativos) por keycloakId={}: {}", keycloakId, e.getMessage(),
                     e);
-            throw new UserPersistenceException("Erro ao buscar usuário por Keycloak ID incluindo inativos", keycloakId,
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao buscar usuário por Keycloak ID incluindo inativos", keycloakId,
                     e);
         }
     }
@@ -54,7 +55,7 @@ public class UserQueryAdapter implements UserFindPort {
             return userRepository.findByEmail(email).map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar usuario por email: {}", e.getMessage(), e);
-            throw new UserPersistenceException("Erro ao buscar usuário por email", email, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao buscar usuário por email", email, e);
         }
     }
 
@@ -67,7 +68,7 @@ public class UserQueryAdapter implements UserFindPort {
                     .toList(); // 3. Fecha o stream e gera uma nova List<User>
         } catch (DataAccessException e) {
             log.error("Erro ao buscar todos os usuarios: {}", e.getMessage(), e);
-            throw new UserPersistenceException("Erro ao buscar todos os usuários", null, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao buscar todos os usuários", null, e);
         }
     }
 
@@ -78,7 +79,7 @@ public class UserQueryAdapter implements UserFindPort {
             return userRepository.findUsernamesByBaseUsername(baseUsername);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar usernames por baseUsername={}: {}", baseUsername, e.getMessage(), e);
-            throw new UserPersistenceException("Erro ao buscar usernames", null, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao buscar usernames", null, e);
         }
     }
 
@@ -89,7 +90,7 @@ public class UserQueryAdapter implements UserFindPort {
             return userRepository.findIdByUsername(username);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar id do usuario por username={}: {}", username, e.getMessage(), e);
-            throw new UserPersistenceException("Erro ao buscar id do usuário", username, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao buscar id do usuário", username, e);
         }
     }
 }

@@ -4,8 +4,9 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.user.application.exception.UserPersistenceException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.domain.entity.User;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserSavePort;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserUpdateEmailPort;
 import com.safralogic.backend.modules.user.infrastructure.repository.UserRepository;
@@ -35,7 +36,7 @@ public class UserPersistenceAdapter implements UserSavePort, UserUpdateEmailPort
         } catch (DataAccessException e) {
             log.error("Erro ao salvar usuario no banco: keycloakId={}, erro={}", user.getKeycloakId(), e.getMessage(),
                     e);
-            throw new UserPersistenceException("Erro ao salvar usuário", user.getEmail(), e);
+            throw new UserBusinessException(UserErrorCode.USER_CREATION_FAILED, "Erro ao salvar usuário", user.getEmail(), e);
         }
     }
 
@@ -47,8 +48,8 @@ public class UserPersistenceAdapter implements UserSavePort, UserUpdateEmailPort
             log.info("Email atualizado no banco com sucesso: id={}", id);
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar email no banco: id={}, erro={}", id, e.getMessage(), e);
-            throw new UserPersistenceException("Erro ao atualizar email do usuário", null, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao atualizar email do usuário", email, e);
         }
     }
-
 }
+

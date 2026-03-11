@@ -2,11 +2,11 @@ package com.safralogic.backend.modules.user.application.validator;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.application.exception.UserUpdateException;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserExistencePort;
-import com.safralogic.backend.modules.user.domain.util.EmailNormalizer;
+import com.safralogic.backend.modules.user.domain.service.EmailNormalizer;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +23,7 @@ public class EmailUpdateValidator {
 
         if (currentUser.getEmail().equals(normalizedEmail)) {
             log.warn("Validacao falhou: email inalterado para userId={}", currentUser.getKeycloakId());
-            throw new UserUpdateException(
+            throw new UserBusinessException(
                     UserErrorCode.EMAIL_UNCHANGED,
                     "O novo email é igual ao email atual",
                     normalizedEmail);
@@ -31,7 +31,7 @@ public class EmailUpdateValidator {
 
         if (userExistencePort.existsByEmail(normalizedEmail)) {
             log.warn("Validacao falhou: email ja cadastrado no sistema");
-            throw new UserUpdateException(
+            throw new UserBusinessException(
                     UserErrorCode.EMAIL_ALREADY_EXISTS,
                     "Email já cadastrado no sistema",
                     normalizedEmail);
