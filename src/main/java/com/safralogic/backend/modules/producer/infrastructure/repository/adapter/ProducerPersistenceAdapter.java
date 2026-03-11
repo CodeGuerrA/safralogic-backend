@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository.adapter;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -97,13 +96,14 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
         try {
             List<ProducerJpaEntity> entities = producers.stream()
                     .map(mapper::toJpaEntity)
-                    .collect(Collectors.toList());
+                    .toList();
             return producerRepository.saveAll(entities).stream()
                     .map(mapper::toDomain)
-                    .collect(Collectors.toList());
+                    .toList();
         } catch (DataAccessException e) {
             log.error("Erro ao salvar produtores em batch: erro={}", e.getMessage(), e);
-            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_UPDATE_FAILED, "Erro ao salvar produtores em batch", null, e);
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_UPDATE_FAILED,
+                    "Erro ao salvar produtores em batch", null, e);
         }
     }
 }

@@ -2,7 +2,6 @@ package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
@@ -54,7 +53,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
         try {
             return repository.findByFieldId(fieldId).stream()
                     .map(mapper::toDomain)
-                    .collect(Collectors.toList());
+                    .toList();
         } catch (DataAccessException e) {
             log.error("context=findOperationByFieldId, fieldId={}, error={}", fieldId, e.getMessage(), e);
             throw new OperationPersistenceException("Erro ao buscar operacoes por fieldId", fieldId, e);

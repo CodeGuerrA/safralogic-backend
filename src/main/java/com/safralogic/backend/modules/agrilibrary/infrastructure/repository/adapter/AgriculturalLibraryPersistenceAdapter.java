@@ -3,7 +3,6 @@ package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.ada
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -69,7 +68,7 @@ public class AgriculturalLibraryPersistenceAdapter
         try {
             return repository.findByUserId(userId).stream()
                     .map(persistenceMapper::toDomainEntity)
-                    .collect(Collectors.toList());
+                    .toList();
         } catch (Exception e) {
             log.error(CONTEXT_ERROR_LOG, userId, e.getMessage(), e);
             throw new AgriLibraryPersistenceException("Erro ao buscar bibliotecas do usuario", null, e);
@@ -118,10 +117,10 @@ public class AgriculturalLibraryPersistenceAdapter
         try {
             List<AgriculturalLibraryJpaEntity> jpaEntities = entities.stream()
                     .map(persistenceMapper::toJpaEntity)
-                    .collect(Collectors.toList());
+                    .toList();
             return repository.saveAll(jpaEntities).stream()
                     .map(persistenceMapper::toDomainEntity)
-                    .collect(Collectors.toList());
+                    .toList();
         } catch (Exception e) {
             log.error(CONTEXT_ERROR_LOG, "batch", e.getMessage(), e);
             throw new AgriLibraryPersistenceException("Erro ao salvar itens da biblioteca em batch", null, e);

@@ -55,6 +55,7 @@ class UserCreationServiceTest {
         when(usernameGeneratorAppService.generate(anyString(), anyString())).thenReturn(expectedUsername);
         when(stringSanitizer.sanitize(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         when(nameNormalizer.toTitleCase(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userEmailValidator.validateEmail(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
         User result = userCreationService.create(request);
@@ -67,6 +68,6 @@ class UserCreationServiceTest {
         assertEquals(request.lastName(), result.getLastName());
         assertTrue(result.isActive());
 
-        verify(userEmailValidator, times(1)).validateEmailNotExists("joao.silva@email.com");
+        verify(userEmailValidator, times(1)).validateEmail("joao.silva@email.com");
     }
 }

@@ -2,7 +2,6 @@ package com.safralogic.backend.modules.farm.infrastructure.repository.adapter;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
@@ -66,7 +65,7 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
         try {
             return farmRepository.findByProducerIdAndUserId(producerId, userId).stream()
                     .map(mapper::toDomain)
-                    .collect(Collectors.toList());
+                    .toList();
         } catch (DataAccessException e) {
             log.error("Erro ao listar de forma completa as fazendas do produtor: producerId={}, erro={}", producerId,
                     e.getMessage(), e);

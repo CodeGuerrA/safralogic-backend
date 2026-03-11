@@ -11,7 +11,6 @@ import com.safralogic.backend.modules.user.domain.port.identity.IdentityProvider
 import com.safralogic.backend.modules.user.domain.port.identity.UserRollbackPort;
 import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserSavePort;
-import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -2,7 +2,6 @@ package com.safralogic.backend.modules.producer.infrastructure.repository.adapte
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
@@ -71,10 +70,11 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
         try {
             return producerRepository.findByUserId(userId).stream()
                     .map(mapper::toDomain)
-                    .collect(Collectors.toList());
+                    .toList();
         } catch (DataAccessException e) {
             log.error("Erro ao listar todos os produtores para o userId={}: {}", userId, e.getMessage(), e);
-            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_UPDATE_FAILED, "Erro ao buscar os produtores", userId, e);
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_UPDATE_FAILED,
+                    "Erro ao buscar os produtores", userId, e);
         }
     }
 

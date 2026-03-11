@@ -1,14 +1,13 @@
 package com.safralogic.backend.modules.user.infrastructure.external.keycloak.http;
 
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.core.Response;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
-import com.safralogic.backend.shared.exception.BusinessException;
-
-import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.core.Response;
 
 import lombok.extern.slf4j.Slf4j;
 

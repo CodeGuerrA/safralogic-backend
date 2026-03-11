@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -64,10 +63,10 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
         try {
             List<OperationJpaEntity> entities = operations.stream()
                     .map(mapper::toJpaEntity)
-                    .collect(Collectors.toList());
+                    .toList();
             return repository.saveAll(entities).stream()
                     .map(mapper::toDomain)
-                    .collect(Collectors.toList());
+                    .toList();
         } catch (DataAccessException e) {
             log.error("context=saveAllOperations, error={}", e.getMessage(), e);
             throw new OperationPersistenceException("Erro ao salvar operacoes em batch", null, e);

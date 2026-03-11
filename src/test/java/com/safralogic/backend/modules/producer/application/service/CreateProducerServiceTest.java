@@ -4,9 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.producer.application.validator.ProducerEmailValidator;
 import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
@@ -32,6 +34,9 @@ class CreateProducerServiceTest {
     @Mock
     private ProducerSavePort savePort;
 
+    @Mock
+    private ProducerEmailValidator emailValidator;
+
     @InjectMocks
     private CreateProducerService createProducerService;
 
@@ -48,6 +53,7 @@ class CreateProducerServiceTest {
         CreateProducerDomainRequest request = ProducerFixture.validCreateDomainRequest();
         Producer expectedProducer = ProducerFixture.validProducerWithId();
 
+        when(emailValidator.validate(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         when(savePort.save(any(Producer.class))).thenReturn(expectedProducer);
 
         // Act
@@ -60,6 +66,7 @@ class CreateProducerServiceTest {
         assertEquals(expectedProducer.getDocument(), result.getDocument());
         assertTrue(result.isActive());
 
+        verify(emailValidator, times(1)).validate(anyString());
         verify(savePort, times(1)).save(any(Producer.class));
     }
 }
