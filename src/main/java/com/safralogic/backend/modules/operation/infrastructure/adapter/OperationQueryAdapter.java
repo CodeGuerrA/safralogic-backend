@@ -70,4 +70,15 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             throw new OperationPersistenceException("Erro ao listar operacoes do talhao", null, e);
         }
     }
+
+    @Override
+    public Page<Operation> listByUserId(String userId, Pageable pageable) {
+        log.debug("context=listOperationsByUser, userId={}, page={}", userId, pageable.getPageNumber());
+        try {
+            return repository.findAllByUserId(userId, pageable).map(mapper::toDomain);
+        } catch (DataAccessException e) {
+            log.error("context=listOperationsByUser, userId={}, error={}", userId, e.getMessage(), e);
+            throw new OperationPersistenceException("Erro ao listar operacoes do produtor", null, e);
+        }
+    }
 }

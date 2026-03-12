@@ -7,4 +7,5 @@ import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 public interface OperationListPort {
     Page<Operation> listByFieldId(Long fieldId, Pageable pageable);
+    Page<Operation> listByUserId(String userId, Pageable pageable);
 }

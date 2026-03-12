@@ -76,8 +76,9 @@ public class OperationController {
 
         @GetMapping
         @ResponseStatus(HttpStatus.OK)
-        @Operation(summary = "Listar operações por talhão", description = """
+        @Operation(summary = "Listar operações por talhão ou produtor", description = """
                         Lista todas as operações associadas a um talhão de forma paginada.
+                        Se o `fieldId` não for informado, retorna todas as operações de todos os talhões associados ao usuário logado.
 
                         **Parâmetros de paginação disponíveis:**
                         - `page` — número da página (começa em **0**).
@@ -90,7 +91,7 @@ public class OperationController {
                         @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public Page<OperationResponse> listByField(
-                        @Parameter(description = "ID do talhão", required = true) @RequestParam Long fieldId,
+                        @Parameter(description = "ID do talhão (Opcional)") @RequestParam(required = false) Long fieldId,
                         @ParameterObject @PageableDefault(size = 10, sort = "date", direction = Sort.Direction.DESC) Pageable pageable,
                         @AuthenticationPrincipal Jwt jwt) {
                 String userId = jwt.getSubject();
