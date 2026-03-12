@@ -25,17 +25,19 @@ public class ListFieldService {
     private final FarmFindPort farmFindPort;
 
     public Page<Field> execute(Long farmId, String userId, Pageable pageable) {
-        log.debug("Listando talhoes da fazenda: farmId={}, userId={}, page={}, size={}",
+        log.debug("Listando talhoes: farmId={}, userId={}, page={}, size={}",
                 farmId, userId, pageable.getPageNumber(), pageable.getPageSize());
 
-        // Valida a existência da fazenda (e atrelado, o produtor)
-        farmFindPort.findById(farmId, userId)
-                .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada",
-                        farmId));
+        // Se o farmId for enviado, valida a existência da fazenda para o usuário
+        if (farmId != null) {
+            farmFindPort.findById(farmId, userId)
+                    .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada",
+                            farmId));
+        }
 
-        Page<Field> fields = listPort.findAllByFarmId(farmId, pageable);
+        Page<Field> fields = listPort.findAll(farmId, userId, pageable);
 
-        log.debug("Talhoes listados: farmId={}, total={}", farmId, fields.getTotalElements());
+        log.debug("Talhoes listados: farmId={}, userId={}, total={}", farmId, userId, fields.getTotalElements());
         return fields;
     }
 }

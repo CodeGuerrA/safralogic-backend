@@ -18,7 +18,7 @@ public interface FieldModuleFacade {
 
     Field findFieldById(Long id, String userId);
 
-    Page<Field> listFieldsByFarm(Long farmId, String userId, Pageable pageable);
+    Page<Field> listFields(Long farmId, String userId, Pageable pageable);
 
     Field updateField(UpdateFieldDomainRequest request);
 

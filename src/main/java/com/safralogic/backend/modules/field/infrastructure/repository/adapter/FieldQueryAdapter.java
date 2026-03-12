@@ -71,14 +71,22 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Field> findAllByFarmId(Long farmId, Pageable pageable) {
+    public Page<Field> findAll(Long farmId, String userId, Pageable pageable) {
         try {
-            log.debug("Listando talhoes da fazenda: farmId={}", farmId);
-            Page<FieldJpaEntity> entities = repository.findAllByFarmId(farmId, pageable);
+            log.debug("Listando talhoes: farmId={}, userId={}, page={}, size={}",
+                    farmId, userId, pageable.getPageNumber(), pageable.getPageSize());
+
+            Page<FieldJpaEntity> entities;
+            if (farmId != null) {
+                entities = repository.findAllByFarmIdAndFarmUserId(farmId, userId, pageable);
+            } else {
+                entities = repository.findAllByFarmUserId(userId, pageable);
+            }
+
             return entities.map(mapper::toDomainEntity);
-        } catch (DataAccessException e) { // Changed catch type from Exception to DataAccessException
-            log.error("Erro na listagem de talhoes por fazenda: erro={}", e.getMessage(), e);
-            throw new FieldPersistenceException("Erro ao listar talhoes", farmId, e); // Updated this line
+        } catch (DataAccessException e) {
+            log.error("Erro na listagem de talhoes: farmId={}, userId={}, erro={}", farmId, userId, e.getMessage(), e);
+            throw new FieldPersistenceException("Erro ao listar talhoes", farmId, e);
         }
     }
 }

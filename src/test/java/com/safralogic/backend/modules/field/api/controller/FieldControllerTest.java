@@ -87,10 +87,10 @@ class FieldControllerTest {
                 FieldResponse response = new FieldResponse(1L, 2L, "G", BigDecimal.ONE, null, "A", null, null);
 
                 when(jwt.getSubject()).thenReturn("user-test");
-                when(facade.listFieldsByFarm(eq(2L), eq("user-test"), any(PageRequest.class))).thenReturn(page);
+                when(facade.listFields(eq(2L), eq("user-test"), any(PageRequest.class))).thenReturn(page);
                 when(mapper.toResponse(any(Field.class))).thenReturn(response);
 
-                ResponseEntity<Page<FieldResponse>> result = controller.listFieldsByFarm(2L, PageRequest.of(0, 10),
+                ResponseEntity<Page<FieldResponse>> result = controller.listFields(2L, PageRequest.of(0, 10),
                                 jwt);
 
                 assertEquals(HttpStatus.OK, result.getStatusCode());

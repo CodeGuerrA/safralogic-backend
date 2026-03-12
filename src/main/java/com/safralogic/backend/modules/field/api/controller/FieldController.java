@@ -104,8 +104,9 @@ public class FieldController {
 
         @GetMapping
         @ResponseStatus(HttpStatus.OK)
-        @Operation(summary = "Listar talhões por fazenda", description = """
-                        Lista todos os talhões ativos associados a uma fazenda. Retorna 404 apenas se a fazenda em questão for inválida.
+        @Operation(summary = "Listar talhões", description = """
+                        Lista os talhões ativos. Pode ser filtrado por fazenda ou listar todos os do usuário.
+                        Retorna 404 se um `farmId` for fornecido e a fazenda for inválida/não pertencer ao usuário.
 
                         **Parâmetros de paginação disponíveis:**
                         - `page` — número da página (começa em **0**). Ex: `page=0`
@@ -113,16 +114,16 @@ public class FieldController {
                         - `sort` — campo e direção de ordenação. Ex: `sort=identification,asc` ou `sort=area,desc`
 
                         **Exemplos de chamada:**
-                        - Primeira página, fazenda 1: `GET /api/v1/fields?farmId=1&page=0&size=10`
-                        - Segunda página, 5 por página, ordenado por identificação: `GET /api/v1/fields?farmId=1&page=1&size=5&sort=identification,asc`
+                        - Todos os talhões do usuário: `GET /api/v1/fields`
+                        - Talhões da fazenda 1: `GET /api/v1/fields?farmId=1`
                         """)
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Lista de talhões retornada com sucesso"),
                         @ApiResponse(responseCode = "404", description = "Fazenda não encontrada ou inativa", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
-        public ResponseEntity<Page<FieldResponse>> listFieldsByFarm(
-                        @Parameter(description = "ID da fazenda", example = "1", required = true) @RequestParam Long farmId,
+        public ResponseEntity<Page<FieldResponse>> listFields(
+                        @Parameter(description = "ID da fazenda (opcional)", example = "1") @RequestParam(required = false) Long farmId,
                         @ParameterObject @PageableDefault(size = 10, sort = "identification", direction = Sort.Direction.ASC) Pageable pageable,
                         @AuthenticationPrincipal Jwt jwt) {
 
@@ -131,10 +132,11 @@ public class FieldController {
                 log.debug("Recebida requisicao de listagem de talhoes: farmId={}, userId={}, page={}, size={}",
                                 farmId, userId, pageable.getPageNumber(), pageable.getPageSize());
 
-                Page<Field> fieldsPage = fieldModuleFacade.listFieldsByFarm(farmId, userId, pageable);
+                Page<Field> fieldsPage = fieldModuleFacade.listFields(farmId, userId, pageable);
                 Page<FieldResponse> responsePage = fieldsPage.map(fieldApiMapper::toResponse);
 
-                log.debug("Talhoes listados: farmId={}, total={}", farmId, fieldsPage.getTotalElements());
+                log.debug("Talhoes listados: farmId={}, userId={}, total={}", farmId, userId,
+                                fieldsPage.getTotalElements());
                 return ResponseEntity.ok(responsePage);
         }
 

@@ -18,7 +18,7 @@ import com.safralogic.backend.modules.field.infrastructure.repository.entity.Fie
  * SEGURANÇA: Todas as queries utilizam JPQL com parâmetros nomeados (@Param),
  * gerados como PreparedStatements pelo Hibernate. Nenhum valor é concatenado
  * diretamente nas queries, eliminando o risco de SQL Injection.
- * 
+ *
  */
 @Repository
 public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
@@ -60,8 +60,28 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
      * @param pageable parâmetros de paginação e ordenação
      * @return página de talhões ativos da fazenda
      */
-    @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId")
-    Page<FieldJpaEntity> findAllByFarmId(@Param("farmId") Long farmId, Pageable pageable);
+    /**
+     * Lista todos os talhões ativos de uma fazenda garantindo o vínculo com o
+     * usuário.
+     *
+     * @param farmId   ID da fazenda
+     * @param userId   ID do usuário (JWT Subject)
+     * @param pageable parâmetros de paginação e ordenação
+     * @return página de talhões ativos
+     */
+    @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId AND fi.farm.userId = :userId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId AND fi.farm.userId = :userId")
+    Page<FieldJpaEntity> findAllByFarmIdAndFarmUserId(@Param("farmId") Long farmId, @Param("userId") String userId,
+            Pageable pageable);
+
+    /**
+     * Lista todos os talhões ativos vinculados ao usuário (Global).
+     *
+     * @param userId   ID do usuário (JWT Subject)
+     * @param pageable parâmetros de paginação e ordenação
+     * @return página de talhões ativos
+     */
+    @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.userId = :userId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farm.userId = :userId")
+    Page<FieldJpaEntity> findAllByFarmUserId(@Param("userId") String userId, Pageable pageable);
 
     // Lista todos os talhões ativos de uma fazenda (sem paginação — usado na
     // cascata de soft delete)

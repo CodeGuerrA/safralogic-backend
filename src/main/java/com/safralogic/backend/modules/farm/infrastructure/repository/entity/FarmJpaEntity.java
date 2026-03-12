@@ -6,6 +6,7 @@ import java.util.List;
 
 import jakarta.persistence.*;
 
+import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
@@ -61,6 +62,9 @@ public class FarmJpaEntity {
 
     @Column(nullable = false, name = "user_id")
     private String userId;
+
+    @Formula("(SELECT COUNT(f.id) FROM fields f WHERE f.farm_id = id AND f.active = true)")
+    private Integer fieldCount;
 
     @Builder.Default
     @OneToMany(mappedBy = "farm", fetch = FetchType.LAZY)

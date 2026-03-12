@@ -68,7 +68,7 @@ class FieldModuleFacadeImplTest {
         Page<Field> fieldPage = new PageImpl<>(List.of(Field.builder().id(1L).build()));
         when(listService.execute(1L, "user-test", page)).thenReturn(fieldPage);
 
-        Page<Field> result = facade.listFieldsByFarm(1L, "user-test", page);
+        Page<Field> result = facade.listFields(1L, "user-test", page);
 
         assertThat(result).isEqualTo(fieldPage);
         verify(listService).execute(1L, "user-test", page);

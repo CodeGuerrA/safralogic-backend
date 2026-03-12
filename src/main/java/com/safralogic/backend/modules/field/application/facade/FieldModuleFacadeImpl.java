@@ -41,7 +41,7 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     }
 
     @Override
-    public Page<Field> listFieldsByFarm(Long farmId, String userId, Pageable pageable) {
+    public Page<Field> listFields(Long farmId, String userId, Pageable pageable) {
         log.debug("Facade: delegando listagem de talhoes. farmId={}, userId={}", farmId, userId);
         return listFieldService.execute(farmId, userId, pageable);
     }

@@ -43,7 +43,7 @@ class ListFieldServiceTest {
         Page<Field> page = new PageImpl<>(List.of(field));
 
         when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.of(Farm.builder().id(2L).build()));
-        when(listPort.findAllByFarmId(2L, pageable)).thenReturn(page);
+        when(listPort.findAll(2L, "user-test", pageable)).thenReturn(page);
 
         Page<Field> result = service.execute(2L, "user-test", pageable);
 
@@ -52,11 +52,26 @@ class ListFieldServiceTest {
     }
 
     @Test
+    void should_listFields_global_when_farmId_isNull() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Field field = Field.builder().id(1L).farmId(2L).build();
+        Page<Field> page = new PageImpl<>(List.of(field));
+
+        // Não deve validar fazenda
+        when(listPort.findAll(null, "user-test", pageable)).thenReturn(page);
+
+        Page<Field> result = service.execute(null, "user-test", pageable);
+
+        assertThat(result.getContent()).hasSize(1);
+        verify(farmFindPort, never()).findById(any(), any());
+    }
+
+    @Test
     void should_throwFarmNotFound_when_farmInactive() {
         Pageable pageable = PageRequest.of(0, 10);
         when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.empty());
 
         assertThrows(FarmNotFoundException.class, () -> service.execute(2L, "user-test", pageable));
-        verify(listPort, never()).findAllByFarmId(any(), any());
+        verify(listPort, never()).findAll(any(), any(), any());
     }
 }

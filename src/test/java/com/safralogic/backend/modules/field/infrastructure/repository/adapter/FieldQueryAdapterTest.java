@@ -99,7 +99,7 @@ class FieldQueryAdapterTest {
         }
 
         @Test
-        void should_findAllByFarmId_paginated() {
+        void should_findAll_byFarmId_paginated() {
                 FieldJpaEntity entity1 = FieldJpaEntity.builder().farm(farm1).identification("F1").area(BigDecimal.ONE)
                                 .soilType("S").active(true).build();
                 FieldJpaEntity entity2 = FieldJpaEntity.builder().farm(farm1).identification("F2").area(BigDecimal.ONE)
@@ -112,9 +112,28 @@ class FieldQueryAdapterTest {
                 entityManager.persistAndFlush(entity3);
 
                 PageRequest pageRequest = PageRequest.of(0, 10);
-                Page<Field> result = adapter.findAllByFarmId(farm1.getId(), pageRequest);
+                Page<Field> result = adapter.findAll(farm1.getId(), "user-test", pageRequest);
 
                 assertThat(result.getTotalElements()).isEqualTo(2);
+        }
+
+        @Test
+        void should_findAll_global_paginated() {
+                FieldJpaEntity entity1 = FieldJpaEntity.builder().farm(farm1).identification("F1").area(BigDecimal.ONE)
+                                .soilType("S").active(true).build();
+                FieldJpaEntity entity2 = FieldJpaEntity.builder().farm(farm1).identification("F2").area(BigDecimal.ONE)
+                                .soilType("S").active(true).build();
+                FieldJpaEntity entity3 = FieldJpaEntity.builder().farm(farm2).identification("F3").area(BigDecimal.ONE)
+                                .soilType("S").active(true).build();
+
+                entityManager.persist(entity1);
+                entityManager.persist(entity2);
+                entityManager.persistAndFlush(entity3);
+
+                PageRequest pageRequest = PageRequest.of(0, 10);
+                Page<Field> result = adapter.findAll(null, "user-test", pageRequest);
+
+                assertThat(result.getTotalElements()).isEqualTo(3);
         }
 
         @Test

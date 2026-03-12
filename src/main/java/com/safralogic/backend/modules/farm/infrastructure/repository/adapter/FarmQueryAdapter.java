@@ -75,7 +75,6 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
 
     /**
      * Lista todas as fazendas ativas de um produtor com paginação.
-     * A @SQLRestriction na FarmJpaEntity filtra automaticamente inativos.
      * vim aqui dps
      */
     @Override

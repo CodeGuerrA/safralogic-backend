@@ -31,6 +31,7 @@ public class Farm {
     private String state;
     private Long producerId;
     private String userId;
+    private Integer fieldCount;
 
     // Controla se a fazenda está ativa. Padrão: true (ativa ao criar).
     // Quando false, a fazenda é considerada "deletada" (soft delete).

@@ -9,5 +9,5 @@ import com.safralogic.backend.modules.field.domain.entity.Field;
  * Port de Saída: Listar Fields (Talhões).
  */
 public interface FieldListPort {
-    Page<Field> findAllByFarmId(Long farmId, Pageable pageable);
+    Page<Field> findAll(Long farmId, String userId, Pageable pageable);
 }
