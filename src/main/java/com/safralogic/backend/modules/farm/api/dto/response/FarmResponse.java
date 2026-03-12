@@ -19,6 +19,8 @@ public record FarmResponse(
 
         @Schema(description = "ID do produtor dono da fazenda", example = "1") Long producerId,
 
+        @Schema(description = "Quantidade de talhões na fazenda", example = "3") Integer fieldCount,
+
         @Schema(description = "Data de criação") LocalDateTime createdAt,
 
         @Schema(description = "Data da última atualização") LocalDateTime updatedAt) {

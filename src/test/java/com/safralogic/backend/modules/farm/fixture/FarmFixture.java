@@ -121,6 +121,7 @@ public final class FarmFixture {
                 "Uberlândia",
                 "MG",
                 1L,
+                0,
                 LocalDateTime.now(),
                 null);
     }
