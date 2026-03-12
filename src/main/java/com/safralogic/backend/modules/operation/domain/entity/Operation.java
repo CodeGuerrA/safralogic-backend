@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 import lombok.Builder;
@@ -23,6 +24,17 @@ public class Operation {
     private Long id;
     private Long fieldId;
     private OperationType type;
+    
+    // Novas dependencias (Pendente Trello)
+    private String cycleId; // String no frontend para 'current' etc
+    
+    @Builder.Default
+    private OperationStatus status = OperationStatus.PENDING;
+    
+    private Integer carenciaDias;
+    private LocalDate carenciaFim;
+    private String reentrada;
+    private Long visitaVinculada;
 
     // Default Fields
     private LocalDate date;

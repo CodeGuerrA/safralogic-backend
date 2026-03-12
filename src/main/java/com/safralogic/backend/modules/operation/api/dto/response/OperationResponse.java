@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -13,7 +14,11 @@ public record OperationResponse(
 
         @Schema(description = "ID of the associated field", example = "1") Long fieldId,
 
+        @Schema(description = "ID of the associated cycle", example = "current") String cycleId,
+
         @Schema(description = "Type of operation", example = "PLANTING") OperationType type,
+
+        @Schema(description = "Status of the operation", example = "PENDING") OperationStatus status,
 
         @Schema(description = "Date of the operation") LocalDate date,
 
@@ -35,5 +40,13 @@ public record OperationResponse(
 
         @Schema(description = "Grain moisture percentage (if Harvesting)") BigDecimal grainMoisture,
 
-        @Schema(description = "Destination or Storage (if Harvesting)") String destination) {
+        @Schema(description = "Destination or Storage (if Harvesting)") String destination,
+
+        @Schema(description = "Grace period in days", example = "14") Integer carenciaDias,
+
+        @Schema(description = "Grace period end date") LocalDate carenciaFim,
+
+        @Schema(description = "Reentry time", example = "24h") String reentrada,
+
+        @Schema(description = "ID of linked visit", example = "1") Long visitaVinculada) {
 }

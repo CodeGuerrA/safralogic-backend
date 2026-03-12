@@ -10,6 +10,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
+import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 import lombok.*;
@@ -44,10 +45,18 @@ public class OperationJpaEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "field_id", nullable = false)
     private FieldJpaEntity field;
+    
+    @Column(name = "cycle_id")
+    private String cycleId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private OperationType type;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    @Builder.Default
+    private OperationStatus status = OperationStatus.PENDING;
 
     @Column(nullable = false)
     private LocalDate date;
@@ -81,6 +90,18 @@ public class OperationJpaEntity {
 
     @Column(length = 255)
     private String destination;
+
+    @Column(name = "carencia_dias")
+    private Integer carenciaDias;
+
+    @Column(name = "carencia_fim")
+    private LocalDate carenciaFim;
+
+    @Column(name = "reentrada")
+    private String reentrada;
+
+    @Column(name = "visita_vinculada")
+    private Long visitaVinculada;
 
     @Builder.Default
     @Column(name = "active", nullable = false)

@@ -67,8 +67,8 @@ class OperationControllerTest {
     void should_ReturnCreated_when_PostOperation() throws Exception {
         // Arrange
         CreateOperationRequest request = new CreateOperationRequest(
-                1L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
-                new BigDecimal("150.0"), null, null, null, null, null, null, null, null);
+                1L, null, OperationType.PLANTING, null, LocalDate.now(), LocalTime.of(8, 0),
+                new BigDecimal("150.0"), null, null, null, null, null, null, null, null, null, null, null, null);
         Operation operation = OperationFixture.validPlantingOperation();
 
         when(facade.createOperation(any())).thenReturn(operation);
