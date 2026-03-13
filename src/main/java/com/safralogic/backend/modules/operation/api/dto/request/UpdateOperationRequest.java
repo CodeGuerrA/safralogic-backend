@@ -43,11 +43,5 @@ public record UpdateOperationRequest(
 
         @Schema(description = "Destination or Storage (if Harvesting)") String destination,
 
-        @Schema(description = "Grace period in days", example = "14") Integer carenciaDias,
-
-        @Schema(description = "Grace period end date") LocalDate carenciaFim,
-
-        @Schema(description = "Reentry time", example = "24h") String reentrada,
-
         @Schema(description = "ID of linked visit", example = "1") Long visitaVinculada) {
 }

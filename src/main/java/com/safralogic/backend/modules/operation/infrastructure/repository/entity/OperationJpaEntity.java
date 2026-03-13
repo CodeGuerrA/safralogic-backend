@@ -91,15 +91,6 @@ public class OperationJpaEntity {
     @Column(length = 255)
     private String destination;
 
-    @Column(name = "carencia_dias")
-    private Integer carenciaDias;
-
-    @Column(name = "carencia_fim")
-    private LocalDate carenciaFim;
-
-    @Column(name = "reentrada")
-    private String reentrada;
-
     @Column(name = "visita_vinculada")
     private Long visitaVinculada;
 

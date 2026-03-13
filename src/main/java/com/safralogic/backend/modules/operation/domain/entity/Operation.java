@@ -31,9 +31,6 @@ public class Operation {
     @Builder.Default
     private OperationStatus status = OperationStatus.PENDING;
     
-    private Integer carenciaDias;
-    private LocalDate carenciaFim;
-    private String reentrada;
     private Long visitaVinculada;
 
     // Default Fields
