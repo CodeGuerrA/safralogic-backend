@@ -22,9 +22,11 @@ public interface AgriculturalLibraryRepository extends JpaRepository<Agricultura
         List<AgriculturalLibraryJpaEntity> findByUserId(String userId);
 
         // Busca paginada com filtros opcionais por tipo e nome (type e name nulos = sem filtro)
+        // CAST(:name AS String) força VARCHAR no PostgreSQL — sem ele o driver JDBC infere bytea
+        // quando o parâmetro é null, causando "function lower(bytea) does not exist".
         @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.userId = :userId " +
                         "AND (:type IS NULL OR a.type = :type) " +
-                        "AND (:name IS NULL OR LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%')))")
+                        "AND (CAST(:name AS String) IS NULL OR LOWER(a.name) LIKE LOWER(CONCAT('%', CAST(:name AS String), '%')))")
         Page<AgriculturalLibraryJpaEntity> search(
                         @Param("userId") String userId,
                         @Param("type") AgriculturalLibraryType type,
