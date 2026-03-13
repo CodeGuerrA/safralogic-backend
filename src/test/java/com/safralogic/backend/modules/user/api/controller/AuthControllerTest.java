@@ -1,0 +1,88 @@
+package com.safralogic.backend.modules.user.api.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.ResponseEntity;
+
+import com.safralogic.backend.modules.user.api.dto.request.LoginRequest;
+import com.safralogic.backend.modules.user.api.dto.response.LoginResponse;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
+import com.safralogic.backend.modules.user.application.facade.AuthFacade;
+import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
+
+@ExtendWith(MockitoExtension.class)
+class AuthControllerTest {
+
+    @Mock
+    private AuthFacade authFacade;
+
+    @InjectMocks
+    private AuthController authController;
+
+    @Test
+    void should_ReturnTokens_when_LoginSucceeds() {
+        // Arrange
+        LoginRequest request = new LoginRequest("user", "pass");
+        AuthTokenResult tokenResult = new AuthTokenResult("access-token", "refresh-token", 3600L);
+        when(authFacade.login("user", "pass")).thenReturn(tokenResult);
+
+        // Act
+        ResponseEntity<LoginResponse> response = authController.login(request);
+
+        // Assert
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().isSuccess()).isTrue();
+        assertThat(response.getBody().isPasswordChangeRequired()).isFalse();
+        assertThat(response.getBody().accessToken()).isEqualTo("access-token");
+        assertThat(response.getBody().userId()).isNull();
+    }
+
+    @Test
+    void should_ReturnPasswordChangeRequired_when_TemporaryPasswordDetected() {
+        // Arrange
+        LoginRequest request = new LoginRequest("user", "temp-pass");
+        when(authFacade.login("user", "temp-pass"))
+                .thenThrow(new UserBusinessException(
+                        UserErrorCode.MANDATORY_PASSWORD_CHANGE,
+                        "Senha temporária",
+                        "user"));
+        when(authFacade.findUserIdByUsername("user")).thenReturn("keycloak-uuid-123");
+
+        // Act
+        ResponseEntity<LoginResponse> response = authController.login(request);
+
+        // Assert
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().isSuccess()).isFalse();
+        assertThat(response.getBody().isPasswordChangeRequired()).isTrue();
+        assertThat(response.getBody().userId()).isEqualTo("keycloak-uuid-123");
+        assertThat(response.getBody().accessToken()).isNull();
+    }
+
+    @Test
+    void should_RethrowException_when_AuthenticationFails() {
+        // Arrange
+        LoginRequest request = new LoginRequest("user", "wrong-pass");
+        UserBusinessException authException = new UserBusinessException(
+                UserErrorCode.AUTHENTICATION_FAILED,
+                "Credenciais inválidas",
+                "user");
+        when(authFacade.login("user", "wrong-pass")).thenThrow(authException);
+
+        // Act & Assert
+        assertThatThrownBy(() -> authController.login(request))
+                .isInstanceOf(UserBusinessException.class)
+                .satisfies(ex -> assertThat(((UserBusinessException) ex).getUserErrorCode())
+                        .isEqualTo(UserErrorCode.AUTHENTICATION_FAILED));
+    }
+}
