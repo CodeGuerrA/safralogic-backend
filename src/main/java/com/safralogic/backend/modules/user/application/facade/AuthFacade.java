@@ -48,4 +48,12 @@ public interface AuthFacade {
      * @param refreshToken token de atualização a ser invalidado
      */
     void logout(String refreshToken);
+
+    /**
+     * Busca o ID do usuário no Keycloak pelo username.
+     *
+     * @param username nome de usuário
+     * @return ID do usuário no Keycloak
+     */
+    String findUserIdByUsername(String username);
 }

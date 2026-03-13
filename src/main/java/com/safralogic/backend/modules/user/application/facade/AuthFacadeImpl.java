@@ -84,4 +84,10 @@ public class AuthFacadeImpl implements AuthFacade {
         log.info("Facade: Executando operação de logout");
         userLogout.logout(refreshToken);
     }
+
+    @Override
+    public String findUserIdByUsername(String username) {
+        log.info("Facade: Buscando userId por username");
+        return userFindPort.findIdByUsername(username);
+    }
 }
