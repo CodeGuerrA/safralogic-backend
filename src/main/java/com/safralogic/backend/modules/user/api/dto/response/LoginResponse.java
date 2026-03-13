@@ -18,6 +18,8 @@ public record LoginResponse(
 
         @JsonProperty("isPasswordChangeRequired") @Schema(description = "Indica se o usuario precisa definir senha permanente") boolean isPasswordChangeRequired,
 
+        @Schema(description = "ID do usuario no Keycloak (presente apenas quando isPasswordChangeRequired=true)") String userId,
+
         @Schema(description = "Token de acesso JWT") String accessToken,
 
         @Schema(description = "Token de refresh") String refreshToken,
@@ -25,10 +27,10 @@ public record LoginResponse(
         @Schema(description = "Tempo de expiracao do token em segundos") Long expiresIn) {
 
     public static LoginResponse success(String accessToken, String refreshToken, Long expiresIn) {
-        return new LoginResponse(true, false, accessToken, refreshToken, expiresIn);
+        return new LoginResponse(true, false, null, accessToken, refreshToken, expiresIn);
     }
 
-    public static LoginResponse passwordChangeRequired() {
-        return new LoginResponse(false, true, null, null, null);
+    public static LoginResponse passwordChangeRequired(String userId) {
+        return new LoginResponse(false, true, userId, null, null, null);
     }
 }
