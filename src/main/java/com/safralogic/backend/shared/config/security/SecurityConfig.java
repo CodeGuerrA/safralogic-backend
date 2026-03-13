@@ -61,6 +61,8 @@ public class SecurityConfig {
                                                 // protegidos.
                                                 .requestMatchers(HttpMethod.POST, "/api/v1/users")
                                                 .permitAll()
+                                                .requestMatchers(HttpMethod.PUT, "/api/v1/users/*/set-password")
+                                                .permitAll()
                                                 .anyRequest().authenticated())
                                 .oauth2ResourceServer(oauth2 -> oauth2
                                                 .jwt(jwt -> {
