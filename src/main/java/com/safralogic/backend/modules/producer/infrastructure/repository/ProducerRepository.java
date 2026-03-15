@@ -54,4 +54,7 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
 
     // Verifica se um email já existe
     boolean existsByEmail(String email);
+
+    // Verifica se um documento já existe
+    boolean existsByDocument(String document);
 }

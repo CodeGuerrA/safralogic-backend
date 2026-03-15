@@ -11,43 +11,46 @@ import com.safralogic.backend.modules.user.infrastructure.repository.UserReposit
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
-@Component
 @RequiredArgsConstructor
+@Component
+@Slf4j
 public class UserExistenceAdapter implements UserExistencePort {
 
     private final UserRepository userRepository;
 
     @Override
     public boolean existsByKeycloakId(String keycloakId) {
-        log.debug("Verificando existencia por keycloakId={}", keycloakId);
+        log.debug("Verificando existência de usuário por keycloakId={}", keycloakId);
         try {
             return userRepository.existsById(keycloakId);
         } catch (DataAccessException e) {
-            log.error("Erro ao verificar existencia por keycloakId={}: {}", keycloakId, e.getMessage(), e);
-            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao verificar existência de usuário por Keycloak ID", keycloakId, e);
+            log.error("Erro ao verificar existência de usuário por keycloakId={}: {}", keycloakId, e.getMessage(), e);
+            throw new UserBusinessException(UserErrorCode.USER_READ_FAILED,
+                    "Erro técnico ao verificar existência de usuário por Keycloak ID", keycloakId, e);
         }
     }
 
     @Override
     public boolean existsByEmail(String email) {
-        log.debug("Verificando existencia por email");
+        log.debug("Verificando existência de usuário por email={}", email);
         try {
             return userRepository.existsByEmail(email);
         } catch (DataAccessException e) {
-            log.error("Erro ao verificar existencia por email: {}", e.getMessage(), e);
-            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao verificar existência de usuário por email", email, e);
+            log.error("Erro ao verificar existência de usuário por email={}: {}", email, e.getMessage(), e);
+            throw new UserBusinessException(UserErrorCode.USER_READ_FAILED,
+                    "Erro técnico ao verificar existência de usuário por email", email, e);
         }
     }
 
     @Override
     public boolean existsByUsername(String username) {
-        log.debug("Verificando existencia por username={}", username);
+        log.debug("Verificando existência de usuário por username={}", username);
         try {
             return userRepository.existsByUsername(username);
         } catch (DataAccessException e) {
-            log.error("Erro ao verificar existencia por username={}: {}", username, e.getMessage(), e);
-            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao verificar existência de usuário por username", username, e);
+            log.error("Erro ao verificar existência de usuário por username={}: {}", username, e.getMessage(), e);
+            throw new UserBusinessException(UserErrorCode.USER_READ_FAILED,
+                    "Erro técnico ao verificar existência de usuário por username", username, e);
         }
     }
 }

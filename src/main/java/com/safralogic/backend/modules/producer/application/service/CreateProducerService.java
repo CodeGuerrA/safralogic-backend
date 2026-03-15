@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.producer.application.service;
 
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.producer.application.validator.ProducerDocumentValidator;
 import com.safralogic.backend.modules.producer.application.validator.ProducerEmailValidator;
 import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
@@ -20,6 +21,7 @@ public class CreateProducerService {
 
     private final ProducerSavePort savePort;
     private final ProducerEmailValidator emailValidator;
+    private final ProducerDocumentValidator documentValidator;
 
     /**
      * Cria um novo produtor e persiste no banco de dados.
@@ -31,11 +33,12 @@ public class CreateProducerService {
         log.info("Iniciando criação de produtor: {}", request.name());
 
         String email = emailValidator.validate(request.email());
+        String document = documentValidator.validate(request.document());
         Producer producer = Producer.builder()
                 .name(request.name())
                 .email(email)
                 .whatsapp(request.whatsapp())
-                .document(request.document())
+                .document(document)
                 .documentType(request.documentType())
                 .userId(request.userId())
                 .build();

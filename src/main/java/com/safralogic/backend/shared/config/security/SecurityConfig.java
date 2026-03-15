@@ -53,6 +53,7 @@ public class SecurityConfig {
                                                                 "/swagger-ui/**",
                                                                 "/swagger-ui.html",
                                                                 "/api/v1/auth/**",
+                                                                "/api/v1/test/minio/**",
                                                                 "/actuator/health")
                                                 .permitAll()
                                                 // Criação de usuário liberada para permitir o cadastro inicial sem

@@ -57,8 +57,8 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
         } catch (DataAccessException e) {
             log.error("Erro ao buscar produtor por id={} e userId={}: {}", id, userId, e.getMessage(), e);
             throw new ProducerBusinessException(
-                    ProducerErrorCode.PRODUCER_UPDATE_FAILED,
-                    "Erro ao buscar produtor por ID",
+                    ProducerErrorCode.PRODUCER_READ_FAILED,
+                    "Erro técnico ao buscar produtor por ID",
                     String.valueOf(id),
                     e);
         }
@@ -73,8 +73,8 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
                     .toList();
         } catch (DataAccessException e) {
             log.error("Erro ao listar todos os produtores para o userId={}: {}", userId, e.getMessage(), e);
-            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_UPDATE_FAILED,
-                    "Erro ao buscar os produtores", userId, e);
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_READ_FAILED,
+                    "Erro técnico ao buscar os produtores", userId, e);
         }
     }
 
@@ -91,8 +91,8 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
         } catch (DataAccessException e) {
             log.error("Erro ao listar produtores para o usuário {}: {}", userId, e.getMessage(), e);
             throw new ProducerBusinessException(
-                    ProducerErrorCode.PRODUCER_UPDATE_FAILED,
-                    "Erro ao listar produtores",
+                    ProducerErrorCode.PRODUCER_READ_FAILED,
+                    "Erro técnico ao listar produtores",
                     userId,
                     e);
         }
@@ -112,8 +112,8 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
             log.error("Erro ao buscar produtores para o usuário {} com query='{}': {}", userId, query, e.getMessage(),
                     e);
             throw new ProducerBusinessException(
-                    ProducerErrorCode.PRODUCER_UPDATE_FAILED,
-                    "Erro ao buscar produtores",
+                    ProducerErrorCode.PRODUCER_READ_FAILED,
+                    "Erro técnico ao buscar produtores por query",
                     userId,
                     e);
         }

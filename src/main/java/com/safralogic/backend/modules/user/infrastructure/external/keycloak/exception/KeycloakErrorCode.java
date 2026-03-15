@@ -16,8 +16,6 @@ public enum KeycloakErrorCode {
     KEYCLOAK_USER_UPDATE_FAILED("keycloak.user.update.failed"),
     KEYCLOAK_INTEGRATION_ERROR("keycloak.integration.error"),
     KEYCLOAK_CONNECTIVITY_ERROR("keycloak.connectivity.error"),
-    KEYCLOAK_PASSWORD_CHANGE_REQUIRED("keycloak.password.change.required"),
-    KEYCLOAK_AUTHENTICATION_FAILED("keycloak.authentication.failed"),
     KEYCLOAK_ROLE_ERROR("keycloak.role.error"); // Falha ao gerenciar roles no Keycloak
 
     private final String errorCode;

@@ -11,20 +11,23 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum ProducerErrorCode {
 
-    // erros de criação
+    // CREATION
     PRODUCER_CREATION_FAILED("producer.creation.failed"),
 
-    // erros de busca
+    // READ
     PRODUCER_NOT_FOUND("producer.not.found"),
+    PRODUCER_READ_FAILED("producer.read.failed"),
 
-    // erros de atualização
+    // UPDATE
     PRODUCER_UPDATE_FAILED("producer.update.failed"),
 
-    // erros de deleção
-    PRODUCER_DELETION_FAILED("producer.deletion.failed"),
+    // DELETE
+    PRODUCER_DEACTIVATION_FAILED("producer.deactivation.failed"),
 
+    // VALIDATIONS
     EMAIL_ALREADY_EXISTS("producer.email.already.exists"),
-    EMAIL_UNCHANGED("producer.email.unchanged");
+    EMAIL_UNCHANGED("producer.email.unchanged"),
+    DOCUMENT_ALREADY_EXISTS("producer.document.already.exists");
 
     private final String messageKey;
 }

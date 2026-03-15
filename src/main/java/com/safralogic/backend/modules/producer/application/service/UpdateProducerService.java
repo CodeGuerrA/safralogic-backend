@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.producer.application.service;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
+import com.safralogic.backend.modules.producer.application.validator.ProducerDocumentUpdateValidator;
+import com.safralogic.backend.modules.producer.application.validator.ProducerEmailUpdateValidator;
 import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
@@ -22,6 +24,8 @@ public class UpdateProducerService {
 
     private final ProducerFindPort findPort;
     private final ProducerUpdatePort updatePort;
+    private final ProducerEmailUpdateValidator emailUpdateValidator;
+    private final ProducerDocumentUpdateValidator documentUpdateValidator;
 
     /**
      * Atualiza os dados de um produtor existente.
@@ -37,6 +41,10 @@ public class UpdateProducerService {
         Producer producer = findPort.findById(request.id(), request.userId())
                 .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND,
                         "Produtor não encontrado", request.id()));
+
+        // Valida as mudanças de email e documento
+        emailUpdateValidator.validate(producer, request.email());
+        documentUpdateValidator.validate(producer, request.document());
 
         producer.update(
                 request.name(),

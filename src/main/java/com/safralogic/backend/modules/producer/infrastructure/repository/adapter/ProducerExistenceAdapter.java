@@ -24,8 +24,20 @@ public class ProducerExistenceAdapter implements ProducerExistencePort {
             return producerRepository.existsByEmail(email);
         } catch (DataAccessException e) {
             log.error("Erro ao verificar existência de produtor com email={}: {}", email, e.getMessage(), e);
-            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_UPDATE_FAILED, "Erro ao verificar existência de produtor", email, e);
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_READ_FAILED,
+                    "Erro técnico ao verificar existência de produtor", email, e);
+        }
+    }
+
+    @Override
+    public boolean existsByDocument(String document) {
+        log.debug("Verificando existência de produtor com documento={}", document);
+        try {
+            return producerRepository.existsByDocument(document);
+        } catch (DataAccessException e) {
+            log.error("Erro ao verificar existência de produtor com documento={}: {}", document, e.getMessage(), e);
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_READ_FAILED,
+                    "Erro técnico ao verificar existência de produtor por documento", document, e);
         }
     }
 }
-

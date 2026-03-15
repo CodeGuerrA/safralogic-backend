@@ -9,7 +9,8 @@ import lombok.Getter;
 
 /**
  * Exceção unificada para regras de negócio do módulo de Usuário.
- * Gerencia erros de validação (400), autenticação (401), permissão (403), conflitos (409) e falhas técnicas (500).
+ * Gerencia erros de validação (400), autenticação (401), permissão (403),
+ * conflitos (409) e falhas técnicas (500).
  */
 @Getter
 public class UserBusinessException extends BusinessException {
@@ -20,7 +21,7 @@ public class UserBusinessException extends BusinessException {
 
     /**
      * Resolve o status HTTP com base no código de erro do usuário.
-     * 
+     *
      * @param errorCode Código de erro específico
      * @return HttpStatus correspondente
      */
@@ -30,17 +31,18 @@ public class UserBusinessException extends BusinessException {
             case AUTHENTICATION_FAILED, TOKEN_REFRESH_FAILED -> HttpStatus.UNAUTHORIZED;
             case MANDATORY_PASSWORD_CHANGE -> HttpStatus.PRECONDITION_REQUIRED;
             case USER_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case USER_CREATION_FAILED, USER_UPDATE_FAILED, USER_DELETION_FAILED, 
-                 USER_GENERATION_FAILED, ROLE_ASSIGNMENT_FAILED, LOGOUT_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
+            case USER_CREATION_FAILED, USER_UPDATE_FAILED,
+                    ROLE_ASSIGNMENT_FAILED, LOGOUT_FAILED ->
+                HttpStatus.INTERNAL_SERVER_ERROR;
             default -> HttpStatus.BAD_REQUEST;
         };
     }
 
     /**
      * Construtor para erros de negócio com identificador (ex: email, username).
-     * 
-     * @param errorCode Código de erro do enum
-     * @param message Mensagem de log interna
+     *
+     * @param errorCode  Código de erro do enum
+     * @param message    Mensagem de log interna
      * @param identifier Identificador relacionado à operação (opcional)
      */
     public UserBusinessException(UserErrorCode errorCode, String message, String identifier) {
@@ -53,11 +55,11 @@ public class UserBusinessException extends BusinessException {
 
     /**
      * Construtor para erros genéricos ou técnicos com causa raiz.
-     * 
-     * @param errorCode Código de erro do enum
-     * @param message Mensagem de log interna
+     *
+     * @param errorCode  Código de erro do enum
+     * @param message    Mensagem de log interna
      * @param identifier Identificador relacionado à operação (opcional)
-     * @param cause Causa original da exceção
+     * @param cause      Causa original da exceção
      */
     public UserBusinessException(UserErrorCode errorCode, String message, String identifier, Throwable cause) {
         super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));

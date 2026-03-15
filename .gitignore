@@ -30,4 +30,23 @@ build/
 !**/src/test/**/build/
 
 ### VS Code ###
-# .vscode/ - Keeping IDE settings for productivity
+.vscode/
+
+### Environment & Secrets ###
+.env
+.env.*
+application-local.properties
+
+### Temporary & Testing ###
+*.log
+*.html
+!src/**/*.html
+
+### AI Agents & Planning ###
+.agent/
+.claude/
+.planning/
+GEMINI.md
+GUIA-FERRAMENTAS.md
+
+

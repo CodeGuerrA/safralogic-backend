@@ -92,7 +92,7 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
      */
     @Override
     public List<Producer> saveAll(List<Producer> producers) {
-        log.debug("Salvando {} produtores em batch", producers.size());
+        log.debug("Desativando {} produtores em batch", producers.size());
         try {
             List<ProducerJpaEntity> entities = producers.stream()
                     .map(mapper::toJpaEntity)
@@ -101,9 +101,9 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
                     .map(mapper::toDomain)
                     .toList();
         } catch (DataAccessException e) {
-            log.error("Erro ao salvar produtores em batch: erro={}", e.getMessage(), e);
-            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_UPDATE_FAILED,
-                    "Erro ao salvar produtores em batch", null, e);
+            log.error("Erro ao desativar produtores em batch: erro={}", e.getMessage(), e);
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_DEACTIVATION_FAILED,
+                    "Erro ao desativar produtores em batch", null, e);
         }
     }
 }

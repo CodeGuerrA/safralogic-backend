@@ -92,6 +92,8 @@ services:
         condition: service_healthy
       mcp-agronomia:
         condition: service_started
+      minio:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/safralogic
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
@@ -103,6 +105,9 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/safralogic-realm/protocol/openid-connect/certs
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${JWT_ISSUER_URI:-http://localhost:8081/realms/safralogic-realm}
       MCP_AGRONOMIA_SERVER_URL: http://mcp-agronomia:3000
+      MINIO_URL: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-root}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-password123}
       SMTP_USERNAME: ${SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
