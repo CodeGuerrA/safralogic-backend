@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.user.api.controller;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -40,7 +41,8 @@ public class AuthController {
         @PostMapping("/login")
         @Operation(summary = "Realiza login", description = "Autentica o usuário e retorna tokens de acesso")
         @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Login realizado com sucesso ou senha temporária detectada"),
+                        @ApiResponse(responseCode = "200", description = "Login realizado com sucesso"),
+                        @ApiResponse(responseCode = "428", description = "Senha temporária detectada, troca de senha obrigatória"),
                         @ApiResponse(responseCode = "401", description = "Credenciais inválidas")
         })
         public ResponseEntity<LoginResponse> login(@RequestBody @Valid LoginRequest request) {
@@ -58,7 +60,8 @@ public class AuthController {
                         if (ex.getUserErrorCode() == UserErrorCode.MANDATORY_PASSWORD_CHANGE) {
                                 log.info("Senha temporária detectada para usuario: {}", request.username());
                                 String userId = authFacade.findUserIdByUsername(request.username());
-                                return ResponseEntity.ok(LoginResponse.passwordChangeRequired(userId));
+                                return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED)
+                                                .body(LoginResponse.passwordChangeRequired(userId));
                         }
                         throw ex;
                 }
