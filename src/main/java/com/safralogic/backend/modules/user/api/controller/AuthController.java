@@ -14,10 +14,9 @@ import com.safralogic.backend.modules.user.api.dto.request.LoginRequest;
 import com.safralogic.backend.modules.user.api.dto.request.RefreshTokenRequest;
 import com.safralogic.backend.modules.user.api.dto.request.ResetPasswordRequest;
 import com.safralogic.backend.modules.user.api.dto.response.LoginResponse;
-import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.application.facade.AuthFacade;
+import com.safralogic.backend.modules.user.domain.dto.AuthLoginResult;
 import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
-import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -47,24 +46,17 @@ public class AuthController {
         })
         public ResponseEntity<LoginResponse> login(@RequestBody @Valid LoginRequest request) {
                 log.info("Recebida requisição de login");
-
-                try {
-                        AuthTokenResult result = authFacade.login(request.username(), request.password());
-                        log.info("Login realizado com sucesso");
-                        return ResponseEntity.ok(
-                                        LoginResponse.success(
-                                                        result.accessToken(),
-                                                        result.refreshToken(),
-                                                        result.expiresIn()));
-                } catch (UserBusinessException ex) {
-                        if (ex.getUserErrorCode() == UserErrorCode.MANDATORY_PASSWORD_CHANGE) {
-                                log.info("Senha temporária detectada para usuario: {}", request.username());
-                                String userId = authFacade.findUserIdByUsername(request.username());
-                                return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED)
-                                                .body(LoginResponse.passwordChangeRequired(userId));
+                return switch (authFacade.login(request.username(), request.password())) {
+                        case AuthLoginResult.Success s -> {
+                                log.info("Login realizado com sucesso");
+                                yield ResponseEntity.ok(LoginResponse.success(s.accessToken(), s.refreshToken(), s.expiresIn()));
                         }
-                        throw ex;
-                }
+                        case AuthLoginResult.PasswordChangeRequired p -> {
+                                log.info("Senha temporária detectada");
+                                yield ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED)
+                                                .body(LoginResponse.passwordChangeRequired(p.userId()));
+                        }
+                };
         }
 
         @PostMapping("/refresh-token")

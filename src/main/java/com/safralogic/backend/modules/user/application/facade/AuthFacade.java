@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.user.application.facade;
 
+import com.safralogic.backend.modules.user.domain.dto.AuthLoginResult;
 import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
 
 /**
@@ -13,9 +14,9 @@ public interface AuthFacade {
      *
      * @param username nome de usuário
      * @param password senha
-     * @return resultado da autenticação
+     * @return resultado do login (tokens ou indicação de troca de senha obrigatória)
      */
-    AuthTokenResult login(String username, String password);
+    AuthLoginResult login(String username, String password);
 
     /**
      * Atualiza o token de acesso.
@@ -48,12 +49,4 @@ public interface AuthFacade {
      * @param refreshToken token de atualização a ser invalidado
      */
     void logout(String refreshToken);
-
-    /**
-     * Busca o ID do usuário no Keycloak pelo username.
-     *
-     * @param username nome de usuário
-     * @return ID do usuário no Keycloak
-     */
-    String findUserIdByUsername(String username);
 }

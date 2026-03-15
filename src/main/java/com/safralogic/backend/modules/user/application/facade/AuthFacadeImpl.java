@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.user.application.service.auth.UserTokenRef
 import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryGenerationService;
 import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryValidationService;
 import com.safralogic.backend.modules.user.application.service.user.UserPermanentPasswordService;
+import com.safralogic.backend.modules.user.domain.dto.AuthLoginResult;
 import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
 import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
@@ -36,9 +37,19 @@ public class AuthFacadeImpl implements AuthFacade {
     private final UserLogout userLogout;
 
     @Override
-    public AuthTokenResult login(String username, String password) {
+    public AuthLoginResult login(String username, String password) {
         log.info("Facade: Executando operação de login");
-        return userAuthenticator.authenticate(username, password);
+        try {
+            AuthTokenResult tokens = userAuthenticator.authenticate(username, password);
+            return new AuthLoginResult.Success(tokens.accessToken(), tokens.refreshToken(), tokens.expiresIn());
+        } catch (UserBusinessException ex) {
+            if (ex.getUserErrorCode() == UserErrorCode.MANDATORY_PASSWORD_CHANGE) {
+                log.info("Facade: Senha temporária detectada, buscando userId para username: {}", username);
+                String userId = userFindPort.findIdByUsername(username);
+                return new AuthLoginResult.PasswordChangeRequired(userId);
+            }
+            throw ex;
+        }
     }
 
     @Override
@@ -83,11 +94,5 @@ public class AuthFacadeImpl implements AuthFacade {
     public void logout(String refreshToken) {
         log.info("Facade: Executando operação de logout");
         userLogout.logout(refreshToken);
-    }
-
-    @Override
-    public String findUserIdByUsername(String username) {
-        log.info("Facade: Buscando userId por username");
-        return userFindPort.findIdByUsername(username);
     }
 }

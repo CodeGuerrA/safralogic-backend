@@ -15,7 +15,7 @@ import com.safralogic.backend.modules.user.api.dto.request.LoginRequest;
 import com.safralogic.backend.modules.user.api.dto.response.LoginResponse;
 import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.application.facade.AuthFacade;
-import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
+import com.safralogic.backend.modules.user.domain.dto.AuthLoginResult;
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,8 +31,8 @@ class AuthControllerTest {
     void should_ReturnTokens_when_LoginSucceeds() {
         // Arrange
         LoginRequest request = new LoginRequest("user", "pass");
-        AuthTokenResult tokenResult = new AuthTokenResult("access-token", "refresh-token", 3600L);
-        when(authFacade.login("user", "pass")).thenReturn(tokenResult);
+        when(authFacade.login("user", "pass"))
+                .thenReturn(new AuthLoginResult.Success("access-token", "refresh-token", 3600L));
 
         // Act
         ResponseEntity<LoginResponse> response = authController.login(request);
@@ -47,21 +47,17 @@ class AuthControllerTest {
     }
 
     @Test
-    void should_ReturnPasswordChangeRequired_when_TemporaryPasswordDetected() {
+    void should_Return428_when_TemporaryPasswordDetected() {
         // Arrange
         LoginRequest request = new LoginRequest("user", "temp-pass");
         when(authFacade.login("user", "temp-pass"))
-                .thenThrow(new UserBusinessException(
-                        UserErrorCode.MANDATORY_PASSWORD_CHANGE,
-                        "Senha temporária",
-                        "user"));
-        when(authFacade.findUserIdByUsername("user")).thenReturn("keycloak-uuid-123");
+                .thenReturn(new AuthLoginResult.PasswordChangeRequired("keycloak-uuid-123"));
 
         // Act
         ResponseEntity<LoginResponse> response = authController.login(request);
 
         // Assert
-        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getStatusCode().value()).isEqualTo(428);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().isSuccess()).isFalse();
         assertThat(response.getBody().isPasswordChangeRequired()).isTrue();
