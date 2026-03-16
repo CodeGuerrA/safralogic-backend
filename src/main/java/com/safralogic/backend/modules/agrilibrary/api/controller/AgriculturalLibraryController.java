@@ -13,7 +13,8 @@ import com.safralogic.backend.modules.agrilibrary.api.dto.request.AgriculturalLi
 import com.safralogic.backend.modules.agrilibrary.api.dto.response.AgriculturalLibraryResponse;
 import com.safralogic.backend.modules.agrilibrary.api.mapper.AgriculturalLibraryMapper;
 import com.safralogic.backend.modules.agrilibrary.application.facade.AgriculturalLibraryFacade;
-import com.safralogic.backend.modules.agrilibrary.domain.dto.AgriculturalLibraryDto;
+import com.safralogic.backend.modules.agrilibrary.domain.dto.CreateAgriLibraryDomainRequest;
+import com.safralogic.backend.modules.agrilibrary.domain.dto.UpdateAgriLibraryDomainRequest;
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
 
@@ -40,11 +41,12 @@ public class AgriculturalLibraryController {
     public AgriculturalLibraryResponse create(
             @RequestBody @Valid AgriculturalLibraryRequest request,
             @AuthenticationPrincipal Jwt jwt) {
-        log.info("Request to create agricultural library item");
         String userId = jwt.getSubject();
-        AgriculturalLibraryDto domainDto = mapper.toDto(request, userId);
-        AgriculturalLibrary entityToCreate = mapper.toEntity(domainDto);
-        AgriculturalLibrary createdEntity = facade.create(entityToCreate);
+        log.info("Recebida requisicao de criacao de item na biblioteca: userId={}", userId);
+
+        CreateAgriLibraryDomainRequest domainRequest = mapper.toCreateRequest(request, userId);
+        AgriculturalLibrary createdEntity = facade.create(domainRequest);
+
         return mapper.toResponse(createdEntity);
     }
 
@@ -57,7 +59,8 @@ public class AgriculturalLibraryController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt) {
         String userId = jwt.getSubject();
-        log.info("Request to find agricultural library item: id={}, userId={}", id, userId);
+        log.info("Recebida requisicao de busca de item na biblioteca: id={}, userId={}", id, userId);
+
         AgriculturalLibrary entity = facade.findById(id, userId);
         return mapper.toResponse(entity);
     }
@@ -72,10 +75,11 @@ public class AgriculturalLibraryController {
             @RequestBody @Valid AgriculturalLibraryRequest request,
             @AuthenticationPrincipal Jwt jwt) {
         String userId = jwt.getSubject();
-        log.info("Request to update agricultural library item: id={}, userId={}", id, userId);
-        AgriculturalLibraryDto domainDto = mapper.toDto(request, userId);
-        AgriculturalLibrary targetEntity = mapper.toEntity(domainDto);
-        AgriculturalLibrary updatedEntity = facade.update(id, userId, targetEntity);
+        log.info("Recebida requisicao de atualizacao de item na biblioteca: id={}, userId={}", id, userId);
+
+        UpdateAgriLibraryDomainRequest domainRequest = mapper.toUpdateRequest(id, request, userId);
+        AgriculturalLibrary updatedEntity = facade.update(domainRequest);
+
         return mapper.toResponse(updatedEntity);
     }
 
@@ -88,7 +92,7 @@ public class AgriculturalLibraryController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt) {
         String userId = jwt.getSubject();
-        log.info("Request to delete agricultural library item: id={}, userId={}", id, userId);
+        log.info("Recebida requisicao de exclusao de item na biblioteca: id={}, userId={}", id, userId);
         facade.delete(id, userId);
     }
 
@@ -102,7 +106,8 @@ public class AgriculturalLibraryController {
             @Parameter(hidden = true) Pageable pageable,
             @AuthenticationPrincipal Jwt jwt) {
         String userId = jwt.getSubject();
-        log.info("Request to search agricultural library items: type={}, name={}, userId={}", type, name, userId);
+        log.info("Recebida requisicao de listagem de itens da biblioteca: type={}, name={}, userId={}", type, name,
+                userId);
         Page<AgriculturalLibrary> result = facade.search(userId, type, name, pageable);
         return result.map(mapper::toResponse);
     }

@@ -5,6 +5,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.agrilibrary.application.service.*;
+import com.safralogic.backend.modules.agrilibrary.domain.dto.CreateAgriLibraryDomainRequest;
+import com.safralogic.backend.modules.agrilibrary.domain.dto.UpdateAgriLibraryDomainRequest;
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
 
@@ -23,9 +25,9 @@ public class AgriculturalLibraryFacadeImpl implements AgriculturalLibraryFacade 
     private final ListAgriculturalLibraryService listService;
 
     @Override
-    public AgriculturalLibrary create(AgriculturalLibrary entity) {
-        log.debug("Facade create: name={}", entity.getName());
-        return createService.execute(entity);
+    public AgriculturalLibrary create(CreateAgriLibraryDomainRequest request) {
+        log.debug("Facade create: name={}", request.name());
+        return createService.execute(request);
     }
 
     @Override
@@ -35,9 +37,9 @@ public class AgriculturalLibraryFacadeImpl implements AgriculturalLibraryFacade 
     }
 
     @Override
-    public AgriculturalLibrary update(Long id, String userId, AgriculturalLibrary updateData) {
-        log.debug("Facade update: id={}", id);
-        return updateService.execute(id, userId, updateData);
+    public AgriculturalLibrary update(UpdateAgriLibraryDomainRequest request) {
+        log.debug("Facade update: id={}", request.id());
+        return updateService.execute(request);
     }
 
     @Override

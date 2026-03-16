@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.agrilibrary.application.service;
 
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.agrilibrary.domain.dto.UpdateAgriLibraryDomainRequest;
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.agrilibrary.domain.port.UpdateAgriLibraryPort;
 
@@ -22,23 +23,20 @@ public class UpdateAgriculturalLibraryService {
     /**
      * Atualiza os dados de um item existente na biblioteca.
      *
-     * @param id         Identificador do item
-     * @param userId     Identificador do usuário
-     * @param updateData Entidade com os novos dados
+     * @param request dados para atualização
      * @return item atualizado
      */
-    public AgriculturalLibrary execute(Long id, String userId, AgriculturalLibrary updateData) {
-        log.info("Iniciando atualizacao de item da biblioteca: id={}, userId={}", id, userId);
+    public AgriculturalLibrary execute(UpdateAgriLibraryDomainRequest request) {
+        log.info("Iniciando atualizacao de item da biblioteca: id={}, userId={}", request.id(), request.userId());
 
-        AgriculturalLibrary existing = findService.execute(id, userId);
+        AgriculturalLibrary existing = findService.execute(request.id(), request.userId());
 
-        existing.setName(updateData.getName());
-        existing.setType(updateData.getType());
-        existing.setScientificName(updateData.getScientificName());
-        existing.setDescription(updateData.getDescription());
-        existing.setSymptoms(updateData.getSymptoms());
-        existing.setControlMeasures(updateData.getControlMeasures());
+        existing.setName(request.name());
+        existing.setType(request.type());
 
-        return updatePort.update(existing);
+        AgriculturalLibrary updated = updatePort.update(existing);
+
+        log.info("Item da biblioteca atualizado com sucesso: id={}", request.id());
+        return updated;
     }
 }
