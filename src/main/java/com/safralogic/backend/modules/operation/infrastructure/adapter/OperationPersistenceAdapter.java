@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.operation.application.exception.OperationB
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
+import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
@@ -28,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class OperationPersistenceAdapter implements OperationSavePort {
+public class OperationPersistenceAdapter implements OperationSavePort, OperationUpdatePort {
 
     private final OperationRepository repository;
     private final OperationPersistenceMapper mapper;
@@ -46,6 +47,24 @@ public class OperationPersistenceAdapter implements OperationSavePort {
             throw new OperationBusinessException(
                     OperationErrorCode.OPERATION_CREATION_FAILED,
                     "Erro ao salvar operacao",
+                    operation.getId(),
+                    e);
+        }
+    }
+
+    @Override
+    @Transactional
+    public Operation update(Operation operation) {
+        log.debug("Atualizando operacao no banco: id={}, fieldId={}", operation.getId(), operation.getFieldId());
+        try {
+            OperationJpaEntity entity = mapper.toJpaEntity(operation);
+            OperationJpaEntity saved = repository.save(entity);
+            return mapper.toDomain(saved);
+        } catch (DataAccessException e) {
+            log.error("Erro ao atualizar operacao no banco: id={}, erro={}", operation.getId(), e.getMessage(), e);
+            throw new OperationBusinessException(
+                    OperationErrorCode.OPERATION_UPDATE_FAILED,
+                    "Erro ao atualizar operacao",
                     operation.getId(),
                     e);
         }

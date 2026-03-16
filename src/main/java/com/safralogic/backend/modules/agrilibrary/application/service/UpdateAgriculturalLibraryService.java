@@ -3,15 +3,13 @@ package com.safralogic.backend.modules.agrilibrary.application.service;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
-import com.safralogic.backend.modules.agrilibrary.domain.port.SaveAgriLibraryPort;
+import com.safralogic.backend.modules.agrilibrary.domain.port.UpdateAgriLibraryPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Serviço responsável pela atualização de itens na Biblioteca Agrícola.
- * Realiza a busca do item existente, valida as alterações propostas e persiste
- * as mudanças.
+ * Serviço responsável por atualizar os dados de um item da biblioteca agrícola.
  */
 @Slf4j
 @Service
@@ -19,24 +17,28 @@ import lombok.extern.slf4j.Slf4j;
 public class UpdateAgriculturalLibraryService {
 
     private final FindAgriculturalLibraryService findService;
-    private final SaveAgriLibraryPort savePort;
+    private final UpdateAgriLibraryPort updatePort;
 
     /**
-     * Atualiza um item da biblioteca com base nos dados fornecidos.
+     * Atualiza os dados de um item existente na biblioteca.
      *
-     * @param id         Identificador único do item.
-     * @param userId     Identificador do proprietário do dado (segurança).
-     * @param updateData Objeto de domínio contendo as novas informações.
-     * @return O item da biblioteca atualizado.
+     * @param id         Identificador do item
+     * @param userId     Identificador do usuário
+     * @param updateData Entidade com os novos dados
+     * @return item atualizado
      */
     public AgriculturalLibrary execute(Long id, String userId, AgriculturalLibrary updateData) {
-        log.info("Updating agricultural library item: id={}, userId={}", id, userId);
+        log.info("Iniciando atualizacao de item da biblioteca: id={}, userId={}", id, userId);
 
         AgriculturalLibrary existing = findService.execute(id, userId);
 
         existing.setName(updateData.getName());
         existing.setType(updateData.getType());
+        existing.setScientificName(updateData.getScientificName());
+        existing.setDescription(updateData.getDescription());
+        existing.setSymptoms(updateData.getSymptoms());
+        existing.setControlMeasures(updateData.getControlMeasures());
 
-        return savePort.save(existing);
+        return updatePort.update(existing);
     }
 }

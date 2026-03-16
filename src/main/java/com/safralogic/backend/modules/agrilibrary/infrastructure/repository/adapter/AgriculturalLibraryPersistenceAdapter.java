@@ -14,10 +14,7 @@ import com.safralogic.backend.modules.agrilibrary.application.exception.AgriLibr
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriLibraryErrorCode;
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
-import com.safralogic.backend.modules.agrilibrary.domain.port.DeleteAgriLibraryPort;
-import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
-import com.safralogic.backend.modules.agrilibrary.domain.port.ListAgriLibraryPort;
-import com.safralogic.backend.modules.agrilibrary.domain.port.SaveAgriLibraryPort;
+import com.safralogic.backend.modules.agrilibrary.domain.port.*;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.AgriculturalLibraryRepository;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.entity.AgriculturalLibraryJpaEntity;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapper;
@@ -34,7 +31,8 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 public class AgriculturalLibraryPersistenceAdapter
-        implements SaveAgriLibraryPort, FindAgriLibraryPort, DeleteAgriLibraryPort, ListAgriLibraryPort {
+        implements SaveAgriLibraryPort, FindAgriLibraryPort, DeleteAgriLibraryPort, ListAgriLibraryPort,
+        UpdateAgriLibraryPort {
 
     private final AgriculturalLibraryRepository repository;
     private final AgriculturalLibraryPersistenceMapper persistenceMapper;
@@ -52,6 +50,24 @@ public class AgriculturalLibraryPersistenceAdapter
             throw new AgriLibraryBusinessException(
                     AgriLibraryErrorCode.AGRILIBRARY_CREATION_FAILED,
                     "Erro ao salvar item na biblioteca",
+                    entity.getId(),
+                    e);
+        }
+    }
+
+    @Override
+    @Transactional
+    public AgriculturalLibrary update(AgriculturalLibrary entity) {
+        log.debug("Atualizando item na biblioteca agricola: id={}, name={}", entity.getId(), entity.getName());
+        try {
+            AgriculturalLibraryJpaEntity jpaEntity = persistenceMapper.toJpaEntity(entity);
+            AgriculturalLibraryJpaEntity saved = repository.save(jpaEntity);
+            return persistenceMapper.toDomainEntity(saved);
+        } catch (DataAccessException e) {
+            log.error("Erro ao atualizar item na biblioteca: id={}, erro={}", entity.getId(), e.getMessage(), e);
+            throw new AgriLibraryBusinessException(
+                    AgriLibraryErrorCode.AGRILIBRARY_UPDATE_FAILED,
+                    "Erro ao atualizar item na biblioteca",
                     entity.getId(),
                     e);
         }
