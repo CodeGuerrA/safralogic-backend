@@ -7,44 +7,37 @@ import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.Getter;
 
-@Getter
 /**
- * Exceção padronizada para o módulo.
- * Implementa a regra de 2 construtores para separação de responsabilidades entre camadas.
+ * Exceção lançada quando uma operação não é encontrada no sistema.
+ * Segue o padrão de BusinessException com resolveStatus para consistência.
  */
+@Getter
 public class OperationNotFoundException extends BusinessException {
 
     private static final String METADATA_OPERATION_ID = "operationId";
     private final OperationErrorCode operationErrorCode;
     private final Long operationId;
 
-    /**
-     * Construtor para violações de regras de negócio (Camada de Aplicação).
-     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
-     *
-     * @param errorCode Código de erro específico do domínio
-     * @param message Mensagem detalhada para log e depuração
-     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
-     */
-    public OperationNotFoundException(OperationErrorCode errorCode, String message, Long operationId) {
-        super(errorCode.getMessageKey(), message, HttpStatus.NOT_FOUND);
-        this.operationErrorCode = errorCode;
-        this.operationId = operationId;
-        addMetadata(METADATA_OPERATION_ID, operationId);
+    private static HttpStatus resolveStatus(OperationErrorCode errorCode) {
+        return switch (errorCode) {
+            case OPERATION_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            default -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
     }
 
     /**
-     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
-     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     * Construtor para recurso não encontrado.
      *
-     * @param message Mensagem descrevendo a falha técnica
-     * @param identifier Identificador do recurso relacionado
-     * @param cause A causa raiz da exceção
+     * @param errorCode   Código de erro específico do domínio
+     * @param message     Mensagem detalhada para log e depuração
+     * @param operationId Identificador da operação não encontrada
      */
-    public OperationNotFoundException(String message, Long operationId, Throwable cause) {
-        super(OperationErrorCode.OPERATION_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.operationErrorCode = OperationErrorCode.OPERATION_NOT_FOUND;
+    public OperationNotFoundException(OperationErrorCode errorCode, String message, Long operationId) {
+        super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
+        this.operationErrorCode = errorCode;
         this.operationId = operationId;
-        addMetadata(METADATA_OPERATION_ID, operationId);
+        if (operationId != null) {
+            addMetadata(METADATA_OPERATION_ID, operationId);
+        }
     }
 }

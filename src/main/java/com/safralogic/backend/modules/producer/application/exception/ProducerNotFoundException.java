@@ -41,21 +41,4 @@ public class ProducerNotFoundException extends BusinessException {
             addMetadata(METADATA_PRODUCER_ID, identifier);
         }
     }
-
-    /**
-     * Construtor para recurso não encontrado com causa raiz.
-     *
-     * @param errorCode  Código de erro específico (geralmente PRODUCER_NOT_FOUND)
-     * @param message    Mensagem de log interna
-     * @param identifier Identificador do produtor não encontrado
-     * @param cause      Causa original da exceção
-     */
-    public ProducerNotFoundException(ProducerErrorCode errorCode, String message, Long identifier, Throwable cause) {
-        super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
-        this.producerErrorCode = errorCode;
-        this.identifier = identifier;
-        if (identifier != null) {
-            addMetadata(METADATA_PRODUCER_ID, identifier);
-        }
-    }
 }

@@ -127,13 +127,13 @@ BusinessException (abstrata)
 ├── ProducerNotFoundException      → 404
 ├── ProducerBusinessException      → variavel
 ├── FarmNotFoundException          → 404
-├── FarmPersistenceException       → 500
+├── FarmBusinessException          → 500
 ├── FieldNotFoundException         → 404
-├── FieldPersistenceException      → 500
+├── FieldBusinessException          → 500
 ├── OperationNotFoundException     → 404
-├── OperationPersistenceException  → 500
+├── OperationBusinessException      → 500
 ├── AgriLibraryNotFoundException   → 404
-├── AgriLibraryPersistenceException → 500
+├── AgriLibraryBusinessException    → 500
 ├── KeycloakException              → variavel (401, 404, 500, 502, 503)
 ├── EmailSendException             → 503
 ├── EmailTemplateException         → 500

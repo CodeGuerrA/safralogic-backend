@@ -21,7 +21,10 @@ public enum FarmErrorCode {
     FARM_UPDATE_FAILED("farm.update.failed"),
 
     // erros de deleção
-    FARM_DELETION_FAILED("farm.deletion.failed");
+    FARM_DEACTIVATION_FAILED("farm.deactivation.failed"),
+
+    // erros de leitura
+    FARM_READ_FAILED("farm.read.failed");
 
     private final String messageKey;
 }

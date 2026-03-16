@@ -14,6 +14,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
+import com.safralogic.backend.modules.producer.application.validator.ProducerDocumentUpdateValidator;
+import com.safralogic.backend.modules.producer.application.validator.ProducerEmailUpdateValidator;
 import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
@@ -22,10 +24,6 @@ import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 
 /**
  * Testes unitários para o serviço {@link UpdateProducerService}.
- * Valida a lógica de atualização dos dados de produtores existentes,
- * verificando
- * cenários de sucesso e tratamento de exceções em caso de produtor não
- * localizado.
  */
 @ExtendWith(MockitoExtension.class)
 class UpdateProducerServiceTest {
@@ -36,15 +34,15 @@ class UpdateProducerServiceTest {
     @Mock
     private ProducerUpdatePort updatePort;
 
+    @Mock
+    private ProducerEmailUpdateValidator emailUpdateValidator;
+
+    @Mock
+    private ProducerDocumentUpdateValidator documentUpdateValidator;
+
     @InjectMocks
     private UpdateProducerService updateProducerService;
 
-    /**
-     * Valida a atualização bem-sucedida de um produtor quando o mesmo é encontrado
-     * na base.
-     * Verifica o fluxo completo de busca, alteração do estado da entidade e
-     * persistência.
-     */
     @Test
     @DisplayName("Deve atualizar um produtor com sucesso quando ele existir")
     void should_update_producer_when_exists() {
@@ -67,12 +65,10 @@ class UpdateProducerServiceTest {
         assertEquals(request.email(), result.getEmail());
         verify(findPort, times(1)).findById(request.id(), request.userId());
         verify(updatePort, times(1)).update(any(Producer.class));
+        verify(emailUpdateValidator).validate(existingProducer, request.email());
+        verify(documentUpdateValidator).validate(existingProducer, request.document());
     }
 
-    /**
-     * Garante que o sistema lance uma exceção apropriada quando tenta atualizar
-     * um produtor que não consta no banco de dados.
-     */
     @Test
     @DisplayName("Deve lancar ProducerNotFoundException quando o produtor nao existir")
     void should_throw_exception_when_producer_not_found() {

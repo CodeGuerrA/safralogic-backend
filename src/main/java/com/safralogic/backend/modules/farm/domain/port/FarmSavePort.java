@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.farm.domain.port;
 
+import java.util.List;
+
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 
 /**
@@ -17,4 +19,6 @@ public interface FarmSavePort {
      * @return fazenda salva com ID gerado
      */
     Farm save(Farm farm);
+
+    List<Farm> saveAll(List<Farm> farms);
 }

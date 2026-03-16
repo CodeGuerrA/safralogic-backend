@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.field.domain.port;
 
+import java.util.List;
+
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 /**
@@ -7,4 +9,6 @@ import com.safralogic.backend.modules.field.domain.entity.Field;
  */
 public interface FieldSavePort {
     Field save(Field field);
+
+    List<Field> saveAll(List<Field> fields);
 }

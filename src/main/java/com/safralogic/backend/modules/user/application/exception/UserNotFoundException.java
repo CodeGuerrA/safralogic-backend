@@ -7,31 +7,37 @@ import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.Getter;
 
-@Getter
 /**
- * Exceção padronizada para o módulo.
- * Implementa a regra de 2 construtores para separação de responsabilidades
- * entre camadas.
+ * Exceção lançada quando um usuário não é encontrado no sistema.
+ * Segue o padrão de BusinessException com resolveStatus para consistência.
  */
+@Getter
 public class UserNotFoundException extends BusinessException {
 
     private static final String METADATA_IDENTIFIER = "identifier";
     private final UserErrorCode userErrorCode;
     private final String identifier;
 
+    private static HttpStatus resolveStatus(UserErrorCode errorCode) {
+        return switch (errorCode) {
+            case USER_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            default -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
+    }
+
     /**
      * Construtor para violações de regras de negócio (Camada de Aplicação).
-     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
      *
      * @param errorCode  Código de erro específico do domínio
      * @param message    Mensagem detalhada para log e depuração
-     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
+     * @param identifier Identificador do usuário (ID, Email, etc.)
      */
     public UserNotFoundException(UserErrorCode errorCode, String message, String identifier) {
-        super(errorCode.getMessageKey(), message, HttpStatus.NOT_FOUND);
+        super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
         this.identifier = identifier;
-        if (identifier != null)
+        if (identifier != null) {
             addMetadata(METADATA_IDENTIFIER, identifier);
+        }
     }
 }

@@ -7,44 +7,37 @@ import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.Getter;
 
-@Getter
 /**
- * Exceção padronizada para o módulo.
- * Implementa a regra de 2 construtores para separação de responsabilidades entre camadas.
+ * Exceção de "Recurso não encontrado" para a Biblioteca Agrícola.
+ * Segue o padrão de BusinessException com resolveStatus para consistência.
  */
+@Getter
 public class AgriLibraryNotFoundException extends BusinessException {
 
-    private static final String METADATA_LIBRARY_ID = "libraryId";
-    private final AgriLibraryErrorCode libraryErrorCode;
-    private final Long libraryId;
+    private static final String METADATA_ITEM_ID = "agriLibraryItemId";
+    private final AgriLibraryErrorCode operationErrorCode;
+    private final Long agriLibraryItemId;
 
-    /**
-     * Construtor para violações de regras de negócio (Camada de Aplicação).
-     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
-     *
-     * @param errorCode Código de erro específico do domínio
-     * @param message Mensagem detalhada para log e depuração
-     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
-     */
-    public AgriLibraryNotFoundException(AgriLibraryErrorCode errorCode, String message, Long libraryId) {
-        super(errorCode.getMessageKey(), message, HttpStatus.NOT_FOUND);
-        this.libraryErrorCode = errorCode;
-        this.libraryId = libraryId;
-        addMetadata(METADATA_LIBRARY_ID, libraryId);
+    private static HttpStatus resolveStatus(AgriLibraryErrorCode errorCode) {
+        return switch (errorCode) {
+            case AGRILIBRARY_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            default -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
     }
 
     /**
-     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
-     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     * Construtor para recurso não encontrado.
      *
-     * @param message Mensagem descrevendo a falha técnica
-     * @param identifier Identificador do recurso relacionado
-     * @param cause A causa raiz da exceção
+     * @param errorCode Código de erro específico do domínio
+     * @param message   Mensagem detalhada para log e depuração
+     * @param itemId    Identificador do recurso relacionado
      */
-    public AgriLibraryNotFoundException(String message, Long libraryId, Throwable cause) {
-        super(AgriLibraryErrorCode.AGRI_LIBRARY_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.libraryErrorCode = AgriLibraryErrorCode.AGRI_LIBRARY_NOT_FOUND;
-        this.libraryId = libraryId;
-        addMetadata(METADATA_LIBRARY_ID, libraryId);
+    public AgriLibraryNotFoundException(AgriLibraryErrorCode errorCode, String message, Long itemId) {
+        super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
+        this.operationErrorCode = errorCode;
+        this.agriLibraryItemId = itemId;
+        if (itemId != null) {
+            addMetadata(METADATA_ITEM_ID, itemId);
+        }
     }
 }

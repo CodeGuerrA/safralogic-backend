@@ -44,17 +44,17 @@ public class DeactivateFieldsByFarmIdService {
             return;
         }
 
-        int count = 0;
-        for (Field field : fields) {
-            field.deactivate();
-            savePort.save(field);
+        // Passo 1: Aplica o soft delete em memória e persiste em batch
+        fields.forEach(Field::deactivate);
+        savePort.saveAll(fields);
 
+        // Passo 2: Publica eventos para cascata nos módulos inferiores (se houver)
+        fields.forEach(field -> {
             log.info("Publicando evento de inativacao para talhao: id={}, userId={}", field.getId(), userId);
             eventPublisher.publishEvent(new FieldDeletedEvent(field.getId(), userId));
+        });
 
-            count++;
-        }
-
-        log.info("Inativados {} talhoes (e eventos de cascata publicados) da fazenda: farmId={}", count, farmId);
+        log.info("Inativados {} talhoes (e eventos de cascata publicados) da fazenda: farmId={}", fields.size(),
+                farmId);
     }
 }

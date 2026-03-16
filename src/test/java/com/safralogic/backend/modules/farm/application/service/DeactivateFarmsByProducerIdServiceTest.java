@@ -1,7 +1,9 @@
 package com.safralogic.backend.modules.farm.application.service;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
@@ -42,7 +44,7 @@ class DeactivateFarmsByProducerIdServiceTest {
 
         assertFalse(farm1.isActive());
         assertFalse(farm2.isActive());
-        verify(savePort, times(2)).save(any(Farm.class));
+        verify(savePort, times(1)).saveAll(anyList());
 
         ArgumentCaptor<FarmDeletedEvent> captor = ArgumentCaptor.forClass(FarmDeletedEvent.class);
         verify(eventPublisher, times(2)).publishEvent(captor.capture());
@@ -57,6 +59,7 @@ class DeactivateFarmsByProducerIdServiceTest {
 
         service.execute(99L, "user-test");
 
+        verify(savePort, never()).saveAll(anyList());
         verify(savePort, never()).save(any());
         verify(eventPublisher, never()).publishEvent(any());
     }

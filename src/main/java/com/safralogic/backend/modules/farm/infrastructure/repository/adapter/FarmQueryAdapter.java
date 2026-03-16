@@ -9,10 +9,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.farm.application.exception.FarmBusinessException;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmListPort;
-import com.safralogic.backend.modules.farm.infrastructure.exception.FarmPersistenceException;
 import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
 
@@ -52,7 +53,8 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
             return farmRepository.findByIdAndUserId(id, userId).map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar fazenda por id={}: {}", id, e.getMessage(), e);
-            throw new FarmPersistenceException(
+            throw new FarmBusinessException(
+                    FarmErrorCode.FARM_READ_FAILED,
                     "Erro ao buscar fazenda por ID",
                     id,
                     e);
@@ -69,7 +71,11 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
         } catch (DataAccessException e) {
             log.error("Erro ao listar de forma completa as fazendas do produtor: producerId={}, erro={}", producerId,
                     e.getMessage(), e);
-            throw new FarmPersistenceException("Erro ao buscar as fazendas do produtor", null, e);
+            throw new FarmBusinessException(
+                    FarmErrorCode.FARM_READ_FAILED,
+                    "Erro ao buscar as fazendas do produtor",
+                    null,
+                    e);
         }
     }
 
@@ -91,7 +97,8 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
         } catch (DataAccessException e) {
             log.error("Erro ao listar fazendas: producerId={}, userId={}, erro={}", producerId, userId, e.getMessage(),
                     e);
-            throw new FarmPersistenceException(
+            throw new FarmBusinessException(
+                    FarmErrorCode.FARM_READ_FAILED,
                     "Erro ao listar fazendas",
                     null,
                     e);

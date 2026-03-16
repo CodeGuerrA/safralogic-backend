@@ -4,18 +4,27 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Códigos de erro específicos do módulo de operações.
+ * Códigos de erro para o módulo de Operação Agrícola.
+ * Cada código mapeia para uma entrada no messages.properties.
  */
 @Getter
 @RequiredArgsConstructor
 public enum OperationErrorCode {
 
-    OPERATION_NOT_FOUND("error.operation.not.found", "The requested operation could not be found."),
-    OPERATION_CREATION_FAILED("error.operation.creation.failed", "Failed to create operation."),
-    OPERATION_UPDATE_FAILED("error.operation.update.failed", "Failed to update operation."),
-    INVALID_OPERATION_DATA("error.operation.invalid.data", "The provided operation data is invalid."),
-    OPERATION_DELETION_FAILED("error.operation.deletion.failed", "Failed to delete operation.");
+    // erros de criação
+    OPERATION_CREATION_FAILED("operation.creation.failed"),
+
+    // erros de busca
+    OPERATION_NOT_FOUND("operation.not.found"),
+
+    // erros de atualização
+    OPERATION_UPDATE_FAILED("operation.update.failed"),
+
+    // erros de deleção
+    OPERATION_DEACTIVATION_FAILED("operation.deactivation.failed"),
+
+    // erros de leitura
+    OPERATION_READ_FAILED("operation.read.failed");
 
     private final String messageKey;
-    private final String defaultMessage;
 }

@@ -14,8 +14,8 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
+import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.infrastructure.exception.FieldPersistenceException;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapperImpl;
@@ -102,6 +102,6 @@ class FieldPersistenceAdapterTest {
     @Test
     void should_throwPersistenceException_on_error() {
         Field invalidField = Field.builder().farmId(null).identification("Test").build();
-        assertThrows(FieldPersistenceException.class, () -> adapter.save(invalidField));
+        assertThrows(FieldBusinessException.class, () -> adapter.save(invalidField));
     }
 }

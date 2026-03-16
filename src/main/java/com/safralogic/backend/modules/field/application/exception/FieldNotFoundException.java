@@ -9,7 +9,7 @@ import lombok.Getter;
 
 /**
  * Exceção lançada quando um talhão não é encontrado no sistema.
- * Segue o padrão de BusinessException com metadados para auditoria.
+ * Segue o padrão de BusinessException com resolveStatus para consistência.
  */
 @Getter
 public class FieldNotFoundException extends BusinessException {
@@ -18,33 +18,26 @@ public class FieldNotFoundException extends BusinessException {
     private final FieldErrorCode fieldErrorCode;
     private final Long fieldId;
 
-    /**
-     * Construtor para violações de regras de negócio (Camada de Aplicação).
-     * Utilizado quando uma validação falha sem disparar uma exceção de sistema.
-     *
-     * @param errorCode Código de erro específico do domínio
-     * @param message Mensagem detalhada para log e depuração
-     * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
-     */
-    public FieldNotFoundException(FieldErrorCode errorCode, String message, Long fieldId) {
-        super(errorCode.getMessageKey(), message, HttpStatus.NOT_FOUND);
-        this.fieldErrorCode = errorCode;
-        this.fieldId = fieldId;
-        addMetadata(METADATA_FIELD_ID, fieldId);
+    private static HttpStatus resolveStatus(FieldErrorCode errorCode) {
+        return switch (errorCode) {
+            case FIELD_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            default -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
     }
 
     /**
-     * Construtor para erros técnicos encapsulados (Camada de Infraestrutura).
-     * Utilizado para envolver exceções de frameworks (Spring, Keycloak, etc.) mantendo o contexto.
+     * Construtor para recurso não encontrado.
      *
-     * @param message Mensagem descrevendo a falha técnica
-     * @param identifier Identificador do recurso relacionado
-     * @param cause A causa raiz da exceção
+     * @param errorCode Código de erro específico do domínio
+     * @param message   Mensagem detalhada para log e depuração
+     * @param fieldId   Identificador do talhão não encontrado
      */
-    public FieldNotFoundException(String message, Long fieldId, Throwable cause) {
-        super(FieldErrorCode.FIELD_NOT_FOUND.getMessageKey(), message, cause, HttpStatus.NOT_FOUND);
-        this.fieldErrorCode = FieldErrorCode.FIELD_NOT_FOUND;
+    public FieldNotFoundException(FieldErrorCode errorCode, String message, Long fieldId) {
+        super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
+        this.fieldErrorCode = errorCode;
         this.fieldId = fieldId;
-        addMetadata(METADATA_FIELD_ID, fieldId);
+        if (fieldId != null) {
+            addMetadata(METADATA_FIELD_ID, fieldId);
+        }
     }
 }

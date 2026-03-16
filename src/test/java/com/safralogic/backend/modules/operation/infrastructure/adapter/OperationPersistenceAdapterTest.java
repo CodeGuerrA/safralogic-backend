@@ -2,7 +2,10 @@ package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,7 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import com.safralogic.backend.modules.operation.application.exception.OperationPersistenceException;
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.fixture.OperationFixture;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
@@ -49,7 +52,7 @@ class OperationPersistenceAdapterTest {
     }
 
     @Test
-    void should_ThrowOperationPersistenceException_when_SaveFails() {
+    void should_ThrowOperationBusinessException_when_SaveFails() {
         // Arrange
         Operation operation = OperationFixture.validPlantingOperation();
         OperationJpaEntity entity = OperationFixture.validJpaEntity();
@@ -59,27 +62,26 @@ class OperationPersistenceAdapterTest {
 
         // Act & Assert
         assertThatThrownBy(() -> adapter.save(operation))
-                .isInstanceOf(OperationPersistenceException.class)
+                .isInstanceOf(OperationBusinessException.class)
                 .hasMessageContaining("Erro ao salvar operacao");
     }
 
     @Test
-    void should_DeleteOperation_when_MethodCalled() {
+    void should_SaveAllOperations_when_Called() {
+        // Arrange
+        List<Operation> operations = List.of(OperationFixture.validPlantingOperation());
+        OperationJpaEntity entity = OperationFixture.validJpaEntity();
+        List<OperationJpaEntity> entities = List.of(entity);
+
+        when(mapper.toJpaEntity(operations.get(0))).thenReturn(entity);
+        when(repository.saveAll(entities)).thenReturn(entities);
+        when(mapper.toDomain(entity)).thenReturn(operations.get(0));
+
         // Act
-        adapter.deleteById(1L);
+        List<Operation> saved = adapter.saveAll(operations);
 
         // Assert
-        verify(repository).deleteById(1L);
-    }
-
-    @Test
-    void should_ThrowOperationPersistenceException_when_DeleteFails() {
-        // Arrange
-        doThrow(new DataIntegrityViolationException("DB Error")).when(repository).deleteById(1L);
-
-        // Act & Assert
-        assertThatThrownBy(() -> adapter.deleteById(1L))
-                .isInstanceOf(OperationPersistenceException.class)
-                .hasMessageContaining("Erro ao deletar operacao");
+        assertThat(saved).hasSize(1);
+        verify(repository).saveAll(entities);
     }
 }

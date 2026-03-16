@@ -9,10 +9,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
-import com.safralogic.backend.modules.field.infrastructure.exception.FieldPersistenceException;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapper;
@@ -39,7 +40,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
             return repository.findById(id).map(mapper::toDomainEntity);
         } catch (Exception e) {
             log.error("Erro na busca de talhao: erro={}", e.getMessage(), e);
-            throw new FieldPersistenceException("Erro ao buscar talhao por ID", id, e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhao por ID", id, e);
         }
     }
 
@@ -51,7 +52,8 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
             return repository.findByIdAndFarmId(id, farmId).map(mapper::toDomainEntity);
         } catch (Exception e) {
             log.error("Erro na busca de talhao por farmId: erro={}", e.getMessage(), e);
-            throw new FieldPersistenceException("Erro ao buscar talhao por ID e Farm ID", id, e); // Updated this line
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhao por ID e Farm ID",
+                    id, e); // Updated this line
         }
     }
 
@@ -65,7 +67,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
                     .toList();
         } catch (DataAccessException e) {
             log.error("Erro na listagem completa de talhoes por fazenda: erro={}", e.getMessage(), e);
-            throw new FieldPersistenceException("Erro ao listar talhoes", farmId, e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao listar talhoes", farmId, e);
         }
     }
 
@@ -86,7 +88,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
             return entities.map(mapper::toDomainEntity);
         } catch (DataAccessException e) {
             log.error("Erro na listagem de talhoes: farmId={}, userId={}, erro={}", farmId, userId, e.getMessage(), e);
-            throw new FieldPersistenceException("Erro ao listar talhoes", farmId, e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao listar talhoes", farmId, e);
         }
     }
 }

@@ -1,19 +1,31 @@
 package com.safralogic.backend.modules.agrilibrary.domain.enums;
 
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
- * ENUM: Error codes específicos para o módulo AgriLibrary.
+ * Códigos de erro para o módulo de Biblioteca Agrícola (Pragas, Doenças,
+ * Deficiências).
+ * Cada código mapeia para uma entrada no messages.properties.
  */
 @Getter
+@RequiredArgsConstructor
 public enum AgriLibraryErrorCode {
 
-    AGRI_LIBRARY_NOT_FOUND("error.agrilibrary.not_found"),
-    AGRI_LIBRARY_PERSISTENCE_ERROR("error.agrilibrary.persistence");
+    // erros de criação
+    AGRILIBRARY_CREATION_FAILED("agrilibrary.creation.failed"),
+
+    // erros de busca
+    AGRILIBRARY_NOT_FOUND("agrilibrary.not.found"),
+
+    // erros de atualização
+    AGRILIBRARY_UPDATE_FAILED("agrilibrary.update.failed"),
+
+    // erros de deleção
+    AGRILIBRARY_DEACTIVATION_FAILED("agrilibrary.deactivation.failed"),
+
+    // erros de leitura
+    AGRILIBRARY_READ_FAILED("agrilibrary.read.failed");
 
     private final String messageKey;
-
-    AgriLibraryErrorCode(String messageKey) {
-        this.messageKey = messageKey;
-    }
 }

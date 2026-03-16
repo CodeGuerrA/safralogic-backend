@@ -45,18 +45,19 @@ public class DeactivateFarmsByProducerIdService {
             return;
         }
 
-        int count = 0;
-        for (Farm farm : farms) {
-            farm.deactivate();
-            savePort.save(farm);
+        // Passo 1: aplica o soft delete em memória em todos os produtores e persiste em
+        // batch
+        farms.forEach(Farm::deactivate);
+        savePort.saveAll(farms);
 
+        // Passo 2: publica um evento por produtor para acionar a cascata nos módulos
+        // inferiores (Farm)
+        farms.forEach(farm -> {
             log.info("Publicando evento de inativacao para fazenda: id={}, userId={}", farm.getId(), userId);
             eventPublisher.publishEvent(new FarmDeletedEvent(farm.getId(), userId));
+        });
 
-            count++;
-        }
-
-        log.info("Inativadas {} fazendas (e eventos de cascata publicados) do produtor: producerId={}", count,
+        log.info("Inativadas {} fazendas (e eventos de cascata publicados) do produtor: producerId={}", farms.size(),
                 producerId);
     }
 }

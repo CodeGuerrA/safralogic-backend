@@ -4,11 +4,11 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.agrilibrary.application.exception.AgriLibraryNotFoundException;
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
+import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriLibraryErrorCode;
 import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriLibraryErrorCode;
 
 @Slf4j
 @Service
@@ -23,7 +23,8 @@ public class FindAgriculturalLibraryService {
         return findPort.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> {
                     log.warn("Agricultural library item not found: id={}, userId={}", id, userId);
-                    return new AgriLibraryNotFoundException(AgriLibraryErrorCode.AGRI_LIBRARY_NOT_FOUND, "Biblioteca não encontrada", id);
+                    return new AgriLibraryNotFoundException(AgriLibraryErrorCode.AGRILIBRARY_NOT_FOUND,
+                            "Biblioteca não encontrada", id);
                 });
     }
 }
