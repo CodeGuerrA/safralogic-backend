@@ -16,7 +16,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.safralogic.backend.modules.cycle.api.dto.request.CreateCycleRequest;
-import com.safralogic.backend.modules.cycle.api.dto.request.UpdateCycleRequest;
 import com.safralogic.backend.modules.cycle.api.dto.response.CycleResponse;
 import com.safralogic.backend.modules.cycle.api.mapper.CycleApiMapper;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
@@ -32,8 +31,8 @@ class CycleControllerTest {
 
     @Test
     void should_createCycle_andReturn201() {
-        CreateCycleRequest request = new CreateCycleRequest("Safra Soja 2025/26", LocalDate.of(2025, 10, 1));
-        Cycle cycle = Cycle.builder().id(1L).build();
+        CreateCycleRequest request = new CreateCycleRequest(LocalDate.of(2025, 10, 1));
+        Cycle cycle = Cycle.builder().id(1L).name("Safra Soja 2025/26").build();
         CycleResponse response = new CycleResponse(1L, 5L, "Safra Soja 2025/26", "Soja",
                 LocalDate.of(2025, 10, 1), null, CycleStatus.ACTIVE, null, null);
 
@@ -43,26 +42,29 @@ class CycleControllerTest {
         ResponseEntity<CycleResponse> result = controller.createCycle(5L, request);
 
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
-        assertEquals(1L, result.getBody().id());
+        assertEquals("Safra Soja 2025/26", result.getBody().name());
     }
 
     @Test
-    void should_findCycle_andReturn200() {
-        Cycle cycle = Cycle.builder().id(1L).build();
-        CycleResponse response = new CycleResponse(1L, 5L, "Safra", "Soja", null, null, CycleStatus.ACTIVE, null, null);
+    void should_finalizeCycle_andReturn200() {
+        Cycle cycle = Cycle.builder().id(1L).status(CycleStatus.COMPLETED).endDate(LocalDate.now()).build();
+        CycleResponse response = new CycleResponse(1L, 5L, "Safra Soja 2025/26", "Soja",
+                LocalDate.of(2025, 10, 1), LocalDate.now(), CycleStatus.COMPLETED, null, null);
 
-        when(facade.findCycleById(1L)).thenReturn(cycle);
+        when(facade.completeCycle(any())).thenReturn(cycle);
         when(mapper.toResponse(cycle)).thenReturn(response);
 
-        ResponseEntity<CycleResponse> result = controller.findCycleById(1L);
+        ResponseEntity<CycleResponse> result = controller.finalizeCycle(1L);
 
         assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertEquals(CycleStatus.COMPLETED, result.getBody().status());
     }
 
     @Test
     void should_listCycles_andReturn200() {
         List<Cycle> cycles = List.of(Cycle.builder().id(1L).build());
-        CycleResponse response = new CycleResponse(1L, 5L, "Safra", "Soja", null, null, CycleStatus.ACTIVE, null, null);
+        CycleResponse response = new CycleResponse(1L, 5L, "Safra Soja 2025/26", "Soja",
+                null, null, CycleStatus.ACTIVE, null, null);
 
         when(facade.listCyclesByField(5L)).thenReturn(cycles);
         when(mapper.toResponse(any())).thenReturn(response);
@@ -71,30 +73,5 @@ class CycleControllerTest {
 
         assertEquals(HttpStatus.OK, result.getStatusCode());
         assertEquals(1, result.getBody().size());
-    }
-
-    @Test
-    void should_updateCycle_andReturn200() {
-        UpdateCycleRequest request = new UpdateCycleRequest(null, null, CycleStatus.COMPLETED);
-        Cycle cycle = Cycle.builder().id(1L).status(CycleStatus.COMPLETED).build();
-        CycleResponse response = new CycleResponse(1L, 5L, "Safra", "Soja", null, LocalDate.now(), CycleStatus.COMPLETED, null, null);
-
-        when(facade.updateCycle(any())).thenReturn(cycle);
-        when(mapper.toResponse(cycle)).thenReturn(response);
-
-        ResponseEntity<CycleResponse> result = controller.updateCycle(1L, request);
-
-        assertEquals(HttpStatus.OK, result.getStatusCode());
-        assertEquals(CycleStatus.COMPLETED, result.getBody().status());
-    }
-
-    @Test
-    void should_deleteCycle_andReturn204() {
-        doNothing().when(facade).deleteCycle(1L);
-
-        ResponseEntity<Void> result = controller.deleteCycle(1L);
-
-        assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
-        verify(facade).deleteCycle(1L);
     }
 }
