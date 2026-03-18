@@ -1,0 +1,64 @@
+package com.safralogic.backend.modules.cycle.infrastructure.repository.entity;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+import jakarta.persistence.*;
+
+import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
+import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
+
+import lombok.*;
+
+@Entity
+@Table(name = "cycles", indexes = {
+        @Index(name = "idx_cycles_field_id_status", columnList = "field_id, status")
+})
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class CycleJpaEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false, updatable = false)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "field_id", nullable = false)
+    private FieldJpaEntity field;
+
+    @Column(name = "name", nullable = false)
+    private String name;
+
+    @Column(name = "culture", nullable = false)
+    private String culture;
+
+    @Column(name = "start_date", nullable = false)
+    private LocalDate startDate;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private CycleStatus status;
+
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
+}

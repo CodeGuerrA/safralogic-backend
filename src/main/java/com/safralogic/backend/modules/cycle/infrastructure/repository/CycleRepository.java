@@ -1,0 +1,24 @@
+package com.safralogic.backend.modules.cycle.infrastructure.repository;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
+import com.safralogic.backend.modules.cycle.infrastructure.repository.entity.CycleJpaEntity;
+
+@Repository
+public interface CycleRepository extends JpaRepository<CycleJpaEntity, Long> {
+
+    @Query("SELECT c FROM CycleJpaEntity c WHERE c.field.id = :fieldId AND c.status = :status")
+    Optional<CycleJpaEntity> findByFieldIdAndStatus(
+            @Param("fieldId") Long fieldId,
+            @Param("status") CycleStatus status);
+
+    @Query("SELECT c FROM CycleJpaEntity c WHERE c.field.id = :fieldId ORDER BY c.startDate DESC")
+    List<CycleJpaEntity> findAllByFieldId(@Param("fieldId") Long fieldId);
+}
