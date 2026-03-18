@@ -1,0 +1,71 @@
+package com.safralogic.backend.modules.cycle.infrastructure.repository.adapter;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.dao.DataAccessException;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
+import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.CycleListPort;
+import com.safralogic.backend.modules.cycle.infrastructure.repository.CycleRepository;
+import com.safralogic.backend.modules.cycle.infrastructure.repository.mapper.CyclePersistenceMapper;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class CycleQueryAdapter implements CycleFindPort, CycleListPort {
+
+    private final CycleRepository repository;
+    private final CyclePersistenceMapper mapper;
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Cycle> findById(Long id) {
+        try {
+            log.debug("Buscando ciclo por id: id={}", id);
+            return repository.findById(id).map(mapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar ciclo: id={}, erro={}", id, e.getMessage(), e);
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_PERSISTENCE_ERROR,
+                    "Erro ao buscar ciclo por ID", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Cycle> findActiveByFieldId(Long fieldId) {
+        try {
+            log.debug("Buscando ciclo ativo do talhao: fieldId={}", fieldId);
+            return repository.findByFieldIdAndStatus(fieldId, CycleStatus.ACTIVE)
+                    .map(mapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar ciclo ativo: fieldId={}, erro={}", fieldId, e.getMessage(), e);
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_PERSISTENCE_ERROR,
+                    "Erro ao buscar ciclo ativo do talhão", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Cycle> findAllByFieldId(Long fieldId) {
+        try {
+            log.debug("Listando ciclos do talhao: fieldId={}", fieldId);
+            return repository.findAllByFieldId(fieldId).stream()
+                    .map(mapper::toDomainEntity)
+                    .toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar ciclos do talhao: fieldId={}, erro={}", fieldId, e.getMessage(), e);
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_PERSISTENCE_ERROR,
+                    "Erro ao listar ciclos do talhão", e);
+        }
+    }
+}
