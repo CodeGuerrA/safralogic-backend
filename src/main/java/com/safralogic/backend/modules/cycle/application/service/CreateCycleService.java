@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.cycle.application.service;
 
+import java.time.LocalDate;
+
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
@@ -43,16 +45,32 @@ public class CreateCycleService {
                     "Já existe ciclo ativo para o talhão: fieldId=" + request.fieldId());
         });
 
+        String name = generateCycleName(field.getCurrentCrop(), request.startDate());
+
         Cycle newCycle = Cycle.builder()
                 .fieldId(request.fieldId())
-                .name(request.name())
+                .name(name)
                 .culture(field.getCurrentCrop())
                 .startDate(request.startDate())
                 .status(CycleStatus.ACTIVE)
                 .build();
 
         Cycle saved = savePort.save(newCycle);
-        log.info("Ciclo criado com sucesso: id={}, fieldId={}", saved.getId(), saved.getFieldId());
+        log.info("Ciclo criado: id={}, nome='{}', fieldId={}", saved.getId(), saved.getName(), saved.getFieldId());
         return saved;
+    }
+
+    private String generateCycleName(String culture, LocalDate startDate) {
+        int year = startDate.getYear();
+        int baseYear;
+        int shortYear;
+        if (startDate.getMonthValue() >= 7) {
+            baseYear = year;
+            shortYear = (year + 1) % 100;
+        } else {
+            baseYear = year - 1;
+            shortYear = year % 100;
+        }
+        return String.format("Safra %s %d/%02d", culture, baseYear, shortYear);
     }
 }

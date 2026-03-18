@@ -4,6 +4,5 @@ import java.time.LocalDate;
 
 public record CreateCycleDomainRequest(
         Long fieldId,
-        String name,
         LocalDate startDate
 ) {}

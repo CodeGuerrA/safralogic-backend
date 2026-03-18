@@ -57,7 +57,7 @@ public class CycleController {
         log.info("Recebida requisicao de criacao de ciclo: fieldId={}", fieldId);
 
         CreateCycleDomainRequest domainRequest = new CreateCycleDomainRequest(
-                fieldId, request.name(), request.startDate());
+                fieldId, request.startDate());
 
         Cycle saved = cycleModuleFacade.createCycle(domainRequest);
         CycleResponse response = cycleApiMapper.toResponse(saved);
