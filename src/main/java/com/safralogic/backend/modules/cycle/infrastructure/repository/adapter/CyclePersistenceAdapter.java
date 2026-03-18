@@ -6,7 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
-import com.safralogic.backend.modules.cycle.domain.port.CycleDeletePort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
 import com.safralogic.backend.modules.cycle.infrastructure.repository.CycleRepository;
 import com.safralogic.backend.modules.cycle.infrastructure.repository.entity.CycleJpaEntity;
@@ -18,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class CyclePersistenceAdapter implements CycleSavePort, CycleDeletePort {
+public class CyclePersistenceAdapter implements CycleSavePort {
 
     private final CycleRepository repository;
     private final CyclePersistenceMapper mapper;
@@ -35,19 +34,6 @@ public class CyclePersistenceAdapter implements CycleSavePort, CycleDeletePort {
             log.error("Erro ao salvar ciclo no banco: erro={}", e.getMessage(), e);
             throw new CycleBusinessException(CycleErrorCode.CYCLE_PERSISTENCE_ERROR,
                     "Erro ao salvar ciclo", e);
-        }
-    }
-
-    @Override
-    @Transactional
-    public void deleteById(Long id) {
-        log.debug("Deletando ciclo: id={}", id);
-        try {
-            repository.deleteById(id);
-        } catch (Exception e) {
-            log.error("Erro ao deletar ciclo no banco: id={}, erro={}", id, e.getMessage(), e);
-            throw new CycleBusinessException(CycleErrorCode.CYCLE_PERSISTENCE_ERROR,
-                    "Erro ao deletar ciclo", e);
         }
     }
 }

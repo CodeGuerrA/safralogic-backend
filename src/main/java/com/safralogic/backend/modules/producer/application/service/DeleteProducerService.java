@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.producer.application.event.ProducerDeletedEvent;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
+import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 
 import lombok.RequiredArgsConstructor;
@@ -19,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class DeleteProducerService {
 
-    private final FindProducerService findProducerService;
+    private final ProducerFindPort findPort;
     private final ProducerSavePort savePort;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -35,8 +37,9 @@ public class DeleteProducerService {
     public void execute(Long id, String userId) {
         log.info("Iniciando soft delete de produtor: id={}, userId={}", id, userId);
 
-        Producer producer = findProducerService.execute(id, userId);
-
+        Producer producer = findPort.findById(id, userId)
+                .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND,
+                        "Produtor não encontrado", id));
         producer.deactivate();
         savePort.save(producer);
 
