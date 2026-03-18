@@ -4,9 +4,11 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.cycle.application.service.*;
+import com.safralogic.backend.modules.cycle.application.service.CompleteCycleService;
+import com.safralogic.backend.modules.cycle.application.service.CreateCycleService;
+import com.safralogic.backend.modules.cycle.application.service.ListCyclesService;
+import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
-import com.safralogic.backend.modules.cycle.domain.dto.UpdateCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 
 import lombok.RequiredArgsConstructor;
@@ -18,10 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 public class CycleModuleFacadeImpl implements CycleModuleFacade {
 
     private final CreateCycleService createCycleService;
-    private final FindCycleService findCycleService;
+    private final CompleteCycleService completeCycleService;
     private final ListCyclesService listCyclesService;
-    private final UpdateCycleService updateCycleService;
-    private final DeleteCycleService deleteCycleService;
 
     @Override
     public Cycle createCycle(CreateCycleDomainRequest request) {
@@ -30,26 +30,14 @@ public class CycleModuleFacadeImpl implements CycleModuleFacade {
     }
 
     @Override
-    public Cycle findCycleById(Long id) {
-        log.debug("Facade: buscando ciclo. id={}", id);
-        return findCycleService.execute(id);
+    public Cycle completeCycle(CompleteCycleDomainRequest request) {
+        log.info("Facade: finalizando ciclo. id={}", request.cycleId());
+        return completeCycleService.execute(request);
     }
 
     @Override
     public List<Cycle> listCyclesByField(Long fieldId) {
         log.debug("Facade: listando ciclos do talhao. fieldId={}", fieldId);
         return listCyclesService.execute(fieldId);
-    }
-
-    @Override
-    public Cycle updateCycle(UpdateCycleDomainRequest request) {
-        log.info("Facade: atualizando ciclo. id={}", request.cycleId());
-        return updateCycleService.execute(request);
-    }
-
-    @Override
-    public void deleteCycle(Long id) {
-        log.info("Facade: deletando ciclo. id={}", id);
-        deleteCycleService.execute(id);
     }
 }
