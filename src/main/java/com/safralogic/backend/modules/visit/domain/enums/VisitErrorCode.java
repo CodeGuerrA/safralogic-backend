@@ -1,0 +1,20 @@
+package com.safralogic.backend.modules.visit.domain.enums;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@Getter
+@RequiredArgsConstructor
+public enum VisitErrorCode {
+
+    VISIT_NOT_FOUND("visit.not-found"),
+    VISIT_NO_ACTIVE_CYCLE("visit.no-active-cycle"),
+    VISIT_ALREADY_FINALIZED("visit.already-finalized"),
+    VISIT_AGRILIBRARY_ITEM_NOT_FOUND("visit.agrilibrary-item-not-found"),
+    VISIT_CREATE_FAILED("visit.create-failed"),
+    VISIT_READ_FAILED("visit.read-failed"),
+    VISIT_UPDATE_FAILED("visit.update-failed"),
+    VISIT_PHOTO_UPLOAD_FAILED("visit.photo-upload-failed");
+
+    private final String messageKey;
+}
