@@ -15,7 +15,7 @@
 | `horaInicio` | `LocalTime.now()` automático no POST | UX: captura o momento exato do início |
 | `horaFim` | `LocalTime.now()` automático no `PUT /visits/{id}/finalize` | Padrão do projeto (CompleteCycleService) |
 | `cycleId` | Resolvido automaticamente via `CycleFindPort.findActiveByFieldId` | Não exige conhecimento do cycleId pelo frontend |
-| `diagnosticos` | `String` TEXT no banco (JSON serializado via ObjectMapper) | Flexível para estrutura do catálogo do frontend |
+| `diagnosticos` | `String` TEXT no banco (JSON serializado via ObjectMapper, com desnormalização do AgriLibrary) | Preserva nome/tipo mesmo se item for deletado do catálogo |
 | `fotos` | `String` TEXT no banco (JSON array de URLs MinIO) | Armazena apenas referências, não binários |
 | `usuarioId` | `String` (UUID Keycloak via `jwt.getSubject()`) | Padrão do projeto (OperationController) |
 
@@ -57,21 +57,35 @@ FINALIZED  — visita encerrada (horaFim preenchido)
 
 ### `VisitErrorCode` enum
 ```
-VISIT_NOT_FOUND         → "visit.not-found"
-VISIT_NO_ACTIVE_CYCLE   → "visit.no-active-cycle"
-VISIT_ALREADY_FINALIZED → "visit.already-finalized"
-VISIT_CREATE_FAILED     → "visit.create-failed"
-VISIT_READ_FAILED       → "visit.read-failed"
-VISIT_UPDATE_FAILED     → "visit.update-failed"
-VISIT_PHOTO_UPLOAD_FAILED → "visit.photo-upload-failed"
+VISIT_NOT_FOUND                  → "visit.not-found"
+VISIT_NO_ACTIVE_CYCLE            → "visit.no-active-cycle"
+VISIT_ALREADY_FINALIZED          → "visit.already-finalized"
+VISIT_AGRILIBRARY_ITEM_NOT_FOUND → "visit.agrilibrary-item-not-found"
+VISIT_CREATE_FAILED              → "visit.create-failed"
+VISIT_READ_FAILED                → "visit.read-failed"
+VISIT_UPDATE_FAILED              → "visit.update-failed"
+VISIT_PHOTO_UPLOAD_FAILED        → "visit.photo-upload-failed"
 ```
 
-### `DiagnosticoItem` (domain DTO)
+### `DiagnosticoItem` (domain DTO — desnormalizado)
 ```
-nome  (String)
-tipo  (String — ex: "PRAGA", "DOENÇA", "DEFICIÊNCIA")
-nivel (String — ex: "BAIXO", "MEDIO", "ALTO")
+agrilibraryId (Long   — referência ao item do catálogo)
+nome          (String — copiado do AgriLibrary no momento da criação)
+tipo          (String — copiado do AgriLibrary: "PEST", "DISEASE", "DEFICIENCY")
+nivel         (String — definido pelo agrônomo: "BAIXO", "MEDIO", "ALTO")
 ```
+
+**Fluxo no frontend:**
+1. Usuário digita "lagarta" → frontend chama `GET /api/v1/agricultural-libraries?name=lagarta`
+2. Seleciona "Lagarta-do-cartucho (PEST)" da lista → obtém o `agrilibraryId`
+3. Define o `nivel` (BAIXO/MEDIO/ALTO)
+4. Envia `{ agrilibraryId, nivel }` no `diagnosticos` do POST /visits
+
+**Fluxo no backend (CreateVisitService / UpdateVisitService):**
+- Para cada item: chama `FindAgriLibraryPort.findByIdAndUserId(agrilibraryId, usuarioId)`
+- Se não encontrado → lança `VISIT_AGRILIBRARY_ITEM_NOT_FOUND` (404)
+- Desnormaliza: copia `nome` e `tipo` do item encontrado
+- Serializa `List<DiagnosticoItem>` → JSON string para armazenar no banco
 
 ### Ports
 ```
@@ -110,9 +124,10 @@ FinalizeVisitDomainRequest(id)
 **CREATE:**
 1. `FieldFindPort.findById(fieldId)` → 404 se não existir
 2. `CycleFindPort.findActiveByFieldId(fieldId)` → 422 (`VISIT_NO_ACTIVE_CYCLE`) se não houver ciclo ativo
-3. `horaInicio = LocalTime.now()`, `status = OPEN`, `cycleId` do ciclo ativo
-4. Serializa `List<DiagnosticoItem>` → JSON string via `ObjectMapper`
-5. Salva via `VisitSavePort`
+3. Para cada `DiagnosticoItemRequest(agrilibraryId, nivel)`: chama `FindAgriLibraryPort.findByIdAndUserId(agrilibraryId, usuarioId)` → 404 (`VISIT_AGRILIBRARY_ITEM_NOT_FOUND`) se não existir; desnormaliza `nome` e `tipo`
+4. `horaInicio = LocalTime.now()`, `status = OPEN`, `cycleId` do ciclo ativo
+5. Serializa `List<DiagnosticoItem>` → JSON string via `ObjectMapper`
+6. Salva via `VisitSavePort`
 
 **FINALIZE:**
 1. `findById` → 404 se não existir
@@ -147,12 +162,13 @@ VisitModuleFacadeImpl (implementação — agrega os 7 services)
 ### Exceções
 ```
 VisitBusinessException extends BusinessException
-  VISIT_NO_ACTIVE_CYCLE   → 422
-  VISIT_ALREADY_FINALIZED → 409
-  VISIT_CREATE_FAILED     → 500
-  VISIT_READ_FAILED       → 500
-  VISIT_UPDATE_FAILED     → 500
-  VISIT_PHOTO_UPLOAD_FAILED → 500
+  VISIT_NO_ACTIVE_CYCLE            → 422
+  VISIT_ALREADY_FINALIZED          → 409
+  VISIT_AGRILIBRARY_ITEM_NOT_FOUND → 404
+  VISIT_CREATE_FAILED              → 500
+  VISIT_READ_FAILED                → 500
+  VISIT_UPDATE_FAILED              → 500
+  VISIT_PHOTO_UPLOAD_FAILED        → 500
 
 VisitNotFoundException extends BusinessException
   VISIT_NOT_FOUND → 404
@@ -230,9 +246,8 @@ VisitQueryAdapter implements VisitFindPort, VisitListPort
 
 **`DiagnosticoItemRequest`:**
 ```
-@NotBlank nome
-          tipo  (String)
-          nivel (String)
+@NotNull agrilibraryId (Long  — ID do item no catálogo AgriLibrary)
+@NotBlank nivel        (String — "BAIXO", "MEDIO" ou "ALTO")
 ```
 
 **`UpdateVisitRequest`:**
@@ -275,6 +290,9 @@ visit.read-failed.detail=Ocorreu uma falha técnica ao buscar os dados da visita
 
 visit.update-failed=Erro ao atualizar visita técnica
 visit.update-failed.detail=Não foi possível atualizar os dados da visita técnica.
+
+visit.agrilibrary-item-not-found=Item do catálogo não encontrado
+visit.agrilibrary-item-not-found.detail=Um ou mais itens de diagnóstico informados não foram encontrados na biblioteca agrícola.
 
 visit.photo-upload-failed=Erro ao fazer upload da foto
 visit.photo-upload-failed.detail=Não foi possível salvar a foto no servidor de armazenamento.
