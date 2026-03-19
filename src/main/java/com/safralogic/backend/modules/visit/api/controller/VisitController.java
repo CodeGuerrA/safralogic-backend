@@ -1,0 +1,173 @@
+package com.safralogic.backend.modules.visit.api.controller;
+
+import jakarta.validation.Valid;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.safralogic.backend.modules.visit.api.dto.request.CreateVisitRequest;
+import com.safralogic.backend.modules.visit.api.dto.request.UpdateVisitRequest;
+import com.safralogic.backend.modules.visit.api.dto.response.VisitResponse;
+import com.safralogic.backend.modules.visit.api.mapper.VisitApiMapper;
+import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
+import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
+import com.safralogic.backend.modules.visit.domain.dto.DiagnosticoItem;
+import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
+import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
+import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.Collections;
+import java.util.List;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
+@Tag(name = "Visits", description = "Endpoints para gerenciamento de Visitas Técnicas nos talhões")
+public class VisitController {
+
+    private final VisitModuleFacade facade;
+    private final VisitApiMapper mapper;
+
+    @PostMapping("/fields/{fieldId}/visits")
+    @Operation(summary = "Criar visita", description = "Cria uma nova visita técnica. horaInicio é registrado automaticamente. Requer ciclo ativo no talhão.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Visita criada", content = @Content(schema = @Schema(implementation = VisitResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Talhão não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "422", description = "Talhão sem ciclo ativo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<VisitResponse> createVisit(
+            @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
+            @RequestBody @Valid CreateVisitRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        String userId = jwt.getSubject();
+        log.info("Criando visita: fieldId={}, userId={}", fieldId, userId);
+
+        List<DiagnosticoItem> diagnosticos = request.diagnosticos() == null ? Collections.emptyList() :
+                request.diagnosticos().stream()
+                        .map(d -> new DiagnosticoItem(d.agrilibraryId(), null, null, d.nivel()))
+                        .toList();
+
+        CreateVisitDomainRequest domainRequest = new CreateVisitDomainRequest(
+                fieldId, userId, request.title(), request.date(),
+                request.diagnostico(), request.atividades(), diagnosticos, request.proximasEtapas());
+
+        Visit saved = facade.createVisit(domainRequest);
+        log.info("Visita criada: id={}", saved.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(saved));
+    }
+
+    @GetMapping("/fields/{fieldId}/visits")
+    @Operation(summary = "Listar visitas", description = "Lista paginada de visitas técnicas do talhão, ordenada por data e hora decrescente.")
+    @ApiResponse(responseCode = "200", description = "Lista retornada")
+    public ResponseEntity<Page<VisitResponse>> listVisitsByField(
+            @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
+            @Parameter(hidden = true) Pageable pageable) {
+
+        log.debug("Listando visitas: fieldId={}", fieldId);
+        Page<VisitResponse> response = facade.listByField(fieldId, pageable).map(mapper::toResponse);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/visits/{id}")
+    @Operation(summary = "Buscar visita", description = "Retorna os detalhes de uma visita técnica pelo ID.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Visita encontrada"),
+            @ApiResponse(responseCode = "404", description = "Visita não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<VisitResponse> findById(
+            @Parameter(description = "ID da visita", required = true) @PathVariable Long id) {
+
+        log.debug("Buscando visita: id={}", id);
+        return ResponseEntity.ok(mapper.toResponse(facade.findById(id)));
+    }
+
+    @PutMapping("/visits/{id}/finalize")
+    @Operation(summary = "Finalizar visita", description = "Encerra a visita técnica. horaFim é registrado automaticamente.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Visita finalizada"),
+            @ApiResponse(responseCode = "404", description = "Visita não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "Visita já finalizada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<VisitResponse> finalizeVisit(
+            @Parameter(description = "ID da visita", required = true) @PathVariable Long id) {
+
+        log.info("Finalizando visita: id={}", id);
+        Visit finalized = facade.finalizeVisit(new FinalizeVisitDomainRequest(id));
+        log.info("Visita finalizada: id={}, horaFim={}", id, finalized.getHoraFim());
+        return ResponseEntity.ok(mapper.toResponse(finalized));
+    }
+
+    @PutMapping("/visits/{id}")
+    @Operation(summary = "Atualizar visita", description = "Edita os dados de uma visita (partial update — apenas campos enviados são alterados).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Visita atualizada"),
+            @ApiResponse(responseCode = "404", description = "Visita não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<VisitResponse> updateVisit(
+            @Parameter(description = "ID da visita", required = true) @PathVariable Long id,
+            @RequestBody UpdateVisitRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        String userId = jwt.getSubject();
+        log.info("Atualizando visita: id={}, userId={}", id, userId);
+
+        List<DiagnosticoItem> diagnosticos = request.diagnosticos() == null ? null :
+                request.diagnosticos().stream()
+                        .map(d -> new DiagnosticoItem(d.agrilibraryId(), null, null, d.nivel()))
+                        .toList();
+
+        UpdateVisitDomainRequest domainRequest = new UpdateVisitDomainRequest(
+                id, request.title(), request.diagnostico(),
+                request.atividades(), diagnosticos, request.proximasEtapas());
+
+        return ResponseEntity.ok(mapper.toResponse(facade.updateVisit(domainRequest, userId)));
+    }
+
+    @DeleteMapping("/visits/{id}")
+    @Operation(summary = "Excluir visita", description = "Realiza exclusão lógica (soft delete) da visita técnica.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Visita excluída"),
+            @ApiResponse(responseCode = "404", description = "Visita não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<Void> deleteVisit(
+            @Parameter(description = "ID da visita", required = true) @PathVariable Long id) {
+
+        log.info("Excluindo visita: id={}", id);
+        facade.deleteVisit(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/visits/{id}/photos")
+    @Operation(summary = "Upload de foto", description = "Faz upload de uma foto para a visita no MinIO. A URL é armazenada na visita.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Foto adicionada"),
+            @ApiResponse(responseCode = "404", description = "Visita não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<VisitResponse> uploadPhoto(
+            @Parameter(description = "ID da visita", required = true) @PathVariable Long id,
+            @RequestParam("file") MultipartFile file) {
+
+        log.info("Upload de foto: visitId={}, fileName={}", id, file.getOriginalFilename());
+        Visit updated = facade.uploadPhoto(id, file);
+        return ResponseEntity.ok(mapper.toResponse(updated));
+    }
+}
