@@ -1,0 +1,56 @@
+package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
+
+import java.util.Optional;
+
+import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
+import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
+import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitListPort;
+import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepository;
+import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapper;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
+
+    private final VisitRepository repository;
+    private final VisitPersistenceMapper mapper;
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Visit> findById(Long id) {
+        try {
+            log.debug("Buscando visita por id: id={}", id);
+            return repository.findById(id).map(mapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar visita: id={}, erro={}", id, e.getMessage(), e);
+            throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
+                    "Erro ao buscar visita por ID", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Visit> findAllByFieldId(Long fieldId, Pageable pageable) {
+        try {
+            log.debug("Listando visitas do talhao: fieldId={}", fieldId);
+            return repository.findAllByFieldId(fieldId, pageable)
+                    .map(mapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar visitas: fieldId={}, erro={}", fieldId, e.getMessage(), e);
+            throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
+                    "Erro ao listar visitas do talhão", e);
+        }
+    }
+}

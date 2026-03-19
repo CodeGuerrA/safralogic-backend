@@ -1,0 +1,39 @@
+package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
+
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
+import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
+import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
+import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepository;
+import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
+import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapper;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class VisitPersistenceAdapter implements VisitSavePort {
+
+    private final VisitRepository repository;
+    private final VisitPersistenceMapper mapper;
+
+    @Override
+    @Transactional
+    public Visit save(Visit visit) {
+        log.debug("Persistindo visita: fieldId={}", visit.getFieldId());
+        try {
+            VisitJpaEntity entity = mapper.toJpaEntity(visit);
+            VisitJpaEntity saved = repository.save(entity);
+            return mapper.toDomainEntity(saved);
+        } catch (Exception e) {
+            log.error("Erro ao salvar visita: {}", e.getMessage(), e);
+            throw new VisitBusinessException(VisitErrorCode.VISIT_CREATE_FAILED,
+                    "Erro ao salvar visita", e);
+        }
+    }
+}
