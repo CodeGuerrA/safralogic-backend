@@ -1,6 +1,5 @@
 package com.safralogic.backend.modules.visit.application.service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;

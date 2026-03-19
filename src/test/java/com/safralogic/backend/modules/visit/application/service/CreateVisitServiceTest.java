@@ -15,10 +15,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
-import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
-import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
@@ -28,17 +24,19 @@ import com.safralogic.backend.modules.visit.application.exception.VisitBusinessE
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.DiagnosticoItem;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.SeverityLevel;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 @ExtendWith(MockitoExtension.class)
 class CreateVisitServiceTest {
 
-    @Mock private VisitSavePort savePort;
-    @Mock private FieldFindPort fieldFindPort;
-    @Mock private CycleFindPort cycleFindPort;
-    @Mock private FindAgriLibraryPort agriLibraryPort;
-    @Mock private ObjectMapper objectMapper;
+    @Mock
+    private VisitSavePort savePort;
+    @Mock
+    private FieldFindPort fieldFindPort;
+    @Mock
+    private CycleFindPort cycleFindPort;
 
     @InjectMocks
     private CreateVisitService service;
@@ -91,43 +89,22 @@ class CreateVisitServiceTest {
     }
 
     @Test
-    void should_throw_VisitBusinessException_when_agrilibrary_item_not_found() {
+    void should_create_visit_with_diagnostico_items() {
         Field field = Field.builder().id(1L).build();
         Cycle cycle = Cycle.builder().id(10L).build();
-        DiagnosticoItem diagRequest = new DiagnosticoItem(42L, null, null, "ALTO");
+
+        DiagnosticoItem diagRequest = new DiagnosticoItem(42L, null, null, SeverityLevel.SEVERO);
         CreateVisitDomainRequest request = new CreateVisitDomainRequest(
                 1L, USER_ID, "Visita", LocalDate.now(), null, null, List.of(diagRequest), null);
 
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(field));
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(cycle));
-        when(agriLibraryPort.findByIdAndUserId(42L, USER_ID)).thenReturn(Optional.empty());
-
-        assertThrows(VisitBusinessException.class, () -> service.execute(request));
-        verify(savePort, never()).save(any());
-    }
-
-    @Test
-    void should_denormalize_nome_and_tipo_from_agrilibrary() throws Exception {
-        Field field = Field.builder().id(1L).build();
-        Cycle cycle = Cycle.builder().id(10L).build();
-        AgriculturalLibrary agriItem = new AgriculturalLibrary();
-        agriItem.setId(42L);
-        agriItem.setName("Lagarta-do-cartucho");
-        agriItem.setType(AgriculturalLibraryType.PEST);
-
-        DiagnosticoItem diagRequest = new DiagnosticoItem(42L, null, null, "ALTO");
-        CreateVisitDomainRequest request = new CreateVisitDomainRequest(
-                1L, USER_ID, "Visita", LocalDate.now(), null, null, List.of(diagRequest), null);
-
-        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(field));
-        when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(cycle));
-        when(agriLibraryPort.findByIdAndUserId(42L, USER_ID)).thenReturn(Optional.of(agriItem));
-        when(objectMapper.writeValueAsString(any())).thenReturn("[{\"agrilibraryId\":42,\"nome\":\"Lagarta-do-cartucho\",\"tipo\":\"PEST\",\"nivel\":\"ALTO\"}]");
         when(savePort.save(any(Visit.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Visit result = service.execute(request);
 
-        assertThat(result.getDiagnosticos()).contains("Lagarta-do-cartucho");
-        verify(agriLibraryPort).findByIdAndUserId(42L, USER_ID);
+        assertThat(result.getItems()).hasSize(1);
+        assertThat(result.getItems().get(0).getAgrilibraryId()).isEqualTo(42L);
+        assertThat(result.getItems().get(0).getNivel()).isEqualTo(SeverityLevel.SEVERO);
     }
 }

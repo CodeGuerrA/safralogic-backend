@@ -12,8 +12,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.visit.api.dto.response.DiagnosticoItemResponse;
 import com.safralogic.backend.modules.visit.api.dto.response.VisitResponse;
-import com.safralogic.backend.modules.visit.domain.dto.DiagnosticoItem;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.entity.VisitDiagnosticItem;
 
 @Mapper(componentModel = "spring")
 public abstract class VisitApiMapper {
@@ -21,28 +21,19 @@ public abstract class VisitApiMapper {
     @Autowired
     protected ObjectMapper objectMapper;
 
-    @Mapping(target = "diagnosticos", source = "diagnosticos", qualifiedByName = "jsonToDiagnosticoList")
+    @Mapping(target = "diagnosticos", source = "items")
     @Mapping(target = "fotos", source = "fotos", qualifiedByName = "jsonToFotoList")
     public abstract VisitResponse toResponse(Visit visit);
 
-    @Named("jsonToDiagnosticoList")
-    protected List<DiagnosticoItemResponse> jsonToDiagnosticoList(String json) {
-        if (json == null || json.isBlank()) return Collections.emptyList();
-        try {
-            List<DiagnosticoItem> items = objectMapper.readValue(json, new TypeReference<List<DiagnosticoItem>>() {});
-            return items.stream()
-                    .map(i -> new DiagnosticoItemResponse(i.agrilibraryId(), i.nome(), i.tipo(), i.nivel()))
-                    .toList();
-        } catch (Exception e) {
-            return Collections.emptyList();
-        }
-    }
+    public abstract DiagnosticoItemResponse toItemResponse(VisitDiagnosticItem item);
 
     @Named("jsonToFotoList")
     protected List<String> jsonToFotoList(String json) {
-        if (json == null || json.isBlank()) return Collections.emptyList();
+        if (json == null || json.isBlank())
+            return Collections.emptyList();
         try {
-            return objectMapper.readValue(json, new TypeReference<List<String>>() {});
+            return objectMapper.readValue(json, new TypeReference<List<String>>() {
+            });
         } catch (Exception e) {
             return Collections.emptyList();
         }

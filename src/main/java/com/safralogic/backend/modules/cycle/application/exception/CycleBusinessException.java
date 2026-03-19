@@ -14,9 +14,8 @@ public class CycleBusinessException extends BusinessException {
 
     private static HttpStatus resolveStatus(CycleErrorCode errorCode) {
         return switch (errorCode) {
-            case CYCLE_PERSISTENCE_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
+            case CYCLE_CREATE_FAILED, CYCLE_READ_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
             case CYCLE_ACTIVE_ALREADY_EXISTS, CYCLE_ALREADY_COMPLETED -> HttpStatus.CONFLICT;
-            case CYCLE_INVALID_DATE -> HttpStatus.BAD_REQUEST;
             case CYCLE_FIELD_HAS_NO_CROP -> HttpStatus.UNPROCESSABLE_ENTITY;
             default -> HttpStatus.BAD_REQUEST;
         };

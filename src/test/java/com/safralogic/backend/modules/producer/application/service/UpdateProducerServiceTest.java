@@ -11,11 +11,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
+
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
 import com.safralogic.backend.modules.producer.application.validator.ProducerDocumentUpdateValidator;
 import com.safralogic.backend.modules.producer.application.validator.ProducerEmailUpdateValidator;
 import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 
@@ -26,7 +29,7 @@ import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 class UpdateProducerServiceTest {
 
     @Mock
-    private FindProducerService findProducerService;
+    private ProducerFindPort findPort;
 
     @Mock
     private ProducerUpdatePort updatePort;
@@ -50,7 +53,7 @@ class UpdateProducerServiceTest {
         updatedProducer.update(request.name(), request.email(), request.whatsapp(), request.document(),
                 request.documentType());
 
-        when(findProducerService.execute(request.id(), request.userId())).thenReturn(existingProducer);
+        when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.of(existingProducer));
         when(updatePort.update(any(Producer.class))).thenReturn(updatedProducer);
 
         // Act
@@ -60,7 +63,7 @@ class UpdateProducerServiceTest {
         assertNotNull(result);
         assertEquals(request.name(), result.getName());
         assertEquals(request.email(), result.getEmail());
-        verify(findProducerService, times(1)).execute(request.id(), request.userId());
+        verify(findPort, times(1)).findById(request.id(), request.userId());
         verify(updatePort, times(1)).update(any(Producer.class));
         verify(emailUpdateValidator).validate(existingProducer, request.email());
         verify(documentUpdateValidator).validate(existingProducer, request.document());
@@ -71,10 +74,7 @@ class UpdateProducerServiceTest {
     void should_throw_exception_when_producer_not_found() {
         // Arrange
         UpdateProducerDomainRequest request = ProducerFixture.validUpdateDomainRequest();
-        when(findProducerService.execute(request.id(), request.userId()))
-                .thenThrow(new ProducerNotFoundException(
-                        com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode.PRODUCER_NOT_FOUND,
-                        "Produtor não encontrado", request.id()));
+        when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(ProducerNotFoundException.class, () -> updateProducerService.execute(request));

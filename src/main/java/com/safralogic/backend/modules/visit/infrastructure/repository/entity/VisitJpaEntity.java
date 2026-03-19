@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.visit.infrastructure.repository.entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.*;
 
@@ -58,8 +60,9 @@ public class VisitJpaEntity {
     @Column(name = "atividades", columnDefinition = "TEXT")
     private String atividades;
 
-    @Column(name = "diagnosticos", columnDefinition = "TEXT")
-    private String diagnosticos;
+    @Builder.Default
+    @OneToMany(mappedBy = "visit", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<VisitDiagnosticItemJpaEntity> diagnosticoItems = new ArrayList<>();
 
     @Column(name = "proximas_etapas", columnDefinition = "TEXT")
     private String proximasEtapas;

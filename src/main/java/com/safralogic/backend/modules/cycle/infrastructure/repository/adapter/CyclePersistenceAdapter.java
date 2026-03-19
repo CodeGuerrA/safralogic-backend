@@ -32,7 +32,7 @@ public class CyclePersistenceAdapter implements CycleSavePort {
             return mapper.toDomainEntity(saved);
         } catch (Exception e) {
             log.error("Erro ao salvar ciclo no banco: erro={}", e.getMessage(), e);
-            throw new CycleBusinessException(CycleErrorCode.CYCLE_PERSISTENCE_ERROR,
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_CREATE_FAILED,
                     "Erro ao salvar ciclo", e);
         }
     }

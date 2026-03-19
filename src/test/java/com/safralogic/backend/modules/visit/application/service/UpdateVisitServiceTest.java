@@ -3,7 +3,8 @@ package com.safralogic.backend.modules.visit.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,24 +15,21 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
-import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
-import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.dto.DiagnosticoItem;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.SeverityLevel;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateVisitServiceTest {
 
-    @Mock private VisitFindPort findPort;
-    @Mock private VisitSavePort savePort;
-    @Mock private FindAgriLibraryPort agriLibraryPort;
-    @Mock private ObjectMapper objectMapper;
+    @Mock
+    private VisitFindPort findPort;
+    @Mock
+    private VisitSavePort savePort;
 
     @InjectMocks
     private UpdateVisitService service;
@@ -62,23 +60,18 @@ class UpdateVisitServiceTest {
     }
 
     @Test
-    void should_update_diagnosticos_with_denormalization() throws Exception {
+    void should_update_diagnosticos_relation() {
         Visit visit = Visit.builder().id(1L).title("Visita").build();
-        AgriculturalLibrary agriItem = new AgriculturalLibrary();
-        agriItem.setId(5L);
-        agriItem.setName("Ferrugem");
-        agriItem.setType(AgriculturalLibraryType.DISEASE);
-
-        DiagnosticoItem diagItem = new DiagnosticoItem(5L, null, null, "MEDIO");
+        DiagnosticoItem diagItem = new DiagnosticoItem(5L, null, null, SeverityLevel.MODERADO);
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(1L, null, null, null, List.of(diagItem), null);
 
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
-        when(agriLibraryPort.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(agriItem));
-        when(objectMapper.writeValueAsString(any())).thenReturn("[{\"nome\":\"Ferrugem\"}]");
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Visit result = service.execute(request, USER_ID);
 
-        assertThat(result.getDiagnosticos()).contains("Ferrugem");
+        assertThat(result.getItems()).hasSize(1);
+        assertThat(result.getItems().get(0).getAgrilibraryId()).isEqualTo(5L);
+        assertThat(result.getItems().get(0).getNivel()).isEqualTo(SeverityLevel.MODERADO);
     }
 }

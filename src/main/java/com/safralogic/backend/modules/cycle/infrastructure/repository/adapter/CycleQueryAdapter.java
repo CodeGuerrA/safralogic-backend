@@ -35,7 +35,7 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort {
             return repository.findById(id).map(mapper::toDomainEntity);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar ciclo: id={}, erro={}", id, e.getMessage(), e);
-            throw new CycleBusinessException(CycleErrorCode.CYCLE_PERSISTENCE_ERROR,
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
                     "Erro ao buscar ciclo por ID", e);
         }
     }
@@ -49,7 +49,7 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort {
                     .map(mapper::toDomainEntity);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar ciclo ativo: fieldId={}, erro={}", fieldId, e.getMessage(), e);
-            throw new CycleBusinessException(CycleErrorCode.CYCLE_PERSISTENCE_ERROR,
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
                     "Erro ao buscar ciclo ativo do talhão", e);
         }
     }
@@ -64,7 +64,7 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort {
                     .toList();
         } catch (DataAccessException e) {
             log.error("Erro ao listar ciclos do talhao: fieldId={}, erro={}", fieldId, e.getMessage(), e);
-            throw new CycleBusinessException(CycleErrorCode.CYCLE_PERSISTENCE_ERROR,
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
                     "Erro ao listar ciclos do talhão", e);
         }
     }

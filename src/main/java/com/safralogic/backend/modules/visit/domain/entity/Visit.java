@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.visit.domain.entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
@@ -24,8 +26,15 @@ public class Visit {
     private LocalTime horaFim;
     private String diagnostico;
     private String atividades;
-    private String diagnosticos;
+
+    // Se NÃO tiver @Builder.Default, o Builder colocará NULL aqui por padrão.
+    // Com a anotação, ele garante que sempre teremos uma lista vazia pronta para
+    // uso, evita nullpointerExcpetion
+    @Builder.Default
+    private List<VisitDiagnosticItem> items = new ArrayList<>();
+
     private String proximasEtapas;
+
     private String fotos;
     private String usuarioId;
 
