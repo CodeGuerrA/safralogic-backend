@@ -1,0 +1,64 @@
+package com.safralogic.backend.modules.visit.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
+import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
+import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
+import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
+import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
+
+@ExtendWith(MockitoExtension.class)
+class FinalizeVisitServiceTest {
+
+    @Mock private VisitFindPort findPort;
+    @Mock private VisitSavePort savePort;
+
+    @InjectMocks
+    private FinalizeVisitService service;
+
+    @Test
+    void should_finalize_visit_and_set_horaFim() {
+        Visit visit = Visit.builder().id(1L).status(VisitStatus.OPEN).build();
+        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Visit result = service.execute(new FinalizeVisitDomainRequest(1L));
+
+        assertThat(result.getStatus()).isEqualTo(VisitStatus.FINALIZED);
+        assertThat(result.getHoraFim()).isNotNull();
+        verify(savePort).save(visit);
+    }
+
+    @Test
+    void should_throw_VisitNotFoundException_when_not_found() {
+        when(findPort.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(VisitNotFoundException.class,
+                () -> service.execute(new FinalizeVisitDomainRequest(99L)));
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void should_throw_VisitBusinessException_when_already_finalized() {
+        Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).build();
+        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+
+        assertThrows(VisitBusinessException.class,
+                () -> service.execute(new FinalizeVisitDomainRequest(1L)));
+        verify(savePort, never()).save(any());
+    }
+}
