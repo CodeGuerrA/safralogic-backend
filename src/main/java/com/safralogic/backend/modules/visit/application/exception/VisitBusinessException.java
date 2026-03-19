@@ -1,0 +1,35 @@
+package com.safralogic.backend.modules.visit.application.exception;
+
+import org.springframework.http.HttpStatus;
+
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
+import com.safralogic.backend.shared.exception.BusinessException;
+
+import lombok.Getter;
+
+@Getter
+public class VisitBusinessException extends BusinessException {
+
+    private final VisitErrorCode visitErrorCode;
+
+    private static HttpStatus resolveStatus(VisitErrorCode code) {
+        return switch (code) {
+            case VISIT_NO_ACTIVE_CYCLE -> HttpStatus.UNPROCESSABLE_ENTITY;
+            case VISIT_ALREADY_FINALIZED -> HttpStatus.CONFLICT;
+            case VISIT_AGRILIBRARY_ITEM_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case VISIT_CREATE_FAILED, VISIT_READ_FAILED,
+                 VISIT_UPDATE_FAILED, VISIT_PHOTO_UPLOAD_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
+            default -> HttpStatus.BAD_REQUEST;
+        };
+    }
+
+    public VisitBusinessException(VisitErrorCode code, String message) {
+        super(code.getMessageKey(), message, resolveStatus(code));
+        this.visitErrorCode = code;
+    }
+
+    public VisitBusinessException(VisitErrorCode code, String message, Throwable cause) {
+        super(code.getMessageKey(), message, cause, resolveStatus(code));
+        this.visitErrorCode = code;
+    }
+}
