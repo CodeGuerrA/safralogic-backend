@@ -12,6 +12,6 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.entity.Vis
 @Repository
 public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long> {
 
-    @Query("SELECT v FROM VisitJpaEntity v WHERE v.field.id = :fieldId ORDER BY v.date DESC, v.horaInicio DESC")
+    @Query("SELECT v FROM VisitJpaEntity v WHERE v.fieldId = :fieldId ORDER BY v.date DESC, v.horaInicio DESC")
     Page<VisitJpaEntity> findAllByFieldId(@Param("fieldId") Long fieldId, Pageable pageable);
 }

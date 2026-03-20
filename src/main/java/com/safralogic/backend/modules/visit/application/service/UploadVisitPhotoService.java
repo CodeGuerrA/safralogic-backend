@@ -41,9 +41,10 @@ public class UploadVisitPhotoService {
 
         try {
             String fotosJson = visit.getFotos() != null ? visit.getFotos() : "[]";
-            List<String> fotos = objectMapper.readValue(fotosJson, new TypeReference<List<String>>() {});
+            List<String> fotos = objectMapper.readValue(fotosJson, new TypeReference<List<String>>() {
+            });
             fotos.add(url);
-            visit.setFotos(objectMapper.writeValueAsString(fotos));
+            visit.addFoto(objectMapper.writeValueAsString(fotos));
         } catch (Exception e) {
             throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_UPLOAD_FAILED,
                     "Erro ao atualizar lista de fotos da visita", e);

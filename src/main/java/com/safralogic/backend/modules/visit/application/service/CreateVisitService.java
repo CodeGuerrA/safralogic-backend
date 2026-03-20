@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.visit.application.service;
 
 import java.time.LocalTime;
-import java.util.List;
 
 import org.springframework.stereotype.Service;
 
@@ -13,7 +12,6 @@ import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
-import com.safralogic.backend.modules.visit.domain.entity.VisitDiagnosticItem;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
@@ -41,14 +39,6 @@ public class CreateVisitService {
                                 .orElseThrow(() -> new VisitBusinessException(VisitErrorCode.VISIT_NO_ACTIVE_CYCLE,
                                                 "Nenhum ciclo ativo para o talhão: fieldId=" + request.fieldId()));
 
-                List<VisitDiagnosticItem> items = request.diagnosticos() == null ? List.of()
-                                : request.diagnosticos().stream()
-                                                .map(d -> VisitDiagnosticItem.builder()
-                                                                .agrilibraryId(d.agrilibraryId())
-                                                                .nivel(d.nivel())
-                                                                .build())
-                                                .toList();
-
                 Visit visit = Visit.builder()
                                 .fieldId(request.fieldId())
                                 .cycleId(cycle.getId())
@@ -58,7 +48,6 @@ public class CreateVisitService {
                                 .horaInicio(LocalTime.now())
                                 .diagnostico(request.diagnostico())
                                 .atividades(request.atividades())
-                                .items(items)
                                 .proximasEtapas(request.proximasEtapas())
                                 .status(VisitStatus.OPEN)
                                 .build();

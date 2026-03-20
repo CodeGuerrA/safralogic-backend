@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
 
+import java.util.List;
+
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,8 +29,7 @@ public class VisitPersistenceAdapter implements VisitSavePort {
     public Visit save(Visit visit) {
         log.debug("Persistindo visita: fieldId={}", visit.getFieldId());
         try {
-            VisitJpaEntity entity = mapper.toJpaEntity(visit);
-            VisitJpaEntity saved = repository.save(entity);
+            VisitJpaEntity saved = repository.save(mapper.toJpaEntity(visit));
             return mapper.toDomainEntity(saved);
         } catch (Exception e) {
             log.error("Erro ao salvar visita: {}", e.getMessage(), e);

@@ -3,15 +3,11 @@ package com.safralogic.backend.modules.visit.infrastructure.repository.entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.List;
 
 import jakarta.persistence.*;
 
 import org.hibernate.annotations.SQLRestriction;
 
-import com.safralogic.backend.modules.cycle.infrastructure.repository.entity.CycleJpaEntity;
-import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
 import lombok.*;
@@ -34,13 +30,11 @@ public class VisitJpaEntity {
     @Column(name = "id", nullable = false, updatable = false)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "field_id", nullable = false)
-    private FieldJpaEntity field;
+    @Column(name = "field_id", nullable = false)
+    private Long fieldId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "cycle_id", nullable = false)
-    private CycleJpaEntity cycle;
+    @Column(name = "cycle_id", nullable = false)
+    private Long cycleId;
 
     @Column(name = "title", nullable = false)
     private String title;
@@ -59,10 +53,6 @@ public class VisitJpaEntity {
 
     @Column(name = "atividades", columnDefinition = "TEXT")
     private String atividades;
-
-    @Builder.Default
-    @OneToMany(mappedBy = "visit", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<VisitDiagnosticItemJpaEntity> diagnosticoItems = new ArrayList<>();
 
     @Column(name = "proximas_etapas", columnDefinition = "TEXT")
     private String proximasEtapas;

@@ -21,7 +21,6 @@ public record VisitResponse(
         @Schema(description = "Hora de término (null enquanto OPEN)", nullable = true) LocalTime horaFim,
         @Schema(description = "Diagnóstico geral") String diagnostico,
         @Schema(description = "Atividades realizadas") String atividades,
-        @Schema(description = "Diagnósticos de pragas/doenças/deficiências") List<DiagnosticoItemResponse> diagnosticos,
         @Schema(description = "Próximas etapas recomendadas") String proximasEtapas,
         @Schema(description = "URLs das fotos armazenadas no MinIO") List<String> fotos,
         @Schema(description = "UUID do agrônomo responsável") String usuarioId,

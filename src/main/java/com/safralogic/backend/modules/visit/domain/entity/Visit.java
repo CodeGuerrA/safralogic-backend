@@ -3,16 +3,16 @@ package com.safralogic.backend.modules.visit.domain.entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.List;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Getter
-@Setter
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class Visit {
@@ -26,13 +26,6 @@ public class Visit {
     private LocalTime horaFim;
     private String diagnostico;
     private String atividades;
-
-    // Se NÃO tiver @Builder.Default, o Builder colocará NULL aqui por padrão.
-    // Com a anotação, ele garante que sempre teremos uma lista vazia pronta para
-    // uso, evita nullpointerExcpetion
-    @Builder.Default
-    private List<VisitDiagnosticItem> items = new ArrayList<>();
-
     private String proximasEtapas;
 
     private String fotos;
@@ -47,6 +40,17 @@ public class Visit {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime deactivatedAt;
+
+    public void update(String title, String diagnostico, String atividades, String proximasEtapas) {
+        this.title = title;
+        this.diagnostico = diagnostico;
+        this.atividades = atividades;
+        this.proximasEtapas = proximasEtapas;
+    }
+
+    public void addFoto(String fotosJson) {
+        this.fotos = fotosJson;
+    }
 
     public void deactivate() {
         this.active = false;

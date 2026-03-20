@@ -93,7 +93,7 @@ class CreateVisitServiceTest {
         Field field = Field.builder().id(1L).build();
         Cycle cycle = Cycle.builder().id(10L).build();
 
-        DiagnosticoItem diagRequest = new DiagnosticoItem(42L, null, null, SeverityLevel.SEVERO);
+        DiagnosticoItem diagRequest = new DiagnosticoItem(42L, "Lagarta-do-Cartucho", "PEST", SeverityLevel.SEVERO);
         CreateVisitDomainRequest request = new CreateVisitDomainRequest(
                 1L, USER_ID, "Visita", LocalDate.now(), null, null, List.of(diagRequest), null);
 
@@ -105,6 +105,8 @@ class CreateVisitServiceTest {
 
         assertThat(result.getItems()).hasSize(1);
         assertThat(result.getItems().get(0).getAgrilibraryId()).isEqualTo(42L);
+        assertThat(result.getItems().get(0).getNome()).isEqualTo("Lagarta-do-Cartucho");
+        assertThat(result.getItems().get(0).getTipo()).isEqualTo("PEST");
         assertThat(result.getItems().get(0).getNivel()).isEqualTo(SeverityLevel.SEVERO);
     }
 }

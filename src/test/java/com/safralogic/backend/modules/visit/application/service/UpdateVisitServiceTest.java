@@ -37,9 +37,11 @@ class UpdateVisitServiceTest {
     private final String USER_ID = "user-uuid-123";
 
     @Test
-    void should_update_only_provided_fields() {
+    void should_update_all_fields() {
+        DiagnosticoItem diagItem = new DiagnosticoItem(1L, "Lagarta", "PEST", SeverityLevel.LEVE);
         Visit visit = Visit.builder().id(1L).title("Original").diagnostico("Old").build();
-        UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(1L, "Updated", null, null, null, null);
+        UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
+                1L, "Updated", "New diag", "Atividades", List.of(diagItem), "Proximas etapas");
 
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -47,7 +49,10 @@ class UpdateVisitServiceTest {
         Visit result = service.execute(request, USER_ID);
 
         assertThat(result.getTitle()).isEqualTo("Updated");
-        assertThat(result.getDiagnostico()).isEqualTo("Old");
+        assertThat(result.getDiagnostico()).isEqualTo("New diag");
+        assertThat(result.getAtividades()).isEqualTo("Atividades");
+        assertThat(result.getProximasEtapas()).isEqualTo("Proximas etapas");
+        assertThat(result.getItems()).hasSize(1);
         verify(savePort).save(visit);
     }
 
@@ -62,7 +67,7 @@ class UpdateVisitServiceTest {
     @Test
     void should_update_diagnosticos_relation() {
         Visit visit = Visit.builder().id(1L).title("Visita").build();
-        DiagnosticoItem diagItem = new DiagnosticoItem(5L, null, null, SeverityLevel.MODERADO);
+        DiagnosticoItem diagItem = new DiagnosticoItem(5L, "Lagarta-do-Cartucho", "PEST", SeverityLevel.MODERADO);
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(1L, null, null, null, List.of(diagItem), null);
 
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
@@ -72,6 +77,8 @@ class UpdateVisitServiceTest {
 
         assertThat(result.getItems()).hasSize(1);
         assertThat(result.getItems().get(0).getAgrilibraryId()).isEqualTo(5L);
+        assertThat(result.getItems().get(0).getNome()).isEqualTo("Lagarta-do-Cartucho");
+        assertThat(result.getItems().get(0).getTipo()).isEqualTo("PEST");
         assertThat(result.getItems().get(0).getNivel()).isEqualTo(SeverityLevel.MODERADO);
     }
 }

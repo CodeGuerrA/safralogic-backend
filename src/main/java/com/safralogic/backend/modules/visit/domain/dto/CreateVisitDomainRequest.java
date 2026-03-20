@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.visit.domain.dto;
 
 import java.time.LocalDate;
-import java.util.List;
 
 public record CreateVisitDomainRequest(
         Long fieldId,
@@ -10,6 +9,5 @@ public record CreateVisitDomainRequest(
         LocalDate date,
         String diagnostico,
         String atividades,
-        List<DiagnosticoItem> diagnosticos,
         String proximasEtapas
 ) {}

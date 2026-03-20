@@ -45,8 +45,7 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
     public Page<Visit> findAllByFieldId(Long fieldId, Pageable pageable) {
         try {
             log.debug("Listando visitas do talhao: fieldId={}", fieldId);
-            return repository.findAllByFieldId(fieldId, pageable)
-                    .map(mapper::toDomainEntity);
+            return repository.findAllByFieldId(fieldId, pageable).map(mapper::toDomainEntity);
         } catch (DataAccessException e) {
             log.error("Erro ao listar visitas: fieldId={}, erro={}", fieldId, e.getMessage(), e);
             throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,

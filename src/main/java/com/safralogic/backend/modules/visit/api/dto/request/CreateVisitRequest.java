@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.visit.api.dto.request;
 
 import java.time.LocalDate;
-import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -23,9 +22,6 @@ public record CreateVisitRequest(
 
         @Schema(description = "Atividades realizadas na visita")
         String atividades,
-
-        @Schema(description = "Lista de diagnósticos de pragas/doenças/deficiências")
-        List<DiagnosticoItemRequest> diagnosticos,
 
         @Schema(description = "Recomendações técnicas e próximas etapas")
         String proximasEtapas
