@@ -3,12 +3,9 @@ package com.safralogic.backend.modules.visit.api.mapper;
 import java.util.Collections;
 import java.util.List;
 
-import java.util.List;
-
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
-
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -44,7 +41,8 @@ public abstract class VisitApiMapper {
         if (json == null || json.isBlank())
             return Collections.emptyList();
         try {
-            List<String> raw = objectMapper.readValue(json, new TypeReference<List<String>>() {});
+            List<String> raw = objectMapper.readValue(json, new TypeReference<List<String>>() {
+            });
             return raw.stream()
                     .map(this::extractObjectKey)
                     .toList();
