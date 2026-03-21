@@ -32,6 +32,7 @@ public class UpdateOperationService {
         Operation existing = findOperationService.execute(request.id(), request.userId());
 
         existing.setFieldId(request.fieldId());
+        existing.setCycleId(request.cycleId());
         existing.setType(request.type());
         existing.setDate(request.date());
         existing.setTime(request.time());

@@ -35,6 +35,7 @@ public class CreateOperationService {
 
         Operation operation = Operation.builder()
                 .fieldId(request.fieldId())
+                .cycleId(request.cycleId())
                 .type(request.type())
                 .date(request.date())
                 .time(request.time())
