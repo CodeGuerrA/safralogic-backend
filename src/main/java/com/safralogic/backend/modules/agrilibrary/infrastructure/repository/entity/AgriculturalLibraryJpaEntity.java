@@ -21,7 +21,7 @@ import lombok.*;
  * portanto o Hibernate não cria índice automático nela. Sem o índice, as
  * queries
  * AgriculturalLibraryRepository.findByIdAndUserId e search() — que filtram por
- * userId em todo resultado — fariam Sequential Scan completo da tabela.
+ * userId em cada resultado — fariam Sequential Scan completo da tabela.
  * O índice abaixo garante que o banco localize os itens do usuário em O(log n).
  */
 @Entity
