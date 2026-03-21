@@ -46,7 +46,7 @@ public class OperationFixture {
 
     public static CreateOperationDomainRequest validCreatePlantingRequest() {
         return new CreateOperationDomainRequest(
-                1L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
+                1L, null, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
                 new BigDecimal("150.0"), "Uniport 3030", "João Silva",
                 "Semente Soy", "120 kg/ha", null, null, null, null, "user-test");
     }

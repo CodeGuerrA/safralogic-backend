@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.visit.application.facade;
 
+import java.io.InputStream;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -26,6 +28,7 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     private final UpdateVisitService updateVisitService;
     private final DeleteVisitService deleteVisitService;
     private final UploadVisitPhotoService uploadVisitPhotoService;
+    private final GetVisitPhotoService getVisitPhotoService;
 
     @Override
     public Visit createVisit(CreateVisitDomainRequest request) {
@@ -67,5 +70,11 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     public Visit uploadPhoto(Long visitId, MultipartFile file) {
         log.info("Facade: upload de foto. visitId={}", visitId);
         return uploadVisitPhotoService.execute(visitId, file);
+    }
+
+    @Override
+    public InputStream getPhoto(String objectKey) {
+        log.debug("Facade: buscando foto. objectKey={}", objectKey);
+        return getVisitPhotoService.execute(objectKey);
     }
 }

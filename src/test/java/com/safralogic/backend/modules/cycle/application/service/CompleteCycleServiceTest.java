@@ -46,8 +46,8 @@ class CompleteCycleServiceTest {
     @Test
     void should_throw_when_cycleNotFound() {
         when(findPort.findById(99L)).thenReturn(Optional.empty());
-        assertThrows(CycleNotFoundException.class,
-                () -> service.execute(new CompleteCycleDomainRequest(99L)));
+        CompleteCycleDomainRequest request = new CompleteCycleDomainRequest(99L);
+        assertThrows(CycleNotFoundException.class, () -> service.execute(request));
         verify(savePort, never()).save(any());
     }
 
@@ -55,8 +55,8 @@ class CompleteCycleServiceTest {
     void should_throw_when_alreadyCompleted() {
         Cycle existing = Cycle.builder().id(1L).status(CycleStatus.COMPLETED).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(existing));
-        assertThrows(CycleBusinessException.class,
-                () -> service.execute(new CompleteCycleDomainRequest(1L)));
+        CompleteCycleDomainRequest request = new CompleteCycleDomainRequest(1L);
+        assertThrows(CycleBusinessException.class, () -> service.execute(request));
         verify(savePort, never()).save(any());
     }
 }

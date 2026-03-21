@@ -47,14 +47,14 @@ public class AuthController {
         public ResponseEntity<LoginResponse> login(@RequestBody @Valid LoginRequest request) {
                 log.info("Recebida requisição de login");
                 return switch (authFacade.login(request.username(), request.password())) {
-                        case AuthLoginResult.Success s -> {
+                        case AuthLoginResult.Success(var accessToken, var refreshToken, var expiresIn) -> {
                                 log.info("Login realizado com sucesso");
-                                yield ResponseEntity.ok(LoginResponse.success(s.accessToken(), s.refreshToken(), s.expiresIn()));
+                                yield ResponseEntity.ok(LoginResponse.success(accessToken, refreshToken, expiresIn));
                         }
-                        case AuthLoginResult.PasswordChangeRequired p -> {
+                        case AuthLoginResult.PasswordChangeRequired(var userId) -> {
                                 log.info("Senha temporária detectada");
                                 yield ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED)
-                                                .body(LoginResponse.passwordChangeRequired(p.userId()));
+                                                .body(LoginResponse.passwordChangeRequired(userId));
                         }
                 };
         }

@@ -20,13 +20,7 @@ public class FarmBusinessException extends BusinessException {
     private final Long farmId;
 
     private static HttpStatus resolveStatus(FarmErrorCode errorCode) {
-        return switch (errorCode) {
-            case FARM_UPDATE_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
-            case FARM_CREATION_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
-            case FARM_DEACTIVATION_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
-            case FARM_READ_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
-            default -> HttpStatus.INTERNAL_SERVER_ERROR;
-        };
+        return HttpStatus.INTERNAL_SERVER_ERROR;
     }
 
     /**

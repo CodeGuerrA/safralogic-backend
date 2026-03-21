@@ -73,6 +73,10 @@ public class Operation {
         }
     }
 
+    public void finalize() {
+        this.status = OperationStatus.COMPLETED;
+    }
+
     public void deactivate() {
         this.active = false;
         this.deactivatedAt = LocalDateTime.now();

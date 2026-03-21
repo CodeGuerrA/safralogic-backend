@@ -41,14 +41,14 @@ class CreateVisitServiceTest {
     @InjectMocks
     private CreateVisitService service;
 
-    private final String USER_ID = "user-uuid-123";
+    private final String userId = "user-uuid-123";
 
     @Test
     void should_createVisit_with_OPEN_status_and_horaInicio_when_fieldAndCycleExist() throws Exception {
         Field field = Field.builder().id(1L).build();
         Cycle cycle = Cycle.builder().id(10L).build();
         CreateVisitDomainRequest request = new CreateVisitDomainRequest(
-                1L, USER_ID, "Monitoramento V4", LocalDate.now(),
+                1L, userId, "Monitoramento V4", LocalDate.now(),
                 "Diagnóstico geral", "Avaliação feita", "Reavaliar em 7 dias", null);
 
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(field));
@@ -67,7 +67,7 @@ class CreateVisitServiceTest {
     @Test
     void should_throw_FieldNotFoundException_when_field_not_found() {
         CreateVisitDomainRequest request = new CreateVisitDomainRequest(
-                99L, USER_ID, "Visita", LocalDate.now(), null, null, null, null);
+                99L, userId, "Visita", LocalDate.now(), null, null, null, null);
 
         when(fieldFindPort.findById(99L)).thenReturn(Optional.empty());
 
@@ -79,7 +79,7 @@ class CreateVisitServiceTest {
     void should_throw_VisitBusinessException_VISIT_NO_ACTIVE_CYCLE_when_no_active_cycle() {
         Field field = Field.builder().id(1L).build();
         CreateVisitDomainRequest request = new CreateVisitDomainRequest(
-                1L, USER_ID, "Visita", LocalDate.now(), null, null, null, null);
+                1L, userId, "Visita", LocalDate.now(), null, null, null, null);
 
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(field));
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.empty());

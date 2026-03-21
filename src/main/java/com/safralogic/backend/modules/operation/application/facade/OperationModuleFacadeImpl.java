@@ -19,6 +19,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     private final FindOperationService findService;
     private final ListOperationService listService;
     private final UpdateOperationService updateService;
+    private final FinalizeOperationService finalizeService;
     private final DeleteOperationService deleteService;
 
     @Override
@@ -39,6 +40,11 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     @Override
     public Operation updateOperation(UpdateOperationDomainRequest request) {
         return updateService.execute(request);
+    }
+
+    @Override
+    public Operation finalizeOperation(Long id, String userId) {
+        return finalizeService.execute(id, userId);
     }
 
     @Override

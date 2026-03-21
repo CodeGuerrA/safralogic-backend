@@ -14,7 +14,7 @@ import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
-import com.safralogic.backend.shared.infrastructure.storage.MinioStorageService;
+import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +26,7 @@ public class UploadVisitPhotoService {
 
     private final VisitFindPort findPort;
     private final VisitSavePort savePort;
-    private final MinioStorageService minioStorageService;
+    private final StorageUploadPort storageUploadPort;
     private final ObjectMapper objectMapper;
 
     public Visit execute(Long visitId, MultipartFile file) {
@@ -35,7 +35,7 @@ public class UploadVisitPhotoService {
         Visit visit = findPort.findById(visitId)
                 .orElseThrow(() -> new VisitNotFoundException(visitId));
 
-        String objectKey = minioStorageService.upload(file);
+        String objectKey = storageUploadPort.upload(file);
 
         try {
             String fotosJson = visit.getFotos() != null ? visit.getFotos() : "[]";

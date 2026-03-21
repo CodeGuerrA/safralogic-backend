@@ -22,14 +22,14 @@ import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundE
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
-import com.safralogic.backend.shared.infrastructure.storage.MinioStorageService;
+import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 
 @ExtendWith(MockitoExtension.class)
 class UploadVisitPhotoServiceTest {
 
     @Mock private VisitFindPort findPort;
     @Mock private VisitSavePort savePort;
-    @Mock private MinioStorageService minioStorageService;
+    @Mock private StorageUploadPort storageUploadPort;
     @Mock private ObjectMapper objectMapper;
 
     @InjectMocks
@@ -41,7 +41,7 @@ class UploadVisitPhotoServiceTest {
         MultipartFile file = new MockMultipartFile("foto", "foto.jpg", "image/jpeg", new byte[]{1, 2, 3});
 
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
-        when(minioStorageService.upload(file)).thenReturn("uuid-foto.jpg");
+        when(storageUploadPort.upload(file)).thenReturn("uuid-foto.jpg");
         when(objectMapper.readValue(eq("[]"), any(com.fasterxml.jackson.core.type.TypeReference.class)))
                 .thenReturn(new ArrayList<>());
         when(objectMapper.writeValueAsString(any())).thenReturn("[\"uuid-foto.jpg\"]");
@@ -50,7 +50,7 @@ class UploadVisitPhotoServiceTest {
         Visit result = service.execute(1L, file);
 
         assertThat(result.getFotos()).contains("uuid-foto.jpg");
-        verify(minioStorageService).upload(file);
+        verify(storageUploadPort).upload(file);
         verify(savePort).save(visit);
     }
 

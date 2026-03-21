@@ -118,6 +118,21 @@ public class OperationController {
                                 facade.updateOperation(mapper.toDomainRequest(id, request, userId)));
         }
 
+        @PutMapping("/{id}/finalize")
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Finalizar operação", description = "Marca a operação como COMPLETED sem alterar seus demais dados.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Operation finalized", content = @Content(schema = @Schema(implementation = OperationResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Operation not found", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public OperationResponse finalize(
+                        @Parameter(description = "ID da operação", required = true) @PathVariable Long id,
+                        @AuthenticationPrincipal Jwt jwt) {
+                String userId = jwt.getSubject();
+                log.info("context=OperationController, action=finalize, id={}, userId={}", id, userId);
+                return mapper.toResponse(facade.finalizeOperation(id, userId));
+        }
+
         @DeleteMapping("/{id}")
         @ResponseStatus(HttpStatus.NO_CONTENT)
         @Operation(summary = "Deletar operação", description = "Deleta uma operação fisicamente por ID")

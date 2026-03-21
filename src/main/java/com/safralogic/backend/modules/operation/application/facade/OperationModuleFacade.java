@@ -17,5 +17,7 @@ public interface OperationModuleFacade {
 
     Operation updateOperation(UpdateOperationDomainRequest request);
 
+    Operation finalizeOperation(Long id, String userId);
+
     void deleteOperation(Long id, String userId);
 }

@@ -47,8 +47,8 @@ class FinalizeVisitServiceTest {
     void should_throw_VisitNotFoundException_when_not_found() {
         when(findPort.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(VisitNotFoundException.class,
-                () -> service.execute(new FinalizeVisitDomainRequest(99L)));
+        FinalizeVisitDomainRequest request = new FinalizeVisitDomainRequest(99L);
+        assertThrows(VisitNotFoundException.class, () -> service.execute(request));
         verify(savePort, never()).save(any());
     }
 
@@ -57,8 +57,8 @@ class FinalizeVisitServiceTest {
         Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
 
-        assertThrows(VisitBusinessException.class,
-                () -> service.execute(new FinalizeVisitDomainRequest(1L)));
+        FinalizeVisitDomainRequest request = new FinalizeVisitDomainRequest(1L);
+        assertThrows(VisitBusinessException.class, () -> service.execute(request));
         verify(savePort, never()).save(any());
     }
 }

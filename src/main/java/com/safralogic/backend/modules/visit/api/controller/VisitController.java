@@ -11,9 +11,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.io.InputStream;
+import com.safralogic.backend.modules.storage.domain.util.MediaTypeUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.visit.api.dto.request.CreateVisitRequest;
 import com.safralogic.backend.modules.visit.api.dto.request.UpdateVisitRequest;
@@ -25,7 +25,6 @@ import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainReques
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
-import com.safralogic.backend.shared.infrastructure.storage.MinioStorageService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -46,7 +45,6 @@ public class VisitController {
 
         private final VisitModuleFacade facade;
         private final VisitApiMapper mapper;
-        private final MinioStorageService minioStorageService;
 
         @PostMapping("/fields/{fieldId}/visits")
         @Operation(summary = "Criar visita", description = "Cria uma nova visita técnica. horaInicio é registrado automaticamente. Requer ciclo ativo no talhão.")
@@ -178,24 +176,14 @@ public class VisitController {
 
                 log.debug("Proxy de foto: objectKey={}", objectKey);
                 try {
-                        InputStream stream = minioStorageService.getObject(objectKey);
-                        MediaType mediaType = determineMediaType(objectKey);
+                        MediaType mediaType = MediaType.parseMediaType(MediaTypeUtils.fromFilename(objectKey));
                         return ResponseEntity.ok()
                                         .contentType(mediaType)
-                                        .body(new InputStreamResource(stream));
+                                        .body(new InputStreamResource(facade.getPhoto(objectKey)));
                 } catch (Exception e) {
-                        log.warn("Foto não encontrada no MinIO: {}", objectKey);
+                        log.warn("Foto não encontrada: {}", objectKey);
                         return ResponseEntity.notFound().build();
                 }
-        }
-
-        private MediaType determineMediaType(String filename) {
-                if (filename == null) return MediaType.APPLICATION_OCTET_STREAM;
-                String lower = filename.toLowerCase();
-                if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return MediaType.IMAGE_JPEG;
-                if (lower.endsWith(".png")) return MediaType.IMAGE_PNG;
-                if (lower.endsWith(".webp")) return MediaType.parseMediaType("image/webp");
-                return MediaType.APPLICATION_OCTET_STREAM;
         }
 
 }

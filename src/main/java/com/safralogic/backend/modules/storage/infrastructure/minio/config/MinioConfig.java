@@ -1,4 +1,4 @@
-package com.safralogic.backend.shared.config.minio;
+package com.safralogic.backend.modules.storage.infrastructure.minio.config;
 
 import io.minio.BucketExistsArgs;
 import io.minio.MakeBucketArgs;

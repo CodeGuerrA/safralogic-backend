@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.visit.application.facade;
 
+import java.io.InputStream;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
@@ -17,4 +19,5 @@ public interface VisitModuleFacade {
     Visit updateVisit(UpdateVisitDomainRequest request, String usuarioId);
     void deleteVisit(Long id);
     Visit uploadPhoto(Long visitId, MultipartFile file);
+    InputStream getPhoto(String objectKey);
 }
