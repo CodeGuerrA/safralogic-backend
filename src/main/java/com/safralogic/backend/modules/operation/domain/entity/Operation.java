@@ -73,7 +73,7 @@ public class Operation {
         }
     }
 
-    public void finalize() {
+    public void complete() {
         this.status = OperationStatus.COMPLETED;
     }
 

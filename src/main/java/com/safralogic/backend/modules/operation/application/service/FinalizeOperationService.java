@@ -19,7 +19,7 @@ public class FinalizeOperationService {
     public Operation execute(Long id, String userId) {
         log.info("Finalizando operação: id={}, userId={}", id, userId);
         Operation operation = findOperationService.execute(id, userId);
-        operation.finalize();
+        operation.complete();
         Operation saved = updatePort.update(operation);
         log.info("Operação finalizada: id={}", saved.getId());
         return saved;

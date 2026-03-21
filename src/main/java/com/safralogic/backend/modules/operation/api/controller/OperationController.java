@@ -125,11 +125,11 @@ public class OperationController {
                         @ApiResponse(responseCode = "200", description = "Operation finalized", content = @Content(schema = @Schema(implementation = OperationResponse.class))),
                         @ApiResponse(responseCode = "404", description = "Operation not found", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
-        public OperationResponse finalize(
+        public OperationResponse completeOperation(
                         @Parameter(description = "ID da operação", required = true) @PathVariable Long id,
                         @AuthenticationPrincipal Jwt jwt) {
                 String userId = jwt.getSubject();
-                log.info("context=OperationController, action=finalize, id={}, userId={}", id, userId);
+                log.info("context=OperationController, action=completeOperation, id={}, userId={}", id, userId);
                 return mapper.toResponse(facade.finalizeOperation(id, userId));
         }
 
