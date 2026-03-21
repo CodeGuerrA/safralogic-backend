@@ -8,8 +8,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.io.InputStream;
 
 import com.safralogic.backend.modules.visit.api.dto.request.CreateVisitRequest;
 import com.safralogic.backend.modules.visit.api.dto.request.UpdateVisitRequest;
@@ -21,6 +25,7 @@ import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainReques
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
+import com.safralogic.backend.shared.infrastructure.storage.MinioStorageService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -41,6 +46,7 @@ public class VisitController {
 
         private final VisitModuleFacade facade;
         private final VisitApiMapper mapper;
+        private final MinioStorageService minioStorageService;
 
         @PostMapping("/fields/{fieldId}/visits")
         @Operation(summary = "Criar visita", description = "Cria uma nova visita técnica. horaInicio é registrado automaticamente. Requer ciclo ativo no talhão.")
@@ -59,7 +65,8 @@ public class VisitController {
 
                 CreateVisitDomainRequest domainRequest = new CreateVisitDomainRequest(
                                 fieldId, userId, request.title(), request.date(),
-                                request.diagnostico(), request.atividades(), request.proximasEtapas());
+                                request.diagnostico(), request.atividades(), request.proximasEtapas(),
+                                mapper.toDomainRequests(request.diagnosticItems()));
 
                 Visit saved = facade.createVisit(domainRequest);
                 log.info("Visita criada: id={}", saved.getId());
@@ -124,7 +131,8 @@ public class VisitController {
 
                 UpdateVisitDomainRequest domainRequest = new UpdateVisitDomainRequest(
                                 id, request.title(), request.diagnostico(),
-                                request.atividades(), request.proximasEtapas());
+                                request.atividades(), request.proximasEtapas(),
+                                mapper.toDomainRequests(request.diagnosticItems()));
 
                 return ResponseEntity.ok(mapper.toResponse(facade.updateVisit(domainRequest, userId)));
         }
@@ -157,4 +165,36 @@ public class VisitController {
                 Visit updated = facade.uploadPhoto(id, file);
                 return ResponseEntity.ok(mapper.toResponse(updated));
         }
+
+        @GetMapping("/visits/photos/{objectKey:.+}")
+        @Operation(summary = "Proxy de foto", description = "Serve a foto da visita armazenada no MinIO. Endpoint público (sem autenticação).")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Foto retornada"),
+                        @ApiResponse(responseCode = "404", description = "Foto não encontrada")
+        })
+        public ResponseEntity<InputStreamResource> getPhoto(
+                        @Parameter(description = "Chave do objeto no MinIO") @PathVariable String objectKey) {
+
+                log.debug("Proxy de foto: objectKey={}", objectKey);
+                try {
+                        InputStream stream = minioStorageService.getObject(objectKey);
+                        MediaType mediaType = determineMediaType(objectKey);
+                        return ResponseEntity.ok()
+                                        .contentType(mediaType)
+                                        .body(new InputStreamResource(stream));
+                } catch (Exception e) {
+                        log.warn("Foto não encontrada no MinIO: {}", objectKey);
+                        return ResponseEntity.notFound().build();
+                }
+        }
+
+        private MediaType determineMediaType(String filename) {
+                if (filename == null) return MediaType.APPLICATION_OCTET_STREAM;
+                String lower = filename.toLowerCase();
+                if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return MediaType.IMAGE_JPEG;
+                if (lower.endsWith(".png")) return MediaType.IMAGE_PNG;
+                if (lower.endsWith(".webp")) return MediaType.parseMediaType("image/webp");
+                return MediaType.APPLICATION_OCTET_STREAM;
+        }
+
 }
