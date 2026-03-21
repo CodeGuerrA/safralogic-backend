@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import java.util.ArrayList;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,6 @@ import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundE
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
-import com.safralogic.backend.shared.config.minio.MinioProperties;
 import com.safralogic.backend.shared.infrastructure.storage.MinioStorageService;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,24 +30,21 @@ class UploadVisitPhotoServiceTest {
     @Mock private VisitFindPort findPort;
     @Mock private VisitSavePort savePort;
     @Mock private MinioStorageService minioStorageService;
-    @Mock private MinioProperties minioProperties;
     @Mock private ObjectMapper objectMapper;
 
     @InjectMocks
     private UploadVisitPhotoService service;
 
     @Test
-    void should_upload_photo_and_append_url_to_fotos() throws Exception {
+    void should_upload_photo_and_append_objectKey_to_fotos() throws Exception {
         Visit visit = Visit.builder().id(1L).fotos("[]").build();
         MultipartFile file = new MockMultipartFile("foto", "foto.jpg", "image/jpeg", new byte[]{1, 2, 3});
 
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
         when(minioStorageService.upload(file)).thenReturn("uuid-foto.jpg");
-        when(minioProperties.url()).thenReturn("http://minio:9000");
-        when(minioProperties.bucketName()).thenReturn("safralogic");
         when(objectMapper.readValue(eq("[]"), any(com.fasterxml.jackson.core.type.TypeReference.class)))
-                .thenReturn(new java.util.ArrayList<>());
-        when(objectMapper.writeValueAsString(any())).thenReturn("[\"http://minio:9000/safralogic/uuid-foto.jpg\"]");
+                .thenReturn(new ArrayList<>());
+        when(objectMapper.writeValueAsString(any())).thenReturn("[\"uuid-foto.jpg\"]");
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Visit result = service.execute(1L, file);

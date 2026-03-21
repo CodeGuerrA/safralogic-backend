@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.application.service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -13,7 +14,6 @@ import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
-import com.safralogic.backend.shared.config.minio.MinioProperties;
 import com.safralogic.backend.shared.infrastructure.storage.MinioStorageService;
 
 import lombok.RequiredArgsConstructor;
@@ -27,7 +27,6 @@ public class UploadVisitPhotoService {
     private final VisitFindPort findPort;
     private final VisitSavePort savePort;
     private final MinioStorageService minioStorageService;
-    private final MinioProperties minioProperties;
     private final ObjectMapper objectMapper;
 
     public Visit execute(Long visitId, MultipartFile file) {
@@ -36,14 +35,13 @@ public class UploadVisitPhotoService {
         Visit visit = findPort.findById(visitId)
                 .orElseThrow(() -> new VisitNotFoundException(visitId));
 
-        String fileName = minioStorageService.upload(file);
-        String url = minioProperties.url() + "/" + minioProperties.bucketName() + "/" + fileName;
+        String objectKey = minioStorageService.upload(file);
 
         try {
             String fotosJson = visit.getFotos() != null ? visit.getFotos() : "[]";
-            List<String> fotos = objectMapper.readValue(fotosJson, new TypeReference<List<String>>() {
-            });
-            fotos.add(url);
+            List<String> fotos = new ArrayList<>(
+                    objectMapper.readValue(fotosJson, new TypeReference<List<String>>() {}));
+            fotos.add(objectKey);
             visit.addFoto(objectMapper.writeValueAsString(fotos));
         } catch (Exception e) {
             throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_UPLOAD_FAILED,
@@ -51,7 +49,7 @@ public class UploadVisitPhotoService {
         }
 
         Visit saved = savePort.save(visit);
-        log.info("Foto adicionada à visita: visitId={}, url={}", visitId, url);
+        log.info("Foto adicionada à visita: visitId={}, objectKey={}", visitId, objectKey);
         return saved;
     }
 }
