@@ -18,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
@@ -133,5 +134,19 @@ class UpdateVisitServiceTest {
 
         verify(savePort).save(any());
         assertThat(result.getFotos()).isEqualTo("[]");
+    }
+
+    @Test
+    void should_throw_VisitBusinessException_when_visit_is_finalized() {
+        Visit visit = Visit.builder().id(1L).title("V1").build();
+        visit.finish(); // sets status = FINALIZED
+
+        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+
+        UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
+                1L, "Updated", "diag", "ativ", "prox", null, null);
+
+        assertThrows(VisitBusinessException.class, () -> service.execute(request, USER_ID));
+        verify(savePort, never()).save(any());
     }
 }

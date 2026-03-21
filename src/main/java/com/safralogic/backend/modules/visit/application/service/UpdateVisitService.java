@@ -9,7 +9,10 @@ import java.util.Set;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
+import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.entity.VisitDiagnosticItem;
@@ -36,6 +39,11 @@ public class UpdateVisitService {
 
         Visit visit = findPort.findById(request.id())
                 .orElseThrow(() -> new VisitNotFoundException(request.id()));
+
+        if (visit.getStatus() == VisitStatus.FINALIZED) {
+            throw new VisitBusinessException(VisitErrorCode.VISIT_ALREADY_FINALIZED,
+                    "Visita já finalizada não pode ser editada: id=" + request.id());
+        }
 
         visit.update(
                 request.title(),
