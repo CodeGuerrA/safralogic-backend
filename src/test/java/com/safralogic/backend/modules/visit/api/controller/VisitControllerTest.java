@@ -27,20 +27,23 @@ import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 @ExtendWith(MockitoExtension.class)
 class VisitControllerTest {
 
-    @Mock private VisitModuleFacade facade;
-    @Mock private VisitApiMapper mapper;
-    @Mock private Jwt jwt;
+    @Mock
+    private VisitModuleFacade facade;
+    @Mock
+    private VisitApiMapper mapper;
+    @Mock
+    private Jwt jwt;
 
     @InjectMocks
     private VisitController controller;
 
     @Test
     void should_createVisit_andReturn201() {
-        CreateVisitRequest request = new CreateVisitRequest("Monitoramento", LocalDate.now(), null, null, List.of(), null);
+        CreateVisitRequest request = new CreateVisitRequest("Monitoramento", LocalDate.now(), null, null, null, null);
         Visit visit = Visit.builder().id(1L).status(VisitStatus.OPEN).build();
         VisitResponse response = new VisitResponse(1L, 5L, 10L, "Monitoramento", LocalDate.now(),
-                LocalTime.now(), null, null, null, List.of(), null, List.of(), "user-id",
-                VisitStatus.OPEN, null, null);
+                LocalTime.now(), null, null, null, null, List.of(), "user-id",
+                VisitStatus.OPEN, null, null, null);
 
         when(jwt.getSubject()).thenReturn("user-id");
         when(facade.createVisit(any())).thenReturn(visit);
@@ -56,8 +59,8 @@ class VisitControllerTest {
     void should_finalizeVisit_andReturn200() {
         Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).horaFim(LocalTime.now()).build();
         VisitResponse response = new VisitResponse(1L, 5L, 10L, "Monitoramento", LocalDate.now(),
-                LocalTime.now(), LocalTime.now(), null, null, List.of(), null, List.of(), "user-id",
-                VisitStatus.FINALIZED, null, null);
+                LocalTime.now(), LocalTime.now(), null, null, null, List.of(), "user-id",
+                VisitStatus.FINALIZED, null, null, null);
 
         when(facade.finalizeVisit(any())).thenReturn(visit);
         when(mapper.toResponse(visit)).thenReturn(response);

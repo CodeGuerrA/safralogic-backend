@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
@@ -25,6 +26,7 @@ public record VisitResponse(
         @Schema(description = "URLs das fotos armazenadas no MinIO") List<String> fotos,
         @Schema(description = "UUID do agrônomo responsável") String usuarioId,
         @Schema(description = "Status da visita") VisitStatus status,
+        @Schema(description = "Itens diagnósticos vinculados à visita") Set<DiagnosticItemResponse> diagnosticItems,
         @Schema(description = "Data de criação") LocalDateTime createdAt,
         @Schema(description = "Data de atualização") LocalDateTime updatedAt
 ) {}

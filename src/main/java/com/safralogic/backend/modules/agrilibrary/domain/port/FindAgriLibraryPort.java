@@ -32,4 +32,23 @@ public interface FindAgriLibraryPort {
      * @return lista de itens ativos vinculados ao usuário
      */
     List<AgriculturalLibrary> findByUserId(String userId);
+
+    /**
+     * Recupera o ID de um item da biblioteca agrícola buscando pelo seu nome exato.
+     * Garante o isolamento de dados validando o userId.
+     *
+     * @param name   O nome do item a ser buscado.
+     * @param userId O ID do usuário dono do dado.
+     * @return Um Optional contendo o ID se encontrado.
+     */
+    Optional<Long> findIdByNameAndUserId(String name, String userId);
+
+    /**
+     * Recupera um item completo da biblioteca agrícola pelo nome exato e userId.
+     *
+     * @param name   O nome do item a ser buscado.
+     * @param userId O ID do usuário dono do dado.
+     * @return Um Optional contendo o item se encontrado.
+     */
+    Optional<AgriculturalLibrary> findByNameAndUserId(String name, String userId);
 }

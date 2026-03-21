@@ -14,15 +14,19 @@ import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.enti
 
 public interface AgriculturalLibraryRepository extends JpaRepository<AgriculturalLibraryJpaEntity, Long> {
 
-        // Busca uma biblioteca pelo ID garantindo que pertence ao usuário (isolamento de dados)
+        // Busca uma biblioteca pelo ID garantindo que pertence ao usuário (isolamento
+        // de dados)
         @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.id = :id AND a.userId = :userId")
         Optional<AgriculturalLibraryJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
-        // Lista todas as bibliotecas ativas do usuário (sem paginação — usado na cascata de soft delete)
+        // Lista todas as bibliotecas ativas do usuário (sem paginação — usado na
+        // cascata de soft delete)
         List<AgriculturalLibraryJpaEntity> findByUserId(String userId);
 
-        // Busca paginada com filtros opcionais por tipo e nome (type e name nulos = sem filtro)
-        // CAST(:name AS String) força VARCHAR no PostgreSQL — sem ele o driver JDBC infere bytea
+        // Busca paginada com filtros opcionais por tipo e nome (type e name nulos = sem
+        // filtro)
+        // CAST(:name AS String) força VARCHAR no PostgreSQL — sem ele o driver JDBC
+        // infere bytea
         // quando o parâmetro é null, causando "function lower(bytea) does not exist".
         @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.userId = :userId " +
                         "AND (:type IS NULL OR a.type = :type) " +
@@ -32,4 +36,19 @@ public interface AgriculturalLibraryRepository extends JpaRepository<Agricultura
                         @Param("type") AgriculturalLibraryType type,
                         @Param("name") String name,
                         Pageable pageable);
+
+        /**
+         * Recupera o ID de um item da biblioteca agrícola buscando pelo seu nome exato.
+         * Garante o isolamento de dados validando o userId.
+         *
+         * @param name   O nome do item a ser buscado.
+         * @param userId O ID do usuário dono do dado.
+         * @return Um Optional contendo o ID se encontrado.
+         */
+        @Query("SELECT a.id FROM AgriculturalLibraryJpaEntity a WHERE a.name = :name AND a.userId = :userId")
+        Optional<Long> findIdByNameAndUserId(@Param("name") String name, @Param("userId") String userId);
+
+        @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.name = :name AND a.userId = :userId")
+        Optional<AgriculturalLibraryJpaEntity> findByNameAndUserId(@Param("name") String name, @Param("userId") String userId);
+
 }

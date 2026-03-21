@@ -4,10 +4,7 @@ import java.time.LocalDateTime;
 
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 /**
  * DOMAIN ENTITY: Classe pura de domínio que representa a Biblioteca Agrícola.
@@ -17,6 +14,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode(of = "id")
 public class AgriculturalLibrary {
     private Long id;
     private String name;

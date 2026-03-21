@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.visit.domain.entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.HashSet;
+import java.util.Set;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
@@ -30,6 +32,12 @@ public class Visit {
 
     private String fotos;
     private String usuarioId;
+
+    /**
+     * Itens diagnósticos da visita técnica: praga/doença + nível de severidade.
+     */
+    @Builder.Default
+    private Set<VisitDiagnosticItem> diagnosticItems = new HashSet<>();
 
     @Builder.Default
     private VisitStatus status = VisitStatus.OPEN;
@@ -60,5 +68,18 @@ public class Visit {
     public void finish() {
         this.status = VisitStatus.FINALIZED;
         this.horaFim = LocalTime.now();
+    }
+
+    public void addDiagnosticItem(VisitDiagnosticItem item) {
+        if (this.diagnosticItems == null) {
+            this.diagnosticItems = new HashSet<>();
+        }
+        if (item != null) {
+            this.diagnosticItems.add(item);
+        }
+    }
+
+    public void setDiagnosticItems(Set<VisitDiagnosticItem> items) {
+        this.diagnosticItems = items != null ? items : new HashSet<>();
     }
 }

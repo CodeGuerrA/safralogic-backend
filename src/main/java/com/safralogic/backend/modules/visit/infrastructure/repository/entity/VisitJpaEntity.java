@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.visit.infrastructure.repository.entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.HashSet;
+import java.util.Set;
 
 import jakarta.persistence.*;
 
@@ -66,6 +68,14 @@ public class VisitJpaEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private VisitStatus status;
+
+    /**
+     * Itens diagnósticos da visita com nível de severidade.
+     * orphanRemoval=true garante que itens removidos do Set sejam deletados do banco.
+     */
+    @OneToMany(mappedBy = "visit", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    private Set<VisitDiagnosticItemJpaEntity> diagnosticItems = new HashSet<>();
 
     @Builder.Default
     @Column(name = "active", nullable = false)

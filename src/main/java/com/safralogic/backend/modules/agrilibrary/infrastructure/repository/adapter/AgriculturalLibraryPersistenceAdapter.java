@@ -159,4 +159,31 @@ public class AgriculturalLibraryPersistenceAdapter
                     e);
         }
     }
+
+    @Override
+    public Optional<Long> findIdByNameAndUserId(String name, String userId) {
+        log.debug("Buscando id do item da biblioteca: name={}, userId={}", name, userId);
+        try {
+            return repository.findIdByNameAndUserId(name, userId);
+        } catch (Exception e) {
+            log.error("Erro ao buscar id do item da biblioteca: name={}, userId={}, erro={}", name, userId,
+                    e.getMessage());
+            throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,
+                    "Erro ao buscar id do item da biblioteca", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<AgriculturalLibrary> findByNameAndUserId(String name, String userId) {
+        log.debug("Buscando item da biblioteca por nome: name={}, userId={}", name, userId);
+        try {
+            return repository.findByNameAndUserId(name, userId).map(persistenceMapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar item da biblioteca por nome: name={}, userId={}, erro={}", name, userId,
+                    e.getMessage(), e);
+            throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,
+                    "Erro ao buscar item da biblioteca por nome", null, e);
+        }
+    }
 }

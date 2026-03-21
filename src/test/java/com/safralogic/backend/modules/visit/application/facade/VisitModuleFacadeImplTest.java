@@ -1,7 +1,10 @@
 package com.safralogic.backend.modules.visit.application.facade;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,19 +16,23 @@ import com.safralogic.backend.modules.visit.application.service.*;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
-import java.time.LocalDate;
-import java.util.List;
-
 @ExtendWith(MockitoExtension.class)
 class VisitModuleFacadeImplTest {
 
-    @Mock private CreateVisitService createVisitService;
-    @Mock private FinalizeVisitService finalizeVisitService;
-    @Mock private FindVisitService findVisitService;
-    @Mock private ListVisitsService listVisitsService;
-    @Mock private UpdateVisitService updateVisitService;
-    @Mock private DeleteVisitService deleteVisitService;
-    @Mock private UploadVisitPhotoService uploadVisitPhotoService;
+    @Mock
+    private CreateVisitService createVisitService;
+    @Mock
+    private FinalizeVisitService finalizeVisitService;
+    @Mock
+    private FindVisitService findVisitService;
+    @Mock
+    private ListVisitsService listVisitsService;
+    @Mock
+    private UpdateVisitService updateVisitService;
+    @Mock
+    private DeleteVisitService deleteVisitService;
+    @Mock
+    private UploadVisitPhotoService uploadVisitPhotoService;
 
     @InjectMocks
     private VisitModuleFacadeImpl facade;
@@ -33,7 +40,7 @@ class VisitModuleFacadeImplTest {
     @Test
     void should_delegate_createVisit_to_service() {
         CreateVisitDomainRequest request = new CreateVisitDomainRequest(
-                1L, "user-id", "Visita", LocalDate.now(), null, null, List.of(), null);
+                1L, "user-id", "Visita", LocalDate.now(), null, null, null, null);
         Visit visit = Visit.builder().id(1L).build();
         when(createVisitService.execute(request)).thenReturn(visit);
 
