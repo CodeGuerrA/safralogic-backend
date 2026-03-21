@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.visit.api.dto.request;
 
+import java.util.List;
+
 import jakarta.validation.constraints.NotBlank;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -13,5 +15,9 @@ public record UpdateVisitRequest(
 
                 @NotBlank(message = "As atividades são obrigatórias") @Schema(description = "Atividades realizadas") String atividades,
 
-                @NotBlank(message = "As recomendações técnicas são obrigatórias") @Schema(description = "Recomendações técnicas atualizadas") String proximasEtapas) {
+                @NotBlank(message = "As recomendações técnicas são obrigatórias") @Schema(description = "Recomendações técnicas atualizadas") String proximasEtapas,
+
+                @Schema(description = "Itens diagnósticos observados na visita (praga/doença + severidade)") List<DiagnosticItemRequest> diagnosticItems,
+
+                @Schema(description = "ObjectKeys das fotos que permanecem na visita (fotos ausentes serão removidas do MinIO)") List<String> fotos) {
 }

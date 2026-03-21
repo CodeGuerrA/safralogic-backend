@@ -132,7 +132,8 @@ public class VisitController {
                 UpdateVisitDomainRequest domainRequest = new UpdateVisitDomainRequest(
                                 id, request.title(), request.diagnostico(),
                                 request.atividades(), request.proximasEtapas(),
-                                mapper.toDomainRequests(request.diagnosticItems()));
+                                mapper.toDomainRequests(request.diagnosticItems()),
+                                request.fotos());
 
                 return ResponseEntity.ok(mapper.toResponse(facade.updateVisit(domainRequest, userId)));
         }
