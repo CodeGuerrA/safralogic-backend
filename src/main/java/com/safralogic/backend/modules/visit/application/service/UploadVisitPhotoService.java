@@ -8,13 +8,15 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
+import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
+import com.safralogic.backend.modules.storage.domain.util.StorageFolder;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
-import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,12 +37,15 @@ public class UploadVisitPhotoService {
         Visit visit = findPort.findById(visitId)
                 .orElseThrow(() -> new VisitNotFoundException(visitId));
 
-        String objectKey = storageUploadPort.upload(file);
-
         try {
             String fotosJson = visit.getFotos() != null ? visit.getFotos() : "[]";
             List<String> fotos = new ArrayList<>(
-                    objectMapper.readValue(fotosJson, new TypeReference<List<String>>() {}));
+                    objectMapper.readValue(fotosJson, new TypeReference<List<String>>() {
+                    }));
+
+            String objectKey = ObjectKeyUtils.generatePhoto(StorageFolder.FOTOS, file.getOriginalFilename(), fotos.size() + 1);
+            storageUploadPort.upload(file.getBytes(), file.getContentType(), objectKey);
+
             fotos.add(objectKey);
             visit.addFoto(objectMapper.writeValueAsString(fotos));
         } catch (Exception e) {
@@ -49,7 +54,9 @@ public class UploadVisitPhotoService {
         }
 
         Visit saved = savePort.save(visit);
-        log.info("Foto adicionada à visita: visitId={}, objectKey={}", visitId, objectKey);
+        log.info("Foto adicionada à visita: visitId={}", visitId);
         return saved;
     }
+
+
 }

@@ -1,0 +1,15 @@
+package com.safralogic.backend.modules.soilanalysis.api.dto.response;
+
+import java.time.LocalDateTime;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Resposta de análise de solo")
+public record SoilAnalysisResponse(
+
+        @Schema(description = "ID da análise de solo") Long id,
+        @Schema(description = "ID do talhão associado") Long fieldId,
+        @Schema(description = "Nome original do arquivo PDF") String fileName,
+        @Schema(description = "Chave do objeto no MinIO") String objectKey,
+        @Schema(description = "Data e hora de criação") LocalDateTime createdAt
+) {}

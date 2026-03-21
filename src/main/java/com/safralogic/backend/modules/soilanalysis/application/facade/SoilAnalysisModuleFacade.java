@@ -1,0 +1,22 @@
+package com.safralogic.backend.modules.soilanalysis.application.facade;
+
+import java.io.InputStream;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+
+public interface SoilAnalysisModuleFacade {
+
+    SoilAnalysis upload(Long fieldId, MultipartFile file);
+
+    SoilAnalysis findById(Long id);
+
+    Page<SoilAnalysis> listByField(Long fieldId, Pageable pageable);
+
+    void delete(Long id);
+
+    InputStream getPdf(String objectKey);
+}

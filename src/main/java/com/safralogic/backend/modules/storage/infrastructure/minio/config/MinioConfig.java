@@ -8,6 +8,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Configuração do cliente MinIO.
+ * Cria o bean {@link MinioClient} com as credenciais do application.yml
+ * e garante que o bucket existe ao subir a aplicação (cria automaticamente se não existir).
+ */
 @Configuration
 @RequiredArgsConstructor
 @Slf4j
@@ -27,6 +32,7 @@ public class MinioConfig {
         return client;
     }
 
+    /** Verifica se o bucket existe e cria caso não exista. Executado uma vez na inicialização. */
     private void createBucketIfNotExists(MinioClient client) {
         try {
             boolean exists = client.bucketExists(BucketExistsArgs.builder()

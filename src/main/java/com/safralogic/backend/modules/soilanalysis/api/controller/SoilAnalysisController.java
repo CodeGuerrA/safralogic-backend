@@ -1,0 +1,116 @@
+package com.safralogic.backend.modules.soilanalysis.api.controller;
+
+import java.io.InputStream;
+
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+
+import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisResponse;
+import com.safralogic.backend.modules.soilanalysis.api.mapper.SoilAnalysisApiMapper;
+import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
+@Tag(name = "Soil Analyses", description = "Endpoints para gerenciamento de Análises de Solo")
+public class SoilAnalysisController {
+
+    private final SoilAnalysisModuleFacade facade;
+    private final SoilAnalysisApiMapper mapper;
+
+    @PostMapping("/fields/{fieldId}/soil-analyses")
+    @Operation(summary = "Upload de análise de solo", description = "Faz upload de um PDF de análise de solo associado a um talhão. Apenas arquivos PDF são aceitos.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Análise enviada com sucesso", content = @Content(schema = @Schema(implementation = SoilAnalysisResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Arquivo inválido (não é PDF)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "500", description = "Erro ao salvar arquivo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<SoilAnalysisResponse> upload(
+            @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
+            @RequestParam("file") MultipartFile file) {
+
+        log.info("Upload de análise de solo: fieldId={}, fileName={}", fieldId, file.getOriginalFilename());
+        SoilAnalysis saved = facade.upload(fieldId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(saved));
+    }
+
+    @GetMapping("/fields/{fieldId}/soil-analyses")
+    @Operation(summary = "Listar análises de solo", description = "Lista paginada de análises de solo do talhão.")
+    @ApiResponse(responseCode = "200", description = "Lista retornada")
+    public ResponseEntity<Page<SoilAnalysisResponse>> listByField(
+            @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
+            @Parameter(hidden = true) Pageable pageable) {
+
+        log.debug("Listando análises de solo: fieldId={}", fieldId);
+        Page<SoilAnalysisResponse> response = facade.listByField(fieldId, pageable).map(mapper::toResponse);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/soil-analyses/{id}")
+    @Operation(summary = "Buscar análise de solo", description = "Retorna os detalhes de uma análise de solo pelo ID.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Análise encontrada"),
+            @ApiResponse(responseCode = "404", description = "Análise não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<SoilAnalysisResponse> findById(
+            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id) {
+
+        log.debug("Buscando análise de solo: id={}", id);
+        return ResponseEntity.ok(mapper.toResponse(facade.findById(id)));
+    }
+
+    @GetMapping("/soil-analyses/pdf/{objectKey:.+}")
+    @Operation(summary = "Download do PDF", description = "Faz o download do PDF de análise de solo armazenado no MinIO.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "PDF retornado"),
+            @ApiResponse(responseCode = "404", description = "Arquivo não encontrado")
+    })
+    public ResponseEntity<InputStreamResource> getPdf(
+            @Parameter(description = "Chave do objeto no MinIO") @PathVariable String objectKey) {
+
+        log.debug("Download de PDF: objectKey={}", objectKey);
+        try {
+            InputStream stream = facade.getPdf(objectKey);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .body(new InputStreamResource(stream));
+        } catch (Exception e) {
+            log.warn("PDF não encontrado: {}", objectKey);
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @DeleteMapping("/soil-analyses/{id}")
+    @Operation(summary = "Excluir análise de solo", description = "Remove permanentemente a análise de solo e o PDF do MinIO.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Análise excluída"),
+            @ApiResponse(responseCode = "404", description = "Análise não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<Void> delete(
+            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id) {
+
+        log.info("Excluindo análise de solo: id={}", id);
+        facade.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}

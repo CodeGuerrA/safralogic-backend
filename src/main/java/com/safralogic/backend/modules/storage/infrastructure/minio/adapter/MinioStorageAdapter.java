@@ -1,10 +1,9 @@
 package com.safralogic.backend.modules.storage.infrastructure.minio.adapter;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.UUID;
 
 import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.storage.domain.exception.StorageException;
 import com.safralogic.backend.modules.storage.domain.port.StorageDeletePort;
@@ -19,6 +18,13 @@ import io.minio.RemoveObjectArgs;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Adapter de storage que implementa upload, leitura e exclusão de arquivos no MinIO.
+ *
+ * É a única classe do projeto que conhece o SDK do MinIO.
+ * Todos os outros módulos se comunicam com o storage exclusivamente pelos ports:
+ * {@link StorageUploadPort}, {@link StorageReadPort} e {@link StorageDeletePort}.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -26,31 +32,6 @@ public class MinioStorageAdapter implements StorageUploadPort, StorageReadPort, 
 
     private final MinioClient minioClient;
     private final MinioProperties minioProperties;
-
-    @Override
-    public String upload(MultipartFile file) {
-        try {
-            String fileName = UUID.randomUUID() + "-" + file.getOriginalFilename();
-            InputStream inputStream = file.getInputStream();
-
-            log.info("Iniciando upload para MinIO: {} ({} bytes)", fileName, file.getSize());
-
-            minioClient.putObject(
-                    PutObjectArgs.builder()
-                            .bucket(minioProperties.bucketName())
-                            .object(fileName)
-                            .stream(inputStream, file.getSize(), -1)
-                            .contentType(file.getContentType())
-                            .build());
-
-            log.info("Upload concluído com sucesso: {}", fileName);
-            return fileName;
-
-        } catch (Exception e) {
-            log.error("Erro ao realizar upload para o MinIO", e);
-            throw new StorageException("Falha ao salvar arquivo no MinIO: " + e.getMessage(), e);
-        }
-    }
 
     @Override
     public InputStream getObject(String objectKey) {
@@ -80,6 +61,28 @@ public class MinioStorageAdapter implements StorageUploadPort, StorageReadPort, 
         } catch (Exception e) {
             log.error("Erro ao remover objeto do MinIO: {}", objectKey, e);
             throw new StorageException("Falha ao remover arquivo do MinIO: " + objectKey, e);
+        }
+    }
+
+    @Override
+    public String upload(byte[] content, String contentType, String objectKey) {
+        try {
+            log.info("Iniciando upload para MinIO: {} ({} bytes)", objectKey, content.length);
+
+            minioClient.putObject(
+                    PutObjectArgs.builder()
+                            .bucket(minioProperties.bucketName())
+                            .object(objectKey)
+                            .stream(new ByteArrayInputStream(content), content.length, -1)
+                            .contentType(contentType)
+                            .build());
+
+            log.info("Upload concluído com sucesso: {}", objectKey);
+            return objectKey;
+
+        } catch (Exception e) {
+            log.error("Erro ao realizar upload para o MinIO", e);
+            throw new StorageException("Falha ao salvar arquivo no MinIO: " + e.getMessage(), e);
         }
     }
 }

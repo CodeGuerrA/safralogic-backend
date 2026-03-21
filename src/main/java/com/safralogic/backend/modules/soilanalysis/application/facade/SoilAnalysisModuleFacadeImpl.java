@@ -1,0 +1,56 @@
+package com.safralogic.backend.modules.soilanalysis.application.facade;
+
+import java.io.InputStream;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.safralogic.backend.modules.soilanalysis.application.service.*;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
+
+    private final UploadSoilAnalysisService uploadService;
+    private final FindSoilAnalysisService findService;
+    private final ListSoilAnalysesService listService;
+    private final DeleteSoilAnalysisService deleteService;
+    private final GetSoilAnalysisPdfService getPdfService;
+
+    @Override
+    public SoilAnalysis upload(Long fieldId, MultipartFile file) {
+        log.info("Facade: upload de análise de solo. fieldId={}", fieldId);
+        return uploadService.execute(fieldId, file);
+    }
+
+    @Override
+    public SoilAnalysis findById(Long id) {
+        log.debug("Facade: buscando análise de solo. id={}", id);
+        return findService.execute(id);
+    }
+
+    @Override
+    public Page<SoilAnalysis> listByField(Long fieldId, Pageable pageable) {
+        log.debug("Facade: listando análises de solo. fieldId={}", fieldId);
+        return listService.execute(fieldId, pageable);
+    }
+
+    @Override
+    public void delete(Long id) {
+        log.info("Facade: excluindo análise de solo. id={}", id);
+        deleteService.execute(id);
+    }
+
+    @Override
+    public InputStream getPdf(String objectKey) {
+        log.debug("Facade: buscando PDF. objectKey={}", objectKey);
+        return getPdfService.execute(objectKey);
+    }
+}

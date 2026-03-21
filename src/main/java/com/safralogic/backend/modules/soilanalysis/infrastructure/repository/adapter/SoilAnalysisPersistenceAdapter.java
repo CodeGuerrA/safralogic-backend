@@ -1,0 +1,78 @@
+package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.adapter;
+
+import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+
+import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.SoilAnalysisErrorCode;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisDeletePort;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisFindPort;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisRepository;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisPersistenceMapper;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class SoilAnalysisPersistenceAdapter
+        implements SoilAnalysisSavePort, SoilAnalysisFindPort, SoilAnalysisListPort, SoilAnalysisDeletePort {
+
+    private final SoilAnalysisRepository repository;
+    private final SoilAnalysisPersistenceMapper mapper;
+
+    @Override
+    public SoilAnalysis save(SoilAnalysis soilAnalysis) {
+        log.debug("Persistindo análise de solo: fieldId={}", soilAnalysis.getFieldId());
+        try {
+            return mapper.toDomainEntity(repository.save(mapper.toJpaEntity(soilAnalysis)));
+        } catch (Exception e) {
+            log.error("Erro ao salvar análise de solo: {}", e.getMessage(), e);
+            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED,
+                    "Erro ao salvar análise de solo", e);
+        }
+    }
+
+    @Override
+    public Optional<SoilAnalysis> findById(Long id) {
+        log.debug("Buscando análise de solo: id={}", id);
+        try {
+            return repository.findById(id).map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro ao buscar análise de solo: id={}", id, e);
+            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
+                    "Erro ao buscar análise de solo: id=" + id, e);
+        }
+    }
+
+    @Override
+    public Page<SoilAnalysis> listByField(Long fieldId, Pageable pageable) {
+        log.debug("Listando análises de solo: fieldId={}", fieldId);
+        try {
+            return repository.findAllByFieldId(fieldId, pageable).map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro ao listar análises de solo: fieldId={}", fieldId, e);
+            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
+                    "Erro ao listar análises de solo: fieldId=" + fieldId, e);
+        }
+    }
+
+    @Override
+    public void delete(Long id) {
+        log.debug("Deletando análise de solo do banco: id={}", id);
+        try {
+            repository.deleteById(id);
+        } catch (Exception e) {
+            log.error("Erro ao deletar análise de solo: id={}", id, e);
+            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_DELETE_FAILED,
+                    "Erro ao deletar análise de solo: id=" + id, e);
+        }
+    }
+}

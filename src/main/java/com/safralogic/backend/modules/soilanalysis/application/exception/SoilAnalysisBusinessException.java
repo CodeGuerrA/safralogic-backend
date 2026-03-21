@@ -1,0 +1,33 @@
+package com.safralogic.backend.modules.soilanalysis.application.exception;
+
+import org.springframework.http.HttpStatus;
+
+import com.safralogic.backend.modules.soilanalysis.domain.enums.SoilAnalysisErrorCode;
+import com.safralogic.backend.shared.exception.BusinessException;
+
+import lombok.Getter;
+
+@Getter
+public class SoilAnalysisBusinessException extends BusinessException {
+
+    private final SoilAnalysisErrorCode soilAnalysisErrorCode;
+
+    private static HttpStatus resolveStatus(SoilAnalysisErrorCode code) {
+        return switch (code) {
+            case SOIL_ANALYSIS_INVALID_FILE_TYPE -> HttpStatus.BAD_REQUEST;
+            case SOIL_ANALYSIS_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case SOIL_ANALYSIS_UPLOAD_FAILED, SOIL_ANALYSIS_READ_FAILED,
+                    SOIL_ANALYSIS_DELETE_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
+    }
+
+    public SoilAnalysisBusinessException(SoilAnalysisErrorCode code, String message) {
+        super(code.getMessageKey(), message, resolveStatus(code));
+        this.soilAnalysisErrorCode = code;
+    }
+
+    public SoilAnalysisBusinessException(SoilAnalysisErrorCode code, String message, Throwable cause) {
+        super(code.getMessageKey(), message, cause, resolveStatus(code));
+        this.soilAnalysisErrorCode = code;
+    }
+}
