@@ -8,4 +8,5 @@ import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 public interface SoilAnalysisListPort {
 
     Page<SoilAnalysis> listByField(Long fieldId, Pageable pageable);
+    Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable);
 }

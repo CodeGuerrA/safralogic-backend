@@ -15,6 +15,7 @@ public interface SoilAnalysisModuleFacade {
     SoilAnalysis findById(Long id);
 
     Page<SoilAnalysis> listByField(Long fieldId, Pageable pageable);
+    Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable);
 
     void delete(Long id);
 

@@ -19,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
 
     private final UploadSoilAnalysisService uploadService;
+    private final ListSoilAnalysesByCycleService listSoilAnalysesByCycleService;
     private final FindSoilAnalysisService findService;
     private final ListSoilAnalysesService listService;
     private final DeleteSoilAnalysisService deleteService;
@@ -52,5 +53,11 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     public InputStream getPdf(String objectKey) {
         log.debug("Facade: buscando PDF. objectKey={}", objectKey);
         return getPdfService.execute(objectKey);
+    }
+
+    @Override
+    public Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable) {
+        log.debug("Facade: listando análises do ciclo. cycleId={}", cycleId);
+        return listSoilAnalysesByCycleService.execute(cycleId, pageable);
     }
 }

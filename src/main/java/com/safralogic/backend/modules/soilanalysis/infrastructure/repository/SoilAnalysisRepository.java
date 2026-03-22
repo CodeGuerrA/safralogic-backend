@@ -9,4 +9,5 @@ import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.ent
 public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEntity, Long> {
 
     Page<SoilAnalysisJpaEntity> findAllByFieldId(Long fieldId, Pageable pageable);
+    Page<SoilAnalysisJpaEntity> findAllByCycleId(Long cycleId, Pageable pageable);
 }
