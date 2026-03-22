@@ -4,9 +4,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Implementação da fábrica de workers especialistas por domínio.
- * Routing atual: "soil" -> AgronomicExpertWorker (padrão para qualquer domínio).
+ * Routing atual: qualquer domínio -> AgronomicExpertWorker.
  * Para adicionar novo domínio: criar novo worker que implemente SpecialistWorker,
- * injetá-lo aqui, e adicionar o case no switch.
+ * injetá-lo aqui, e adicionar a lógica de seleção em createFor.
  */
 @Component
 public class DomainSpecialistWorkerFactory implements SpecialistWorkerFactory {
@@ -19,9 +19,6 @@ public class DomainSpecialistWorkerFactory implements SpecialistWorkerFactory {
 
     @Override
     public SpecialistWorker createFor(String domain) {
-        return switch (domain) {
-            case "soil" -> agronomicExpertWorker;
-            default     -> agronomicExpertWorker;
-        };
+        return agronomicExpertWorker;
     }
 }

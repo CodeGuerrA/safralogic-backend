@@ -137,8 +137,6 @@ class UploadSoilAnalysisServiceTest {
                 when(cycleFindPort.findActiveByFieldId(fieldId)).thenReturn(Optional.empty());
 
                 // Ação e Validação
-                // Devido ao catch (Exception) genérico no serviço, a CycleNotFoundException é
-                // encapsulada
                 SoilAnalysisBusinessException ex = assertThrows(SoilAnalysisBusinessException.class,
                                 () -> service.execute(fieldId, file));
 

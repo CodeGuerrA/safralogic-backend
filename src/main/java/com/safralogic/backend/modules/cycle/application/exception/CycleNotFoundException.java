@@ -13,12 +13,10 @@ public class CycleNotFoundException extends BusinessException {
     private final Long cycleId;
 
     private static HttpStatus resolveStatus(CycleErrorCode errorCode) {
-        switch (errorCode) {
-            case CYCLE_NOT_FOUND_BY_FIELD_ID:
-                return HttpStatus.NOT_FOUND;
-            default:
-                return HttpStatus.BAD_REQUEST;
+        if (errorCode == CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID) {
+            return HttpStatus.NOT_FOUND;
         }
+        return HttpStatus.BAD_REQUEST;
     }
 
     public CycleNotFoundException(CycleErrorCode errorCode, String message, Long cycleId) {
