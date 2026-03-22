@@ -31,7 +31,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/operations")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Operations", description = "Endpoints para gerenciamento de operações em um talhão")
 public class OperationController {
@@ -39,7 +39,7 @@ public class OperationController {
         private final OperationModuleFacade facade;
         private final OperationApiMapper mapper;
 
-        @PostMapping
+        @PostMapping("/operations")
         @ResponseStatus(HttpStatus.CREATED)
         @Operation(summary = "Criar operação", description = "Cria uma nova operação planejada ou realizada para um talhão.")
         @ApiResponses({
@@ -58,7 +58,7 @@ public class OperationController {
                                 facade.createOperation(mapper.toDomainRequest(request, userId)));
         }
 
-        @GetMapping("/{id}")
+        @GetMapping("/operations/{id}")
         @ResponseStatus(HttpStatus.OK)
         @Operation(summary = "Busca operação por ID", description = "Retorna os detalhes completos de uma operação. Retorna 404 se ela não existir.")
         @ApiResponses({
@@ -74,7 +74,7 @@ public class OperationController {
                 return mapper.toResponse(facade.findOperationById(id, userId));
         }
 
-        @GetMapping
+        @GetMapping("/operations")
         @ResponseStatus(HttpStatus.OK)
         @Operation(summary = "Listar operações por talhão ou produtor", description = """
                         Lista todas as operações associadas a um talhão de forma paginada.
@@ -99,7 +99,7 @@ public class OperationController {
                 return facade.listOperationsByField(fieldId, userId, pageable).map(mapper::toResponse);
         }
 
-        @PutMapping("/{id}")
+        @PutMapping("/operations/{id}")
         @ResponseStatus(HttpStatus.OK)
         @Operation(summary = "Atualizar operação", description = "Atualiza os dados de uma operação existente.")
         @ApiResponses({
@@ -118,7 +118,7 @@ public class OperationController {
                                 facade.updateOperation(mapper.toDomainRequest(id, request, userId)));
         }
 
-        @PutMapping("/{id}/finalize")
+        @PutMapping("/operations/{id}/finalize")
         @ResponseStatus(HttpStatus.OK)
         @Operation(summary = "Finalizar operação", description = "Marca a operação como COMPLETED sem alterar seus demais dados.")
         @ApiResponses({
@@ -133,7 +133,7 @@ public class OperationController {
                 return mapper.toResponse(facade.finalizeOperation(id, userId));
         }
 
-        @DeleteMapping("/{id}")
+        @DeleteMapping("/operations/{id}")
         @ResponseStatus(HttpStatus.NO_CONTENT)
         @Operation(summary = "Deletar operação", description = "Deleta uma operação fisicamente por ID")
         @ApiResponses({
