@@ -11,7 +11,7 @@ import com.safralogic.backend.modules.ai.infrastructure.adapter.builder.AgentBui
 import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AgentRole;
 import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AiModelStrategy;
 import com.safralogic.backend.modules.ai.domain.port.AgentChatPort;
-import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.AgronomicExpertWorker;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.factory.SpecialistWorkerFactory;
 import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.ReviewerAgentWorker;
 import com.safralogic.backend.modules.ai.infrastructure.exception.AiIntegrationException;
 
@@ -32,7 +32,7 @@ public class SpringAiAgentAdapter implements AgentChatPort {
 
     private final ObjectMapper mapper;
     private final ChatClient chatClient;
-    private final AgronomicExpertWorker expertWorker;
+    private final SpecialistWorkerFactory workerFactory;
     private final ReviewerAgentWorker reviewerWorker;
 
     private static final String SYSTEM_PROMPT = """
@@ -128,7 +128,7 @@ public class SpringAiAgentAdapter implements AgentChatPort {
             """;
 
     public SpringAiAgentAdapter(ChatClient.Builder builder,
-            AgronomicExpertWorker expertWorker,
+            SpecialistWorkerFactory workerFactory,
             ReviewerAgentWorker reviewerWorker,
             ObjectMapper mapper,
             AiModelStrategy modelStrategy) {
@@ -138,7 +138,7 @@ public class SpringAiAgentAdapter implements AgentChatPort {
                 .role(AgentRole.SUPERVISOR)
                 .functionNames("callAgronomicExpert", "callReviewerAgent")
                 .build();
-        this.expertWorker = expertWorker;
+        this.workerFactory = workerFactory;
         this.reviewerWorker = reviewerWorker;
         this.mapper = mapper;
         log.info("SpringAiAgentAdapter (Supervisor) inicializado com ferramentas de roteamento conectadas.");
@@ -167,7 +167,7 @@ public class SpringAiAgentAdapter implements AgentChatPort {
         log.info("Pipeline técnico com streaming do Revisor (solicitação agronômica).");
         return Flux.concat(
                 Flux.just(wrapAsJson("⚙️ *Consultando ferramentas agronômicas...*\n\n")),
-                Mono.fromCallable(() -> expertWorker.executeAnalysis(userInput))
+                Mono.fromCallable(() -> workerFactory.createFor("soil").executeAnalysis(userInput))
                         .subscribeOn(Schedulers.boundedElastic())
                         .flatMapMany(expertResult -> Flux.concat(
                                 Flux.just(wrapAsJson("\n\n📋 *Elaborando laudo técnico...*\n\n---\n\n")),
