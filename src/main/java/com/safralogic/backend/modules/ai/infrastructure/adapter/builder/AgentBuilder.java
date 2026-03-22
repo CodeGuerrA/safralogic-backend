@@ -7,6 +7,9 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.tool.ToolCallback;
 
+import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AgentRole;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AiModelStrategy;
+
 /**
  * Builder fluente para criação de ChatClient para agentes SafraLogic.
  * Centraliza defaults (temperature=0.0, OpenAiChatOptions) e elimina
@@ -18,6 +21,8 @@ public class AgentBuilder {
     private String systemPrompt = "";
     private String model;
     private double temperature = 0.0;
+    private AiModelStrategy modelStrategy;
+    private AgentRole role;
     private List<ToolCallback> tools = new ArrayList<>();
     private String[] functionNames = new String[0];
 
@@ -40,6 +45,16 @@ public class AgentBuilder {
         return this;
     }
 
+    public AgentBuilder strategy(AiModelStrategy strategy) {
+        this.modelStrategy = strategy;
+        return this;
+    }
+
+    public AgentBuilder role(AgentRole role) {
+        this.role = role;
+        return this;
+    }
+
     public AgentBuilder tools(List<ToolCallback> tools) {
         this.tools = new ArrayList<>(tools);
         return this;
@@ -51,10 +66,14 @@ public class AgentBuilder {
     }
 
     public ChatClient build() {
+        String resolvedModel = (modelStrategy != null && role != null)
+                ? modelStrategy.resolveModel(role)
+                : model;
+
         ChatClient.Builder configured = clientBuilder
                 .defaultSystem(systemPrompt)
                 .defaultOptions(OpenAiChatOptions.builder()
-                        .model(model)
+                        .model(resolvedModel)
                         .temperature(temperature)
                         .build());
 

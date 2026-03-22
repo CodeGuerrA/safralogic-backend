@@ -17,6 +17,9 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.tool.ToolCallback;
 
+import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AgentRole;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AiModelStrategy;
+
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class AgentBuilderTest {
@@ -29,6 +32,9 @@ class AgentBuilderTest {
 
     @Mock
     private ToolCallback toolCallback;
+
+    @Mock
+    private AiModelStrategy modelStrategy;
 
     @BeforeEach
     void setUp() {
@@ -93,5 +99,30 @@ class AgentBuilderTest {
                 .build();
 
         verify(clientBuilder, never()).defaultTools(any(String[].class));
+    }
+
+    @Test
+    @DisplayName("Deve usar modelo resolvido pela strategy quando strategy e role configurados")
+    void should_use_strategy_model_when_strategy_and_role_set() {
+        when(modelStrategy.resolveModel(AgentRole.EXPERT)).thenReturn("gpt-4o");
+
+        new AgentBuilder(clientBuilder)
+                .strategy(modelStrategy)
+                .role(AgentRole.EXPERT)
+                .build();
+
+        verify(modelStrategy).resolveModel(AgentRole.EXPERT);
+        verify(clientBuilder).defaultOptions(any());
+    }
+
+    @Test
+    @DisplayName("Deve usar model() quando strategy não configurada")
+    void should_use_explicit_model_when_no_strategy() {
+        new AgentBuilder(clientBuilder)
+                .model("gpt-4o-mini")
+                .build();
+
+        verify(clientBuilder).defaultOptions(any());
+        verifyNoInteractions(modelStrategy);
     }
 }

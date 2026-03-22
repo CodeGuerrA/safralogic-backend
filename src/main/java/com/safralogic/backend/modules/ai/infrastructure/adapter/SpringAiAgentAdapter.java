@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainRequest;
 import com.safralogic.backend.modules.ai.infrastructure.adapter.builder.AgentBuilder;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AgentRole;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AiModelStrategy;
 import com.safralogic.backend.modules.ai.domain.port.AgentChatPort;
 import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.AgronomicExpertWorker;
 import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.ReviewerAgentWorker;
@@ -128,10 +130,12 @@ public class SpringAiAgentAdapter implements AgentChatPort {
     public SpringAiAgentAdapter(ChatClient.Builder builder,
             AgronomicExpertWorker expertWorker,
             ReviewerAgentWorker reviewerWorker,
-            ObjectMapper mapper) {
+            ObjectMapper mapper,
+            AiModelStrategy modelStrategy) {
         this.chatClient = new AgentBuilder(builder)
                 .systemPrompt(SYSTEM_PROMPT)
-                .model("gpt-4o-mini")
+                .strategy(modelStrategy)
+                .role(AgentRole.SUPERVISOR)
                 .functionNames("callAgronomicExpert", "callReviewerAgent")
                 .build();
         this.expertWorker = expertWorker;

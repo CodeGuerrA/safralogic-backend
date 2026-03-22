@@ -7,6 +7,8 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.adapter.builder.AgentBuilder;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AgentRole;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AiModelStrategy;
 import com.safralogic.backend.modules.ai.infrastructure.exception.AiIntegrationException;
 
 import lombok.extern.slf4j.Slf4j;
@@ -227,11 +229,14 @@ public class AgronomicExpertWorker {
       </language>
       """;
 
-  public AgronomicExpertWorker(ChatClient.Builder builder, List<ToolCallback> mcpToolCallbacks) {
+  public AgronomicExpertWorker(ChatClient.Builder builder,
+                                List<ToolCallback> mcpToolCallbacks,
+                                AiModelStrategy modelStrategy) {
     log.info("Inicializando AgronomicExpertWorker com {} ferramentas MCP", mcpToolCallbacks.size());
     this.chatClient = new AgentBuilder(builder)
             .systemPrompt(SYSTEM_PROMPT)
-            .model("gpt-4o")
+            .strategy(modelStrategy)
+            .role(AgentRole.EXPERT)
             .tools(mcpToolCallbacks)
             .build();
   }
