@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 public class OperationModuleFacadeImpl implements OperationModuleFacade {
 
     private final CreateOperationService createService;
+    private final ListOperationsByCycleService listOperationsByCycleService;
     private final FindOperationService findService;
     private final ListOperationService listService;
     private final UpdateOperationService updateService;
@@ -50,5 +51,10 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     @Override
     public void deleteOperation(Long id, String userId) {
         deleteService.execute(id, userId);
+    }
+
+    @Override
+    public Page<Operation> listByCycle(Long cycleId, Pageable pageable) {
+        return listOperationsByCycleService.execute(cycleId, pageable);
     }
 }

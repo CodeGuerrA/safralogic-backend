@@ -22,4 +22,7 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
 
     // Lista todas as operações ativas de um talhão (sem paginação — usado na cascata de soft delete)
     List<OperationJpaEntity> findByFieldId(Long fieldId);
+
+    @Query("SELECT op FROM OperationJpaEntity op WHERE op.cycleId = :cycleId ORDER BY op.date DESC")
+    Page<OperationJpaEntity> findByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
 }

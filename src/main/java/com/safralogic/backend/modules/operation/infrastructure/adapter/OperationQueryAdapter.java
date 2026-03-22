@@ -87,4 +87,17 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
                     "Erro ao listar operacoes do usuario", null, e);
         }
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Operation> listByCycleId(Long cycleId, Pageable pageable) {
+        log.debug("Listando operacoes do ciclo: cycleId={}", cycleId);
+        try {
+            return repository.findByCycleId(cycleId, pageable).map(mapper::toDomain);
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar operacoes do ciclo: cycleId={}, erro={}", cycleId, e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar operacoes do ciclo", null, e);
+        }
+    }
 }
