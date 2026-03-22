@@ -73,6 +73,20 @@ public class CycleController {
                 return ResponseEntity.ok(response);
         }
 
+        @GetMapping("/cycles/{cycleId}")
+        @Operation(summary = "Buscar ciclo por ID", description = "Retorna os dados de um ciclo de cultura pelo ID.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Ciclo encontrado", content = @Content(schema = @Schema(implementation = CycleResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Ciclo não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<CycleResponse> findCycleById(
+                        @Parameter(description = "ID do ciclo", example = "1", required = true) @PathVariable Long cycleId) {
+
+                log.debug("Recebida requisicao de busca de ciclo: cycleId={}", cycleId);
+                CycleResponse response = cycleApiMapper.toResponse(cycleModuleFacade.findById(cycleId));
+                return ResponseEntity.ok(response);
+        }
+
         @GetMapping("/fields/{fieldId}/cycles")
         @Operation(summary = "Histórico de ciclos", description = "Retorna todos os ciclos de cultura de um talhão, ordenados do mais recente para o mais antigo.")
         @ApiResponses({

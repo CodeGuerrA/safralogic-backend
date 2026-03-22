@@ -13,4 +13,5 @@ public interface CycleModuleFacade {
     Cycle completeCycle(CompleteCycleDomainRequest request);
 
     List<Cycle> listCyclesByField(Long fieldId);
+    Cycle findById(Long cycleId);
 }
