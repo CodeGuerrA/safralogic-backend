@@ -3,11 +3,11 @@ package com.safralogic.backend.modules.ai.infrastructure.adapter;
 import java.util.Map;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainRequest;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.builder.AgentBuilder;
 import com.safralogic.backend.modules.ai.domain.port.AgentChatPort;
 import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.AgronomicExpertWorker;
 import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.ReviewerAgentWorker;
@@ -129,13 +129,10 @@ public class SpringAiAgentAdapter implements AgentChatPort {
             AgronomicExpertWorker expertWorker,
             ReviewerAgentWorker reviewerWorker,
             ObjectMapper mapper) {
-        this.chatClient = builder
-                .defaultSystem(SYSTEM_PROMPT)
-                .defaultOptions(OpenAiChatOptions.builder()
-                        .model("gpt-4o-mini")
-                        .temperature(0.0)
-                        .build())
-                .defaultTools("callAgronomicExpert", "callReviewerAgent")
+        this.chatClient = new AgentBuilder(builder)
+                .systemPrompt(SYSTEM_PROMPT)
+                .model("gpt-4o-mini")
+                .functionNames("callAgronomicExpert", "callReviewerAgent")
                 .build();
         this.expertWorker = expertWorker;
         this.reviewerWorker = reviewerWorker;
