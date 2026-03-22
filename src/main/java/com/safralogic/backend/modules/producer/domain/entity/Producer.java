@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.producer.domain.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.time.LocalDateTime;
 
 import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
@@ -69,7 +71,7 @@ public class Producer {
      */
     public void deactivate() {
         this.active = false;
-        this.deactivatedAt = LocalDateTime.now();
+        this.deactivatedAt = nowDateTime();
     }
 
 }

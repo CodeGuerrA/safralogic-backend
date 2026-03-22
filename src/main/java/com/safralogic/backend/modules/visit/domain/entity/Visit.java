@@ -1,5 +1,9 @@
 package com.safralogic.backend.modules.visit.domain.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowTime;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -25,6 +29,7 @@ public class Visit {
     private String title;
     private LocalDate date;
     private LocalTime horaInicio;
+    private LocalDate dataFim;
     private LocalTime horaFim;
     private String diagnostico;
     private String atividades;
@@ -62,12 +67,13 @@ public class Visit {
 
     public void deactivate() {
         this.active = false;
-        this.deactivatedAt = LocalDateTime.now();
+        this.deactivatedAt = nowDateTime();
     }
 
     public void finish() {
         this.status = VisitStatus.FINALIZED;
-        this.horaFim = LocalTime.now();
+        this.dataFim = nowDate();
+        this.horaFim = nowTime();
     }
 
     public void addDiagnosticItem(VisitDiagnosticItem item) {

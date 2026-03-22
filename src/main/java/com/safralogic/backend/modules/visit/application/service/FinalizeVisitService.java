@@ -36,7 +36,7 @@ public class FinalizeVisitService {
         visit.finish();
 
         Visit saved = savePort.save(visit);
-        log.info("Visita finalizada: id={}, horaFim={}", saved.getId(), saved.getHoraFim());
+        log.info("Visita finalizada: id={}, dataFim={}, horaFim={}", saved.getId(), saved.getDataFim(), saved.getHoraFim());
         return saved;
     }
 }

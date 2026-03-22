@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.agrilibrary.domain.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.time.LocalDateTime;
 
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
@@ -30,6 +32,6 @@ public class AgriculturalLibrary {
 
     public void deactivate() {
         this.active = false;
-        this.deactivatedAt = LocalDateTime.now();
+        this.deactivatedAt = nowDateTime();
     }
 }

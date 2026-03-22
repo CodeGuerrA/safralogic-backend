@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.field.domain.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -43,11 +45,11 @@ public class Field {
         this.area = area;
         this.currentCrop = currentCrop;
         this.soilType = soilType;
-        this.updatedAt = LocalDateTime.now(); // <-- Importante
+        this.updatedAt = nowDateTime();
     }
 
     public void deactivate() {
         this.active = false;
-        this.deactivatedAt = LocalDateTime.now();
+        this.deactivatedAt = nowDateTime();
     }
 }

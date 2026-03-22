@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.adapter;
 
-import java.time.LocalDateTime;
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -108,7 +109,7 @@ public class AgriculturalLibraryPersistenceAdapter
         try {
             repository.findById(id).ifPresent(entity -> {
                 entity.setActive(false);
-                entity.setDeactivatedAt(LocalDateTime.now());
+                entity.setDeactivatedAt(nowDateTime());
                 repository.save(entity);
             });
         } catch (DataAccessException e) {

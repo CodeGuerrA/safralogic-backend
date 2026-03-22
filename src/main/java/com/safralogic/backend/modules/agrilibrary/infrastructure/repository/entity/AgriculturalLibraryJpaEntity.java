@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.time.LocalDateTime;
 
 import jakarta.persistence.*;
@@ -65,11 +67,11 @@ public class AgriculturalLibraryJpaEntity {
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        createdAt = nowDateTime();
     }
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        updatedAt = nowDateTime();
     }
 }

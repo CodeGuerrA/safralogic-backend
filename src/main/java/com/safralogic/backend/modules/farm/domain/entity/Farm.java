@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.farm.domain.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.time.LocalDateTime;
 
 import lombok.AllArgsConstructor;
@@ -64,6 +66,6 @@ public class Farm {
      */
     public void deactivate() {
         this.active = false;
-        this.deactivatedAt = LocalDateTime.now();
+        this.deactivatedAt = nowDateTime();
     }
 }

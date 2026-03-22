@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -94,12 +96,12 @@ public class ProducerJpaEntity {
     // Preenchido automaticamente pelo JPA antes do primeiro INSERT.
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        createdAt = nowDateTime();
     }
 
     // Preenchido automaticamente pelo JPA antes de cada UPDATE.
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        updatedAt = nowDateTime();
     }
 }

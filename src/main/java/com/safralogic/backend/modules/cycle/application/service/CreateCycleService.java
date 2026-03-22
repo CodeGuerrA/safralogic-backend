@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.cycle.application.service;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
+
 import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
@@ -48,7 +50,7 @@ public class CreateCycleService {
                     "Já existe ciclo ativo para o talhão: fieldId=" + request.fieldId());
         });
 
-        LocalDate now = java.time.LocalDate.now();
+        LocalDate now = nowDate();
         String name = generateCycleName.generate(field.getCurrentCrop(), now);
 
         Cycle newCycle = Cycle.builder()

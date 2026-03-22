@@ -39,6 +39,7 @@ class FinalizeVisitServiceTest {
         Visit result = service.execute(new FinalizeVisitDomainRequest(1L));
 
         assertThat(result.getStatus()).isEqualTo(VisitStatus.FINALIZED);
+        assertThat(result.getDataFim()).isNotNull();
         assertThat(result.getHoraFim()).isNotNull();
         verify(savePort).save(visit);
     }

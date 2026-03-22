@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.storage.domain.util;
 
-import java.time.LocalDate;
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
+
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -29,7 +30,7 @@ public final class ObjectKeyUtils {
      * @param filename nome do arquivo com extensão
      */
     public static String generate(StorageFolder folder, String filename) {
-        String date = LocalDate.now().format(DATE_FORMATTER);
+        String date = nowDate().format(DATE_FORMATTER);
         return folder.prefix() + date + "-" + filename;
     }
 
@@ -45,7 +46,7 @@ public final class ObjectKeyUtils {
      * @param index            índice da foto (evita sobrescrever fotos do mesmo dia)
      */
     public static String generatePhoto(StorageFolder folder, String originalFilename, int index) {
-        String date = LocalDate.now().format(PHOTO_DATE_FORMATTER);
+        String date = nowDate().format(PHOTO_DATE_FORMATTER);
         String extension = extractExtension(originalFilename);
         return folder.prefix() + date + "-" + index + "." + extension;
     }

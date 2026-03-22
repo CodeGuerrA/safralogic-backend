@@ -1,6 +1,6 @@
 package com.safralogic.backend.modules.visit.application.service;
 
-import java.time.LocalTime;
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowTime;
 
 import org.springframework.stereotype.Service;
 
@@ -48,7 +48,7 @@ public class CreateVisitService {
                                 .usuarioId(request.usuarioId())
                                 .title(request.title())
                                 .date(request.date())
-                                .horaInicio(LocalTime.now())
+                                .horaInicio(nowTime())
                                 .diagnostico(request.diagnostico())
                                 .atividades(request.atividades())
                                 .proximasEtapas(request.proximasEtapas())

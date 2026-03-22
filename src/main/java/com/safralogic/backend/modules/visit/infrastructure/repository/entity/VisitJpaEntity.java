@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -47,6 +49,9 @@ public class VisitJpaEntity {
     @Column(name = "hora_inicio", nullable = false)
     private LocalTime horaInicio;
 
+    @Column(name = "data_fim")
+    private LocalDate dataFim;
+
     @Column(name = "hora_fim")
     private LocalTime horaFim;
 
@@ -92,11 +97,11 @@ public class VisitJpaEntity {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = nowDateTime();
     }
 
     @PreUpdate
     protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = nowDateTime();
     }
 }

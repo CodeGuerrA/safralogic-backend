@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.cycle.infrastructure.repository.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -54,11 +56,11 @@ public class CycleJpaEntity {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = nowDateTime();
     }
 
     @PreUpdate
     protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = nowDateTime();
     }
 }

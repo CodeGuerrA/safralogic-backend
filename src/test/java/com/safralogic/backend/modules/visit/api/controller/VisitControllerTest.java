@@ -42,7 +42,7 @@ class VisitControllerTest {
         CreateVisitRequest request = new CreateVisitRequest("Monitoramento", LocalDate.now(), null, null, null, null);
         Visit visit = Visit.builder().id(1L).status(VisitStatus.OPEN).build();
         VisitResponse response = new VisitResponse(1L, 5L, 10L, "Monitoramento", LocalDate.now(),
-                LocalTime.now(), null, null, null, null, List.of(), "user-id",
+                LocalTime.now(), null, null, null, null, null, List.of(), "user-id",
                 VisitStatus.OPEN, null, null, null);
 
         when(jwt.getSubject()).thenReturn("user-id");
@@ -59,7 +59,7 @@ class VisitControllerTest {
     void should_finalizeVisit_andReturn200() {
         Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).horaFim(LocalTime.now()).build();
         VisitResponse response = new VisitResponse(1L, 5L, 10L, "Monitoramento", LocalDate.now(),
-                LocalTime.now(), LocalTime.now(), null, null, null, List.of(), "user-id",
+                LocalTime.now(), LocalDate.now(), LocalTime.now(), null, null, null, List.of(), "user-id",
                 VisitStatus.FINALIZED, null, null, null);
 
         when(facade.finalizeVisit(any())).thenReturn(visit);

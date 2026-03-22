@@ -19,6 +19,7 @@ public record VisitResponse(
         @Schema(description = "Título da visita") String title,
         @Schema(description = "Data da visita") LocalDate date,
         @Schema(description = "Hora de início (automático)") LocalTime horaInicio,
+        @Schema(description = "Data de término (null enquanto OPEN)", nullable = true) LocalDate dataFim,
         @Schema(description = "Hora de término (null enquanto OPEN)", nullable = true) LocalTime horaFim,
         @Schema(description = "Diagnóstico geral") String diagnostico,
         @Schema(description = "Atividades realizadas") String atividades,

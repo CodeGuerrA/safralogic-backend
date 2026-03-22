@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.user.domain.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.time.LocalDateTime;
 
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
@@ -53,7 +55,7 @@ public class User {
      */
     public void deactivate() {
         this.active = false;
-        this.deactivatedAt = LocalDateTime.now();
+        this.deactivatedAt = nowDateTime();
     }
 
     /**

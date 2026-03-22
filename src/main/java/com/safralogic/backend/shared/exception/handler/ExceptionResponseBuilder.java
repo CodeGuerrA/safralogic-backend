@@ -1,6 +1,7 @@
 package com.safralogic.backend.shared.exception.handler;
 
-import java.time.LocalDateTime;
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -14,7 +15,7 @@ public class ExceptionResponseBuilder {
 
     public AdvancedErrorResponse build(HttpStatus status, String error, List<String> messages, WebRequest request) {
         return AdvancedErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
+                .timestamp(nowDateTime())
                 .status(status.value())
                 .error(error)
                 .messages(messages)

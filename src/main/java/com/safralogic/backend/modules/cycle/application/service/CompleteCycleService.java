@@ -1,6 +1,6 @@
 package com.safralogic.backend.modules.cycle.application.service;
 
-import java.time.LocalDate;
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
 
 import org.springframework.stereotype.Service;
 
@@ -36,7 +36,7 @@ public class CompleteCycleService {
         }
 
         cycle.setStatus(CycleStatus.COMPLETED);
-        cycle.setEndDate(LocalDate.now());
+        cycle.setEndDate(nowDate());
 
         Cycle completed = savePort.save(cycle);
         log.info("Ciclo finalizado: id={}, endDate={}", completed.getId(), completed.getEndDate());
