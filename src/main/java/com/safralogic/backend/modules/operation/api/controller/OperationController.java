@@ -74,6 +74,18 @@ public class OperationController {
                 return mapper.toResponse(facade.findOperationById(id, userId));
         }
 
+        @GetMapping("/cycles/{cycleId}/operations")
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Listar operações do ciclo", description = "Lista paginada de operações de um ciclo de cultura.")
+        @ApiResponse(responseCode = "200", description = "Lista retornada")
+        public Page<OperationResponse> listByCycle(
+                        @Parameter(description = "ID do ciclo", required = true) @PathVariable Long cycleId,
+                        @ParameterObject @PageableDefault(size = 1000, sort = "date", direction = Sort.Direction.DESC) Pageable pageable) {
+
+                log.info("context=OperationController, action=listByCycle, cycleId={}", cycleId);
+                return facade.listByCycle(cycleId, pageable).map(mapper::toResponse);
+        }
+
         @GetMapping("/operations")
         @ResponseStatus(HttpStatus.OK)
         @Operation(summary = "Listar operações por talhão ou produtor", description = """

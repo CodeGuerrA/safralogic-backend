@@ -71,6 +71,18 @@ public class VisitController {
                 return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(saved));
         }
 
+        @GetMapping("/cycles/{cycleId}/visits")
+        @Operation(summary = "Listar visitas do ciclo", description = "Lista paginada de visitas de um ciclo de cultura.")
+        @ApiResponse(responseCode = "200", description = "Lista retornada")
+        public ResponseEntity<Page<VisitResponse>> listVisitsByCycle(
+                        @Parameter(description = "ID do ciclo", required = true) @PathVariable Long cycleId,
+                        @Parameter(hidden = true) Pageable pageable) {
+
+                log.debug("Listando visitas do ciclo: cycleId={}", cycleId);
+                Page<VisitResponse> response = facade.listByCycle(cycleId, pageable).map(mapper::toResponse);
+                return ResponseEntity.ok(response);
+        }
+
         @GetMapping("/fields/{fieldId}/visits")
         @Operation(summary = "Listar visitas", description = "Lista paginada de visitas técnicas do talhão, ordenada por data e hora decrescente.")
         @ApiResponse(responseCode = "200", description = "Lista retornada")

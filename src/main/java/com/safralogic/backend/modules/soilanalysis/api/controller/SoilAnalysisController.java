@@ -54,6 +54,18 @@ public class SoilAnalysisController {
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(saved));
     }
 
+    @GetMapping("/cycles/{cycleId}/soil-analyses")
+    @Operation(summary = "Listar análises de solo do ciclo", description = "Lista paginada de análises de solo de um ciclo de cultura.")
+    @ApiResponse(responseCode = "200", description = "Lista retornada")
+    public ResponseEntity<Page<SoilAnalysisResponse>> listByCycle(
+            @Parameter(description = "ID do ciclo", required = true) @PathVariable Long cycleId,
+            @Parameter(hidden = true) Pageable pageable) {
+
+        log.debug("Listando análises de solo do ciclo: cycleId={}", cycleId);
+        Page<SoilAnalysisResponse> response = facade.listByCycle(cycleId, pageable).map(mapper::toResponse);
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping("/fields/{fieldId}/soil-analyses")
     @Operation(summary = "Listar análises de solo", description = "Lista paginada de análises de solo do talhão.")
     @ApiResponse(responseCode = "200", description = "Lista retornada")
