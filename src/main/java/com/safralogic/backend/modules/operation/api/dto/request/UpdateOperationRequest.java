@@ -15,7 +15,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record UpdateOperationRequest(
         @NotNull(message = "Field ID is mandatory") @Schema(description = "ID of the associated field", example = "1") Long fieldId,
 
-        @Schema(description = "ID of the associated cycle", example = "current") String cycleId,
+        @Schema(description = "ID of the associated cycle", example = "1") Long cycleId,
 
         @NotNull(message = "Operation type is mandatory") @Schema(description = "Type of operation", example = "PLANTING") OperationType type,
 

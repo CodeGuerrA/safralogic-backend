@@ -9,6 +9,18 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 class OperationTest {
 
     @Test
+    void cycleId_should_be_Long() {
+        Operation op = Operation.builder()
+                .fieldId(1L)
+                .cycleId(42L)
+                .build();
+
+        assertThat(op.getCycleId()).isEqualTo(42L);
+        assertThat(op.getCycleId()).isInstanceOf(Long.class);
+    }
+
+
+    @Test
     void should_CleanHarvestingFields_when_TypeIsPlanting() {
         // Arrange
         Operation operation = Operation.builder()

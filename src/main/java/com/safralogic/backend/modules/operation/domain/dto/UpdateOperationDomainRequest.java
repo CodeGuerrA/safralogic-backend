@@ -9,7 +9,7 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 public record UpdateOperationDomainRequest(
                 Long id,
                 Long fieldId,
-                String cycleId,
+                Long cycleId,
                 OperationType type,
                 LocalDate date,
                 LocalTime time,

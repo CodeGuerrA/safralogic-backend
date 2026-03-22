@@ -47,7 +47,7 @@ public class OperationJpaEntity {
     private FieldJpaEntity field;
     
     @Column(name = "cycle_id")
-    private String cycleId;
+    private Long cycleId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)

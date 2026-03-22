@@ -30,8 +30,7 @@ public class Operation {
     private Long fieldId;
     private OperationType type;
 
-    // Novas dependencias (Pendente Trello)
-    private String cycleId; // String no frontend para 'current' etc
+    private Long cycleId;
 
     @Builder.Default
     private OperationStatus status = OperationStatus.PENDING;
