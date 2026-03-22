@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.operation.application.service;
 
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
@@ -19,23 +20,25 @@ public class CreateOperationService {
 
     private final OperationSavePort savePort;
     private final FieldFindPort fieldFindPort;
+    private final CycleFindPort cycleFindPort;
 
-    /**
-     * Instancia uma nova Operação baseada no request de domínio,
-     * sanitiza os campos dependendo do tipo da operação e salva no adapter.
-     */
     public Operation execute(CreateOperationDomainRequest request) {
         log.info("context=execute, action=createOperation, fieldId={}, type={}, userId={}", request.fieldId(),
                 request.type(), request.userId());
 
-        // Valida se o talhão existe e está ativo antes de criar a operação
         fieldFindPort.findById(request.fieldId())
                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                         "Talhão não encontrado", request.fieldId()));
 
+        Long cycleId = request.cycleId() != null
+                ? request.cycleId()
+                : cycleFindPort.findActiveByFieldId(request.fieldId())
+                        .map(cycle -> cycle.getId())
+                        .orElse(null);
+
         Operation operation = Operation.builder()
                 .fieldId(request.fieldId())
-                .cycleId(request.cycleId())
+                .cycleId(cycleId)
                 .type(request.type())
                 .date(request.date())
                 .time(request.time())
@@ -51,7 +54,6 @@ public class CreateOperationService {
                 .build();
 
         operation.sanitizeFieldsByType();
-
         return savePort.save(operation);
     }
 }
