@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 public class VisitModuleFacadeImpl implements VisitModuleFacade {
 
     private final CreateVisitService createVisitService;
+    private final ListVisitsByCycleService listVisitsByCycleService;
     private final FinalizeVisitService finalizeVisitService;
     private final FindVisitService findVisitService;
     private final ListVisitsService listVisitsService;
@@ -52,6 +53,12 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     public Page<Visit> listByField(Long fieldId, Pageable pageable) {
         log.debug("Facade: listando visitas. fieldId={}", fieldId);
         return listVisitsService.execute(fieldId, pageable);
+    }
+
+    @Override
+    public Page<Visit> listByCycle(Long cycleId, Pageable pageable) {
+        log.debug("Facade: listando visitas do ciclo. cycleId={}", cycleId);
+        return listVisitsByCycleService.execute(cycleId, pageable);
     }
 
     @Override

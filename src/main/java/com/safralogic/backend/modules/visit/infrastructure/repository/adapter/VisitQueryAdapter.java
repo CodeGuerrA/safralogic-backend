@@ -52,4 +52,17 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
                     "Erro ao listar visitas do talhão", e);
         }
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Visit> findAllByCycleId(Long cycleId, Pageable pageable) {
+        try {
+            log.debug("Listando visitas do ciclo: cycleId={}", cycleId);
+            return repository.findAllByCycleId(cycleId, pageable).map(mapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar visitas do ciclo: cycleId={}, erro={}", cycleId, e.getMessage(), e);
+            throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
+                    "Erro ao listar visitas do ciclo", e);
+        }
+    }
 }

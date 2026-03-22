@@ -7,4 +7,5 @@ import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
 public interface VisitListPort {
     Page<Visit> findAllByFieldId(Long fieldId, Pageable pageable);
+    Page<Visit> findAllByCycleId(Long cycleId, Pageable pageable);
 }

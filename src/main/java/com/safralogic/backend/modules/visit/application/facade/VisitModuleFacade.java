@@ -16,6 +16,7 @@ public interface VisitModuleFacade {
     Visit finalizeVisit(FinalizeVisitDomainRequest request);
     Visit findById(Long id);
     Page<Visit> listByField(Long fieldId, Pageable pageable);
+    Page<Visit> listByCycle(Long cycleId, Pageable pageable);
     Visit updateVisit(UpdateVisitDomainRequest request, String usuarioId);
     void deleteVisit(Long id);
     Visit uploadPhoto(Long visitId, MultipartFile file);

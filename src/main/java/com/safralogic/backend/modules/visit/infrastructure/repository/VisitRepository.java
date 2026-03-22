@@ -14,4 +14,7 @@ public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long> {
 
     @Query("SELECT v FROM VisitJpaEntity v WHERE v.fieldId = :fieldId ORDER BY v.date DESC, v.horaInicio DESC")
     Page<VisitJpaEntity> findAllByFieldId(@Param("fieldId") Long fieldId, Pageable pageable);
+
+    @Query("SELECT v FROM VisitJpaEntity v WHERE v.cycleId = :cycleId ORDER BY v.date DESC, v.horaInicio DESC")
+    Page<VisitJpaEntity> findAllByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
 }
