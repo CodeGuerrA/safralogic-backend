@@ -167,7 +167,7 @@ public class SpringAiAgentAdapter implements AgentChatPort {
         log.info("Pipeline técnico com streaming do Revisor (solicitação agronômica).");
         return Flux.concat(
                 Flux.just(wrapAsJson("⚙️ *Consultando ferramentas agronômicas...*\n\n")),
-                Mono.fromCallable(() -> expertWorker.executeExpertAnalysis(userInput))
+                Mono.fromCallable(() -> expertWorker.executeAnalysis(userInput))
                         .subscribeOn(Schedulers.boundedElastic())
                         .flatMapMany(expertResult -> Flux.concat(
                                 Flux.just(wrapAsJson("\n\n📋 *Elaborando laudo técnico...*\n\n---\n\n")),

@@ -7,6 +7,7 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.adapter.builder.AgentBuilder;
+import com.safralogic.backend.modules.ai.infrastructure.adapter.factory.SpecialistWorker;
 import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AgentRole;
 import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AiModelStrategy;
 import com.safralogic.backend.modules.ai.infrastructure.exception.AiIntegrationException;
@@ -20,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Component
-public class AgronomicExpertWorker {
+public class AgronomicExpertWorker implements SpecialistWorker {
 
   private final ChatClient chatClient;
 
@@ -241,7 +242,8 @@ public class AgronomicExpertWorker {
             .build();
   }
 
-  public String executeExpertAnalysis(String contextData) {
+  @Override
+  public String executeAnalysis(String contextData) {
     log.info("AgronomicExpertWorker iniciado para contexto: {}", contextData);
     try {
       return chatClient.prompt()
