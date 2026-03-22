@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.operation.application.service;
 
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
@@ -18,42 +20,40 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class CreateOperationService {
 
-    private final OperationSavePort savePort;
-    private final FieldFindPort fieldFindPort;
-    private final CycleFindPort cycleFindPort;
+        private final OperationSavePort savePort;
+        private final FieldFindPort fieldFindPort;
+        private final CycleFindPort cycleFindPort;
 
-    public Operation execute(CreateOperationDomainRequest request) {
-        log.info("context=execute, action=createOperation, fieldId={}, type={}, userId={}", request.fieldId(),
-                request.type(), request.userId());
+        public Operation execute(CreateOperationDomainRequest request) {
+                log.info("context=execute, action=createOperation, fieldId={}, type={}, userId={}", request.fieldId(),
+                                request.type(), request.userId());
 
-        fieldFindPort.findById(request.fieldId())
-                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
-                        "Talhão não encontrado", request.fieldId()));
+                fieldFindPort.findById(request.fieldId())
+                                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
+                                                "Talhão não encontrado", request.fieldId()));
 
-        Long cycleId = request.cycleId() != null
-                ? request.cycleId()
-                : cycleFindPort.findActiveByFieldId(request.fieldId())
-                        .map(cycle -> cycle.getId())
-                        .orElse(null);
+                cycleFindPort.findById(request.cycleId())
+                                .orElseThrow(() -> new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND,
+                                                "Ciclo não encontrado", request.cycleId()));
 
-        Operation operation = Operation.builder()
-                .fieldId(request.fieldId())
-                .cycleId(cycleId)
-                .type(request.type())
-                .date(request.date())
-                .time(request.time())
-                .area(request.area())
-                .equipment(request.equipment())
-                .operator(request.operator())
-                .productDescription(request.productDescription())
-                .dosage(request.dosage())
-                .cropVariety(request.cropVariety())
-                .estimatedYield(request.estimatedYield())
-                .grainMoisture(request.grainMoisture())
-                .destination(request.destination())
-                .build();
+                Operation operation = Operation.builder()
+                                .fieldId(request.fieldId())
+                                .cycleId(request.cycleId())
+                                .type(request.type())
+                                .date(request.date())
+                                .time(request.time())
+                                .area(request.area())
+                                .equipment(request.equipment())
+                                .operator(request.operator())
+                                .productDescription(request.productDescription())
+                                .dosage(request.dosage())
+                                .cropVariety(request.cropVariety())
+                                .estimatedYield(request.estimatedYield())
+                                .grainMoisture(request.grainMoisture())
+                                .destination(request.destination())
+                                .build();
 
-        operation.sanitizeFieldsByType();
-        return savePort.save(operation);
-    }
+                operation.sanitizeFieldsByType();
+                return savePort.save(operation);
+        }
 }

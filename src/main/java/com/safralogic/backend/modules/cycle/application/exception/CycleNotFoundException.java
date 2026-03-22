@@ -12,10 +12,8 @@ public class CycleNotFoundException extends BusinessException {
 
     private final Long cycleId;
 
-    public CycleNotFoundException(Long cycleId) {
-        super(CycleErrorCode.CYCLE_NOT_FOUND.getMessageKey(),
-                "Ciclo não encontrado: id=" + cycleId,
-                HttpStatus.NOT_FOUND);
+    public CycleNotFoundException(CycleErrorCode errorCode, String message, Long cycleId) {
+        super(errorCode.getMessageKey(), message, HttpStatus.NOT_FOUND);
         this.cycleId = cycleId;
         if (cycleId != null) {
             addMetadata("cycleId", cycleId);

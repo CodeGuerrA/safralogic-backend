@@ -28,7 +28,8 @@ public class CompleteCycleService {
         log.info("Finalizando ciclo: id={}", request.cycleId());
 
         Cycle cycle = findPort.findById(request.cycleId())
-                .orElseThrow(() -> new CycleNotFoundException(request.cycleId()));
+                .orElseThrow(() -> new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND,
+                        "Ciclo não encontrado: id=" + request.cycleId(), request.cycleId()));
 
         if (cycle.getStatus() == CycleStatus.COMPLETED) {
             throw new CycleBusinessException(CycleErrorCode.CYCLE_ALREADY_COMPLETED,

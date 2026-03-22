@@ -31,9 +31,12 @@ import com.safralogic.backend.modules.operation.fixture.OperationFixture;
 @ExtendWith(MockitoExtension.class)
 class CreateOperationServiceTest {
 
-    @Mock private OperationSavePort savePort;
-    @Mock private FieldFindPort fieldFindPort;
-    @Mock private CycleFindPort cycleFindPort;
+    @Mock
+    private OperationSavePort savePort;
+    @Mock
+    private FieldFindPort fieldFindPort;
+    @Mock
+    private CycleFindPort cycleFindPort;
 
     @InjectMocks
     private CreateOperationService service;
@@ -47,17 +50,21 @@ class CreateOperationServiceTest {
 
     @Test
     void should_ReturnCreatedOperation_when_ValidRequestAndFieldExists() {
-        CreateOperationDomainRequest request = OperationFixture.validCreatePlantingRequest();
+        CreateOperationDomainRequest request = new CreateOperationDomainRequest(
+                1L, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
+                new BigDecimal("150.0"), "Uniport 3030", "João Silva",
+                "Semente Soy", "120 kg/ha", null, null, null, null, "user-test");
         Operation savedOperation = OperationFixture.validPlantingOperation();
 
         when(fieldFindPort.findById(anyLong())).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(cycleFindPort.findActiveByFieldId(anyLong())).thenReturn(Optional.empty());
+        when(cycleFindPort.findById(10L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(savePort.save(any(Operation.class))).thenReturn(savedOperation);
 
         Operation result = service.execute(request);
 
         assertThat(result).isNotNull();
         verify(fieldFindPort).findById(request.fieldId());
+        verify(cycleFindPort).findById(10L);
         verify(savePort).save(any(Operation.class));
     }
 
@@ -75,33 +82,11 @@ class CreateOperationServiceTest {
     @Test
     void should_use_provided_cycleId_when_not_null() {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
+        when(cycleFindPort.findById(99L)).thenReturn(Optional.of(Cycle.builder().id(99L).build()));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Operation result = service.execute(buildRequest(99L));
 
         assertThat(result.getCycleId()).isEqualTo(99L);
-    }
-
-    @Test
-    void should_resolve_active_cycle_when_cycleId_is_null() {
-        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(cycleFindPort.findActiveByFieldId(1L))
-                .thenReturn(Optional.of(Cycle.builder().id(55L).build()));
-        when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        Operation result = service.execute(buildRequest(null));
-
-        assertThat(result.getCycleId()).isEqualTo(55L);
-    }
-
-    @Test
-    void should_save_with_null_cycleId_when_no_active_cycle() {
-        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.empty());
-        when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        Operation result = service.execute(buildRequest(null));
-
-        assertThat(result.getCycleId()).isNull();
     }
 }

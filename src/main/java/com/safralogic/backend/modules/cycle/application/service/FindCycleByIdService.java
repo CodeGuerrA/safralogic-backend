@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ public class FindCycleByIdService {
     public Cycle execute(Long cycleId) {
         log.debug("Buscando ciclo por id: cycleId={}", cycleId);
         return findPort.findById(cycleId)
-                .orElseThrow(() -> new CycleNotFoundException(cycleId));
+                .orElseThrow(() -> new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND,
+                        "Ciclo não encontrado: id=" + cycleId, cycleId));
     }
 }

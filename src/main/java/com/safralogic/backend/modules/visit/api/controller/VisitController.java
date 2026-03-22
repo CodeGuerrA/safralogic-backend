@@ -2,19 +2,18 @@ package com.safralogic.backend.modules.visit.api.controller;
 
 import jakarta.validation.Valid;
 
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
-
-import com.safralogic.backend.modules.storage.domain.util.MediaTypeUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.safralogic.backend.modules.storage.domain.util.MediaTypeUtils;
 import com.safralogic.backend.modules.visit.api.dto.request.CreateVisitRequest;
 import com.safralogic.backend.modules.visit.api.dto.request.UpdateVisitRequest;
 import com.safralogic.backend.modules.visit.api.dto.response.VisitResponse;
