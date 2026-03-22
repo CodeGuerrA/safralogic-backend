@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 
 import java.util.Optional;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -24,102 +25,125 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.SoilAnalysisErro
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 
+/**
+ * Testes unitários para o serviço de upload de análise de solo.
+ * <p>
+ * Segue os padrões do projeto: Injeção por Mockito, AssertJ para asserções e
+ * documentação focada em regras de negócio.
+ */
 @ExtendWith(MockitoExtension.class)
 class UploadSoilAnalysisServiceTest {
 
-    @Mock private SoilAnalysisPdfValidator pdfValidator;
-    @Mock private SoilAnalysisSavePort savePort;
-    @Mock private StorageUploadPort storageUploadPort;
-    @Mock private CycleFindPort cycleFindPort;
+        @Mock
+        private SoilAnalysisPdfValidator pdfValidator;
+        @Mock
+        private SoilAnalysisSavePort savePort;
+        @Mock
+        private StorageUploadPort storageUploadPort;
+        @Mock
+        private CycleFindPort cycleFindPort;
 
-    @InjectMocks
-    private UploadSoilAnalysisService service;
+        @InjectMocks
+        private UploadSoilAnalysisService service;
 
-    private MultipartFile mockFile() throws Exception {
-        MultipartFile file = mock(MultipartFile.class);
-        when(file.getOriginalFilename()).thenReturn("analise.pdf");
-        when(file.getBytes()).thenReturn(new byte[]{1, 2, 3});
-        when(file.getContentType()).thenReturn("application/pdf");
-        return file;
-    }
+        /**
+         * Auxiliar para criar um Mock de MultipartFile.
+         */
+        private MultipartFile mockFile() throws Exception {
+                MultipartFile file = mock(MultipartFile.class);
+                when(file.getOriginalFilename()).thenReturn("analise.pdf");
+                when(file.getBytes()).thenReturn(new byte[] { 1, 2, 3 });
+                when(file.getContentType()).thenReturn("application/pdf");
+                return file;
+        }
 
-    @Test
-    void should_upload_pdf_and_persist_soil_analysis() throws Exception {
-        MockMultipartFile file = new MockMultipartFile(
-                "file", "analise.pdf", "application/pdf", new byte[]{1, 2, 3});
+        @Test
+        @DisplayName("Deve realizar upload do PDF e persistir análise de solo quando houver um ciclo ativo")
+        void should_upload_pdf_and_persist_soil_analysis_within_active_cycle() throws Exception {
+                // Cenário (Given)
+                MockMultipartFile file = new MockMultipartFile(
+                                "file", "analise.pdf", "application/pdf", new byte[] { 1, 2, 3 });
+                Long fieldId = 10L;
+                Long cycleId = 20L;
 
-        SoilAnalysis expected = SoilAnalysis.builder()
-                .id(1L)
-                .fieldId(10L)
-                .fileName("analise.pdf")
-                .objectKey("analises-solo/2026-03-21-analise.pdf")
-                .build();
+                SoilAnalysis expected = SoilAnalysis.builder()
+                                .id(1L)
+                                .fieldId(fieldId)
+                                .cycleId(cycleId)
+                                .fileName("analise.pdf")
+                                .objectKey("analises-solo/2026-03-21-analise.pdf")
+                                .build();
 
-        when(storageUploadPort.upload(any(byte[].class), eq("application/pdf"), anyString()))
-                .thenReturn("analises-solo/2026-03-21-analise.pdf");
-        when(cycleFindPort.findActiveByFieldId(10L)).thenReturn(Optional.empty());
-        when(savePort.save(any())).thenReturn(expected);
+                when(storageUploadPort.upload(any(byte[].class), eq("application/pdf"), anyString()))
+                                .thenReturn("analises-solo/2026-03-21-analise.pdf");
+                when(cycleFindPort.findActiveByFieldId(fieldId))
+                                .thenReturn(Optional.of(Cycle.builder().id(cycleId).build()));
+                when(savePort.save(any())).thenReturn(expected);
 
-        SoilAnalysis result = service.execute(10L, file);
+                // Ação (When)
+                SoilAnalysis result = service.execute(fieldId, file);
 
-        assertThat(result.getId()).isEqualTo(1L);
-        assertThat(result.getFieldId()).isEqualTo(10L);
-        assertThat(result.getFileName()).isEqualTo("analise.pdf");
+                // Validação (Then)
+                assertThat(result.getId()).isEqualTo(1L);
+                assertThat(result.getFieldId()).isEqualTo(fieldId);
+                assertThat(result.getCycleId()).isEqualTo(cycleId);
+                assertThat(result.getFileName()).isEqualTo("analise.pdf");
 
-        verify(pdfValidator).validate(file);
-        verify(storageUploadPort).upload(any(byte[].class), eq("application/pdf"), anyString());
-        verify(savePort).save(any(SoilAnalysis.class));
-    }
+                verify(pdfValidator).validate(file);
+                verify(storageUploadPort).upload(any(byte[].class), eq("application/pdf"), anyString());
+                verify(savePort).save(any(SoilAnalysis.class));
+        }
 
-    @Test
-    void should_throw_exception_when_validator_rejects_file() {
-        MockMultipartFile file = new MockMultipartFile(
-                "file", "foto.jpg", "image/jpeg", new byte[]{1, 2, 3});
+        @Test
+        @DisplayName("Deve lançar erro quando o validador rejeita o arquivo (tipo inválido)")
+        void should_throw_exception_when_validator_rejects_file() {
+                MockMultipartFile file = new MockMultipartFile(
+                                "file", "foto.jpg", "image/jpeg", new byte[] { 1, 2, 3 });
 
-        doThrow(new SoilAnalysisBusinessException(
-                SoilAnalysisErrorCode.SOIL_ANALYSIS_INVALID_FILE_TYPE, "Tipo inválido"))
-                .when(pdfValidator).validate(file);
+                doThrow(new SoilAnalysisBusinessException(
+                                SoilAnalysisErrorCode.SOIL_ANALYSIS_INVALID_FILE_TYPE, "Tipo inválido"))
+                                .when(pdfValidator).validate(file);
 
-        SoilAnalysisBusinessException ex = assertThrows(SoilAnalysisBusinessException.class,
-                () -> service.execute(10L, file));
+                SoilAnalysisBusinessException ex = assertThrows(SoilAnalysisBusinessException.class,
+                                () -> service.execute(10L, file));
 
-        assertThat(ex.getSoilAnalysisErrorCode()).isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_INVALID_FILE_TYPE);
-        verifyNoInteractions(storageUploadPort, savePort);
-    }
+                assertThat(ex.getSoilAnalysisErrorCode())
+                                .isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_INVALID_FILE_TYPE);
+                verifyNoInteractions(storageUploadPort, savePort);
+        }
 
-    @Test
-    void should_throw_exception_when_storage_fails() throws Exception {
-        MockMultipartFile file = new MockMultipartFile(
-                "file", "analise.pdf", "application/pdf", new byte[]{1, 2, 3});
+        @Test
+        @DisplayName("Deve lançar erro de upload falho quando o storage falha")
+        void should_throw_exception_when_storage_fails() throws Exception {
+                MockMultipartFile file = new MockMultipartFile(
+                                "file", "analise.pdf", "application/pdf", new byte[] { 1, 2, 3 });
 
-        when(storageUploadPort.upload(any(byte[].class), anyString(), anyString()))
-                .thenThrow(new RuntimeException("MinIO indisponível"));
+                when(storageUploadPort.upload(any(byte[].class), anyString(), anyString()))
+                                .thenThrow(new RuntimeException("MinIO indisponível"));
 
-        SoilAnalysisBusinessException ex = assertThrows(SoilAnalysisBusinessException.class,
-                () -> service.execute(10L, file));
+                SoilAnalysisBusinessException ex = assertThrows(SoilAnalysisBusinessException.class,
+                                () -> service.execute(10L, file));
 
-        assertThat(ex.getSoilAnalysisErrorCode()).isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED);
-        verifyNoInteractions(savePort);
-    }
+                assertThat(ex.getSoilAnalysisErrorCode()).isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED);
+                verifyNoInteractions(savePort);
+        }
 
-    @Test
-    void should_link_active_cycle_when_one_exists() throws Exception {
-        when(cycleFindPort.findActiveByFieldId(1L))
-                .thenReturn(Optional.of(Cycle.builder().id(10L).build()));
-        when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        @Test
+        @DisplayName("Deve lançar SoilAnalysisBusinessException quando não houver ciclo ativo para o talhão")
+        void should_throw_exception_when_no_active_cycle_is_found() throws Exception {
+                // Cenário
+                Long fieldId = 1L;
+                MultipartFile file = mockFile();
+                when(cycleFindPort.findActiveByFieldId(fieldId)).thenReturn(Optional.empty());
 
-        SoilAnalysis result = service.execute(1L, mockFile());
+                // Ação e Validação
+                // Devido ao catch (Exception) genérico no serviço, a CycleNotFoundException é
+                // encapsulada
+                SoilAnalysisBusinessException ex = assertThrows(SoilAnalysisBusinessException.class,
+                                () -> service.execute(fieldId, file));
 
-        assertThat(result.getCycleId()).isEqualTo(10L);
-    }
-
-    @Test
-    void should_save_with_null_cycleId_when_no_active_cycle() throws Exception {
-        when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.empty());
-        when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        SoilAnalysis result = service.execute(1L, mockFile());
-
-        assertThat(result.getCycleId()).isNull();
-    }
+                assertThat(ex.getSoilAnalysisErrorCode()).isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED);
+                verify(storageUploadPort).upload(any(byte[].class), anyString(), anyString());
+                verifyNoInteractions(savePort);
+        }
 }

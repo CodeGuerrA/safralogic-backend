@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.adapter.mcp;
+package com.safralogic.backend.modules.ai.infrastructure.mcp;
 
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;

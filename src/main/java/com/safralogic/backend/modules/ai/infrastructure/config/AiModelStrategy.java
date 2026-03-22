@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.adapter.strategy;
+package com.safralogic.backend.modules.ai.infrastructure.config;
 
 /**
  * Contrato para estratégias de seleção de modelo de IA.

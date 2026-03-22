@@ -7,12 +7,12 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.domain.dto.AgentPromptDomainRequest;
-import com.safralogic.backend.modules.ai.infrastructure.adapter.builder.AgentBuilder;
-import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AgentRole;
-import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AiModelStrategy;
+import com.safralogic.backend.modules.ai.infrastructure.config.AgentBuilder;
+import com.safralogic.backend.modules.ai.infrastructure.config.AgentRole;
+import com.safralogic.backend.modules.ai.infrastructure.config.AiModelStrategy;
 import com.safralogic.backend.modules.ai.domain.port.AgentChatPort;
-import com.safralogic.backend.modules.ai.infrastructure.adapter.factory.SpecialistWorkerFactory;
-import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.ReviewerAgentWorker;
+import com.safralogic.backend.modules.ai.infrastructure.worker.SpecialistWorkerFactory;
+import com.safralogic.backend.modules.ai.infrastructure.worker.ReviewerAgentWorker;
 import com.safralogic.backend.modules.ai.infrastructure.exception.AiIntegrationException;
 
 import lombok.extern.slf4j.Slf4j;

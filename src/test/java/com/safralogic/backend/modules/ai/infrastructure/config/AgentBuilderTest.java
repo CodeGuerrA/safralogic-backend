@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.adapter.builder;
+package com.safralogic.backend.modules.ai.infrastructure.config;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -16,9 +16,6 @@ import org.mockito.quality.Strictness;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.tool.ToolCallback;
-
-import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AgentRole;
-import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AiModelStrategy;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

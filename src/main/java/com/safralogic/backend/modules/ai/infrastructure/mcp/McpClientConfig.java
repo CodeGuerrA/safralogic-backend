@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.adapter.mcp;
+package com.safralogic.backend.modules.ai.infrastructure.mcp;
 
 import java.net.http.HttpClient;
 import java.util.ArrayList;

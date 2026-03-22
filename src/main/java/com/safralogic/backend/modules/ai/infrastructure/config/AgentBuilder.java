@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.adapter.builder;
+package com.safralogic.backend.modules.ai.infrastructure.config;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -6,9 +6,6 @@ import java.util.List;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.tool.ToolCallback;
-
-import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AgentRole;
-import com.safralogic.backend.modules.ai.infrastructure.adapter.strategy.AiModelStrategy;
 
 /**
  * Builder fluente para criação de ChatClient para agentes SafraLogic.

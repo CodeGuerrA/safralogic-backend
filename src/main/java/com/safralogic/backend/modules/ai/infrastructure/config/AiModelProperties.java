@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.adapter.strategy;
+package com.safralogic.backend.modules.ai.infrastructure.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.adapter.strategy;
+package com.safralogic.backend.modules.ai.infrastructure.config;
 
 /**
  * Identifica o papel de cada agente no sistema SafraLogic.

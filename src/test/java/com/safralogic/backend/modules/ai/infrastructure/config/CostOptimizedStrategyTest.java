@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.adapter.strategy;
+package com.safralogic.backend.modules.ai.infrastructure.config;
 
 import static org.junit.jupiter.api.Assertions.*;
 

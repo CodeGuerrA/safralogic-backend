@@ -56,7 +56,9 @@ public class SecurityConfig {
                                                                 "/api/v1/test/minio/**",
                                                                 "/api/v1/visits/photos/**",
                                                                 "/api/v1/soil-analyses/pdf/**",
-                                                                "/actuator/health")
+                                                                "/actuator/health",
+                                                                "/chat-test.html",
+                                                                "/v1/agent/**")
                                                 .permitAll()
                                                 // Criação de usuário liberada para permitir o cadastro inicial sem
                                                 // autenticação prévia.

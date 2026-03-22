@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.adapter.factory;
+package com.safralogic.backend.modules.ai.infrastructure.worker;
 
 /**
  * Contrato para todos os workers especialistas do sistema SafraLogic.

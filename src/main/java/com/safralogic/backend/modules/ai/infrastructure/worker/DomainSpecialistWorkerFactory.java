@@ -1,8 +1,6 @@
-package com.safralogic.backend.modules.ai.infrastructure.adapter.factory;
+package com.safralogic.backend.modules.ai.infrastructure.worker;
 
 import org.springframework.stereotype.Component;
-
-import com.safralogic.backend.modules.ai.infrastructure.adapter.workers.AgronomicExpertWorker;
 
 /**
  * Implementação da fábrica de workers especialistas por domínio.
