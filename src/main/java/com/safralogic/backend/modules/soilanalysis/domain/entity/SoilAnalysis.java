@@ -15,6 +15,7 @@ public class SoilAnalysis {
 
     private Long id;
     private Long fieldId;
+    private Long cycleId;
     private String fileName;
     private String objectKey;
     private LocalDateTime createdAt;

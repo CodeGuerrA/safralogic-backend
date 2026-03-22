@@ -10,7 +10,8 @@ import lombok.*;
 
 @Entity
 @Table(name = "soil_analyses", indexes = {
-        @Index(name = "idx_soil_analyses_field_id", columnList = "field_id")
+        @Index(name = "idx_soil_analyses_field_id", columnList = "field_id"),
+        @Index(name = "idx_soil_analyses_cycle_id", columnList = "cycle_id")
 })
 @Getter
 @Setter
@@ -26,6 +27,9 @@ public class SoilAnalysisJpaEntity {
 
     @Column(name = "field_id", nullable = false)
     private Long fieldId;
+
+    @Column(name = "cycle_id")
+    private Long cycleId;
 
     @Column(name = "file_name", nullable = false)
     private String fileName;
