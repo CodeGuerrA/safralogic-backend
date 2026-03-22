@@ -4,15 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.operation.fixture.OperationFixture;
+import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 class OperationTest {
 
     @Test
     void should_CleanHarvestingFields_when_TypeIsPlanting() {
         // Arrange
-        Operation operation = OperationFixture.validPlantingOperation();
-        operation.setCropVariety("Soja"); // Deve ser limpo
+        Operation operation = Operation.builder()
+                .type(OperationType.PLANTING)
+                .productDescription("Semente")
+                .cropVariety("Soja") // Deve ser limpo
+                .build();
 
         // Act
         operation.sanitizeFieldsByType();
@@ -28,8 +31,11 @@ class OperationTest {
     @Test
     void should_CleanPlantingFields_when_TypeIsHarvesting() {
         // Arrange
-        Operation operation = OperationFixture.validHarvestingOperation();
-        operation.setProductDescription("Semente"); // Deve ser limpo
+        Operation operation = Operation.builder()
+                .type(OperationType.HARVESTING)
+                .cropVariety("Soja")
+                .productDescription("Semente") // Deve ser limpo
+                .build();
 
         // Act
         operation.sanitizeFieldsByType();

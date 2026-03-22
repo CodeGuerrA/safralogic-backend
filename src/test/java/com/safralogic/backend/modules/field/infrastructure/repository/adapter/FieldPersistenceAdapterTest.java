@@ -92,11 +92,12 @@ class FieldPersistenceAdapterTest {
 
         Field saved = adapter.save(fieldToUpdate);
 
-        saved.setIdentification("T2 Novo");
+        saved.update("T2 Novo", saved.getArea(), saved.getCurrentCrop(), saved.getSoilType());
         Field updated = adapter.update(saved);
 
         assertThat(updated.getIdentification()).isEqualTo("T2 Novo");
         assertThat(updated.getId()).isEqualTo(saved.getId());
+        assertThat(updated.getUpdatedAt()).isNotNull();
     }
 
     @Test

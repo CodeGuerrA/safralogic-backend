@@ -39,10 +39,7 @@ public class UpdateFieldService {
                 .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada",
                         field.getFarmId()));
 
-        field.setIdentification(request.identification());
-        field.setArea(request.area());
-        field.setCurrentCrop(request.currentCrop());
-        field.setSoilType(request.soilType());
+        field.update(request.identification(), request.area(), request.currentCrop(), request.soilType());
 
         Field updatedField = updatePort.update(field);
 

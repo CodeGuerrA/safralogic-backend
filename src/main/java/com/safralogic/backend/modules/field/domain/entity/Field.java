@@ -3,14 +3,19 @@ package com.safralogic.backend.modules.field.domain.entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-import lombok.*;
+import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
+import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * ENTIDADE DE DOMÍNIO: Representa um Talhão (Field) de uma Fazenda.
  * Objeto puro (POJO), sem anotações de infraestrutura ou frameworks.
  */
 @Getter
-@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -29,6 +34,17 @@ public class Field {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime deactivatedAt;
+
+    public void update(String identification, BigDecimal area, String currentCrop, String soilType) {
+        if (area != null && area.compareTo(BigDecimal.ZERO) < 0) {
+            throw new FieldBusinessException(FieldErrorCode.FIELD_UPDATE_FAILED, "Área não pode ser negativa", this.id);
+        }
+        this.identification = identification;
+        this.area = area;
+        this.currentCrop = currentCrop;
+        this.soilType = soilType;
+        this.updatedAt = LocalDateTime.now(); // <-- Importante
+    }
 
     public void deactivate() {
         this.active = false;

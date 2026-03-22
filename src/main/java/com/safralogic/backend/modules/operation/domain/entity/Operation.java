@@ -5,32 +5,35 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+import com.safralogic.backend.modules.operation.domain.dto.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.Setter;
+import lombok.NoArgsConstructor;
 
 /**
  * Entidade de domínio para Operação.
  * Representa os agendamentos e registros de atividades nos talhões.
  */
 @Getter
-@Setter
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Operation {
 
     private Long id;
     private Long fieldId;
     private OperationType type;
-    
+
     // Novas dependencias (Pendente Trello)
     private String cycleId; // String no frontend para 'current' etc
-    
+
     @Builder.Default
     private OperationStatus status = OperationStatus.PENDING;
-    
+
     private Long visitaVinculada;
 
     // Default Fields
@@ -71,6 +74,27 @@ public class Operation {
             this.grainMoisture = null;
             this.destination = null;
         }
+    }
+
+    public void update(UpdateOperationDomainRequest request) {
+        this.fieldId = request.fieldId();
+        this.type = request.type();
+        this.cycleId = request.cycleId();
+        this.date = request.date();
+        this.time = request.time();
+        this.area = request.area();
+        this.equipment = request.equipment();
+        this.operator = request.operator();
+        this.productDescription = request.productDescription();
+        this.dosage = request.dosage();
+        this.cropVariety = request.cropVariety();
+        this.estimatedYield = request.estimatedYield();
+        this.grainMoisture = request.grainMoisture();
+        this.destination = request.destination();
+
+        // Garante a integridade limpando campos que não pertencem ao novo tipo (se
+        // mudar)
+        this.sanitizeFieldsByType();
     }
 
     public void complete() {

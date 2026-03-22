@@ -31,8 +31,7 @@ public class UpdateAgriculturalLibraryService {
 
         AgriculturalLibrary existing = findService.execute(request.id(), request.userId());
 
-        existing.setName(request.name());
-        existing.setType(request.type());
+        existing.update(request.name(), request.type());
 
         AgriculturalLibrary updated = updatePort.update(existing);
 

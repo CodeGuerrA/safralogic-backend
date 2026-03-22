@@ -23,6 +23,11 @@ public class AgriculturalLibrary {
     private boolean active = true;
     private LocalDateTime deactivatedAt;
 
+    public void update(String name, AgriculturalLibraryType type) {
+        this.name = name;
+        this.type = type;
+    }
+
     public void deactivate() {
         this.active = false;
         this.deactivatedAt = LocalDateTime.now();
