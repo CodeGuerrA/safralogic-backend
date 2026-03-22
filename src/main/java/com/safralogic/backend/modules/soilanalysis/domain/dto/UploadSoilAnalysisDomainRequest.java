@@ -15,12 +15,18 @@ public record UploadSoilAnalysisDomainRequest(
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof UploadSoilAnalysisDomainRequest that)) return false;
-        return fileSizeBytes == that.fileSizeBytes
-                && Objects.equals(fieldId, that.fieldId)
-                && Objects.equals(fileName, that.fileName)
-                && Arrays.equals(content, that.content)
-                && Objects.equals(contentType, that.contentType);
+        if (!(o instanceof UploadSoilAnalysisDomainRequest(
+                Long otherFieldId,
+                String otherFileName,
+                byte[] otherContent,
+                String otherContentType,
+                long otherFileSizeBytes
+        ))) return false;
+        return otherFileSizeBytes == fileSizeBytes
+                && Objects.equals(fieldId, otherFieldId)
+                && Objects.equals(fileName, otherFileName)
+                && Arrays.equals(content, otherContent)
+                && Objects.equals(contentType, otherContentType);
     }
 
     @Override

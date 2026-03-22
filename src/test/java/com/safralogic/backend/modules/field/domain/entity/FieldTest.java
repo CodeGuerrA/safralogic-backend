@@ -34,8 +34,10 @@ class FieldTest {
         // Arrange
         Field field = Field.builder().id(1L).build();
 
+        BigDecimal negativeArea = new BigDecimal("-10.0");
+
         // Act & Assert
         assertThrows(FieldBusinessException.class,
-                () -> field.update("Gleba B", new BigDecimal("-10.0"), "Soja", "Argiloso"));
+                () -> field.update("Gleba B", negativeArea, "Soja", "Argiloso"));
     }
 }
