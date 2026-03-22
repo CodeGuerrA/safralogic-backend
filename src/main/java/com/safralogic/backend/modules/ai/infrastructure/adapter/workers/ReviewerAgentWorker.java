@@ -1,11 +1,11 @@
 package com.safralogic.backend.modules.ai.infrastructure.adapter.workers;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
 import reactor.core.publisher.Flux;
 
+import com.safralogic.backend.modules.ai.infrastructure.adapter.builder.AgentBuilder;
 import com.safralogic.backend.modules.ai.infrastructure.exception.AiIntegrationException;
 
 import lombok.extern.slf4j.Slf4j;
@@ -243,13 +243,10 @@ public class ReviewerAgentWorker {
 
   public ReviewerAgentWorker(ChatClient.Builder builder) {
     log.info("Inicializando ReviewerAgentWorker");
-    this.chatClient = builder
-        .defaultSystem(SYSTEM_PROMPT)
-        .defaultOptions(OpenAiChatOptions.builder()
+    this.chatClient = new AgentBuilder(builder)
+            .systemPrompt(SYSTEM_PROMPT)
             .model("gpt-4o-mini")
-            .temperature(0.0)
-            .build())
-        .build();
+            .build();
   }
 
   public String reviewCalculation(String calculationResultData) {

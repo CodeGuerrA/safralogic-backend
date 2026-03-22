@@ -3,10 +3,10 @@ package com.safralogic.backend.modules.ai.infrastructure.adapter.workers;
 import java.util.List;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.infrastructure.adapter.builder.AgentBuilder;
 import com.safralogic.backend.modules.ai.infrastructure.exception.AiIntegrationException;
 
 import lombok.extern.slf4j.Slf4j;
@@ -229,14 +229,11 @@ public class AgronomicExpertWorker {
 
   public AgronomicExpertWorker(ChatClient.Builder builder, List<ToolCallback> mcpToolCallbacks) {
     log.info("Inicializando AgronomicExpertWorker com {} ferramentas MCP", mcpToolCallbacks.size());
-    this.chatClient = builder
-        .defaultSystem(SYSTEM_PROMPT)
-        .defaultOptions(OpenAiChatOptions.builder()
+    this.chatClient = new AgentBuilder(builder)
+            .systemPrompt(SYSTEM_PROMPT)
             .model("gpt-4o")
-            .temperature(0.0)
-            .build())
-        .defaultTools(mcpToolCallbacks)
-        .build();
+            .tools(mcpToolCallbacks)
+            .build();
   }
 
   public String executeExpertAnalysis(String contextData) {
