@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.application.validator.SoilAnalysisPdfValidator;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -23,6 +24,7 @@ public class UploadSoilAnalysisService {
     private final SoilAnalysisPdfValidator pdfValidator;
     private final SoilAnalysisSavePort savePort;
     private final StorageUploadPort storageUploadPort;
+    private final CycleFindPort cycleFindPort;
 
     public SoilAnalysis execute(Long fieldId, MultipartFile file) {
         log.info("Upload de análise de solo: fieldId={}, fileName={}", fieldId, file.getOriginalFilename());
@@ -31,17 +33,21 @@ public class UploadSoilAnalysisService {
 
         try {
             String objectKey = ObjectKeyUtils.generate(StorageFolder.ANALISES_SOLO, file.getOriginalFilename());
-
             storageUploadPort.upload(file.getBytes(), file.getContentType(), objectKey);
+
+            Long cycleId = cycleFindPort.findActiveByFieldId(fieldId)
+                    .map(cycle -> cycle.getId())
+                    .orElse(null);
 
             SoilAnalysis soilAnalysis = SoilAnalysis.builder()
                     .fieldId(fieldId)
+                    .cycleId(cycleId)
                     .fileName(file.getOriginalFilename())
                     .objectKey(objectKey)
                     .build();
 
             SoilAnalysis saved = savePort.save(soilAnalysis);
-            log.info("Análise de solo salva: id={}, fieldId={}", saved.getId(), fieldId);
+            log.info("Análise de solo salva: id={}, fieldId={}, cycleId={}", saved.getId(), fieldId, cycleId);
             return saved;
 
         } catch (SoilAnalysisBusinessException e) {
