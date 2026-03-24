@@ -49,8 +49,8 @@ application-local.properties
 .gemini/
 .antigravity/
 tmp/
-# GEMINI.md
-# GUIA-FERRAMENTAS.md
+GEMINI.md
+GUIA-FERRAMENTAS.md
 
 
 .worktrees/
