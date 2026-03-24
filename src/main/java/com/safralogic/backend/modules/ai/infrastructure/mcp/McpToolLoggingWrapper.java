@@ -31,7 +31,8 @@ public class McpToolLoggingWrapper implements ToolCallback {
 
         try {
             String result = delegate.call(arguments);
-            log.info("MCP TOOL: Ferramenta '{}' executada com sucesso.", toolName);
+            String preview = result != null && result.length() > 500 ? result.substring(0, 500) + "..." : result;
+            log.info("MCP TOOL: Ferramenta '{}' executada com sucesso. Resultado: {}", toolName, preview);
             return result;
         } catch (Exception e) {
             log.error("MCP TOOL: Erro ao executar ferramenta '{}': {}", toolName, e.getMessage());

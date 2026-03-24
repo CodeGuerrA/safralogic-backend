@@ -147,9 +147,10 @@ public class SpringAiAgentAdapter implements AgentChatPort {
     @Override
     public Flux<String> sendPromptStreaming(AgentPromptDomainRequest request) {
         String userInput = request.message();
-        log.info("Supervisor iniciando stream para mensagem: '{}'", userInput);
+        log.info("Supervisor iniciando stream para mensagem: '{}' com {} anexos visuais", userInput,
+                request.images() == null ? 0 : request.images().size());
 
-        if (isSimpleConversation(userInput)) {
+        if (isSimpleConversation(request)) {
             log.info("Stream direto do Supervisor (saudação ou consulta de capacidades).");
             return chatClient.prompt()
                     .user(userInput)
@@ -166,12 +167,23 @@ public class SpringAiAgentAdapter implements AgentChatPort {
 
         log.info("Pipeline técnico com streaming do Revisor (solicitação agronômica).");
         return Flux.concat(
-                Flux.just(wrapAsJson("⚙️ *Consultando ferramentas agronômicas...*\n\n")),
-                Mono.fromCallable(() -> workerFactory.createFor("soil").executeAnalysis(userInput))
+                Flux.just(wrapToolEvent("callAgronomicExpert", "running")),
+                Mono.fromCallable(() -> workerFactory.createFor("soil").executeAnalysis(userInput, request.images()))
                         .subscribeOn(Schedulers.boundedElastic())
-                        .flatMapMany(expertResult -> Flux.concat(
-                                Flux.just(wrapAsJson("\n\n📋 *Elaborando laudo técnico...*\n\n---\n\n")),
-                                reviewerWorker.streamReview(expertResult).map(this::wrapAsJson))))
+                        .flatMapMany(expertResult -> {
+                            log.info("Resultado do AgronomicExpertWorker: \n{}", expertResult);
+                            if (isExpertErrorResponse(expertResult)) {
+                                log.warn("AgronomicExpertWorker retornou mensagem de erro sem dados técnicos: {}", expertResult);
+                                return Flux.concat(
+                                    Flux.just(wrapToolEvent("callAgronomicExpert", "error")),
+                                    Flux.just(wrapAsJson(expertResult)));
+                            }
+                            return Flux.concat(
+                                Flux.just(wrapToolEvent("callAgronomicExpert", "success")),
+                                Flux.just(wrapToolEvent("callReviewerAgent", "running")),
+                                reviewerWorker.streamReview(expertResult).map(this::wrapAsJson),
+                                Flux.just(wrapToolEvent("callReviewerAgent", "success")));
+                        }))
                 .doOnSubscribe(s -> log.info("Stream SSE conectado ao cliente."))
                 .doOnComplete(() -> log.info("Stream SSE concluído com sucesso."))
                 .onErrorMap(e -> {
@@ -181,11 +193,27 @@ public class SpringAiAgentAdapter implements AgentChatPort {
     }
 
     /**
+     * Detecta quando o AgronomicExpertWorker retornou uma mensagem de erro em vez
+     * de dados técnicos estruturados. Um resultado válido sempre contém blocos "── TOOL:".
+     */
+    private boolean isExpertErrorResponse(String expertResult) {
+        if (expertResult == null || expertResult.isBlank()) {
+            return true;
+        }
+        return !expertResult.contains("── TOOL:") && !expertResult.contains("DADOS_NECESSARIOS");
+    }
+
+    /**
      * Classifica a mensagem como CATEGORY 1 (saudação) ou CATEGORY 2 (consulta de
      * capacidades).
-     * Mensagens técnicas com qualquer conteúdo agronômico são sempre CATEGORY 3.
+     * Mensagens técnicas com qualquer conteúdo agronômico ou imagens são sempre
+     * CATEGORY 3.
      */
-    private boolean isSimpleConversation(String message) {
+    private boolean isSimpleConversation(AgentPromptDomainRequest request) {
+        if (request.images() != null && !request.images().isEmpty()) {
+            return false; // Se tem imagem, é garantido que é análise técnica para OCR
+        }
+        String message = request.message();
         if (message == null || message.isBlank())
             return false;
         String lower = message.toLowerCase().trim();
@@ -220,7 +248,13 @@ public class SpringAiAgentAdapter implements AgentChatPort {
                 "o que você faz", "o que voce faz", "o que vc faz",
                 "quais ferramentas", "quais são suas capacidades", "quais sao suas capacidades",
                 "o que sabe calcular", "suas funções", "suas funcoes",
-                "me explica suas", "quais suas capacidades", "o que você sabe"
+                "me explica suas", "quais suas capacidades", "o que você sabe",
+                "o que voce sabe", "suas ferramentas", "me informe suas",
+                "quais são suas ferramentas", "quais sao suas ferramentas",
+                "o que sabe fazer", "o que voce sabe fazer",
+                "o que vc sabe fazer", "como funciona",
+                "me ajuda com o que", "o que posso perguntar",
+                "quais calculos", "quais cálculos"
         };
         for (String kw : metaKeywords) {
             if (lower.contains(kw))
@@ -240,6 +274,23 @@ public class SpringAiAgentAdapter implements AgentChatPort {
         } catch (Exception e) {
             log.warn("Falha ao serializar token SSE como JSON: {}", e.getMessage());
             return "{\"content\":\"\"}";
+        }
+    }
+
+    /**
+     * Envia evento estruturado de tool call para o frontend via SSE.
+     * Formato: {"type": "tool_event", "tool": "toolName", "status":
+     * "running|success|error"}
+     */
+    private String wrapToolEvent(String toolName, String status) {
+        try {
+            return mapper.writeValueAsString(Map.of(
+                    "type", "tool_event",
+                    "tool", toolName,
+                    "status", status));
+        } catch (Exception e) {
+            log.warn("Falha ao serializar tool event SSE: {}", e.getMessage());
+            return "{\"type\":\"tool_event\",\"tool\":\"" + toolName + "\",\"status\":\"" + status + "\"}";
         }
     }
 }

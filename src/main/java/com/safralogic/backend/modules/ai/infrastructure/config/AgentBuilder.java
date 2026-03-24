@@ -72,6 +72,7 @@ public class AgentBuilder {
                 .defaultOptions(OpenAiChatOptions.builder()
                         .model(resolvedModel)
                         .temperature(temperature)
+                        .parallelToolCalls(true)
                         .build());
 
         if (!tools.isEmpty()) {

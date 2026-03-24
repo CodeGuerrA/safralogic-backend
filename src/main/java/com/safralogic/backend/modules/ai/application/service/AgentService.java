@@ -25,7 +25,7 @@ public class AgentService {
 
     public Flux<String> conversar(AgentChatRequest request) {
         log.info("Iniciando stream de resposta para o Agente de IA");
-        AgentPromptDomainRequest domainRequest = new AgentPromptDomainRequest(request.mensagem());
+        AgentPromptDomainRequest domainRequest = new AgentPromptDomainRequest(request.mensagem(), request.images());
         return agentChatPort.sendPromptStreaming(domainRequest)
                 .onErrorResume(e -> {
                     log.error("Erro no stream do AgentService: {}", e.getMessage(), e);
