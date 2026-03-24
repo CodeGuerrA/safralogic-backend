@@ -43,9 +43,12 @@ application-local.properties
 !src/**/*.html
 
 ### AI Agents & Planning ###
-# .agent/
-# .claude/
-# .planning/
+.agent/
+.claude/
+.planning/
+.gemini/
+.antigravity/
+tmp/
 # GEMINI.md
 # GUIA-FERRAMENTAS.md
 
