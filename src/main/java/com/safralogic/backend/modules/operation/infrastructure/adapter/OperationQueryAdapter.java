@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
+import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
@@ -62,20 +63,6 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Operation> listByFieldId(Long fieldId, Pageable pageable) {
-        log.debug("Listando operacoes do talhao paginadas: fieldId={}, page={}", fieldId, pageable.getPageNumber());
-        try {
-            return repository.findByFieldId(fieldId, pageable).map(mapper::toDomain);
-        } catch (DataAccessException e) {
-            log.error("Erro na listagem paginada de operacoes por talhao: fieldId={}, erro={}", fieldId, e.getMessage(),
-                    e);
-            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
-                    "Erro ao listar operacoes do talhao", null, e);
-        }
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public Page<Operation> listByUserId(String userId, Pageable pageable) {
         log.debug("Listando operacoes do usuario paginadas: userId={}, page={}", userId, pageable.getPageNumber());
         try {
@@ -99,5 +86,12 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
                     "Erro ao listar operacoes do ciclo", null, e);
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsPendingByCycleId(Long cycleId) {
+        log.debug("Verificando operacoes pendentes no ciclo: cycleId={}", cycleId);
+        return repository.existsByCycleIdAndStatus(cycleId, OperationStatus.PENDING);
     }
 }

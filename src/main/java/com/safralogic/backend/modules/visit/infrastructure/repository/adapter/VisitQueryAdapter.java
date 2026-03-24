@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
+import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitListPort;
 import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepository;
@@ -42,19 +43,6 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Visit> findAllByFieldId(Long fieldId, Pageable pageable) {
-        try {
-            log.debug("Listando visitas do talhao: fieldId={}", fieldId);
-            return repository.findAllByFieldId(fieldId, pageable).map(mapper::toDomainEntity);
-        } catch (DataAccessException e) {
-            log.error("Erro ao listar visitas: fieldId={}, erro={}", fieldId, e.getMessage(), e);
-            throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
-                    "Erro ao listar visitas do talhão", e);
-        }
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public Page<Visit> findAllByCycleId(Long cycleId, Pageable pageable) {
         try {
             log.debug("Listando visitas do ciclo: cycleId={}", cycleId);
@@ -64,5 +52,12 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
             throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
                     "Erro ao listar visitas do ciclo", e);
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsOpenByCycleId(Long cycleId) {
+        log.debug("Verificando visitas abertas no ciclo: cycleId={}", cycleId);
+        return repository.existsByCycleIdAndStatus(cycleId, VisitStatus.OPEN);
     }
 }

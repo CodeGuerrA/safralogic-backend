@@ -13,7 +13,9 @@ public enum CycleErrorCode {
     CYCLE_ALREADY_COMPLETED("cycle.already-completed"),
     CYCLE_FIELD_HAS_NO_CROP("cycle.field-has-no-crop"),
     CYCLE_NOT_FOUND("cycle.not-found"),
-    CYCLE_NOT_FOUND_BY_FIELD_ID("cycle.not-found-by-field-id");
+    CYCLE_NOT_FOUND_BY_FIELD_ID("cycle.not-found-by-field-id"),
+    CYCLE_HAS_OPEN_VISITS("cycle.has-open-visits"),
+    CYCLE_HAS_PENDING_OPERATIONS("cycle.has-pending-operations");
 
     private final String messageKey;
 }

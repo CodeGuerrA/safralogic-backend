@@ -53,18 +53,6 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
-    public Page<SoilAnalysis> listByField(Long fieldId, Pageable pageable) {
-        log.debug("Listando análises de solo: fieldId={}", fieldId);
-        try {
-            return repository.findAllByFieldId(fieldId, pageable).map(mapper::toDomainEntity);
-        } catch (Exception e) {
-            log.error("Erro ao listar análises de solo: fieldId={}", fieldId, e);
-            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
-                    "Erro ao listar análises de solo: fieldId=" + fieldId, e);
-        }
-    }
-
-    @Override
     public Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable) {
         log.debug("Listando análises de solo por ciclo: cycleId={}", cycleId);
         try {

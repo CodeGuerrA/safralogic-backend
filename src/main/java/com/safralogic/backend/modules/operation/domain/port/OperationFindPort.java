@@ -30,4 +30,6 @@ public interface OperationFindPort {
      * @return lista de operações ativas vinculadas ao talhão
      */
     List<Operation> findByFieldId(Long fieldId);
+
+    boolean existsPendingByCycleId(Long cycleId);
 }

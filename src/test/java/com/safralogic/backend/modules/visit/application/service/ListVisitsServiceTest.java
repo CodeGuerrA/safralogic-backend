@@ -1,7 +1,11 @@
 package com.safralogic.backend.modules.visit.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,39 +17,43 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import java.util.List;
-
+import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
+import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitListPort;
 
 @ExtendWith(MockitoExtension.class)
 class ListVisitsServiceTest {
 
-    @Mock private VisitListPort listPort;
+    @Mock
+    private VisitListPort listPort;
+    @Mock
+    private CycleFindPort cycleFindPort;
 
     @InjectMocks
     private ListVisitsService service;
 
     @Test
-    void should_return_page_of_visits_for_field() {
+    void should_return_visits_of_active_cycle() {
         Pageable pageable = PageRequest.of(0, 20);
-        Page<Visit> page = new PageImpl<>(List.of(Visit.builder().id(1L).fieldId(5L).build()));
+        Cycle activeCycle = Cycle.builder().id(10L).fieldId(5L).build();
+        Page<Visit> page = new PageImpl<>(List.of(Visit.builder().id(1L).fieldId(5L).cycleId(10L).build()));
 
-        when(listPort.findAllByFieldId(5L, pageable)).thenReturn(page);
+        when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.of(activeCycle));
+        when(listPort.findAllByCycleId(10L, pageable)).thenReturn(page);
 
         Page<Visit> result = service.execute(5L, pageable);
 
         assertThat(result.getTotalElements()).isEqualTo(1);
-        assertThat(result.getContent().get(0).getFieldId()).isEqualTo(5L);
+        assertThat(result.getContent().get(0).getCycleId()).isEqualTo(10L);
     }
 
     @Test
-    void should_return_empty_page_when_no_visits() {
+    void should_throw_exception_when_no_active_cycle() {
         Pageable pageable = PageRequest.of(0, 20);
-        when(listPort.findAllByFieldId(5L, pageable)).thenReturn(Page.empty());
+        when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.empty());
 
-        Page<Visit> result = service.execute(5L, pageable);
-
-        assertThat(result.isEmpty()).isTrue();
+        assertThrows(CycleNotFoundException.class, () -> service.execute(5L, pageable));
     }
 }
