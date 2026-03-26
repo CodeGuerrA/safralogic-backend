@@ -116,4 +116,10 @@ public class AuthController {
                 log.info("Logout realizado com sucesso");
                 return ResponseEntity.ok().build();
         }
+
+        @org.springframework.web.bind.annotation.GetMapping("/check")
+        @Operation(summary = "Verificar status", description = "Verifica se o token atual é válido")
+        public ResponseEntity<Void> check() {
+                return ResponseEntity.ok().build();
+        }
 }

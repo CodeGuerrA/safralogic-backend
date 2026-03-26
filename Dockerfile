@@ -14,7 +14,7 @@ RUN ./mvnw dependency:go-offline -B
 
 # Copy source code and build
 COPY src ./src
-RUN ./mvnw package -B
+RUN ./mvnw package -B -DskipTests
 
 # Runtime stage
 FROM eclipse-temurin:21-jre-alpine

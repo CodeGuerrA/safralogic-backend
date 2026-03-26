@@ -23,6 +23,7 @@ import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.shared.util.BrazilDateTime;
 
 @ExtendWith(MockitoExtension.class)
 class CompleteCycleServiceTest {
@@ -45,7 +46,7 @@ class CompleteCycleServiceTest {
         Cycle result = service.execute(new CompleteCycleDomainRequest(1L));
 
         assertThat(result.getStatus()).isEqualTo(CycleStatus.COMPLETED);
-        assertThat(result.getEndDate()).isEqualTo(LocalDate.now());
+        assertThat(result.getEndDate()).isEqualTo(BrazilDateTime.nowDate());
         verify(savePort).save(existing);
     }
 
