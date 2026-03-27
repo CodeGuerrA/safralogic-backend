@@ -5,6 +5,8 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.service.FlowStateService;
+
 import reactor.core.publisher.Flux;
 
 @Component
@@ -56,9 +58,13 @@ public class ProducerCreationWorker {
             """;
 
     private final ChatClient toolsAgent;
+    private final FlowStateService flowStateService;
 
-    public ProducerCreationWorker(@Qualifier("toolsAgent") ChatClient toolsAgent) {
+    public ProducerCreationWorker(
+            @Qualifier("toolsAgent") ChatClient toolsAgent,
+            FlowStateService flowStateService) {
         this.toolsAgent = toolsAgent;
+        this.flowStateService = flowStateService;
     }
 
     public Flux<String> guide(String userMessage, String userId) {
@@ -70,6 +76,11 @@ public class ProducerCreationWorker {
                 .user(userMessage)
                 .stream()
                 .content()
+                .doOnNext(chunk -> {
+                    if (chunk.contains("cadastrado com sucesso")) {
+                        flowStateService.clearFlow(userId);
+                    }
+                })
                 .onErrorResume(e -> Flux.just("Erro ao processar cadastro: " + e.getMessage()));
     }
 }

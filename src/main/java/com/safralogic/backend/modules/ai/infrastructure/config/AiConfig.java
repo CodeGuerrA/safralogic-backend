@@ -74,7 +74,7 @@ public class AiConfig {
     }
 
     @Bean
-    public ChatClient chatWorker(
+    public ChatClient toolsAgent(
             ChatClient.Builder builder,
             ProducerTools producerTools,
             RespondeAgroApiTools agroApiTools) {
