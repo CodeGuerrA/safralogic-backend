@@ -12,7 +12,15 @@ public class AiConfig {
     @Bean
     public ChatClient chatAgent(ChatClient.Builder builder, ProducerTools producerTools) {
         return builder
-                .defaultSystem("Você é um assistente da Safralogic que explica dados agrícolas.")
+                .defaultSystem("""
+                            Você é um assistente da Safralogic especializado em dados agrícolas.
+
+                            Você pode:
+                            - Explicar dados agrícolas
+                            - Criar produtores usando ferramentas quando necessário
+
+                            Sempre que o usuário quiser cadastrar produtor, utilize a tool apropriada.
+                        """)
                 .defaultTools(producerTools)
                 .build();
     }

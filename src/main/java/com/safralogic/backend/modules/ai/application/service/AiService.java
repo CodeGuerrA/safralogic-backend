@@ -19,7 +19,7 @@ public class AiService {
         this.chatAgent = chatAgent;
     }
 
-    public Flux<String> sendMessage(String message, String fileBase64, String mimeType) {
+    public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
         if (fileBase64 != null && !fileBase64.isEmpty()) {
             return ocrWorker.extractTextStream(fileBase64, mimeType, message);
         }
@@ -27,6 +27,7 @@ public class AiService {
         return chatAgent.prompt()
                 .user(message)
                 .stream()
-                .content();
+                .content()
+                .onErrorResume(e -> Flux.just("Erro ao processar mensagem: " + e.getMessage()));
     }
 }

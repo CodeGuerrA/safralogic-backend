@@ -1,7 +1,8 @@
 package com.safralogic.backend.modules.ai.application.service;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -44,11 +45,12 @@ class AiServiceTest {
         String fileBase64 = "base64data";
         String mimeType = "application/pdf";
         String message = "Extraia os dados";
+        String userId = "user-123";
 
         when(ocrWorker.extractTextStream(fileBase64, mimeType, message))
                 .thenReturn(Flux.just("resultado ocr"));
 
-        Flux<String> result = aiService.sendMessage(message, fileBase64, mimeType);
+        Flux<String> result = aiService.sendMessage(message, fileBase64, mimeType, userId);
 
         StepVerifier.create(result)
                 .expectNext("resultado ocr")
@@ -62,19 +64,22 @@ class AiServiceTest {
     @DisplayName("Deve delegar ao chatAgent quando fileBase64 é null")
     void should_delegate_to_chat_agent_when_file_is_null() {
         String message = "Olá";
+        String userId = "user-123";
 
         when(chatAgent.prompt()).thenReturn(requestSpec);
+        when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(message)).thenReturn(requestSpec);
         when(requestSpec.stream()).thenReturn(streamSpec);
         when(streamSpec.content()).thenReturn(Flux.just("resposta chat"));
 
-        Flux<String> result = aiService.sendMessage(message, null, null);
+        Flux<String> result = aiService.sendMessage(message, null, null, userId);
 
         StepVerifier.create(result)
                 .expectNext("resposta chat")
                 .verifyComplete();
 
         verify(chatAgent).prompt();
+        verify(requestSpec).system(contains(userId));
         verifyNoInteractions(ocrWorker);
     }
 
@@ -82,13 +87,15 @@ class AiServiceTest {
     @DisplayName("Deve delegar ao chatAgent quando fileBase64 é vazio")
     void should_delegate_to_chat_agent_when_file_is_empty() {
         String message = "Olá";
+        String userId = "user-123";
 
         when(chatAgent.prompt()).thenReturn(requestSpec);
+        when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(message)).thenReturn(requestSpec);
         when(requestSpec.stream()).thenReturn(streamSpec);
         when(streamSpec.content()).thenReturn(Flux.just("resposta chat"));
 
-        Flux<String> result = aiService.sendMessage(message, "", null);
+        Flux<String> result = aiService.sendMessage(message, "", null, userId);
 
         StepVerifier.create(result)
                 .expectNext("resposta chat")
