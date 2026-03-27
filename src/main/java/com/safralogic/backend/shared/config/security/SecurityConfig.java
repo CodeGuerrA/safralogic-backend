@@ -56,10 +56,9 @@ public class SecurityConfig {
                                                                 "/api/v1/test/minio/**",
                                                                 "/api/v1/visits/photos/**",
                                                                 "/api/v1/soil-analyses/pdf/**",
-                                                                "/actuator/health",
-                                                                "/chat-test.html",
-                                                                "/v1/agent/**")
+                                                                "/actuator/health")
                                                 .permitAll()
+
                                                 // Criação de usuário liberada para permitir o cadastro inicial sem
                                                 // autenticação prévia.
                                                 // Apenas o POST raiz é liberado; os demais verbos/sub-rotas continuam
