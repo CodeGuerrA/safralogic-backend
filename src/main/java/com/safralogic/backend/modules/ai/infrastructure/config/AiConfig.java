@@ -1,35 +1,70 @@
 package com.safralogic.backend.modules.ai.infrastructure.config;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.safralogic.backend.modules.ai.infrastructure.tools.ProducerTools;
 
 @Configuration
+@EnableConfigurationProperties(AgroApiProperties.class)
 public class AiConfig {
 
     @Bean
-    public ChatClient chatAgent(ChatClient.Builder builder, ProducerTools producerTools) {
+    public ChatMemory chatMemory() {
+        return MessageWindowChatMemory.builder()
+                .maxMessages(20)
+                .build();
+    }
+
+    @Bean
+    public ChatClient chatAgent(ChatClient.Builder builder) {
+        return builder
+                .defaultSystem("Você é um assistente da Safralogic especializado em dados agrícolas.")
+                .build();
+    }
+
+    @Bean
+    public ChatClient routerAgent(ChatClient.Builder builder) {
         return builder
                 .defaultSystem("""
-                            Você é um assistente da Safralogic especializado em dados agrícolas.
+                            You are a request classifier. Classify the user message into exactly one category.
+                            Reply with ONLY the category name, nothing else.
 
-                            Você pode:
-                            - Explicar dados agrícolas
-                            - Criar produtores usando ferramentas quando necessário
-
-                            Sempre que o usuário quiser cadastrar produtor, utilize a tool apropriada.
+                            Categories:
+                            - PRODUCER_REGISTRATION: user wants to register, create, add or manage a producer/farmer
+                            - GENERAL: anything else (agronomic questions, soil analysis, general conversation, etc.)
                         """)
-                .defaultTools(producerTools)
                 .build();
     }
 
     @Bean
     public ChatClient ocrAgent(ChatClient.Builder builder) {
+        return builder.build();
+    }
+
+    @Bean
+    public ChatClient normalizationAgent(ChatClient.Builder builder) {
+        return builder.build();
+    }
+
+    @Bean
+    public ChatClient toolsAgent(ChatClient.Builder builder, ProducerTools producerTools, ChatMemory chatMemory) {
         return builder
-                .defaultSystem(
-                        "Você é um Especialista em Vision da Safralogic. Sua missão é a extração técnica de alta fidelidade.")
+                .defaultSystem("""
+                            Você é um assistente da Safralogic especializado em explicar como criar produtores.
+
+                            Você pode:
+                            - Criar produtores usando ferramentas quando necessário
+
+                            Sempre que o usuário quiser cadastrar produtor, utilize a tool apropriada.
+                        """)
+                .defaultTools(producerTools)
+                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .build();
     }
 
