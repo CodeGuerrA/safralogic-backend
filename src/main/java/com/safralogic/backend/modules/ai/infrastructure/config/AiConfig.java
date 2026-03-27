@@ -45,6 +45,25 @@ public class AiConfig {
     }
 
     @Bean
+    public ChatClient routerContextAgent(ChatClient.Builder builder) {
+        return builder
+                .defaultSystem("""
+                            You are a message classifier. The user is currently in a producer registration flow.
+                            Classify the user message into exactly one category.
+                            Reply with ONLY the category name, nothing else.
+
+                            Categories:
+                            - REGISTRATION_DATA: message contains data being provided for the registration
+                              (name, email address, phone number, CPF, CNPJ, document numbers,
+                              confirmations like "yes", "correct", "ok", "sim", "confirmo")
+                            - PRODUCER_REGISTRATION: user explicitly asks to register or add a new producer/farmer
+                            - GENERAL: clearly off-topic (agronomic question, soil analysis, weather,
+                              prices, unrelated conversation)
+                        """)
+                .build();
+    }
+
+    @Bean
     public ChatClient ocrAgent(ChatClient.Builder builder) {
         return builder.build();
     }
