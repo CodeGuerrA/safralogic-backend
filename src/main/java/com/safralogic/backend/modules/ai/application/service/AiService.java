@@ -1,10 +1,11 @@
 package com.safralogic.backend.modules.ai.application.service;
 
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.ai.application.worker.ChatWorker;
 import com.safralogic.backend.modules.ai.application.worker.OcrWorker;
+import com.safralogic.backend.modules.ai.application.worker.ProducerCreationWorker;
+import com.safralogic.backend.modules.ai.application.worker.RouterWorker;
 
 import reactor.core.publisher.Flux;
 
@@ -12,11 +13,18 @@ import reactor.core.publisher.Flux;
 public class AiService {
 
     private final OcrWorker ocrWorker;
-    private final ChatClient chatAgent;
+    private final ProducerCreationWorker producerCreationWorker;
+    private final ChatWorker chatWorker;
+    private final RouterWorker routerWorker;
 
-    public AiService(OcrWorker ocrWorker, @Qualifier("chatAgent") ChatClient chatAgent) {
+    public AiService(OcrWorker ocrWorker,
+            ProducerCreationWorker producerCreationWorker,
+            ChatWorker chatWorker,
+            RouterWorker routerWorker) {
         this.ocrWorker = ocrWorker;
-        this.chatAgent = chatAgent;
+        this.producerCreationWorker = producerCreationWorker;
+        this.chatWorker = chatWorker;
+        this.routerWorker = routerWorker;
     }
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
@@ -24,10 +32,9 @@ public class AiService {
             return ocrWorker.extractTextStream(fileBase64, mimeType, message);
         }
 
-        return chatAgent.prompt()
-                .user(message)
-                .stream()
-                .content()
-                .onErrorResume(e -> Flux.just("Erro ao processar mensagem: " + e.getMessage()));
+        return routerWorker.isProducerRegistration(message)
+                .flatMapMany(isProducerRegistration -> isProducerRegistration
+                        ? producerCreationWorker.guide(message, userId)
+                        : chatWorker.chat(message));
     }
 }

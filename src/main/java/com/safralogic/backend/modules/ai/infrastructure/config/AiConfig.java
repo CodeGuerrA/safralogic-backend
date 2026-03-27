@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.safralogic.backend.modules.ai.infrastructure.tools.ProducerTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.RespondeAgroApiTools;
 
 @Configuration
 @EnableConfigurationProperties(AgroApiProperties.class)
@@ -22,9 +23,10 @@ public class AiConfig {
     }
 
     @Bean
-    public ChatClient chatAgent(ChatClient.Builder builder) {
+    public ChatClient chatAgent(ChatClient.Builder builder, RespondeAgroApiTools agroApiTools) {
         return builder
                 .defaultSystem("Você é um assistente da Safralogic especializado em dados agrícolas.")
+                .defaultTools(agroApiTools)
                 .build();
     }
 
@@ -53,18 +55,22 @@ public class AiConfig {
     }
 
     @Bean
-    public ChatClient toolsAgent(ChatClient.Builder builder, ProducerTools producerTools, ChatMemory chatMemory) {
+    public ChatClient chatWorker(
+            ChatClient.Builder builder,
+            ProducerTools producerTools,
+            RespondeAgroApiTools agroApiTools) {
         return builder
                 .defaultSystem("""
                             Você é um assistente da Safralogic especializado em explicar como criar produtores.
 
                             Você pode:
                             - Criar produtores usando ferramentas quando necessário
+                            - Responder perguntas sobre agricultura usando ferramentas quando necessário
 
                             Sempre que o usuário quiser cadastrar produtor, utilize a tool apropriada.
                         """)
-                .defaultTools(producerTools)
-                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
+                .defaultTools(producerTools, agroApiTools)
+                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                 .build();
     }
 

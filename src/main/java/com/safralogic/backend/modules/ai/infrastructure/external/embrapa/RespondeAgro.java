@@ -1,0 +1,66 @@
+package com.safralogic.backend.modules.ai.infrastructure.external.embrapa;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+import com.safralogic.backend.modules.ai.application.exception.AiIntegrationException;
+import com.safralogic.backend.modules.ai.infrastructure.config.AgroApiProperties;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Service
+@Slf4j
+public class RespondeAgro {
+
+    private final AgroApiClient agroApiClient;
+    private final AgroApiProperties props;
+    private final RestClient restClient;
+
+    public RespondeAgro(AgroApiClient agroApiClient, AgroApiProperties props, RestClient.Builder restClientBuilder) {
+        this.agroApiClient = agroApiClient;
+        this.props = props;
+        this.restClient = restClientBuilder.build();
+    }
+
+    public List<RespondeAgroApiResult> search(String query, int size) {
+        String token = agroApiClient.getValidToken();
+        String url = props.baseUrl() + "/_search/template";
+
+        var body = Map.of(
+                "id", "query_all",
+                "params", Map.of("query_string", query, "size", size, "from", 0));
+
+        try {
+            RespondeAgroApiSearchResponse response = restClient.post()
+                    .uri(url)
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(RespondeAgroApiSearchResponse.class);
+
+            if (response == null || response.hits() == null) {
+                return List.of();
+            }
+
+            return response.hits().hits().stream()
+                    .filter(hit -> hit.source() != null)
+                    .map(hit -> {
+                        var s = hit.source();
+                        String cleanAnswer = s.answer() != null
+                                ? s.answer().replaceAll("<[^>]+>", "").trim()
+                                : "";
+                        return new RespondeAgroApiResult(s.question(), cleanAnswer, s.book(), s.chapter(), s.year());
+                    })
+                    .toList();
+        } catch (Exception e) {
+            log.error("AgroAPI search failed for query '{}': {}", query, e.getMessage());
+            throw new AiIntegrationException("Falha ao buscar na base RespondeAgro: " + e.getMessage(), e);
+        }
+    }
+
+}

@@ -1,7 +1,5 @@
 package com.safralogic.backend.modules.ai.application.service;
 
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -10,97 +8,83 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.ai.chat.client.ChatClient;
 
+import com.safralogic.backend.modules.ai.application.worker.ChatWorker;
 import com.safralogic.backend.modules.ai.application.worker.OcrWorker;
+import com.safralogic.backend.modules.ai.application.worker.ProducerCreationWorker;
+import com.safralogic.backend.modules.ai.application.worker.RouterWorker;
 
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 @ExtendWith(MockitoExtension.class)
 class AiServiceTest {
 
-    @Mock
-    private OcrWorker ocrWorker;
-
-    @Mock
-    private ChatClient chatAgent;
-
-    @Mock
-    private ChatClient.ChatClientRequestSpec requestSpec;
-
-    @Mock
-    private ChatClient.StreamResponseSpec streamSpec;
+    @Mock private OcrWorker ocrWorker;
+    @Mock private ProducerCreationWorker producerCreationWorker;
+    @Mock private ChatWorker chatWorker;
+    @Mock private RouterWorker routerWorker;
 
     private AiService aiService;
 
     @BeforeEach
     void setUp() {
-        aiService = new AiService(ocrWorker, chatAgent);
+        aiService = new AiService(ocrWorker, producerCreationWorker, chatWorker, routerWorker);
     }
 
     @Test
     @DisplayName("Deve delegar ao OcrWorker quando fileBase64 está presente")
     void should_delegate_to_ocr_worker_when_file_is_present() {
-        String fileBase64 = "base64data";
-        String mimeType = "application/pdf";
-        String message = "Extraia os dados";
-        String userId = "user-123";
-
-        when(ocrWorker.extractTextStream(fileBase64, mimeType, message))
+        when(ocrWorker.extractTextStream("YmFzZTY0ZGF0YQ==", "application/pdf", "Extraia"))
                 .thenReturn(Flux.just("resultado ocr"));
 
-        Flux<String> result = aiService.sendMessage(message, fileBase64, mimeType, userId);
-
-        StepVerifier.create(result)
+        StepVerifier.create(aiService.sendMessage("Extraia", "YmFzZTY0ZGF0YQ==", "application/pdf", "user-123"))
                 .expectNext("resultado ocr")
                 .verifyComplete();
 
-        verify(ocrWorker).extractTextStream(fileBase64, mimeType, message);
-        verifyNoInteractions(chatAgent);
+        verify(ocrWorker).extractTextStream("YmFzZTY0ZGF0YQ==", "application/pdf", "Extraia");
+        verifyNoInteractions(chatWorker, producerCreationWorker, routerWorker);
     }
 
     @Test
-    @DisplayName("Deve delegar ao chatAgent quando fileBase64 é null")
-    void should_delegate_to_chat_agent_when_file_is_null() {
-        String message = "Olá";
-        String userId = "user-123";
+    @DisplayName("Deve delegar ao ProducerCreationWorker quando mensagem é sobre produtor")
+    void should_delegate_to_producer_worker_when_producer_related() {
+        when(routerWorker.isProducerRegistration("Quero criar um produtor")).thenReturn(Mono.just(true));
+        when(producerCreationWorker.guide("Quero criar um produtor", "user-123"))
+                .thenReturn(Flux.just("Vou ajudar com o cadastro"));
 
-        when(chatAgent.prompt()).thenReturn(requestSpec);
-        when(requestSpec.system(anyString())).thenReturn(requestSpec);
-        when(requestSpec.user(message)).thenReturn(requestSpec);
-        when(requestSpec.stream()).thenReturn(streamSpec);
-        when(streamSpec.content()).thenReturn(Flux.just("resposta chat"));
-
-        Flux<String> result = aiService.sendMessage(message, null, null, userId);
-
-        StepVerifier.create(result)
-                .expectNext("resposta chat")
+        StepVerifier.create(aiService.sendMessage("Quero criar um produtor", null, null, "user-123"))
+                .expectNext("Vou ajudar com o cadastro")
                 .verifyComplete();
 
-        verify(chatAgent).prompt();
-        verify(requestSpec).system(contains(userId));
-        verifyNoInteractions(ocrWorker);
+        verify(producerCreationWorker).guide("Quero criar um produtor", "user-123");
+        verifyNoInteractions(chatWorker, ocrWorker);
     }
 
     @Test
-    @DisplayName("Deve delegar ao chatAgent quando fileBase64 é vazio")
-    void should_delegate_to_chat_agent_when_file_is_empty() {
-        String message = "Olá";
-        String userId = "user-123";
+    @DisplayName("Deve delegar ao ChatWorker quando fileBase64 é null e não relacionado a produtor")
+    void should_delegate_to_chat_worker_when_file_is_null() {
+        when(routerWorker.isProducerRegistration("Olá")).thenReturn(Mono.just(false));
+        when(chatWorker.chat("Olá")).thenReturn(Flux.just("resposta chat"));
 
-        when(chatAgent.prompt()).thenReturn(requestSpec);
-        when(requestSpec.system(anyString())).thenReturn(requestSpec);
-        when(requestSpec.user(message)).thenReturn(requestSpec);
-        when(requestSpec.stream()).thenReturn(streamSpec);
-        when(streamSpec.content()).thenReturn(Flux.just("resposta chat"));
-
-        Flux<String> result = aiService.sendMessage(message, "", null, userId);
-
-        StepVerifier.create(result)
+        StepVerifier.create(aiService.sendMessage("Olá", null, null, "user-123"))
                 .expectNext("resposta chat")
                 .verifyComplete();
 
-        verifyNoInteractions(ocrWorker);
+        verifyNoInteractions(ocrWorker, producerCreationWorker);
+    }
+
+    @Test
+    @DisplayName("Deve delegar ao ChatWorker quando fileBase64 é vazio")
+    void should_delegate_to_chat_worker_when_file_is_empty() {
+        when(routerWorker.isProducerRegistration("Olá")).thenReturn(Mono.just(false));
+        when(chatWorker.chat("Olá")).thenReturn(Flux.just("resposta chat"));
+
+        StepVerifier.create(aiService.sendMessage("Olá", "", null, "user-123"))
+                .expectNext("resposta chat")
+                .verifyComplete();
+
+        verifyNoInteractions(ocrWorker, producerCreationWorker);
     }
 }

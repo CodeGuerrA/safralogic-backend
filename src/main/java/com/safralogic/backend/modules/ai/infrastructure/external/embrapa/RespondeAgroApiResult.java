@@ -1,0 +1,9 @@
+package com.safralogic.backend.modules.ai.infrastructure.external.embrapa;
+
+public record RespondeAgroApiResult(
+        String question,
+        String answer,
+        String book,
+        String chapter,
+        int year) {
+}
