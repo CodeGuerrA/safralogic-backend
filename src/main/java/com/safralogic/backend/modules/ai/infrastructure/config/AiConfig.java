@@ -8,6 +8,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.safralogic.backend.modules.ai.infrastructure.tools.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.ProducerTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.RespondeAgroApiTools;
 
@@ -25,7 +26,6 @@ public class AiConfig {
     @Bean
     public ChatClient chatAgent(ChatClient.Builder builder, RespondeAgroApiTools agroApiTools) {
         return builder
-                .defaultSystem("Você é um assistente da Safralogic especializado em dados agrícolas.")
                 .defaultTools(agroApiTools)
                 .build();
     }
@@ -39,7 +39,27 @@ public class AiConfig {
 
                             Categories:
                             - PRODUCER_REGISTRATION: user wants to register, create, add or manage a producer/farmer
+                            - FARM_CREATION: user wants to register, create, add or manage a farm/property/fazenda
                             - GENERAL: anything else (agronomic questions, soil analysis, general conversation, etc.)
+                        """)
+                .build();
+    }
+
+    @Bean
+    public ChatClient farmRouterContextAgent(ChatClient.Builder builder) {
+        return builder
+                .defaultSystem("""
+                            You are a message classifier. The user is currently in a farm registration flow.
+                            Classify the user message into exactly one category.
+                            Reply with ONLY the category name, nothing else.
+
+                            Categories:
+                            - FARM_DATA: message contains data being provided for the farm registration
+                              (farm name, city, state/UF, producer name,
+                              confirmations like "yes", "correct", "ok", "sim", "confirmo")
+                            - FARM_CREATION: user explicitly asks to register or add a new farm/property
+                            - GENERAL: clearly off-topic (agronomic question, soil analysis, weather,
+                              prices, unrelated conversation)
                         """)
                 .build();
     }
@@ -77,18 +97,21 @@ public class AiConfig {
     public ChatClient toolsAgent(
             ChatClient.Builder builder,
             ProducerTools producerTools,
+            FarmTools farmTools,
             RespondeAgroApiTools agroApiTools) {
         return builder
-                .defaultSystem("""
-                            Você é um assistente da Safralogic especializado em explicar como criar produtores.
+                .defaultSystem(
+                        """
+                                    Você é um assistente da Safralogic especializado em gestão agropecuária.
 
-                            Você pode:
-                            - Criar produtores usando ferramentas quando necessário
-                            - Responder perguntas sobre agricultura usando ferramentas quando necessário
+                                    Você pode:
+                                    - Criar produtores usando as ferramentas apropriadas.
+                                    - Criar fazendas para produtores existentes (você pode buscar o produtor pelo nome diretamente na ferramenta de criação de fazenda).
+                                    - Responder dúvidas agronômicas usando ferramentas de busca técnica.
 
-                            Sempre que o usuário quiser cadastrar produtor, utilize a tool apropriada.
-                        """)
-                .defaultTools(producerTools, agroApiTools)
+                                    Sempre que o usuário quiser cadastrar um produtor ou uma fazenda, utilize a ferramenta correta.
+                                """)
+                .defaultTools(producerTools, agroApiTools, farmTools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                 .build();
     }

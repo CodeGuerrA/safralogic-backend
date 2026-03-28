@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.ai.api.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -20,11 +22,23 @@ import reactor.core.publisher.Flux;
 public class AiController {
 
     private final AiService aiService;
+    private final ObjectMapper objectMapper;
 
     @PostMapping(value = "/stream", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> chatStream(@RequestBody ChatRequest request, @AuthenticationPrincipal Jwt jwt) {
         String userId = jwt.getSubject();
-        return aiService.sendMessage(request.message(), request.fileBase64(), request.mimeType(), userId);
+        return aiService.sendMessage(request.message(), request.fileBase64(), request.mimeType(), userId)
+                .map(this::toJsonDelta);
     }
+
+    private String toJsonDelta(String chunk) {
+        try {
+            return objectMapper.writeValueAsString(new DeltaEvent(chunk));
+        } catch (JsonProcessingException e) {
+            return "{\"delta\":\"\"}";
+        }
+    }
+
+    record DeltaEvent(String delta) {}
 
 }

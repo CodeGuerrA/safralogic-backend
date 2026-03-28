@@ -1,39 +1,35 @@
 package com.safralogic.backend.modules.ai.application.service;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 import org.springframework.stereotype.Service;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.safralogic.backend.modules.ai.application.worker.FlowState;
 
 @Service
 public class FlowStateService {
 
-    private static final Duration TTL = Duration.ofMinutes(30);
-
-    private final Map<String, Instant> activeFlows = new ConcurrentHashMap<>();
+    private final Cache<String, FlowState> flowCache = Caffeine.newBuilder()
+            .expireAfterWrite(30, TimeUnit.MINUTES)
+            .maximumSize(1000)
+            .build();
 
     public FlowState getFlow(String userId) {
-        Instant expiry = activeFlows.get(userId);
-        if (expiry == null || Instant.now().isAfter(expiry)) {
-            activeFlows.remove(userId);
-            return FlowState.NONE;
-        }
-        return FlowState.REGISTRATION_ACTIVE;
+        FlowState state = flowCache.getIfPresent(userId);
+        return state != null ? state : FlowState.NONE;
     }
 
     public void setFlow(String userId, FlowState state) {
         if (state == FlowState.NONE) {
-            activeFlows.remove(userId);
+            flowCache.invalidate(userId);
         } else {
-            activeFlows.put(userId, Instant.now().plus(TTL));
+            flowCache.put(userId, state);
         }
     }
 
     public void clearFlow(String userId) {
-        activeFlows.remove(userId);
+        flowCache.invalidate(userId);
     }
 }

@@ -52,6 +52,12 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId")
     List<ProducerJpaEntity> findByUserId(@Param("userId") String userId);
 
+    /**
+     * Busca produtores pelo nome (case-insensitive).
+     */
+    @Query("SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId AND LOWER(p.name) LIKE LOWER(CONCAT('%', :name, '%'))")
+    List<ProducerJpaEntity> findByName(@Param("userId") String userId, @Param("name") String name);
+
     // Verifica se um email já existe
     boolean existsByEmail(String email);
 

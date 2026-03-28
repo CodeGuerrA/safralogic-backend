@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.external.embrapa;
+package com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro;
 
 import java.util.List;
 

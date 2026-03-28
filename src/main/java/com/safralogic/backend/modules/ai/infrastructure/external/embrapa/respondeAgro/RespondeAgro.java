@@ -1,18 +1,19 @@
-package com.safralogic.backend.modules.ai.infrastructure.external.embrapa;
+package com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro;
 
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import com.safralogic.backend.modules.ai.application.exception.AiIntegrationException;
 import com.safralogic.backend.modules.ai.infrastructure.config.AgroApiProperties;
+import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.AgroApiClient;
 
 import lombok.extern.slf4j.Slf4j;
 
-@Service
+@Component
 @Slf4j
 public class RespondeAgro {
 

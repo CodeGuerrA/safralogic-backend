@@ -10,8 +10,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.ai.application.worker.ChatWorker;
+import com.safralogic.backend.modules.ai.application.worker.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.OcrWorker;
 import com.safralogic.backend.modules.ai.application.worker.ProducerCreationWorker;
+import com.safralogic.backend.modules.ai.application.worker.RouteDecision;
 import com.safralogic.backend.modules.ai.application.worker.RouterWorker;
 
 import reactor.core.publisher.Flux;
@@ -25,13 +27,16 @@ class AiServiceTest {
     @Mock private ProducerCreationWorker producerCreationWorker;
     @Mock private ChatWorker chatWorker;
     @Mock private RouterWorker routerWorker;
+    @Mock private FlowStateService flowStateService;
 
     private AiService aiService;
 
     @BeforeEach
     void setUp() {
-        aiService = new AiService(ocrWorker, producerCreationWorker, chatWorker, routerWorker);
+        aiService = new AiService(ocrWorker, producerCreationWorker, chatWorker, routerWorker, flowStateService);
     }
+
+    // --- OCR ---
 
     @Test
     @DisplayName("Deve delegar ao OcrWorker quando fileBase64 está presente")
@@ -44,40 +49,47 @@ class AiServiceTest {
                 .verifyComplete();
 
         verify(ocrWorker).extractTextStream("YmFzZTY0ZGF0YQ==", "application/pdf", "Extraia");
-        verifyNoInteractions(chatWorker, producerCreationWorker, routerWorker);
+        verifyNoInteractions(chatWorker, producerCreationWorker, routerWorker, flowStateService);
     }
 
+    // --- Fluxo NONE ---
+
     @Test
-    @DisplayName("Deve delegar ao ProducerCreationWorker quando mensagem é sobre produtor")
-    void should_delegate_to_producer_worker_when_producer_related() {
+    @DisplayName("Fluxo NONE: mensagem de cadastro deve ativar fluxo e ir para ProducerCreationWorker")
+    void should_activate_flow_and_route_to_producer_worker_when_none_and_registration() {
+        when(flowStateService.getFlow("user-123")).thenReturn(FlowState.NONE);
         when(routerWorker.isProducerRegistration("Quero criar um produtor")).thenReturn(Mono.just(true));
         when(producerCreationWorker.guide("Quero criar um produtor", "user-123"))
-                .thenReturn(Flux.just("Vou ajudar com o cadastro"));
+                .thenReturn(Flux.just("Qual é o nome?"));
 
         StepVerifier.create(aiService.sendMessage("Quero criar um produtor", null, null, "user-123"))
-                .expectNext("Vou ajudar com o cadastro")
+                .expectNext("Qual é o nome?")
                 .verifyComplete();
 
+        verify(flowStateService).setFlow("user-123", FlowState.REGISTRATION_ACTIVE);
         verify(producerCreationWorker).guide("Quero criar um produtor", "user-123");
-        verifyNoInteractions(chatWorker, ocrWorker);
+        verifyNoInteractions(chatWorker);
     }
 
     @Test
-    @DisplayName("Deve delegar ao ChatWorker quando fileBase64 é null e não relacionado a produtor")
-    void should_delegate_to_chat_worker_when_file_is_null() {
+    @DisplayName("Fluxo NONE: mensagem geral deve ir para ChatWorker sem ativar fluxo")
+    void should_route_to_chat_worker_when_none_and_general() {
+        when(flowStateService.getFlow("user-123")).thenReturn(FlowState.NONE);
         when(routerWorker.isProducerRegistration("Olá")).thenReturn(Mono.just(false));
-        when(chatWorker.chat("Olá")).thenReturn(Flux.just("resposta chat"));
+        when(chatWorker.chat("Olá")).thenReturn(Flux.just("Olá! Como posso ajudar?"));
 
         StepVerifier.create(aiService.sendMessage("Olá", null, null, "user-123"))
-                .expectNext("resposta chat")
+                .expectNext("Olá! Como posso ajudar?")
                 .verifyComplete();
 
-        verifyNoInteractions(ocrWorker, producerCreationWorker);
+        verify(flowStateService, never()).setFlow(any(), any());
+        verifyNoInteractions(producerCreationWorker);
     }
 
     @Test
-    @DisplayName("Deve delegar ao ChatWorker quando fileBase64 é vazio")
-    void should_delegate_to_chat_worker_when_file_is_empty() {
+    @DisplayName("Fluxo NONE: fileBase64 vazio deve tratar como texto")
+    void should_treat_empty_file_as_text() {
+        when(flowStateService.getFlow("user-123")).thenReturn(FlowState.NONE);
         when(routerWorker.isProducerRegistration("Olá")).thenReturn(Mono.just(false));
         when(chatWorker.chat("Olá")).thenReturn(Flux.just("resposta chat"));
 
@@ -86,5 +98,58 @@ class AiServiceTest {
                 .verifyComplete();
 
         verifyNoInteractions(ocrWorker, producerCreationWorker);
+    }
+
+    // --- Fluxo REGISTRATION_ACTIVE ---
+
+    @Test
+    @DisplayName("Fluxo ATIVO: dado de cadastro (email) deve ir para ProducerCreationWorker")
+    void should_route_to_producer_worker_when_active_and_registration_data() {
+        when(flowStateService.getFlow("user-123")).thenReturn(FlowState.REGISTRATION_ACTIVE);
+        when(routerWorker.classifyWithContext("guilherme@gmail.com"))
+                .thenReturn(Mono.just(RouteDecision.REGISTRATION_DATA));
+        when(producerCreationWorker.guide("guilherme@gmail.com", "user-123"))
+                .thenReturn(Flux.just("Qual é o WhatsApp?"));
+
+        StepVerifier.create(aiService.sendMessage("guilherme@gmail.com", null, null, "user-123"))
+                .expectNext("Qual é o WhatsApp?")
+                .verifyComplete();
+
+        verify(flowStateService, never()).setFlow(any(), any());
+        verifyNoInteractions(chatWorker);
+    }
+
+    @Test
+    @DisplayName("Fluxo ATIVO: pergunta agrônomica deve ir para ChatWorker mantendo fluxo ativo")
+    void should_route_to_chat_worker_when_active_and_general_keeping_flow() {
+        when(flowStateService.getFlow("user-123")).thenReturn(FlowState.REGISTRATION_ACTIVE);
+        when(routerWorker.classifyWithContext("o que é ferrugem asiática?"))
+                .thenReturn(Mono.just(RouteDecision.GENERAL));
+        when(chatWorker.chat("o que é ferrugem asiática?"))
+                .thenReturn(Flux.just("Ferrugem asiática é..."));
+
+        StepVerifier.create(aiService.sendMessage("o que é ferrugem asiática?", null, null, "user-123"))
+                .expectNext("Ferrugem asiática é...")
+                .verifyComplete();
+
+        verify(flowStateService, never()).clearFlow(any());
+        verify(flowStateService, never()).setFlow(any(), any());
+        verifyNoInteractions(producerCreationWorker);
+    }
+
+    @Test
+    @DisplayName("Fluxo ATIVO: PRODUCER_REGISTRATION deve continuar no ProducerCreationWorker")
+    void should_route_to_producer_worker_when_active_and_new_registration_intent() {
+        when(flowStateService.getFlow("user-123")).thenReturn(FlowState.REGISTRATION_ACTIVE);
+        when(routerWorker.classifyWithContext("quero cadastrar outro produtor"))
+                .thenReturn(Mono.just(RouteDecision.PRODUCER_REGISTRATION));
+        when(producerCreationWorker.guide("quero cadastrar outro produtor", "user-123"))
+                .thenReturn(Flux.just("Qual é o nome?"));
+
+        StepVerifier.create(aiService.sendMessage("quero cadastrar outro produtor", null, null, "user-123"))
+                .expectNext("Qual é o nome?")
+                .verifyComplete();
+
+        verifyNoInteractions(chatWorker);
     }
 }

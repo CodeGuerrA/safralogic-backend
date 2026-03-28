@@ -78,6 +78,20 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
         }
     }
 
+    @Override
+    public List<Producer> findByName(String userId, String name) {
+        log.debug("Buscando produtores por nome: userId={}, name={}", userId, name);
+        try {
+            return producerRepository.findByName(userId, name).stream()
+                    .map(mapper::toDomain)
+                    .toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar produtores por nome para o userId={}: {}", userId, e.getMessage(), e);
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_READ_FAILED,
+                    "Erro técnico ao buscar os produtores por nome", userId, e);
+        }
+    }
+
     /**
      * Lista todos os produtores ativos com paginação.
      * A @SQLRestriction na ProducerJpaEntity filtra automaticamente inativos.

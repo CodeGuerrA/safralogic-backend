@@ -12,8 +12,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.RespondeAgro;
-import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.RespondeAgroApiResult;
+import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro.RespondeAgro;
+import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro.RespondeAgroApiResult;
 
 @ExtendWith(MockitoExtension.class)
 class RespondeAgroApiToolsTest {
@@ -31,10 +31,10 @@ class RespondeAgroApiToolsTest {
 
         String result = agroApiTools.searchAgroKnowledge("ferrugem soja");
 
-        assertThat(result).contains("Found 1 result");
-        assertThat(result).contains("Book: Soja");
-        assertThat(result).contains("Q: Como controlar ferrugem?");
-        assertThat(result).contains("A: Use fungicida.");
+        assertThat(result).contains("BOOK: Soja");
+        assertThat(result).contains("CHAPTER: Doencas");
+        assertThat(result).contains("ORIGINAL_QUESTION: Como controlar ferrugem?");
+        assertThat(result).contains("TECHNICAL_ANSWER: Use fungicida.");
     }
 
     @Test
@@ -44,6 +44,6 @@ class RespondeAgroApiToolsTest {
 
         String result = agroApiTools.searchAgroKnowledge("xyz123");
 
-        assertThat(result).contains("No results found");
+        assertThat(result).contains("NO_RESULTS");
     }
 }

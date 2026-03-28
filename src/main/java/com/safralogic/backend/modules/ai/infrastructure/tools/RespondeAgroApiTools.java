@@ -5,94 +5,73 @@ import java.util.List;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.RespondeAgro;
-import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.RespondeAgroApiResult;
+import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro.RespondeAgro;
+import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro.RespondeAgroApiResult;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 🚀 RespondeAgroApiTools: O "Canivete Suíço" Agrícola da nossa IA.
+ * RespondeAgroApiTools: Ferramenta (Tool) que o LLM pode invocar para buscar
+ * conhecimento técnico oficial na base RespondeAgro da Embrapa.
  *
- * Esta classe NÃO é um serviço comum. Ela é uma ferramenta (Tool) que o
- * "cérebro" da IA (LLM)
- * pode decidir usar quando percebe que a pergunta do usuário exige conhecimento
- * técnico oficial
- * da Embrapa.
+ * A API Responde Agro oferece um mecanismo de busca sobre obras da Coleção
+ * 500 Perguntas 500 Respostas da Embrapa, desenvolvida em parceria com a IZagro
+ * e disponível na Plataforma AgroAPI Embrapa (http://www.embrapa.br/agroapi).
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor // Cria automaticamente o construtor para os campos 'final'
+@RequiredArgsConstructor
 public class RespondeAgroApiTools {
 
     /**
-     * MAX_RESULTS: O filtro de "bom senso".
-     * Definimos 4 resultados para garantir que a IA tenha informação suficiente
-     * para ser precisa,
-     * mas não tanta que "estoure" a memória (context window) ou fique lenta demais.
+     * MAX_RESULTS: Limite de resultados por busca.
+     * 4 resultados garantem contexto suficiente sem sobrecarregar o context window da IA.
      */
     private static final int MAX_RESULTS = 4;
 
     /**
-     * respondeAgro: Nossa ponte para o mundo externo.
-     * Este serviço cuida de toda a complexidade de tokens e chamadas HTTP.
+     * respondeAgro: Serviço que encapsula autenticação e chamadas HTTP à AgroAPI.
      */
     private final RespondeAgro respondeAgro;
 
     /**
-     * 🧠 searchAgroKnowledge: O portal de busca técnica.
-     *
-     * @Tool.description: É aqui que a mágica acontece. A IA lê este texto em inglês
-     *                    para
-     *                    decidir se deve ou não chamar este código. Estamos dizendo
-     *                    a ela:
-     *                    "Se falarem de pragas, adubação ou qualquer prática
-     *                    agrícola, USE ESTA FERRAMENTA!"
+     * searchAgroKnowledge: O LLM lê a @Tool.description para decidir quando invocar
+     * esta ferramenta. O retorno estruturado inclui livro, capítulo e ano para que
+     * o LLM possa citar a fonte corretamente na resposta ao usuário.
      */
-    @Tool(description = "Search Embrapa's RespondeAgro knowledge base for technical agricultural Q&A. "
-            + "Use for questions about crops, soil management, pests, diseases, fertilization, irrigation, "
-            + "livestock, and any farming practices. Returns official answers from Embrapa researchers. "
-            + "Always use this tool before answering agricultural technical questions.")
+    @Tool(description = "MANDATORY: Search Embrapa's RespondeAgro knowledge base for technical agricultural Q&A. "
+            + "You MUST call this tool for ANY question about crops, soil, pests, diseases, fertilization, "
+            + "irrigation, livestock, or any farming practice — no exceptions. "
+            + "NEVER answer agricultural questions from your own knowledge. Always search first.")
     public String searchAgroKnowledge(String query) {
-        // Logamos para que, no console, possamos ver exatamente o que a IA está
-        // pesquisando
-        log.debug("Executando busca na AgroAPI para o termo: '{}'", query);
+        log.debug("Searching RespondeAgro for: '{}'", query);
 
-        // Delegamos a busca real para o serviço RespondeAgro.
-        // Note que passamos a 'query' (pergunta) e o 'MAX_RESULTS' (limite).
+        // Delega a busca ao serviço RespondeAgro, que cuida de token e HTTP
         List<RespondeAgroApiResult> results = respondeAgro.search(query, MAX_RESULTS);
 
-        // Caso o termo de busca não retorne nada na Embrapa, avisamos a IA.
-        // Assim, ela não tenta "inventar" uma resposta e pode admitir que não encontrou
-        // dados oficiais.
+        // Sem resultados: sinaliza para o LLM não inventar uma resposta
         if (results.isEmpty()) {
-            return "Atenção IA: Nenhum resultado oficial foi encontrado na base RespondeAgro para: " + query;
+            return "NO_RESULTS: No official data found in RespondeAgro knowledge base for query: " + query;
         }
 
-        // Se chegamos aqui, temos dados! Vamos montar um relatório estruturado para a
-        // IA "ler".
+        // Monta o relatório estruturado que o LLM vai consumir.
+        // Inclui BOOK, CHAPTER e YEAR para que o LLM cite a fonte na resposta final.
         StringBuilder sb = new StringBuilder();
-        sb.append("Resultado da consulta técnica na base RespondeAgro (Embrapa):\n\n");
+        sb.append("Technical Q&A results from RespondeAgro knowledge base (Embrapa):\n\n");
 
         for (int i = 0; i < results.size(); i++) {
             RespondeAgroApiResult r = results.get(i);
 
-            // Formatamos cada item como se fosse uma "ficha técnica"
-            sb.append("--- Fonte [").append(i + 1).append("] ---\n");
-            sb.append("📚 Publicação: ").append(r.book());
-            if (r.chapter() != null)
-                sb.append(" | Capítulo: ").append(r.chapter());
-            sb.append(" (").append(r.year()).append(")\n");
-
-            // 'Q' de Question e 'A' de Answer. A IA usa esses campos para formular a
-            // resposta final.
-            sb.append("❓ Pergunta Original: ").append(r.question()).append("\n");
-            sb.append("✅ Resposta Técnica: ").append(r.answer()).append("\n\n");
+            sb.append("--- Result [").append(i + 1).append("] ---\n");
+            sb.append("BOOK: ").append(r.book() != null ? r.book() : "Embrapa publication");
+            if (r.chapter() != null && !r.chapter().isBlank())
+                sb.append(" | CHAPTER: ").append(r.chapter());
+            sb.append(" | YEAR: ").append(r.year()).append("\n");
+            sb.append("ORIGINAL_QUESTION: ").append(r.question()).append("\n");
+            sb.append("TECHNICAL_ANSWER: ").append(r.answer()).append("\n\n");
         }
 
-        // O retorno deste método é o que a IA consome.
-        // Ela pegará este texto, processará e responderá ao usuário de forma amigável
-        // em pt-BR.
         return sb.toString().trim();
     }
 }

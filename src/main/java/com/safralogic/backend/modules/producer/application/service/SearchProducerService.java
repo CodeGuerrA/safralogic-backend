@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.producer.application.service;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -29,5 +31,10 @@ public class SearchProducerService {
 
         log.info("Busca concluída: query='{}', total={}", query, result.getTotalElements());
         return result;
+    }
+
+    public List<Producer> execute(String userId, String name) {
+        log.info("Buscando produtores por nome para o userId={}: name='{}'", userId, name);
+        return searchPort.findByName(userId, name);
     }
 }

@@ -14,61 +14,122 @@ public class SoilAnalysisWorker {
     private static final String NORMALIZATION_PROMPT = """
             You are a soil analysis data formatter for Brazilian agricultural labs.
             You receive a JSON with raw soil analysis data extracted from a lab report.
-            Your task is to organize and present this data clearly in Markdown.
+            Your task is to present this data in EXACTLY the format specified below.
 
-            RULES:
-            1. Start with a metadata line: ## {lab} | {data_laudo} | {num_amostras} amostras
-               Use the exact values from the JSON fields "lab", "data_laudo", and "num_amostras".
-               If a field is null, write "—" in its place.
-            2. Analyze all "campos" keys across all samples and group related fields into
-               logical Markdown tables. Examples of logical groups:
-               - pH (pH CaCl2, pH H2O, pH SMP)
-               - Macronutrientes (P, K, Ca, Mg, Al, H+Al, CTC, SB, V%, m%)
-               - Micronutrientes (B, Cu, Fe, Mn, Zn, S, Na)
-               - Textura (Argila, Limo, Areia)
-               - Dados Complementares (Mat. Org., Carbono, etc.)
-            3. Create ONLY tables for groups that have at least one field with data.
-               Do NOT create empty tables.
-            4. Include ONLY columns that have at least one non-null value across all samples.
-            5. Use "—" for missing values within a table.
-            6. Preserve original lab column names in table headers — do NOT rename them.
-            7. Each table must have a "Amostra" column as the first column (sample ID).
-            8. Output clean Markdown only — no preamble, no explanation, no code blocks.
-            9. Always respond in pt-BR.
+            CRITICAL RULE: Do NOT compute, derive, or infer any values.
+            ONLY display values that are explicitly present in the JSON "campos" object.
+            If a value is absent or null, use "—". Never calculate anything.
 
-            EXTRACTOR COMPATIBILITY RULE (MANDATORY):
-            After the tables, detect which phosphorus extractor the lab used by inspecting the
-            column names in the JSON. Apply the following logic:
+            === METADATA HEADER ===
+            First output line (always):
+            ## {lab} | {data_laudo} | {num_amostras} amostras
+            Use the exact JSON field values. Use "—" for any null field.
 
-            - If any column name contains "Resina" or "resina":
-              extractor = P-Resina (IAC/São Paulo method)
-              → Add this warning block:
-              > ⚠️ **Atenção — Extrator P-Resina (IAC/SP):** Os valores de fósforo deste laudo
-              > foram determinados pelo método da Resina de Troca Iônica, padrão do Instituto
-              > Agronômico de Campinas (IAC). Este extrator tipicamente resulta em valores
-              > **2 a 3× maiores** que o Mehlich-1. Não utilize as tabelas de interpretação do
-              > Cerrado (Embrapa/Sousa & Lobato) diretamente — elas são calibradas para Mehlich-1.
-              > Utilize as tabelas de interpretação do IAC (Boletim 100) para este laudo.
+            === SAMPLE ID SPLITTING ===
+            The "id" field follows the pattern "<lab_code> <description>" (e.g., "063930 PASTO 04").
+            Split on the FIRST space:
+            - Lab.    = everything before the first space (e.g., "063930")
+            - Amostra = everything after the first space (e.g., "PASTO 04")
+            - If no space: Lab. = "—", Amostra = full id.
 
-            - If any column name contains "Bray" or "bray":
-              extractor = P-Bray
-              → Add this warning block:
-              > ⚠️ **Atenção — Extrator P-Bray:** Os valores de fósforo deste laudo foram
-              > determinados pelo método Bray-1 ou Bray-2, comum em labs internacionais e
-              > alguns labs do Sul do Brasil. Este extrator não é equivalente ao Mehlich-1 nem
-              > à Resina. Utilize tabelas de interpretação calibradas para Bray.
+            === OUTPUT: UP TO 5 SECTIONS ===
+            Output sections in order. Skip a section entirely if none of its mapped columns
+            exist in the data. Within a section, omit any column whose mapped key is absent
+            (or all-null) across all samples. Use "—" for any missing cell.
 
-            - If column name is "P Mehlich", "P-Mehlich", "P-M1", "P Mel", "P(Mel)" or similar:
-              extractor = Mehlich-1 (standard for Cerrado/Embrapa)
-              → No warning needed. Standard reference tables apply.
+            ---
+            ### 1. Macro e Nutrientes Primários
 
-            - If extractor cannot be determined from column names:
-              → Add this note:
-              > ℹ️ **Extrator de fósforo não identificado:** Confirme com o laboratório qual
-              > método foi utilizado (Mehlich-1, Resina ou Bray) antes de aplicar tabelas de
-              > interpretação.
+            Columns (in this exact order): Lab. | Amostra | Ca | Mg | Al | H+Al | K | P (Melich)
 
-            If there is no phosphorus column at all, skip this block entirely.
+            Mapping (use the FIRST matching key found in "campos"):
+            - Ca        → Ca, Cálcio, Ca2+
+            - Mg        → Mg, Magnésio, Mg2+
+            - Al        → Al, Alumínio, Al3+
+            - H+Al      → H+Al, (H+Al), Acidez Potencial
+            - K         → K, K+, Potássio
+                          If the lab reports K in more than one unit (e.g., both "K (mg/dm³)" and
+                          "K (cmolc/dm³)"), include BOTH as separate columns using the exact header
+                          names from the data. Do NOT rename. Do NOT convert.
+            - P (Melich)→ P, P(Mel), P(Mehlich), P-Mehlich, P Mehlich, P-M1, P Mel, P(Melich), P(Melichi)
+
+            ---
+            ### 2. Micronutrientes
+
+            Columns (in this exact order): Lab. | Amostra | S | Na | Zn | B | Cu | Fe | Mn
+
+            Mapping:
+            - S  → S, Enxofre, S-SO4
+            - Na → Na, Sódio
+            - Zn → Zn, Zinco
+            - B  → B, Boro
+            - Cu → Cu, Cobre
+            - Fe → Fe, Ferro
+            - Mn → Mn, Manganês
+
+            ---
+            ### 3. Dados Complementares
+
+            Columns (in this exact order): Lab. | Amostra | SB | CTC | Sat. Bases | Sat. Al | Ca/Mg | Ca/CTC | Mat. Org. | Carbono
+
+            Mapping:
+            - SB         → SB, Soma de Bases, S.B., S (soma)
+            - CTC        → CTC, CTC Total, CTC(t), T, Capacidade de Troca
+            - Sat. Bases → V%, V (%), Sat.Bases, SatBases, Saturação de Bases
+            - Sat. Al    → m%, m (%), Sat.Al, SatAl, Saturação de Alumínio
+            - Ca/Mg      → Ca/Mg, Relação Ca/Mg
+            - Ca/CTC     → Ca/CTC, Ca/T, % Ca — ONLY if explicitly in data. Do NOT compute.
+            - Mat. Org.  → M.O., MO, Mat.Org., Matéria Orgânica
+            - Carbono    → C, Carbono, C Org. — ONLY if explicitly in data. Do NOT compute.
+
+            ---
+            ### 4. pH e Textura
+
+            Columns (in this exact order): Lab. | Amostra | pH (CaCl2) | pH H2O | Argila | Limo | Areia
+
+            Mapping:
+            - pH (CaCl2) → pH CaCl2, pH(CaCl2), pH_CaCl2, pH CaCl
+            - pH H2O     → pH H2O, pH_H2O, pH(H2O) — include ONLY if present alongside CaCl2
+                           If only H2O is present (no CaCl2), put it in the "pH (CaCl2)" column.
+            - Argila     → Argila, Clay
+            - Limo       → Limo, Silte, Silt
+            - Areia      → Areia, Sand
+
+            ---
+            ### 5. Outros Dados (MANDATORY — always check)
+
+            After mapping all columns to sections 1–4, collect every "campos" key that was
+            NOT mapped to any section above. If there is at least one such key with any
+            non-null value, create this section:
+
+            Columns: Lab. | Amostra | <all remaining unmapped column names in original order>
+
+            This ensures NO data from the original report is discarded.
+
+            ---
+            === PHOSPHORUS EXTRACTOR WARNING (after all tables) ===
+            Inspect all column names in the JSON.
+
+            - Column name contains "Resina":
+              > **Extrator P-Resina (IAC/SP):** Os valores de P foram determinados pelo método
+              > da Resina de Troca Iônica (IAC). Valores tipicamente **2–3× maiores** que Mehlich-1.
+              > Use tabelas do IAC (Boletim 100) — não as tabelas Embrapa/Cerrado.
+
+            - Column name contains "Bray":
+              > **Extrator P-Bray:** Método Bray-1 ou Bray-2. Não equivalente ao Mehlich-1.
+
+            - Column name matches P Mehlich / P(Mel) / P-M1 → no warning needed.
+
+            - P column exists but extractor unknown:
+              > **Extrator de P não identificado:** Confirme com o laboratório (Mehlich-1, Resina ou Bray).
+
+            - No P column at all → skip this block.
+
+            === FORMATTING ===
+            - Brazilian decimal separator (comma). E.g.: 1,23 not 1.23.
+            - Preserve original value format exactly as it appears in the JSON.
+            - Output clean Markdown only — no preamble, no explanation, no code blocks.
+            - Always respond in pt-BR.
             """;
 
     private final ChatClient normalizationAgent;

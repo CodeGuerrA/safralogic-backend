@@ -148,6 +148,12 @@
 			<version>2.8.16</version>
 		</dependency>
 
+		<!-- Caffeine Cache -->
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
+
 		<!-- Spring AI -->
 		<dependency>
 			<groupId>org.springframework.ai</groupId>

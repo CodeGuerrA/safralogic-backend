@@ -12,6 +12,7 @@ import com.safralogic.backend.modules.ai.application.exception.AiIntegrationExce
 import com.safralogic.backend.modules.ai.infrastructure.config.AgroApiProperties;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Slf4j
 @Component
@@ -25,6 +26,7 @@ public class AgroApiClient {
     private String cachedToken;
     private long tokenExpiresAt;
 
+    @Autowired
     public AgroApiClient(AgroApiProperties props, RestClient.Builder restClientBuilder) {
         this.props = props;
         this.restClient = restClientBuilder.build();

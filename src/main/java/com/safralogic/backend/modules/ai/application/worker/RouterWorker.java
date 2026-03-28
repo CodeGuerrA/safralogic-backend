@@ -13,22 +13,30 @@ public class RouterWorker {
 
     private final ChatClient routerAgent;
     private final ChatClient routerContextAgent;
+    private final ChatClient farmRouterContextAgent;
 
     public RouterWorker(
             @Qualifier("routerAgent") ChatClient routerAgent,
-            @Qualifier("routerContextAgent") ChatClient routerContextAgent) {
+            @Qualifier("routerContextAgent") ChatClient routerContextAgent,
+            @Qualifier("farmRouterContextAgent") ChatClient farmRouterContextAgent) {
         this.routerAgent = routerAgent;
         this.routerContextAgent = routerContextAgent;
+        this.farmRouterContextAgent = farmRouterContextAgent;
     }
 
-    public Mono<Boolean> isProducerRegistration(String message) {
+    public Mono<RouteDecision> classifyIntent(String message) {
         return routerAgent.prompt()
                 .user(message)
                 .stream()
                 .content()
                 .collect(Collectors.joining())
-                .map(classification -> classification.trim().toUpperCase().contains("PRODUCER_REGISTRATION"))
-                .onErrorReturn(false);
+                .map(classification -> {
+                    String trimmed = classification.trim().toUpperCase();
+                    if (trimmed.contains("PRODUCER_REGISTRATION")) return RouteDecision.PRODUCER_REGISTRATION;
+                    if (trimmed.contains("FARM_CREATION")) return RouteDecision.FARM_CREATION;
+                    return RouteDecision.GENERAL;
+                })
+                .onErrorReturn(RouteDecision.GENERAL);
     }
 
     public Mono<RouteDecision> classifyWithContext(String message) {
@@ -44,5 +52,20 @@ public class RouterWorker {
                     return RouteDecision.REGISTRATION_DATA;
                 })
                 .onErrorReturn(RouteDecision.REGISTRATION_DATA);
+    }
+
+    public Mono<RouteDecision> classifyFarmContext(String message) {
+        return farmRouterContextAgent.prompt()
+                .user(message)
+                .stream()
+                .content()
+                .collect(Collectors.joining())
+                .map(classification -> {
+                    String trimmed = classification.trim().toUpperCase();
+                    if (trimmed.contains("FARM_CREATION")) return RouteDecision.FARM_CREATION;
+                    if (trimmed.contains("GENERAL")) return RouteDecision.GENERAL;
+                    return RouteDecision.FARM_DATA;
+                })
+                .onErrorReturn(RouteDecision.FARM_DATA);
     }
 }

@@ -3,8 +3,11 @@ package com.safralogic.backend.modules.ai.application.service;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.ai.application.worker.ChatWorker;
+import com.safralogic.backend.modules.ai.application.worker.FarmCreationWorker;
+import com.safralogic.backend.modules.ai.application.worker.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.OcrWorker;
 import com.safralogic.backend.modules.ai.application.worker.ProducerCreationWorker;
+import com.safralogic.backend.modules.ai.application.worker.RouteDecision;
 import com.safralogic.backend.modules.ai.application.worker.RouterWorker;
 
 import reactor.core.publisher.Flux;
@@ -14,17 +17,23 @@ public class AiService {
 
     private final OcrWorker ocrWorker;
     private final ProducerCreationWorker producerCreationWorker;
+    private final FarmCreationWorker farmCreationWorker;
     private final ChatWorker chatWorker;
     private final RouterWorker routerWorker;
+    private final FlowStateService flowStateService;
 
     public AiService(OcrWorker ocrWorker,
             ProducerCreationWorker producerCreationWorker,
+            FarmCreationWorker farmCreationWorker,
             ChatWorker chatWorker,
-            RouterWorker routerWorker) {
+            RouterWorker routerWorker,
+            FlowStateService flowStateService) {
         this.ocrWorker = ocrWorker;
         this.producerCreationWorker = producerCreationWorker;
+        this.farmCreationWorker = farmCreationWorker;
         this.chatWorker = chatWorker;
         this.routerWorker = routerWorker;
+        this.flowStateService = flowStateService;
     }
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
@@ -32,9 +41,33 @@ public class AiService {
             return ocrWorker.extractTextStream(fileBase64, mimeType, message);
         }
 
-        return routerWorker.isProducerRegistration(message)
-                .flatMapMany(isProducerRegistration -> isProducerRegistration
-                        ? producerCreationWorker.guide(message, userId)
-                        : chatWorker.chat(message));
+        FlowState currentFlow = flowStateService.getFlow(userId);
+
+        if (currentFlow == FlowState.REGISTRATION_ACTIVE) {
+            return routerWorker.classifyWithContext(message)
+                    .flatMapMany(decision -> decision == RouteDecision.GENERAL
+                            ? chatWorker.chat(message)
+                            : producerCreationWorker.guide(message, userId));
+        }
+
+        if (currentFlow == FlowState.FARM_CREATION_ACTIVE) {
+            return routerWorker.classifyFarmContext(message)
+                    .flatMapMany(decision -> decision == RouteDecision.GENERAL
+                            ? chatWorker.chat(message)
+                            : farmCreationWorker.guide(message, userId));
+        }
+
+        return routerWorker.classifyIntent(message)
+                .flatMapMany(decision -> switch (decision) {
+                    case PRODUCER_REGISTRATION -> {
+                        flowStateService.setFlow(userId, FlowState.REGISTRATION_ACTIVE);
+                        yield producerCreationWorker.guide(message, userId);
+                    }
+                    case FARM_CREATION -> {
+                        flowStateService.setFlow(userId, FlowState.FARM_CREATION_ACTIVE);
+                        yield farmCreationWorker.guide(message, userId);
+                    }
+                    default -> chatWorker.chat(message);
+                });
     }
 }
