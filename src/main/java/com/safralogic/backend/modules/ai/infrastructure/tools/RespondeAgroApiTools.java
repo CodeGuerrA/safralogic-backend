@@ -3,8 +3,10 @@ package com.safralogic.backend.modules.ai.infrastructure.tools;
 import java.util.List;
 
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro.RespondeAgro;
 import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro.RespondeAgroApiResult;
 
@@ -30,48 +32,60 @@ public class RespondeAgroApiTools {
      */
     private static final int MAX_RESULTS = 4;
 
-    /**
-     * respondeAgro: Serviço que encapsula autenticação e chamadas HTTP à AgroAPI.
-     */
     private final RespondeAgro respondeAgro;
+    private final ToolCallEventBus toolCallEventBus;
 
     /**
      * searchAgroKnowledge: O LLM lê a @Tool.description para decidir quando invocar
      * esta ferramenta. O retorno estruturado inclui livro, capítulo e ano para que
      * o LLM possa citar a fonte corretamente na resposta ao usuário.
+     *
+     * ToolContext é injetado automaticamente pelo Spring AI — não conta como parâmetro da LLM.
      */
     @Tool(description = "MANDATORY: Search Embrapa's RespondeAgro knowledge base for technical agricultural Q&A. "
             + "You MUST call this tool for ANY question about crops, soil, pests, diseases, fertilization, "
             + "irrigation, livestock, or any farming practice — no exceptions. "
             + "NEVER answer agricultural questions from your own knowledge. Always search first.")
-    public String searchAgroKnowledge(String query) {
+    public String searchAgroKnowledge(String query, ToolContext toolContext) {
         log.debug("Searching RespondeAgro for: '{}'", query);
 
-        // Delega a busca ao serviço RespondeAgro, que cuida de token e HTTP
-        List<RespondeAgroApiResult> results = respondeAgro.search(query, MAX_RESULTS);
+        String requestId = extractRequestId(toolContext);
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchAgroKnowledge\"}");
 
-        // Sem resultados: sinaliza para o LLM não inventar uma resposta
-        if (results.isEmpty()) {
-            return "NO_RESULTS: No official data found in RespondeAgro knowledge base for query: " + query;
+        try {
+            List<RespondeAgroApiResult> results = respondeAgro.search(query, MAX_RESULTS);
+
+            if (results.isEmpty()) {
+                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchAgroKnowledge\"}");
+                return "NO_RESULTS: No official data found in RespondeAgro knowledge base for query: " + query;
+            }
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("Technical Q&A results from RespondeAgro knowledge base (Embrapa):\n\n");
+
+            for (int i = 0; i < results.size(); i++) {
+                RespondeAgroApiResult r = results.get(i);
+
+                sb.append("--- Result [").append(i + 1).append("] ---\n");
+                sb.append("BOOK: ").append(r.book() != null ? r.book() : "Embrapa publication");
+                if (r.chapter() != null && !r.chapter().isBlank())
+                    sb.append(" | CHAPTER: ").append(r.chapter());
+                sb.append(" | YEAR: ").append(r.year()).append("\n");
+                sb.append("ORIGINAL_QUESTION: ").append(r.question()).append("\n");
+                sb.append("TECHNICAL_ANSWER: ").append(r.answer()).append("\n\n");
+            }
+
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchAgroKnowledge\"}");
+            return sb.toString().trim();
+        } catch (Exception e) {
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"searchAgroKnowledge\"}");
+            throw e;
         }
+    }
 
-        // Monta o relatório estruturado que o LLM vai consumir.
-        // Inclui BOOK, CHAPTER e YEAR para que o LLM cite a fonte na resposta final.
-        StringBuilder sb = new StringBuilder();
-        sb.append("Technical Q&A results from RespondeAgro knowledge base (Embrapa):\n\n");
-
-        for (int i = 0; i < results.size(); i++) {
-            RespondeAgroApiResult r = results.get(i);
-
-            sb.append("--- Result [").append(i + 1).append("] ---\n");
-            sb.append("BOOK: ").append(r.book() != null ? r.book() : "Embrapa publication");
-            if (r.chapter() != null && !r.chapter().isBlank())
-                sb.append(" | CHAPTER: ").append(r.chapter());
-            sb.append(" | YEAR: ").append(r.year()).append("\n");
-            sb.append("ORIGINAL_QUESTION: ").append(r.question()).append("\n");
-            sb.append("TECHNICAL_ANSWER: ").append(r.answer()).append("\n\n");
-        }
-
-        return sb.toString().trim();
+    private String extractRequestId(ToolContext toolContext) {
+        if (toolContext == null) return null;
+        Object id = toolContext.getContext().get("requestId");
+        return id instanceof String s ? s : null;
     }
 }

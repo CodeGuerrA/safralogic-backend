@@ -28,10 +28,12 @@ public class AiController {
     public Flux<String> chatStream(@RequestBody ChatRequest request, @AuthenticationPrincipal Jwt jwt) {
         String userId = jwt.getSubject();
         return aiService.sendMessage(request.message(), request.fileBase64(), request.mimeType(), userId)
-                .map(this::toJsonDelta);
+                .map(this::toJsonEvent);
     }
 
-    private String toJsonDelta(String chunk) {
+    private String toJsonEvent(String chunk) {
+        // Tool events already arrive as serialized JSON — pass through as-is
+        if (chunk.startsWith("{\"event\":")) return chunk;
         try {
             return objectMapper.writeValueAsString(new DeltaEvent(chunk));
         } catch (JsonProcessingException e) {

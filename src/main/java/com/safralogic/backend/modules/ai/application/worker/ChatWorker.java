@@ -1,10 +1,16 @@
 package com.safralogic.backend.modules.ai.application.worker;
 
+import java.util.Map;
+import java.util.UUID;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
 
 @Component
 public class ChatWorker {
@@ -72,17 +78,27 @@ public class ChatWorker {
             """;
 
     private final ChatClient chatAgent;
+    private final ToolCallEventBus toolCallEventBus;
 
-    public ChatWorker(@Qualifier("chatAgent") ChatClient chatAgent) {
+    public ChatWorker(@Qualifier("chatAgent") ChatClient chatAgent, ToolCallEventBus toolCallEventBus) {
         this.chatAgent = chatAgent;
+        this.toolCallEventBus = toolCallEventBus;
     }
 
     public Flux<String> chat(String message) {
-        return chatAgent.prompt()
+        String requestId = UUID.randomUUID().toString();
+        Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
+        toolCallEventBus.register(requestId, toolEvents);
+
+        Flux<String> textStream = chatAgent.prompt()
                 .system(SYSTEM_PROMPT)
                 .user(message)
+                .toolContext(Map.of("requestId", requestId))
                 .stream()
                 .content()
+                .doFinally(sig -> toolCallEventBus.complete(requestId))
                 .onErrorResume(e -> Flux.just("Erro ao processar mensagem: " + e.getMessage()));
+
+        return Flux.merge(toolEvents.asFlux(), textStream);
     }
 }
