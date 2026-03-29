@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.repository;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -23,4 +24,10 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
     Page<OperationJpaEntity> findByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
 
     boolean existsByCycleIdAndStatus(Long cycleId, OperationStatus status);
+
+    @Query("SELECT op FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId AND op.date >= :startDate AND op.date < :endDate ORDER BY op.field.farm.name ASC, op.field.id ASC, op.date ASC")
+    List<OperationJpaEntity> findByUserIdAndDateBetween(
+            @Param("userId") String userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 }

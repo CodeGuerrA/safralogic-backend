@@ -8,9 +8,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import com.safralogic.backend.modules.ai.infrastructure.tools.FarmTools;
-import com.safralogic.backend.modules.ai.infrastructure.tools.ProducerTools;
-import com.safralogic.backend.modules.ai.infrastructure.tools.RespondeAgroApiTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.*;
 
 @Configuration
 @EnableConfigurationProperties(AgroApiProperties.class)
@@ -24,24 +22,28 @@ public class AiConfig {
     }
 
     @Bean
-    public ChatClient chatAgent(ChatClient.Builder builder, RespondeAgroApiTools agroApiTools) {
+    public ChatClient chatAgent(ChatClient.Builder builder, RespondeAgroApiTools agroApiTools,
+            AgrofitTools agrofitTools) {
         return builder
-                .defaultTools(agroApiTools)
+                .defaultTools(agroApiTools, agrofitTools)
                 .build();
     }
 
     @Bean
     public ChatClient routerAgent(ChatClient.Builder builder) {
         return builder
-                .defaultSystem("""
-                            You are a request classifier. Classify the user message into exactly one category.
-                            Reply with ONLY the category name, nothing else.
+                .defaultSystem(
+                        """
+                                    You are a request classifier. Classify the user message into exactly one category.
+                                    Reply with ONLY the category name, nothing else.
 
-                            Categories:
-                            - PRODUCER_REGISTRATION: user wants to register, create, add or manage a producer/farmer
-                            - FARM_CREATION: user wants to register, create, add or manage a farm/property/fazenda
-                            - GENERAL: anything else (agronomic questions, soil analysis, general conversation, etc.)
-                        """)
+                                    Categories:
+                                    - PRODUCER_REGISTRATION: user wants to register, create, add, list, view or manage a producer/farmer
+                                    - FARM_CREATION: user wants to register, create, add or manage a farm/property/fazenda
+                                    - OPERATION_QUERY: user asks about scheduled, pending, or registered operations (operações marcadas, agendadas, cadastradas, o que está marcado, quais operações temos)
+                                    - SOIL_ANALYSIS_QUERY: user asks about soil analyses stored in the system for a specific field/talhão, or wants to extract/read data from a stored soil analysis PDF (análises de solo do talhão X, extraia os dados da análise, quais análises tem no talhão Y)
+                                    - GENERAL: anything else (agronomic calculations, general conversation, weather, prices, etc.)
+                                """)
                 .build();
     }
 
@@ -98,20 +100,29 @@ public class AiConfig {
             ChatClient.Builder builder,
             ProducerTools producerTools,
             FarmTools farmTools,
-            RespondeAgroApiTools agroApiTools) {
+            OperationTools operationTools,
+            SoilAnalysisTools soilAnalysisTools,
+            RespondeAgroApiTools agroApiTools,
+            AgrofitTools agrofitTools) {
         return builder
                 .defaultSystem(
                         """
                                     Você é um assistente da Safralogic especializado em gestão agropecuária.
 
                                     Você pode:
-                                    - Criar produtores usando as ferramentas apropriadas.
+                                    - Cadastrar novos produtores.
+                                    - Listar todos os produtores cadastrados do usuário autenticado.
                                     - Criar fazendas para produtores existentes (você pode buscar o produtor pelo nome diretamente na ferramenta de criação de fazenda).
+                                    - Consultar as operações do mês atual agrupadas por fazenda e talhão (use listOperationsThisMonth).
+                                    - Listar análises de solo de um talhão específico (use listSoilAnalysesByField).
+                                    - Extrair e exibir dados de uma análise de solo armazenada (use extractSoilAnalysisData).
                                     - Responder dúvidas agronômicas usando ferramentas de busca técnica.
+                                    - Consultar defensivos agrícolas registrados no MAPA via AGROFIT.
 
-                                    Sempre que o usuário quiser cadastrar um produtor ou uma fazenda, utilize a ferramenta correta.
+                                    Sempre que o usuário perguntar sobre operações marcadas ou agendadas, utilize a ferramenta listOperationsThisMonth.
+                                    O userId deve ser sempre extraído do contexto da requisição.
                                 """)
-                .defaultTools(producerTools, agroApiTools, farmTools)
+                .defaultTools(producerTools, agroApiTools, farmTools, operationTools, soilAnalysisTools, agrofitTools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                 .build();
     }

@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -93,5 +94,23 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
     public boolean existsPendingByCycleId(Long cycleId) {
         log.debug("Verificando operacoes pendentes no ciclo: cycleId={}", cycleId);
         return repository.existsByCycleIdAndStatus(cycleId, OperationStatus.PENDING);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Operation> listByUserIdAndMonth(String userId, int month, int year) {
+        log.debug("Listando operacoes do mes para usuario: userId={}, month={}, year={}", userId, month, year);
+        LocalDate startDate = LocalDate.of(year, month, 1);
+        LocalDate endDate = startDate.plusMonths(1);
+        try {
+            return repository.findByUserIdAndDateBetween(userId, startDate, endDate)
+                    .stream()
+                    .map(mapper::toDomain)
+                    .toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar operacoes do mes: userId={}, erro={}", userId, e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar operacoes do mes", null, e);
+        }
     }
 }

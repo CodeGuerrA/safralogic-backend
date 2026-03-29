@@ -91,4 +91,21 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
             throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao listar talhoes", farmId, e);
         }
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Field> findFieldByIdentification(String userId, String identification) {
+        try {
+            log.debug("Buscando talhao por identificacao: userId={}, identification={}", userId, identification);
+            List<FieldJpaEntity> entities = repository.findByUserIdAndIdentification(userId, identification);
+            return entities.stream()
+                    .findFirst()
+                    .map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro na busca de talhao por identificacao: erro={}", e.getMessage(), e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED,
+                    "Erro ao buscar talhao por identificação",
+                    null, e);
+        }
+    }
 }

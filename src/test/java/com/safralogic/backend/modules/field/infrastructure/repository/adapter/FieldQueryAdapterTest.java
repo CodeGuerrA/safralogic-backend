@@ -153,4 +153,29 @@ class FieldQueryAdapterTest {
                 assertThat(result1).isPresent();
                 assertThat(result2).isEmpty();
         }
+
+        @Test
+        void should_findFieldByIdentification_caseInsensitive() {
+                FieldJpaEntity entity = FieldJpaEntity.builder()
+                                .farm(farm1)
+                                .identification("Talhão de Soja")
+                                .area(BigDecimal.TEN)
+                                .soilType("S")
+                                .active(true)
+                                .build();
+                entityManager.persistAndFlush(entity);
+
+                // Test exact match
+                Optional<Field> result1 = adapter.findFieldByIdentification("user-test", "Talhão de Soja");
+                // Test partial match insensitive
+                Optional<Field> result2 = adapter.findFieldByIdentification("user-test", "soja");
+                // Test other user
+                Optional<Field> result3 = adapter.findFieldByIdentification("other-user", "soja");
+
+                assertThat(result1).isPresent();
+                assertThat(result1.get().getIdentification()).isEqualTo("Talhão de Soja");
+                assertThat(result2).isPresent();
+                assertThat(result2.get().getIdentification()).isEqualTo("Talhão de Soja");
+                assertThat(result3).isEmpty();
+        }
 }

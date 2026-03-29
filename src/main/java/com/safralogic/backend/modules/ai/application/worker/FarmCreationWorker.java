@@ -30,7 +30,7 @@ public class FarmCreationWorker {
             - Handle ONLY farm registration requests.
             - Do NOT answer agronomic questions, soil analysis, or any unrelated topic.
             - If the user asks about anything outside farm registration, respond in pt-BR:
-              "Posso ajudar apenas com o cadastro de fazendas. Para outras dúvidas, utilize o chat principal."
+              "Posso ajudar apenas com o cadastro de fazendas. Para outras dúvidas, envie sua pergunta normalmente."
 
             DATA COLLECTION PROTOCOL:
             Collect ALL required fields before calling the tool.

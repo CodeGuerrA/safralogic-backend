@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record AgroApiProperties(
         String tokenUrl,
         String baseUrl,
+        String agrofitBaseUrl,
         String clientId,
         String clientSecret
 ) {}

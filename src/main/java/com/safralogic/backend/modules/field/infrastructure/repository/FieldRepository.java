@@ -87,4 +87,15 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
     // cascata de soft delete)
     @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId")
     List<FieldJpaEntity> findByFarmId(@Param("farmId") Long farmId);
+
+    /**
+     * Busca um talhão pelo nome (parcial/case-insensitive) vinculado a um usuário.
+     *
+     * @param userId         ID do usuário
+     * @param identification Nome ou parte do nome do talhão
+     * @return Lista de talhões que batem com o critério
+     */
+    @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.userId = :userId AND LOWER(fi.identification) LIKE LOWER(CONCAT('%', :identification, '%'))")
+    List<FieldJpaEntity> findByUserIdAndIdentification(@Param("userId") String userId,
+            @Param("identification") String identification);
 }

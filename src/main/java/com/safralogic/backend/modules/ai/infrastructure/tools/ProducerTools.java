@@ -1,13 +1,18 @@
 package com.safralogic.backend.modules.ai.infrastructure.tools;
 
-import org.springframework.ai.tool.annotation.Tool;
+import java.util.List;
+
 import org.springframework.ai.chat.model.ToolContext;
+import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerCreationRequest;
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.producer.application.service.CreateProducerService;
+import com.safralogic.backend.modules.producer.application.service.FindProducerService;
 import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
-import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
+import com.safralogic.backend.modules.producer.domain.entity.Producer;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,28 +21,38 @@ import lombok.RequiredArgsConstructor;
 public class ProducerTools {
 
     private final CreateProducerService createProducerService;
+    private final FindProducerService findProducerService;
     private final ToolCallEventBus toolCallEventBus;
 
+    @Tool(description = "List all registered producers for the authenticated user.")
+    public List<Producer> listProducers(String userId, ToolContext toolContext) {
+        String requestId = ExtractUtils.extractRequestId(toolContext);
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listProducers\"}");
+
+        try {
+            List<Producer> producers = findProducerService.executeAll(userId);
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listProducers\"}");
+            return producers;
+        } catch (Exception e) {
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"listProducers\"}");
+            throw e;
+        }
+    }
+
     @Tool(description = "Create a new producer in the system. documentType must be CPF or CNPJ.")
-    public String createProducer(String name, String email, String whatsapp, String document, String documentType,
-            String userId, ToolContext toolContext) {
-        String requestId = extractRequestId(toolContext);
+    public void createProducer(ProducerCreationRequest request, ToolContext toolContext) {
+        String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"createProducer\"}");
 
         try {
-            DocumentType type = DocumentType.valueOf(documentType.toUpperCase());
-            createProducerService.execute(new CreateProducerDomainRequest(name, email, whatsapp, document, type, userId));
+            createProducerService
+                    .execute(new CreateProducerDomainRequest(request.name(), request.email(), request.whatsapp(),
+                            request.document(), request.documentType(), request.userId()));
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"createProducer\"}");
-            return "Produtor criado com sucesso.";
         } catch (Exception e) {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"createProducer\"}");
             throw e;
         }
     }
 
-    private String extractRequestId(ToolContext toolContext) {
-        if (toolContext == null) return null;
-        Object id = toolContext.getContext().get("requestId");
-        return id instanceof String s ? s : null;
-    }
 }

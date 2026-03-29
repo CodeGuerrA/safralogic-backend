@@ -34,6 +34,8 @@ public class RouterWorker {
                     String trimmed = classification.trim().toUpperCase();
                     if (trimmed.contains("PRODUCER_REGISTRATION")) return RouteDecision.PRODUCER_REGISTRATION;
                     if (trimmed.contains("FARM_CREATION")) return RouteDecision.FARM_CREATION;
+                    if (trimmed.contains("OPERATION_QUERY")) return RouteDecision.OPERATION_QUERY;
+                    if (trimmed.contains("SOIL_ANALYSIS_QUERY")) return RouteDecision.SOIL_ANALYSIS_QUERY;
                     return RouteDecision.GENERAL;
                 })
                 .onErrorReturn(RouteDecision.GENERAL);

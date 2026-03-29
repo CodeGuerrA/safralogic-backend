@@ -2,13 +2,14 @@ package com.safralogic.backend.modules.ai.infrastructure.tools;
 
 import java.util.List;
 
-import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.chat.model.ToolContext;
+import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro.RespondeAgro;
 import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro.RespondeAgroApiResult;
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +29,8 @@ public class RespondeAgroApiTools {
 
     /**
      * MAX_RESULTS: Limite de resultados por busca.
-     * 4 resultados garantem contexto suficiente sem sobrecarregar o context window da IA.
+     * 4 resultados garantem contexto suficiente sem sobrecarregar o context window
+     * da IA.
      */
     private static final int MAX_RESULTS = 4;
 
@@ -40,7 +42,8 @@ public class RespondeAgroApiTools {
      * esta ferramenta. O retorno estruturado inclui livro, capítulo e ano para que
      * o LLM possa citar a fonte corretamente na resposta ao usuário.
      *
-     * ToolContext é injetado automaticamente pelo Spring AI — não conta como parâmetro da LLM.
+     * ToolContext é injetado automaticamente pelo Spring AI — não conta como
+     * parâmetro da LLM.
      */
     @Tool(description = "MANDATORY: Search Embrapa's RespondeAgro knowledge base for technical agricultural Q&A. "
             + "You MUST call this tool for ANY question about crops, soil, pests, diseases, fertilization, "
@@ -49,7 +52,7 @@ public class RespondeAgroApiTools {
     public String searchAgroKnowledge(String query, ToolContext toolContext) {
         log.debug("Searching RespondeAgro for: '{}'", query);
 
-        String requestId = extractRequestId(toolContext);
+        String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchAgroKnowledge\"}");
 
         try {
@@ -60,6 +63,11 @@ public class RespondeAgroApiTools {
                 return "NO_RESULTS: No official data found in RespondeAgro knowledge base for query: " + query;
             }
 
+            // Os labels (BOOK, CHAPTER, YEAR, ORIGINAL_QUESTION, TECHNICAL_ANSWER) são
+            // contexto estruturado para a IA — não formatação para o usuário.
+            // Eles permitem que a IA identifique cada campo e cite a fonte corretamente.
+            // Alternativa equivalente: retornar List<RespondeAgroApiResult> diretamente
+            // (Spring AI serializa para JSON com os nomes dos campos).
             StringBuilder sb = new StringBuilder();
             sb.append("Technical Q&A results from RespondeAgro knowledge base (Embrapa):\n\n");
 
@@ -83,9 +91,4 @@ public class RespondeAgroApiTools {
         }
     }
 
-    private String extractRequestId(ToolContext toolContext) {
-        if (toolContext == null) return null;
-        Object id = toolContext.getContext().get("requestId");
-        return id instanceof String s ? s : null;
-    }
 }

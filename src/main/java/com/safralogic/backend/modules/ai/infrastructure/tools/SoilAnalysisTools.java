@@ -1,0 +1,145 @@
+package com.safralogic.backend.modules.ai.infrastructure.tools;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.time.format.DateTimeFormatter;
+import java.util.Base64;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.ai.chat.model.ToolContext;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+
+import com.safralogic.backend.modules.ai.application.worker.OcrWorker;
+import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
+import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.field.application.service.FindFieldService;
+import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisService;
+import com.safralogic.backend.modules.soilanalysis.application.service.GetSoilAnalysisPdfService;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class SoilAnalysisTools {
+
+    private final FieldFindPort fieldFindPort;
+    private final CycleFindPort cycleFindPort;
+    private final SoilAnalysisListPort soilAnalysisListPort;
+    private final FindSoilAnalysisService findSoilAnalysisService;
+    private final FindFieldService findFieldService;
+    private final GetSoilAnalysisPdfService getPdfService;
+    private final OcrWorker ocrWorker;
+    private final ToolCallEventBus toolCallEventBus;
+
+    @Tool(description = """
+            Lists all soil analyses (análises de solo) stored for a specific field (talhão),
+            based on the field's active crop cycle.
+            Use when the user asks about soil analyses for a field:
+            "quais são as análises de solo do talhão 01", "tem análise de solo no talhão X?",
+            "análises do ciclo ativo do talhão Y".
+            The fieldIdentification is the field name/label, e.g. "Talhão 01", "T-01", "Bloco A".
+            Returns a list with analysis IDs, file names, and upload dates.
+            """)
+    public String listSoilAnalysesByField(String userId, String fieldIdentification, ToolContext toolContext) {
+        String requestId = ExtractUtils.extractRequestId(toolContext);
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listSoilAnalysesByField\"}");
+
+        try {
+            Field field = findFieldByIdentification(userId, fieldIdentification);
+            if (field == null) {
+                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
+                return "Talhão '" + fieldIdentification + "' não encontrado para este usuário.";
+            }
+
+            Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId()).orElse(null);
+            if (activeCycle == null) {
+                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
+                return "Talhão '" + field.getIdentification() + "' não possui ciclo ativo no momento.";
+            }
+
+            List<SoilAnalysis> analyses = soilAnalysisListPort
+                    .listByCycle(activeCycle.getId(), Pageable.unpaged())
+                    .getContent();
+
+            if (analyses.isEmpty()) {
+                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
+                return "Nenhuma análise de solo encontrada para o talhão '" + field.getIdentification()
+                        + "' no ciclo '" + activeCycle.getName() + "'.";
+            }
+
+            // padronizando formato que vai sair o
+            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+            StringBuilder sb = new StringBuilder();
+            sb.append("Amostras encontradas para '").append(field.getIdentification())
+                    .append("' (").append(activeCycle.getName()).append("):\n");
+
+            for (SoilAnalysis a : analyses) {
+                sb.append("- [ID: ").append(a.getId()).append("] ")
+                        .append("Arquivo: ").append(a.getFileName())
+                        .append(" | Enviado em: ").append(a.getCreatedAt().format(fmt))
+                        .append("\n");
+            }
+
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
+            return sb.toString().trim();
+
+        } catch (Exception e) {
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"listSoilAnalysesByField\"}");
+            throw e;
+        }
+    }
+
+    @Tool(description = """
+            Extracts and normalizes all data from a soil analysis PDF stored in the system.
+            Use when the user asks to extract, read, or process a specific soil analysis by its ID.
+            Examples: "extraia os dados da análise 42", "pegue o PDF da análise X e mostre os dados",
+            "extraia essa análise", "quero ver os resultados da análise ID Y".
+            The analysisId must be a valid numeric ID returned by listSoilAnalysesByField.
+            Returns the full formatted analysis tables (macronutrients, micronutrients, pH, texture, etc.).
+            """)
+    public String extractSoilAnalysisData(String userId, Long analysisId, ToolContext toolContext) {
+        String requestId = ExtractUtils.extractRequestId(toolContext);
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"extractSoilAnalysisData\"}");
+
+        try {
+            SoilAnalysis analysis = findSoilAnalysisService.execute(analysisId);
+            findFieldService.execute(analysis.getFieldId(), userId);
+
+            InputStream pdfStream = getPdfService.execute(analysis.getObjectKey());
+            byte[] pdfBytes;
+            try {
+                pdfBytes = pdfStream.readAllBytes();
+            } catch (IOException e) {
+                throw new RuntimeException("Erro ao ler PDF da análise id=" + analysisId + ": " + e.getMessage(), e);
+            }
+            String base64 = Base64.getEncoder().encodeToString(pdfBytes);
+
+            String result = ocrWorker
+                    .extractTextStream(base64, "application/pdf", "Extraia todos os dados desta análise de solo.")
+                    .collect(Collectors.joining())
+                    .block();
+
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"extractSoilAnalysisData\"}");
+            return result != null ? result : "Não foi possível extrair os dados da análise.";
+
+        } catch (Exception e) {
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"extractSoilAnalysisData\"}");
+            throw e;
+        }
+    }
+
+    private Field findFieldByIdentification(String userId, String identification) {
+        return fieldFindPort.findFieldByIdentification(userId, identification).orElse(null);
+    }
+}

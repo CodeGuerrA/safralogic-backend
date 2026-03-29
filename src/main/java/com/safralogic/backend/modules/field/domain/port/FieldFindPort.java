@@ -14,4 +14,6 @@ public interface FieldFindPort {
     Optional<Field> findByIdAndFarmId(Long id, Long farmId);
 
     List<Field> findByFarmId(Long farmId);
+
+    Optional<Field> findFieldByIdentification(String userId, String identification);
 }

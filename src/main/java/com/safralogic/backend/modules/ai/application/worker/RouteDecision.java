@@ -5,5 +5,7 @@ public enum RouteDecision {
     REGISTRATION_DATA,
     FARM_CREATION,
     FARM_DATA,
+    OPERATION_QUERY,
+    SOIL_ANALYSIS_QUERY,
     GENERAL
 }
