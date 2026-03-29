@@ -9,7 +9,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.worker.OcrWorker;
@@ -68,9 +67,7 @@ public class SoilAnalysisTools {
                 return "Talhão '" + field.getIdentification() + "' não possui ciclo ativo no momento.";
             }
 
-            List<SoilAnalysis> analyses = soilAnalysisListPort
-                    .listByCycle(activeCycle.getId(), Pageable.unpaged())
-                    .getContent();
+            List<SoilAnalysis> analyses = soilAnalysisListPort.listByCycle(activeCycle.getId());
 
             if (analyses.isEmpty()) {
                 toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");

@@ -1,6 +1,8 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.adapter;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -59,6 +61,20 @@ public class SoilAnalysisPersistenceAdapter
             return repository.findAllByCycleId(cycleId, pageable).map(mapper::toDomainEntity);
         } catch (Exception e) {
             log.error("Erro ao listar análises de solo por ciclo: cycleId={}", cycleId, e);
+            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
+                    "Erro ao listar análises de solo por ciclo: cycleId=" + cycleId, e);
+        }
+    }
+
+    @Override
+    public List<SoilAnalysis> listByCycle(Long cycleId) {
+        log.debug("Listando todas as análises de solo por ciclo (List): cycleId={}", cycleId);
+        try {
+            return repository.findAllByCycleId(cycleId).stream()
+                    .map(mapper::toDomainEntity)
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            log.error("Erro ao listar análises de solo por ciclo (List): cycleId={}", cycleId, e);
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
                     "Erro ao listar análises de solo por ciclo: cycleId=" + cycleId, e);
         }

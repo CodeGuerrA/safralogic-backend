@@ -8,11 +8,11 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerCreationRequest;
+import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerSummary;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.producer.application.service.CreateProducerService;
 import com.safralogic.backend.modules.producer.application.service.FindProducerService;
 import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
-import com.safralogic.backend.modules.producer.domain.entity.Producer;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,12 +25,15 @@ public class ProducerTools {
     private final ToolCallEventBus toolCallEventBus;
 
     @Tool(description = "List all registered producers for the authenticated user.")
-    public List<Producer> listProducers(String userId, ToolContext toolContext) {
+    public List<ProducerSummary> listProducers(String userId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listProducers\"}");
 
         try {
-            List<Producer> producers = findProducerService.executeAll(userId);
+            List<ProducerSummary> producers = findProducerService.executeAll(userId)
+                    .stream()
+                    .map(ProducerSummary::from)
+                    .toList();
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listProducers\"}");
             return producers;
         } catch (Exception e) {

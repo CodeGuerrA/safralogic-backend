@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.field.application.facade;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -23,4 +25,6 @@ public interface FieldModuleFacade {
     Field updateField(UpdateFieldDomainRequest request);
 
     void deleteField(Long id, String userId);
+
+    List<Field> findFieldsByFarmName(String farmName, String userId);
 }

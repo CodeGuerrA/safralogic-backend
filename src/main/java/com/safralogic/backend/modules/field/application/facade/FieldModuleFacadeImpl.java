@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.field.application.facade;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -27,6 +29,7 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     private final ListFieldService listFieldService;
     private final UpdateFieldService updateFieldService;
     private final DeleteFieldService deleteFieldService;
+    private final FindFieldByFarmNameService findFieldByFarmNameService;
 
     @Override
     public Field createField(CreateFieldDomainRequest request) {
@@ -56,5 +59,11 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     public void deleteField(Long id, String userId) {
         log.info("Facade: delegando soft delete de talhao. id={}, userId={}", id, userId);
         deleteFieldService.execute(id, userId);
+    }
+
+    @Override
+    public List<Field> findFieldsByFarmName(String farmName, String userId) {
+        log.debug("Facade: delegando busca de talhoes por nome da fazenda. farmName={}, userId={}", farmName, userId);
+        return findFieldByFarmNameService.execute(farmName, userId);
     }
 }

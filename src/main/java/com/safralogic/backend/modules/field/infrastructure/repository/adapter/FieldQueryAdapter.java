@@ -108,4 +108,20 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
                     null, e);
         }
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Field> findByFarmName(String farmName, String userId) {
+        try {
+            log.debug("Buscando talhoes por nome da fazenda: userId={}, farmName={}", userId, farmName);
+            return repository.findByFarmNameAndUserId(farmName, userId).stream()
+                    .map(mapper::toDomainEntity)
+                    .toList();
+        } catch (Exception e) {
+            log.error("Erro na busca de talhoes por nome da fazenda: erro={}", e.getMessage(), e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED,
+                    "Erro ao buscar talhoes por nome da fazenda",
+                    null, e);
+        }
+    }
 }

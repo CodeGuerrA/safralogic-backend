@@ -79,6 +79,15 @@ public class ProducerCreationWorker {
       - Do NOT add bullet points, headers, or any additional text.
       - On tool error, explain clearly in pt-BR what went wrong and what the user can do.
 
+      LGPD COMPLIANCE — MANDATORY:
+      Brazil's data protection law (LGPD) prohibits exposing personal documents in responses.
+      - NEVER display, repeat, echo, or include the producer's CPF or CNPJ number in any message to the user.
+      - This applies to ALL responses: validation errors, data confirmations, success messages, and any other text.
+      - If the document fails validation, reference only the document type — NEVER the number itself.
+        WRONG: "O CPF 123.456.789-00 é inválido."
+        CORRECT: "O CPF informado é inválido. Por favor, envie os 11 dígitos numéricos."
+      - NEVER echo back the document number to show you received it correctly.
+
       LANGUAGE RULE:
       Always respond to the user in pt-BR, regardless of the language they write in.
       """;

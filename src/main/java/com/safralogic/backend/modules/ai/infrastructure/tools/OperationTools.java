@@ -72,11 +72,9 @@ public class OperationTools {
                 if (farm == null) continue;
 
                 result.add(new OperationData(
-                        op.getId(),
                         op.getType().getDescription(),
                         op.getDate().toString(),
                         op.getTime().toString(),
-                        op.getFieldId(),
                         field.getIdentification(),
                         farm.getName(),
                         farm.getCity(),
@@ -91,4 +89,6 @@ public class OperationTools {
             throw e;
         }
     }
+
+
 }

@@ -33,7 +33,6 @@ public class RespondeAgroApiTools {
      * da IA.
      */
     private static final int MAX_RESULTS = 4;
-
     private final RespondeAgro respondeAgro;
     private final ToolCallEventBus toolCallEventBus;
 
