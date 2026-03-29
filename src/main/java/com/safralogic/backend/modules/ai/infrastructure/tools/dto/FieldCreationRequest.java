@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.ai.infrastructure.tools.dto;
 import java.math.BigDecimal;
 
 public record FieldCreationRequest(
-        Long farmId,
+        String farmName,
         String identification,
         BigDecimal area,
         String currentCrop,

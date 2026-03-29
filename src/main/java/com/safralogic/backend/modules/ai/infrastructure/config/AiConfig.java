@@ -14,117 +14,143 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.*;
 @EnableConfigurationProperties(AgroApiProperties.class)
 public class AiConfig {
 
-    @Bean
-    public ChatMemory chatMemory() {
-        return MessageWindowChatMemory.builder()
-                .maxMessages(20)
-                .build();
-    }
+        @Bean
+        public ChatMemory chatMemory() {
+                return MessageWindowChatMemory.builder()
+                                .maxMessages(20)
+                                .build();
+        }
 
-    @Bean
-    public ChatClient chatAgent(ChatClient.Builder builder, RespondeAgroApiTools agroApiTools,
-            AgrofitTools agrofitTools) {
-        return builder
-                .defaultTools(agroApiTools, agrofitTools)
-                .build();
-    }
+        @Bean
+        public ChatClient chatAgent(ChatClient.Builder builder, RespondeAgroApiTools agroApiTools,
+                        AgrofitTools agrofitTools) {
+                return builder
+                                .defaultTools(agroApiTools, agrofitTools)
+                                .build();
+        }
 
-    @Bean
-    public ChatClient routerAgent(ChatClient.Builder builder) {
-        return builder
-                .defaultSystem(
-                        """
-                                    You are a request classifier. Classify the user message into exactly one category.
-                                    Reply with ONLY the category name, nothing else.
+        @Bean
+        public ChatClient routerAgent(ChatClient.Builder builder) {
+                return builder
+                                .defaultSystem(
+                                                """
+                                                                    You are a request classifier. Classify the user message into exactly one category.
+                                                                    Reply with ONLY the category name, nothing else.
 
-                                    Categories:
-                                    - PRODUCER_REGISTRATION: user wants to register, create, add, list, view or manage a producer/farmer
-                                    - FARM_CREATION: user wants to register, create, add or manage a farm/property/fazenda
-                                    - OPERATION_QUERY: user asks about scheduled, pending, or registered operations (operações marcadas, agendadas, cadastradas, o que está marcado, quais operações temos)
-                                    - SOIL_ANALYSIS_QUERY: user asks about soil analyses stored in the system for a specific field/talhão, or wants to extract/read data from a stored soil analysis PDF (análises de solo do talhão X, extraia os dados da análise, quais análises tem no talhão Y)
-                                    - GENERAL: anything else (agronomic calculations, general conversation, weather, prices, etc.)
-                                """)
-                .build();
-    }
+                                                                    Categories:
+                                                                    - PRODUCER_REGISTRATION: user wants to register, create, add, list, view or manage a producer/farmer
+                                                                    - FARM_CREATION: user wants to register, create, add or manage a farm/property/fazenda
+                                                                    - FIELD_CREATION: user wants to register, create, add, list or manage a field/talhão
+                                                                    - OPERATION_QUERY: user asks about scheduled, pending, or registered operations (operações marcadas, agendadas, cadastradas, o que está marcado, quais operações temos)
+                                                                    - SOIL_ANALYSIS_QUERY: user asks about soil analyses stored in the system for a specific field/talhão, or wants to extract/read data from a stored soil analysis PDF (análises de solo do talhão X, extraia os dados da análise, quais análises tem no talhão Y)
+                                                                    - GENERAL: anything else (agronomic calculations, general conversation, weather, prices, etc.)
+                                                                """)
+                                .build();
+        }
 
-    @Bean
-    public ChatClient farmRouterContextAgent(ChatClient.Builder builder) {
-        return builder
-                .defaultSystem("""
-                            You are a message classifier. The user is currently in a farm registration flow.
-                            Classify the user message into exactly one category.
-                            Reply with ONLY the category name, nothing else.
+        @Bean
+        public ChatClient farmRouterContextAgent(ChatClient.Builder builder) {
+                return builder
+                                .defaultSystem("""
+                                                    You are a message classifier. The user is currently in a farm registration flow.
+                                                    Classify the user message into exactly one category.
+                                                    Reply with ONLY the category name, nothing else.
 
-                            Categories:
-                            - FARM_DATA: message contains data being provided for the farm registration
-                              (farm name, city, state/UF, producer name,
-                              confirmations like "yes", "correct", "ok", "sim", "confirmo")
-                            - FARM_CREATION: user explicitly asks to register or add a new farm/property
-                            - GENERAL: clearly off-topic (agronomic question, soil analysis, weather,
-                              prices, unrelated conversation)
-                        """)
-                .build();
-    }
+                                                    Categories:
+                                                    - FARM_DATA: message contains data being provided for the farm registration
+                                                      (farm name, city, state/UF, producer name,
+                                                      confirmations like "yes", "correct", "ok", "sim", "confirmo")
+                                                    - FARM_CREATION: user explicitly asks to register or add a new farm/property
+                                                    - GENERAL: clearly off-topic (agronomic question, soil analysis, weather,
+                                                      prices, unrelated conversation)
+                                                """)
+                                .build();
+        }
 
-    @Bean
-    public ChatClient routerContextAgent(ChatClient.Builder builder) {
-        return builder
-                .defaultSystem("""
-                            You are a message classifier. The user is currently in a producer registration flow.
-                            Classify the user message into exactly one category.
-                            Reply with ONLY the category name, nothing else.
+        @Bean
+        public ChatClient routerContextAgent(ChatClient.Builder builder) {
+                return builder
+                                .defaultSystem("""
+                                                    You are a message classifier. The user is currently in a producer registration flow.
+                                                    Classify the user message into exactly one category.
+                                                    Reply with ONLY the category name, nothing else.
 
-                            Categories:
-                            - REGISTRATION_DATA: message contains data being provided for the registration
-                              (name, email address, phone number, CPF, CNPJ, document numbers,
-                              confirmations like "yes", "correct", "ok", "sim", "confirmo")
-                            - PRODUCER_REGISTRATION: user explicitly asks to register or add a new producer/farmer
-                            - GENERAL: clearly off-topic (agronomic question, soil analysis, weather,
-                              prices, unrelated conversation)
-                        """)
-                .build();
-    }
+                                                    Categories:
+                                                    - REGISTRATION_DATA: message contains data being provided for the registration
+                                                      (name, email address, phone number, CPF, CNPJ, document numbers,
+                                                      confirmations like "yes", "correct", "ok", "sim", "confirmo")
+                                                    - PRODUCER_REGISTRATION: user explicitly asks to register or add a new producer/farmer
+                                                    - GENERAL: clearly off-topic (agronomic question, soil analysis, weather,
+                                                      prices, unrelated conversation)
+                                                """)
+                                .build();
+        }
 
-    @Bean
-    public ChatClient ocrAgent(ChatClient.Builder builder) {
-        return builder.build();
-    }
+        @Bean
+        public ChatClient fieldRouterContextAgent(ChatClient.Builder builder) {
+                return builder
+                                .defaultSystem("""
+                                                    You are a message classifier. The user is currently in a field (talhão) registration flow.
+                                                    Classify the user message into exactly one category.
+                                                    Reply with ONLY the category name, nothing else.
 
-    @Bean
-    public ChatClient normalizationAgent(ChatClient.Builder builder) {
-        return builder.build();
-    }
+                                                    Categories:
+                                                    - FIELD_DATA: message contains data being provided for the field registration
+                                                      (farm name, field name/identification, area, crop, soil type,
+                                                      confirmations like "yes", "correct", "ok", "sim", "confirmo")
+                                                    - FIELD_CREATION: user explicitly asks to register or add a new field/talhão
+                                                    - GENERAL: clearly off-topic (agronomic question, soil analysis, weather,
+                                                      prices, unrelated conversation)
+                                                """)
+                                .build();
+        }
 
-    @Bean
-    public ChatClient toolsAgent(
-            ChatClient.Builder builder,
-            ProducerTools producerTools,
-            FarmTools farmTools,
-            OperationTools operationTools,
-            SoilAnalysisTools soilAnalysisTools,
-            RespondeAgroApiTools agroApiTools,
-            AgrofitTools agrofitTools) {
-        return builder
-                .defaultSystem(
-                        """
-                                    Você é um assistente da Safralogic especializado em gestão agropecuária.
+        @Bean
+        public ChatClient ocrAgent(ChatClient.Builder builder) {
+                return builder.build();
+        }
 
-                                    Você pode:
-                                    - Cadastrar novos produtores.
-                                    - Listar todos os produtores cadastrados do usuário autenticado.
-                                    - Criar fazendas para produtores existentes (você pode buscar o produtor pelo nome diretamente na ferramenta de criação de fazenda).
-                                    - Consultar as operações do mês atual agrupadas por fazenda e talhão (use listOperationsThisMonth).
-                                    - Listar análises de solo de um talhão específico (use listSoilAnalysesByField).
-                                    - Extrair e exibir dados de uma análise de solo armazenada (use extractSoilAnalysisData).
-                                    - Responder dúvidas agronômicas usando ferramentas de busca técnica.
-                                    - Consultar defensivos agrícolas registrados no MAPA via AGROFIT.
+        @Bean
+        public ChatClient normalizationAgent(ChatClient.Builder builder) {
+                return builder.build();
+        }
 
-                                    Sempre que o usuário perguntar sobre operações marcadas ou agendadas, utilize a ferramenta listOperationsThisMonth.
-                                    O userId deve ser sempre extraído do contexto da requisição.
-                                """)
-                .defaultTools(producerTools, agroApiTools, farmTools, operationTools, soilAnalysisTools, agrofitTools)
-                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
-                .build();
-    }
+        @Bean
+        public ChatClient toolsAgent(
+                        ChatClient.Builder builder,
+                        ProducerTools producerTools,
+                        FarmTools farmTools,
+                        FieldTools fieldTools,
+                        OperationTools operationTools,
+                        SoilAnalysisTools soilAnalysisTools,
+                        RespondeAgroApiTools agroApiTools,
+                        AgrofitTools agrofitTools) {
+                return builder
+                                .defaultSystem(
+                                                """
+                                                                    You are a Safralogic assistant specializing in agricultural management.
+
+                                                                    You can:
+                                                                    - Register new producers.
+                                                                    - List all registered producers of the authenticated user.
+                                                                    - Create farms for existing producers (you can search for the producer by name directly in the farm creation tool).
+                                                                    - Create fields/talhoes for existing farms (you can search for the farm by name directly in the field creation tool).
+                                                                    - List fields of a farm by the farm name (use listFields).
+                                                                    - Consult current month's operations grouped by farm and field (use listOperationsThisMonth).
+                                                                    - List soil analyses for a specific field (use listSoilAnalysesByField).
+                                                                    - Extract and display data from a stored soil analysis (use extractSoilAnalysisData).
+                                                                    - Answer agronomic questions using technical search tools.
+                                                                    - Consult agricultural pesticides registered with MAPA via AGROFIT.
+
+                                                                    Whenever the user asks about scheduled or planned operations, use the listOperationsThisMonth tool.
+                                                                    The userId must always be extracted from the request context.
+                                                                    Always respond to the user in Portuguese (pt-BR).
+                                                                """)
+                                .defaultTools(producerTools, agroApiTools, farmTools, fieldTools, operationTools,
+                                                soilAnalysisTools,
+                                                agrofitTools)
+                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .build();
+        }
 
 }

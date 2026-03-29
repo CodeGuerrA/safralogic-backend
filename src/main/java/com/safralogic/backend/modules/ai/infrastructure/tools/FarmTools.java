@@ -24,7 +24,7 @@ public class FarmTools {
     private final SearchProducerService searchProducerService;
     private final ToolCallEventBus toolCallEventBus;
 
-
+    // Ferramenta para meu agente fazer o cadastro de uma fazenda.
     @Tool(description = "Create a new farm. The producer is looked up by name.")
     public String createFarm(FarmCreationRequest request, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -46,9 +46,11 @@ public class FarmTools {
             }
 
             Long producerId = producers.get(0).getId();
-            createFarmService.execute(new CreateFarmDomainRequest(request.farmName(), request.city(), request.state(), producerId, request.userId()));
+            createFarmService.execute(new CreateFarmDomainRequest(request.farmName(), request.city(), request.state(),
+                    producerId, request.userId()));
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"createFarm\"}");
-            return "Fazenda '" + request.farmName() + "' criada com sucesso para o produtor " + producers.get(0).getName() + ".";
+            return "Fazenda '" + request.farmName() + "' criada com sucesso para o produtor "
+                    + producers.get(0).getName() + ".";
         } catch (Exception e) {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"createFarm\"}");
             throw e;

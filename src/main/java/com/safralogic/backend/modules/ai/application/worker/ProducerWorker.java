@@ -15,7 +15,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
 @Component
-public class ProducerCreationWorker {
+public class ProducerWorker {
 
   private static final String SYSTEM_PROMPT = """
       You are the Producer Specialist at Safralogic.
@@ -96,7 +96,7 @@ public class ProducerCreationWorker {
   private final FlowStateService flowStateService;
   private final ToolCallEventBus toolCallEventBus;
 
-  public ProducerCreationWorker(
+  public ProducerWorker(
       @Qualifier("toolsAgent") ChatClient toolsAgent,
       FlowStateService flowStateService,
       ToolCallEventBus toolCallEventBus) {

@@ -52,9 +52,9 @@ public class OcrWorker {
     );
 
     private final ChatClient ocrAgent;
-    private final SoilAnalysisWorker soilAnalysisWorker;
+    private final SoilAnalysisResultFormatter soilAnalysisWorker;
 
-    public OcrWorker(@Qualifier("ocrAgent") ChatClient ocrAgent, SoilAnalysisWorker soilAnalysisWorker) {
+    public OcrWorker(@Qualifier("ocrAgent") ChatClient ocrAgent, SoilAnalysisResultFormatter soilAnalysisWorker) {
         this.ocrAgent = ocrAgent;
         this.soilAnalysisWorker = soilAnalysisWorker;
     }

@@ -25,6 +25,7 @@ public class AgrofitTools {
     private final AgrofitClient agrofitClient;
     private final ToolCallEventBus toolCallEventBus;
 
+    // Ferramenta para meu agente buscar produtos registrados no AGROFIT.
     @Tool(description = "Search AGROFIT — Brazil's official pesticide registry (MAPA). "
             + "Use when the user asks: which pesticides/defensivos are registered for a crop or pest, "
             + "what commercial brands are allowed, active ingredients, toxicology classification, "

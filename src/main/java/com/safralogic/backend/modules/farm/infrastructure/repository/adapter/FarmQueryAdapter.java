@@ -14,7 +14,7 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmListPort;
-import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmRepository;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -74,6 +74,23 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
             throw new FarmBusinessException(
                     FarmErrorCode.FARM_READ_FAILED,
                     "Erro ao buscar as fazendas do produtor",
+                    null,
+                    e);
+        }
+    }
+
+    @Override
+    public List<Farm> findByName(String name, String userId) {
+        log.debug("Buscando fazendas por nome: name={}, userId={}", name, userId);
+        try {
+            return farmRepository.findByNameAndUserId(name, userId).stream()
+                    .map(mapper::toDomain)
+                    .toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar fazendas por nome: name={}, erro={}", name, e.getMessage(), e);
+            throw new FarmBusinessException(
+                    FarmErrorCode.FARM_READ_FAILED,
+                    "Erro ao buscar fazendas por nome",
                     null,
                     e);
         }

@@ -65,6 +65,10 @@ public class ChatWorker {
             **Gestão de Fazendas**
             - Cadastrar nova fazenda para um produtor
 
+            **Gestão de Talhões**
+            - Cadastrar novo talhão em uma fazenda
+            - Listar talhões de uma fazenda
+
             **Gestão de Operações**
             - Listar todas as operações agendadas por fazenda e talhão
 

@@ -14,7 +14,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
 @Component
-public class OperationQueryWorker {
+public class OperationWorker {
 
     private static final String SYSTEM_PROMPT = """
             You are the Operations Specialist at Safralogic.
@@ -57,7 +57,7 @@ public class OperationQueryWorker {
     private final ChatClient toolsAgent;
     private final ToolCallEventBus toolCallEventBus;
 
-    public OperationQueryWorker(
+    public OperationWorker(
             @Qualifier("toolsAgent") ChatClient toolsAgent,
             ToolCallEventBus toolCallEventBus) {
         this.toolsAgent = toolsAgent;

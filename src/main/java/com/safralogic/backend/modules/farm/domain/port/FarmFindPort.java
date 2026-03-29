@@ -23,4 +23,6 @@ public interface FarmFindPort {
     Optional<Farm> findById(Long id, String userId);
 
     List<Farm> findByProducerId(Long producerId, String userId);
+
+    List<Farm> findByName(String name, String userId);
 }

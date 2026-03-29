@@ -41,6 +41,7 @@ public class SoilAnalysisTools {
     private final OcrWorker ocrWorker;
     private final ToolCallEventBus toolCallEventBus;
 
+    // Ferramenta para meu agente listar as análises de solo do talhão.
     @Tool(description = """
             Lists all soil analyses (análises de solo) stored for a specific field (talhão),
             based on the field's active crop cycle.
@@ -97,6 +98,7 @@ public class SoilAnalysisTools {
         }
     }
 
+    // Ferramenta para meu agente extrair os dados da análise de solo.
     @Tool(description = """
             Extracts and normalizes all data from a soil analysis PDF stored in the system.
             Use when the user asks to extract, read, or process a specific soil analysis by its ID.

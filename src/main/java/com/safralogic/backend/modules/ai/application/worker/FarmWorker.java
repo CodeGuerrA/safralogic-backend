@@ -15,7 +15,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
 @Component
-public class FarmCreationWorker {
+public class FarmWorker {
 
     private static final String SYSTEM_PROMPT = """
             You are the Farm Registration Specialist at Safralogic.
@@ -79,7 +79,7 @@ public class FarmCreationWorker {
     private final FlowStateService flowStateService;
     private final ToolCallEventBus toolCallEventBus;
 
-    public FarmCreationWorker(
+    public FarmWorker(
             @Qualifier("toolsAgent") ChatClient toolsAgent,
             FlowStateService flowStateService,
             ToolCallEventBus toolCallEventBus) {

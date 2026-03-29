@@ -44,6 +44,9 @@ public class RespondeAgroApiTools {
      * ToolContext é injetado automaticamente pelo Spring AI — não conta como
      * parâmetro da LLM.
      */
+
+    // Ferramenta para meu agente buscar conhecimento técnico oficial na base
+    // RespondeAgro da Embrapa.
     @Tool(description = "MANDATORY: Search Embrapa's RespondeAgro knowledge base for technical agricultural Q&A. "
             + "You MUST call this tool for ANY question about crops, soil, pests, diseases, fertilization, "
             + "irrigation, livestock, or any farming practice — no exceptions. "

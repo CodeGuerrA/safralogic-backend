@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.farm.infrastructure.repository;
+package com.safralogic.backend.modules.farm.infrastructure.repository.entity;
 
 import java.util.List;
 
@@ -8,8 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 
 /**
  * Repositório JPA para a entidade FarmJpaEntity.
@@ -44,4 +42,8 @@ public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
     // cascata de soft delete)
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.producer.id = :producerId AND f.userId = :userId")
     List<FarmJpaEntity> findByProducerIdAndUserId(@Param("producerId") Long producerId, @Param("userId") String userId);
+
+    // Busca fazendas pelo nome (parcial, case-insensitive) vinculadas a um usuário
+    @Query("SELECT f FROM FarmJpaEntity f WHERE f.userId = :userId AND LOWER(f.name) LIKE LOWER(CONCAT('%', :name, '%'))")
+    List<FarmJpaEntity> findByNameAndUserId(@Param("name") String name, @Param("userId") String userId);
 }

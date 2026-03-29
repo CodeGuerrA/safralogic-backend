@@ -8,11 +8,11 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerCreationRequest;
-import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerSummary;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.producer.application.service.CreateProducerService;
 import com.safralogic.backend.modules.producer.application.service.FindProducerService;
 import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.entity.Producer;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,16 +24,14 @@ public class ProducerTools {
     private final FindProducerService findProducerService;
     private final ToolCallEventBus toolCallEventBus;
 
+    // Ferramenta para meu agente listar os produtores.
     @Tool(description = "List all registered producers for the authenticated user.")
-    public List<ProducerSummary> listProducers(String userId, ToolContext toolContext) {
+    public List<Producer> listProducers(String userId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listProducers\"}");
 
         try {
-            List<ProducerSummary> producers = findProducerService.executeAll(userId)
-                    .stream()
-                    .map(ProducerSummary::from)
-                    .toList();
+            List<Producer> producers = findProducerService.executeAll(userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listProducers\"}");
             return producers;
         } catch (Exception e) {
@@ -42,6 +40,7 @@ public class ProducerTools {
         }
     }
 
+    // Ferramenta para meu agente fazer o cadastro de um produtor.
     @Tool(description = "Create a new producer in the system. documentType must be CPF or CNPJ.")
     public void createProducer(ProducerCreationRequest request, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
