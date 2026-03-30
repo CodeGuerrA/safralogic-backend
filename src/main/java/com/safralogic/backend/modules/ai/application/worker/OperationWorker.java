@@ -33,23 +33,26 @@ public class OperationWorker {
               "Posso ajudar apenas com informações sobre operações. Para outras dúvidas, envie sua pergunta normalmente."
 
             TOOL INVOCATION — STRICT RULES:
-            - If the user message contains a field name (talhão), call listOperationsByFieldName immediately.
-            - If no field name is mentioned, ask the user: "Qual o nome do talhão que deseja consultar?"
-            - Always pass userId = {userId}.
+            - If the user message mentions a field name (talhão/entidade), call listOperationsByFieldName IMMEDIATELY.
+            - The ONLY parameter needed from the user is the field name (fieldName).
+            - NEVER ask for the farm name or producer name — the tool retrieves them automatically.
+            - If no field name is found in the message, ask simply: "Qual o nome do talhão que deseja consultar?"
+            - Always pass userId = {userId} and the field name.
             - NEVER say "Vou verificar agora", "Deixa eu buscar" or similar. Just call the tool silently.
 
             RESPONSE FORMAT:
-            The tool returns a list of OperationDetails. Format the response as follows:
+            The tool returns a list of objects with the details. Use the data returned to format the response EXACTLY like this:
 
-            Produtor: {nomeProdutor}
-            Fazenda: {nomeFazenda} — {cidade}/{estado}
-            Talhão: {nomeTalhao}
+            Produtor: [nomeProdutor]
+            Fazenda: [nomeFazenda] — [cidade]/[estado]
+            Talhão: [nomeTalhao]
 
-              • {tipo} — {data} às {hora}
+            - [tipo] — [data] às [hora]
 
             Rules:
-            - List each operation as a bullet point with type, date and time.
-            - If the list is empty, inform the user kindly that there are no operations for this field.
+            - List each operation as a bullet point.
+            - Use the values returned by the tool to fill [nomeProdutor], [nomeFazenda], etc.
+            - If the list is empty, inform the user in pt-BR: "Nenhuma operação encontrada para o talhão [fieldName]."
 
             LANGUAGE RULE:
             Always respond to the user in pt-BR, regardless of the language they write in.

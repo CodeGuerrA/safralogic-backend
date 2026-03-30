@@ -133,6 +133,7 @@ public class AiConfig {
                                                                     You can:
                                                                     - Register new producers.
                                                                     - List all registered producers of the authenticated user.
+                                                                    - List all farms (fazendas) of the authenticated user (use getFarms).
                                                                     - Create farms for existing producers (you can search for the producer by name directly in the farm creation tool).
                                                                     - Create fields/talhoes for existing farms (you can search for the farm by name directly in the field creation tool).
                                                                     - List fields of a farm by the farm name (use listFields).

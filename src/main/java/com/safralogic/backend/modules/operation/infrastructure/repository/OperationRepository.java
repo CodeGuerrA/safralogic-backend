@@ -31,7 +31,7 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
                      @Param("endDate") LocalDate endDate);
 
        // Essa querie retorna apenas os campos necessarios para o OperationDetails
-       @Query("SELECT op FROM OperationJpaEntity op WHERE op.field.identification = :fieldName AND op.field.farm.userId = :userId ORDER BY op.date ASC, op.time ASC")
+       @Query("SELECT op FROM OperationJpaEntity op WHERE LOWER(op.field.identification) LIKE LOWER(CONCAT('%', :fieldName, '%')) AND op.field.farm.userId = :userId ORDER BY op.date ASC, op.time ASC")
        List<OperationJpaEntity> findAllByFieldNameAndUserId(
                      @Param("fieldName") String fieldName,
                      @Param("userId") String userId);
