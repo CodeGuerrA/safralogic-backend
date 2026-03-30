@@ -61,14 +61,14 @@ public class FarmTools {
     }
 
     @Tool(description = "Lists all active farms (fazendas) associated with a specific user. This is helpful when you need to know which farms are available for the current user to perform other actions like creating fields or operations. Returns a list with farm details including name, location, and field count.")
-    public String getFarms(String userId, ToolContext toolContext) {
+    public List<FarmResponseDetails> getFarms(String userId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"getFarms\"}");
 
         try {
             List<FarmResponseDetails> farms = findFarmsByUserIdService.execute(userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"getFarms\"}");
-            return farms.toString();
+            return farms;
         } catch (Exception e) {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"getFarms\"}");
             throw e;
