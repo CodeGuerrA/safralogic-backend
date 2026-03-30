@@ -7,11 +7,11 @@ import com.safralogic.backend.modules.field.domain.dto.response.FieldDomainRespo
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 
 @Mapper(componentModel = "spring")
-public interface FieldMapper {
+public interface FieldMapperDetails {
 
     @Mapping(target = "identification", source = "identification")
     @Mapping(target = "area", source = "area")
     @Mapping(target = "currentCrop", source = "currentCrop")
     @Mapping(target = "soilType", source = "soilType")
-    FieldDomainResponse toDomain(FieldJpaEntity entity);
+    FieldDomainResponse toDetails(FieldJpaEntity entity);
 }
