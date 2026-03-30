@@ -6,7 +6,7 @@ import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
  * DTO de resposta para produtores.
  * Contém os dados básicos e o totalizador de fazendas.
  */
-public record ProducerResponse(
+public record ProducerResponseDetails(
         String name,
         String email,
         String whatsapp,

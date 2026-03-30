@@ -10,7 +10,7 @@ import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FarmCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.farm.application.service.CreateFarmService;
-import com.safralogic.backend.modules.farm.domain.dto.CreateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.producer.application.service.SearchProducerService;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 

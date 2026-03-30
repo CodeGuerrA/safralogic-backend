@@ -18,8 +18,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
 import com.safralogic.backend.modules.farm.application.service.*;
-import com.safralogic.backend.modules.farm.domain.dto.CreateFarmDomainRequest;
-import com.safralogic.backend.modules.farm.domain.dto.UpdateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.fixture.FarmFixture;
 

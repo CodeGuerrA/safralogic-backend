@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
-import com.safralogic.backend.modules.field.domain.dto.response.FieldDomainResponse;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
@@ -115,7 +115,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
     // busque os talhoes pelo nome da fazenda, usado no tool de listar talhoes
     @Override
     @Transactional(readOnly = true)
-    public List<FieldDomainResponse> findByFarmName(String farmName, String userId) {
+    public List<FieldResponseDetails> findByFarmName(String farmName, String userId) {
         try {
             log.debug("Buscando talhoes por nome da fazenda: userId={}, farmName={}", userId, farmName);
             return repository.findByFarmNameAndUserId(farmName, userId).stream()

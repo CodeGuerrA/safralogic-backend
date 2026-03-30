@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponse;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 public interface OperationListPort {
@@ -15,5 +15,5 @@ public interface OperationListPort {
 
     List<Operation> listByUserIdAndMonth(String userId, int month, int year);
 
-    List<OperationResponse> listDetailsByFieldNameAndUserId(String fieldName, String userId);
+    List<OperationResponseDetails> listDetailsByFieldNameAndUserId(String fieldName, String userId);
 }

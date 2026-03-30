@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.producer.domain.dto.response.ProducerResponse;
+import com.safralogic.backend.modules.producer.domain.dto.response.ProducerResponseDetails;
 import com.safralogic.backend.modules.producer.domain.port.ProducerListPort;
 
 import lombok.RequiredArgsConstructor;
@@ -27,7 +27,7 @@ public class FindAllProducerDetailsService {
      * @param userId ID do usuário autenticado
      * @return Lista de detalhes dos produtores encontrados
      */
-    public List<ProducerResponse> execute(String userId) {
+    public List<ProducerResponseDetails> execute(String userId) {
         log.info("Buscando detalhes de todos os produtores: userId={}", userId);
         return listPort.findAllDetailsByUserId(userId);
     }

@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.operation.domain.dto.response;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-public record OperationResponse(
+public record OperationResponseDetails(
         String tipo,
         LocalDate data,
         LocalTime hora,

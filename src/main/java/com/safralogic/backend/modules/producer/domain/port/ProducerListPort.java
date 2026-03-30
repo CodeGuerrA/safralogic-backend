@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import com.safralogic.backend.modules.producer.domain.dto.response.ProducerResponse;
+import com.safralogic.backend.modules.producer.domain.dto.response.ProducerResponseDetails;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 
 /**
@@ -33,5 +33,5 @@ public interface ProducerListPort {
      * Lista todos os produtores de um usuário (sem paginação), retornando DTOs de
      * detalhe.
      */
-    List<ProducerResponse> findAllDetailsByUserId(String userId);
+    List<ProducerResponseDetails> findAllDetailsByUserId(String userId);
 }

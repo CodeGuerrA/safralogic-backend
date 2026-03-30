@@ -14,7 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.producer.application.validator.ProducerDocumentValidator;
 import com.safralogic.backend.modules.producer.application.validator.ProducerEmailValidator;
-import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;

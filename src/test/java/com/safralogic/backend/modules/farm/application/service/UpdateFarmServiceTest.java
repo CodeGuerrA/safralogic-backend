@@ -14,7 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.domain.dto.UpdateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmUpdatePort;

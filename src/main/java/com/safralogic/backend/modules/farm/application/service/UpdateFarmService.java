@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.farm.application.service;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.domain.dto.UpdateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;

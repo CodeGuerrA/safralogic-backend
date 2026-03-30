@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.farm.domain.dto;
+package com.safralogic.backend.modules.farm.domain.dto.request;
 
 /**
  * DOMAIN DTO: Representa os dados necessários para criar uma fazenda.

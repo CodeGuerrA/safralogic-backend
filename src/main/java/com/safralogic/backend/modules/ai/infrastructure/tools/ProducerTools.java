@@ -10,9 +10,9 @@ import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.producer.application.service.CreateProducerService;
-import com.safralogic.backend.modules.producer.application.service.ListProducerService;
-import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
-import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.application.service.FindAllProducerDetailsService;
+import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.dto.response.ProducerResponseDetails;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,17 +21,17 @@ import lombok.RequiredArgsConstructor;
 public class ProducerTools {
 
     private final CreateProducerService createProducerService;
-    private final ListProducerService listProducerService;
+    private final FindAllProducerDetailsService findAllProducerDetailsService;
     private final ToolCallEventBus toolCallEventBus;
 
     // Ferramenta para meu agente listar os produtores.
     @Tool(description = "List all registered producers for the authenticated user.")
-    public List<Producer> listProducers(String userId, ToolContext toolContext) {
+    public List<ProducerResponseDetails> listProducers(String userId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listProducers\"}");
 
         try {
-            List<Producer> producers = listProducerService.executeAll(userId);
+            List<ProducerResponseDetails> producers = findAllProducerDetailsService.execute(userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listProducers\"}");
             return producers;
         } catch (Exception e) {

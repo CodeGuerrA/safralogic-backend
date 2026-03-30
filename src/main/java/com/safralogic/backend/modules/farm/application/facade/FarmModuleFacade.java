@@ -3,8 +3,8 @@ package com.safralogic.backend.modules.farm.application.facade;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import com.safralogic.backend.modules.farm.domain.dto.CreateFarmDomainRequest;
-import com.safralogic.backend.modules.farm.domain.dto.UpdateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 
 /**

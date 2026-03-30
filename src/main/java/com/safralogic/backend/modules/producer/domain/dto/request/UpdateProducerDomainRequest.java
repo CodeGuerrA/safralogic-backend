@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.producer.domain.dto;
+package com.safralogic.backend.modules.producer.domain.dto.request;
 
 import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
 

@@ -10,14 +10,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.producer.application.exception.ProducerBusinessException;
-import com.safralogic.backend.modules.producer.domain.dto.response.ProducerResponse;
+import com.safralogic.backend.modules.producer.domain.dto.response.ProducerResponseDetails;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerListPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSearchPort;
 import com.safralogic.backend.modules.producer.infrastructure.repository.ProducerRepository;
-import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerMapper;
+import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerMapperDetails;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -44,7 +44,7 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
 
     private final ProducerRepository producerRepository;
     private final ProducerPersistenceMapper mapper;
-    private final ProducerMapper producerMapper;
+    private final ProducerMapperDetails producerMapper;
 
     /**
      * Busca um produtor por ID.
@@ -136,7 +136,7 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
     }
 
     @Override
-    public List<ProducerResponse> findAllDetailsByUserId(String userId) {
+    public List<ProducerResponseDetails> findAllDetailsByUserId(String userId) {
         log.debug("Buscando todos os detalhes de produtores para o userId={}", userId);
         try {
             return producerRepository.findByUserId(userId).stream()

@@ -2,7 +2,7 @@ package com.safralogic.backend.modules.farm.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.farm.domain.dto.CreateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;

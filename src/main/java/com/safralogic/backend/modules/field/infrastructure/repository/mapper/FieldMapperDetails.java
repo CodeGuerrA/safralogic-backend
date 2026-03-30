@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.field.infrastructure.repository.mapper;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import com.safralogic.backend.modules.field.domain.dto.response.FieldDomainResponse;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 
 @Mapper(componentModel = "spring")
@@ -13,5 +13,5 @@ public interface FieldMapperDetails {
     @Mapping(target = "area", source = "area")
     @Mapping(target = "currentCrop", source = "currentCrop")
     @Mapping(target = "soilType", source = "soilType")
-    FieldDomainResponse toDetails(FieldJpaEntity entity);
+    FieldResponseDetails toDetails(FieldJpaEntity entity);
 }

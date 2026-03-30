@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
 import com.safralogic.backend.modules.producer.application.validator.ProducerDocumentUpdateValidator;
 import com.safralogic.backend.modules.producer.application.validator.ProducerEmailUpdateValidator;
-import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.dto.request.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;

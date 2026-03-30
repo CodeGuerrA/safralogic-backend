@@ -18,8 +18,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.producer.application.service.*;
-import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
-import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.dto.request.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 

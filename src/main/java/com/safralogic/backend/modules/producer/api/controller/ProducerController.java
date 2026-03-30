@@ -19,8 +19,8 @@ import com.safralogic.backend.modules.producer.api.dto.response.ProducerResponse
 import com.safralogic.backend.modules.producer.api.mapper.ProducerApiMapper;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.producer.application.validator.DocumentUtils;
-import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
-import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.dto.request.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 

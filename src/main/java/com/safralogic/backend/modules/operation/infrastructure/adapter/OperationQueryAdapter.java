@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
-import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponse;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
@@ -119,7 +119,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
-    public List<OperationResponse> listDetailsByFieldNameAndUserId(String fieldName, String userId) {
+    public List<OperationResponseDetails> listDetailsByFieldNameAndUserId(String fieldName, String userId) {
         log.debug("Listando detalhes de operacoes por nome de talhao: fieldName={}, userId={}", fieldName, userId);
         try {
             return repository.findAllByFieldNameAndUserId(fieldName, userId)

@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.operation.infrastructure.repository.mappe
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponse;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 
 @Mapper(componentModel = "spring")
@@ -17,5 +17,5 @@ public interface OperationDetailsMapper {
     @Mapping(target = "cidade", source = "field.farm.city")
     @Mapping(target = "estado", source = "field.farm.state")
     @Mapping(target = "nomeProdutor", source = "field.farm.producer.name")
-    OperationResponse toDetails(OperationJpaEntity entity);
+    OperationResponseDetails toDetails(OperationJpaEntity entity);
 }

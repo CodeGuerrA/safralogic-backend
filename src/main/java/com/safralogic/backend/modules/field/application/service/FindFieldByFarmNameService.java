@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.field.domain.dto.response.FieldDomainResponse;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
 
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,7 @@ public class FindFieldByFarmNameService {
 
     private final FieldListPort listPort;
 
-    public List<FieldDomainResponse> execute(String farmName, String userId) {
+    public List<FieldResponseDetails> execute(String farmName, String userId) {
         log.debug("Executando busca de talhoes por nome da fazenda: farmName={}, userId={}", farmName, userId);
         return listPort.findByFarmName(farmName, userId);
     }

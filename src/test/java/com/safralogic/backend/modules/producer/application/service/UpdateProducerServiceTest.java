@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,12 +13,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
-
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
 import com.safralogic.backend.modules.producer.application.validator.ProducerDocumentUpdateValidator;
 import com.safralogic.backend.modules.producer.application.validator.ProducerEmailUpdateValidator;
-import com.safralogic.backend.modules.producer.domain.dto.UpdateProducerDomainRequest;
+import com.safralogic.backend.modules.producer.domain.dto.request.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;

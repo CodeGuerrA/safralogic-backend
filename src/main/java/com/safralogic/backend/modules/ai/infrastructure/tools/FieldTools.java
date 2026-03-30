@@ -14,7 +14,7 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.service.CreateFieldService;
 import com.safralogic.backend.modules.field.application.service.FindFieldByFarmNameService;
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
-import com.safralogic.backend.modules.field.domain.dto.response.FieldDomainResponse;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,12 +63,12 @@ public class FieldTools {
 
     // Ferramenta para meu agente listar os talhoes de uma fazenda.
     @Tool(description = "List all registered fields for the authenticated user.")
-    public List<FieldDomainResponse> listFields(String farmName, String userId, ToolContext toolContext) {
+    public List<FieldResponseDetails> listFields(String farmName, String userId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listFields\"}");
 
         try {
-            List<FieldDomainResponse> fields = findFieldByFarmNameService.execute(farmName, userId);
+            List<FieldResponseDetails> fields = findFieldByFarmNameService.execute(farmName, userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listFields\"}");
             return fields;
         } catch (Exception e) {

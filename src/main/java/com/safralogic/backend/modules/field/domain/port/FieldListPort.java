@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import com.safralogic.backend.modules.field.domain.dto.response.FieldDomainResponse;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 /**
@@ -14,6 +14,6 @@ import com.safralogic.backend.modules.field.domain.entity.Field;
 public interface FieldListPort {
     Page<Field> findAll(Long farmId, String userId, Pageable pageable);
 
-    List<FieldDomainResponse> findByFarmName(String farmName, String userId);
+    List<FieldResponseDetails> findByFarmName(String farmName, String userId);
 
 }

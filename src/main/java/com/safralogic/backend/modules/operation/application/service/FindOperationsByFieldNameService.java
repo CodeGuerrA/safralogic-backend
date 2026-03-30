@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponse;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
 
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ public class FindOperationsByFieldNameService {
      * @param userId    ID do usuário autenticado
      * @return Lista de detalhes das operações encontradas
      */
-    public List<OperationResponse> execute(String fieldName, String userId) {
+    public List<OperationResponseDetails> execute(String fieldName, String userId) {
         log.info("context=execute, action=findOperationsByFieldName, fieldName={}, userId={}", fieldName, userId);
         return listPort.listDetailsByFieldNameAndUserId(fieldName, userId);
     }
