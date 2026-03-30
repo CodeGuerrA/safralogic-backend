@@ -124,7 +124,8 @@ public class AiConfig {
                         OperationTools operationTools,
                         SoilAnalysisTools soilAnalysisTools,
                         RespondeAgroApiTools agroApiTools,
-                        AgrofitTools agrofitTools) {
+                        AgrofitTools agrofitTools,
+                        HelpTools helpTools) {
                 return builder
                                 .defaultSystem(
                                                 """
@@ -142,6 +143,7 @@ public class AiConfig {
                                                                     - Extract and display data from a stored soil analysis (use extractSoilAnalysisData).
                                                                     - Answer agronomic questions using technical search tools.
                                                                     - Consult agricultural pesticides registered with MAPA via AGROFIT.
+                                                                    - Provide a user guide when the user asks for help or how to use the system (use getUserGuide).
 
                                                                     Whenever the user asks about operations of a specific field, use the listOperationsByFieldName tool.
                                                                     The userId must always be extracted from the request context.
@@ -149,7 +151,8 @@ public class AiConfig {
                                                                 """)
                                 .defaultTools(producerTools, agroApiTools, farmTools, fieldTools, operationTools,
                                                 soilAnalysisTools,
-                                                agrofitTools)
+                                                agrofitTools,
+                                                helpTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
         }

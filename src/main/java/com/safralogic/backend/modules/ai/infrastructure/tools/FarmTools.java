@@ -60,6 +60,7 @@ public class FarmTools {
         }
     }
 
+    // Ferramenta para listar fazendas do usuário
     @Tool(description = "Lists all active farms (fazendas) associated with a specific user. This is helpful when you need to know which farms are available for the current user to perform other actions like creating fields or operations. Returns a list with farm details including name, location, and field count.")
     public List<FarmResponseDetails> getFarms(String userId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
