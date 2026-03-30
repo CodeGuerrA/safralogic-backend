@@ -1,8 +1,11 @@
 package com.safralogic.backend.modules.farm.domain.port;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import com.safralogic.backend.modules.farm.domain.dto.response.FarmResponseDetails;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 
 /**
@@ -22,4 +25,6 @@ public interface FarmListPort {
      * @return página de fazendas
      */
     Page<Farm> listAll(Long producerId, String userId, Pageable pageable);
+
+    List<FarmResponseDetails> findByUserId(String userId);
 }

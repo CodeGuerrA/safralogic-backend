@@ -23,8 +23,9 @@ public class OperationTools {
     private final FindOperationsByFieldNameService findOperationsByFieldNameService;
 
     // Ferramenta para meu agente listar as operações de um talhão pelo nome.
-    @Tool(description = "List all operations for a specific field (talhão) by its name. Returns type, date, time, field name, farm name, city, state and producer name. Use when the user asks about operations, activities or history of a specific field.")
-    public List<OperationResponseDetails> listOperationsByFieldName(String fieldName, String userId, ToolContext toolContext) {
+    @Tool(description = "Lists all agricultural operations (activities/history) for a specific field (talhão) given its identification name and the userId. This is essential when a user asks about the history, activities, or what has been done in a specific field. It returns comprehensive details including operation type, date, time, field identification, farm name, and location.")
+    public List<OperationResponseDetails> listOperationsByFieldName(String fieldName, String userId,
+            ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listOperationsByFieldName\"}");
 

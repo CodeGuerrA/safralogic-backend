@@ -30,7 +30,7 @@ public class FieldTools {
     private final SearchFarmByNameService searchFarmByNameService;
 
     // Ferramenta para meu fazer o cadastro de um talhao.
-    @Tool(description = "Create a new field/talhão in the system. The farm is looked up by name.")
+    @Tool(description = "Useful for creating a new field (talhão) within a specific farm for a user. It requires the farm name, identification (the name of the field), area (in hectares), current crop (e.g., Soy, Corn), soil type, and userId. The farm is automatically looked up by name; if multiple farms with the same name exist, an error will guide the user to be more specific.")
     public String createField(FieldCreationRequest request, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"createField\"}");
@@ -62,7 +62,7 @@ public class FieldTools {
     }
 
     // Ferramenta para meu agente listar os talhoes de uma fazenda.
-    @Tool(description = "List all registered fields for the authenticated user.")
+    @Tool(description = "Lists all registered fields (talhões) for a specific farm and user. This is essential for knowing which fields exist in a farm before performing operations like adding a soil analysis or recording an operation. Requires the farm name and the userId. Returns a list of field details including identification, area, and current crop.")
     public List<FieldResponseDetails> listFields(String farmName, String userId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listFields\"}");

@@ -46,4 +46,8 @@ public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
     // Busca fazendas pelo nome (parcial, case-insensitive) vinculadas a um usuário
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.userId = :userId AND LOWER(f.name) LIKE LOWER(CONCAT('%', :name, '%'))")
     List<FarmJpaEntity> findByNameAndUserId(@Param("name") String name, @Param("userId") String userId);
+
+    // Lista todas as fazendas ativas do usuário logado (sem paginação)
+    @Query("SELECT f FROM FarmJpaEntity f WHERE f.userId = :userId")
+    List<FarmJpaEntity> findByUserId(@Param("userId") String userId);
 }

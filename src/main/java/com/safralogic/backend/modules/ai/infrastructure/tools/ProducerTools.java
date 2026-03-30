@@ -25,7 +25,7 @@ public class ProducerTools {
     private final ToolCallEventBus toolCallEventBus;
 
     // Ferramenta para meu agente listar os produtores.
-    @Tool(description = "List all registered producers for the authenticated user.")
+    @Tool(description = "Lists all active producers (produtores) associated with a specific user. This should be the first step when the user wants to manage, update, or associate farms with a producer. It returns detailed information about each producer, including name, contact info, and documents.")
     public List<ProducerResponseDetails> listProducers(String userId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listProducers\"}");
@@ -41,7 +41,7 @@ public class ProducerTools {
     }
 
     // Ferramenta para meu agente fazer o cadastro de um produtor.
-    @Tool(description = "Create a new producer in the system. documentType must be CPF or CNPJ.")
+    @Tool(description = "Useful for registering a new agricultural producer (produtor) in the system. It requires the producer's name, email, WhatsApp, document number, document type (must be either 'CPF' for individuals or 'CNPJ' for companies), and the userId. This is a foundational step before adding farms or fields.")
     public void createProducer(ProducerCreationRequest request, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"createProducer\"}");

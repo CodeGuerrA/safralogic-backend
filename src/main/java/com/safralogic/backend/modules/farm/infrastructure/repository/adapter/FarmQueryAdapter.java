@@ -10,11 +10,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmBusinessException;
+import com.safralogic.backend.modules.farm.domain.dto.response.FarmResponseDetails;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmListPort;
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmDetailsMapper;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -40,6 +42,7 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
 
     private final FarmRepository farmRepository;
     private final FarmPersistenceMapper mapper;
+    private final FarmDetailsMapper farmDetailsMapper;
 
     /**
      * Busca uma fazenda por ID.
@@ -117,6 +120,25 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
             throw new FarmBusinessException(
                     FarmErrorCode.FARM_READ_FAILED,
                     "Erro ao listar fazendas",
+                    null,
+                    e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FarmResponseDetails> findByUserId(String userId) {
+
+        try {
+            return farmRepository.findByUserId(userId).stream()
+                    .map(farmDetailsMapper::toDetails)
+                    .toList();
+
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar fazendas por userId: userId={}, erro={}", userId, e.getMessage(), e);
+            throw new FarmBusinessException(
+                    FarmErrorCode.FARM_READ_FAILED,
+                    "Erro ao buscar fazendas por userId",
                     null,
                     e);
         }

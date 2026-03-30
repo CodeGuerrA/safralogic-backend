@@ -10,7 +10,9 @@ import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FarmCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.farm.application.service.CreateFarmService;
+import com.safralogic.backend.modules.farm.application.service.FindFarmsByUserIdService;
 import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.response.FarmResponseDetails;
 import com.safralogic.backend.modules.producer.application.service.SearchProducerService;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 
@@ -23,9 +25,10 @@ public class FarmTools {
     private final CreateFarmService createFarmService;
     private final SearchProducerService searchProducerService;
     private final ToolCallEventBus toolCallEventBus;
+    private final FindFarmsByUserIdService findFarmsByUserIdService;
 
     // Ferramenta para meu agente fazer o cadastro de uma fazenda.
-    @Tool(description = "Create a new farm. The producer is looked up by name.")
+    @Tool(description = "Useful for creating a new farm (fazenda) for a specific producer and user. It requires the farm name, city, state, producer name, and userId. The producer is automatically looked up by name; if the name is ambiguous or not found, an error message will guide the user.")
     public String createFarm(FarmCreationRequest request, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"createFarm\"}");
@@ -53,6 +56,21 @@ public class FarmTools {
                     + producers.get(0).getName() + ".";
         } catch (Exception e) {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"createFarm\"}");
+            throw e;
+        }
+    }
+
+    @Tool(description = "Lists all active farms (fazendas) associated with a specific user. This is helpful when you need to know which farms are available for the current user to perform other actions like creating fields or operations. Returns a list with farm details including name, location, and field count.")
+    public String getFarms(String userId, ToolContext toolContext) {
+        String requestId = ExtractUtils.extractRequestId(toolContext);
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"getFarms\"}");
+
+        try {
+            List<FarmResponseDetails> farms = findFarmsByUserIdService.execute(userId);
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"getFarms\"}");
+            return farms.toString();
+        } catch (Exception e) {
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"getFarms\"}");
             throw e;
         }
     }
