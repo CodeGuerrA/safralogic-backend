@@ -8,7 +8,7 @@ import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.modules.operation.domain.dto.CreateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
 

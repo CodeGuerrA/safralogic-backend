@@ -4,8 +4,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldDomainResponse;
+import com.safralogic.backend.modules.field.domain.port.FieldListPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,10 +18,10 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class FindFieldByFarmNameService {
 
-    private final FieldFindPort findPort;
+    private final FieldListPort listPort;
 
-    public List<Field> execute(String farmName, String userId) {
+    public List<FieldDomainResponse> execute(String farmName, String userId) {
         log.debug("Executando busca de talhoes por nome da fazenda: farmName={}, userId={}", farmName, userId);
-        return findPort.findByFarmName(farmName, userId);
+        return listPort.findByFarmName(farmName, userId);
     }
 }

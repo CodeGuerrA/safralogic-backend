@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.operation.domain.dto;
+package com.safralogic.backend.modules.operation.domain.dto.request;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

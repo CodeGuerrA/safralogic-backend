@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-import com.safralogic.backend.modules.operation.domain.dto.UpdateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 

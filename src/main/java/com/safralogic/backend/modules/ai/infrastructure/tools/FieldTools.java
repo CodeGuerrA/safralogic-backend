@@ -8,13 +8,13 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FieldCreationRequest;
-import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FieldSummary;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.farm.application.service.SearchFarmByNameService;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.service.CreateFieldService;
 import com.safralogic.backend.modules.field.application.service.FindFieldByFarmNameService;
-import com.safralogic.backend.modules.field.domain.dto.CreateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldDomainResponse;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,15 +63,12 @@ public class FieldTools {
 
     // Ferramenta para meu agente listar os talhoes de uma fazenda.
     @Tool(description = "List all registered fields for the authenticated user.")
-    public List<FieldSummary> listFields(String farmName, String userId, ToolContext toolContext) {
+    public List<FieldDomainResponse> listFields(String farmName, String userId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listFields\"}");
 
         try {
-            List<FieldSummary> fields = findFieldByFarmNameService.execute(farmName, userId)
-                    .stream()
-                    .map(FieldSummary::from)
-                    .toList();
+            List<FieldDomainResponse> fields = findFieldByFarmNameService.execute(farmName, userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listFields\"}");
             return fields;
         } catch (Exception e) {

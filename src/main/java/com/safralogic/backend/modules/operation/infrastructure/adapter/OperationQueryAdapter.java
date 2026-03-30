@@ -11,12 +11,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponse;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
+import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationDetailsMapper;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     private final OperationRepository repository;
     private final OperationPersistenceMapper mapper;
+    private final OperationDetailsMapper detailsMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -111,6 +114,23 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             log.error("Erro ao listar operacoes do mes: userId={}, erro={}", userId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
                     "Erro ao listar operacoes do mes", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OperationResponse> listDetailsByFieldNameAndUserId(String fieldName, String userId) {
+        log.debug("Listando detalhes de operacoes por nome de talhao: fieldName={}, userId={}", fieldName, userId);
+        try {
+            return repository.findAllByFieldNameAndUserId(fieldName, userId)
+                    .stream()
+                    .map(detailsMapper::toDetails)
+                    .toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar detalhes de operacoes por nome de talhao: fieldName={}, erro={}", fieldName,
+                    e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar detalhes de operacoes por nome de talhao", null, e);
         }
     }
 }

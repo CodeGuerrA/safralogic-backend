@@ -6,7 +6,7 @@ import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundExc
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
-import com.safralogic.backend.modules.field.domain.dto.UpdateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;

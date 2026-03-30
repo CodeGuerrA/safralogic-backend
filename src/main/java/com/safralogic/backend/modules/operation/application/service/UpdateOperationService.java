@@ -2,7 +2,7 @@ package com.safralogic.backend.modules.operation.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.operation.domain.dto.UpdateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 

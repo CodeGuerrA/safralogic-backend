@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
-import com.safralogic.backend.modules.operation.domain.dto.CreateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;

@@ -5,8 +5,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.operation.application.service.*;
-import com.safralogic.backend.modules.operation.domain.dto.CreateOperationDomainRequest;
-import com.safralogic.backend.modules.operation.domain.dto.UpdateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 import lombok.RequiredArgsConstructor;

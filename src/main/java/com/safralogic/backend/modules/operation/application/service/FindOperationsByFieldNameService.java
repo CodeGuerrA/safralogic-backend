@@ -1,0 +1,35 @@
+package com.safralogic.backend.modules.operation.application.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponse;
+import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Serviço responsável por buscar todas as operações de um talhão pelo seu nome
+ * (identification).
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class FindOperationsByFieldNameService {
+
+    private final OperationListPort listPort;
+
+    /**
+     * Busca operações vinculadas ao nome do talhão para o usuário informado.
+     *
+     * @param fieldName Nome (identificação) do talhão
+     * @param userId    ID do usuário autenticado
+     * @return Lista de detalhes das operações encontradas
+     */
+    public List<OperationResponse> execute(String fieldName, String userId) {
+        log.info("context=execute, action=findOperationsByFieldName, fieldName={}, userId={}", fieldName, userId);
+        return listPort.listDetailsByFieldNameAndUserId(fieldName, userId);
+    }
+}

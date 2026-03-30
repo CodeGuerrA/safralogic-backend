@@ -18,8 +18,8 @@ import com.safralogic.backend.modules.field.api.dto.request.UpdateFieldRequest;
 import com.safralogic.backend.modules.field.api.dto.response.FieldResponse;
 import com.safralogic.backend.modules.field.api.mapper.FieldApiMapper;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
-import com.safralogic.backend.modules.field.domain.dto.CreateFieldDomainRequest;
-import com.safralogic.backend.modules.field.domain.dto.UpdateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 

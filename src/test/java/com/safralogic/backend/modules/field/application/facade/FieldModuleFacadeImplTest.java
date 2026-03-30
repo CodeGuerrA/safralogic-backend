@@ -17,8 +17,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
 import com.safralogic.backend.modules.field.application.service.*;
-import com.safralogic.backend.modules.field.domain.dto.CreateFieldDomainRequest;
-import com.safralogic.backend.modules.field.domain.dto.UpdateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 @ExtendWith(MockitoExtension.class)

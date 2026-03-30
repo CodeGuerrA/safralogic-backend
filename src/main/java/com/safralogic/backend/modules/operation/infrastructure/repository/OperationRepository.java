@@ -14,20 +14,25 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.entity
 
 public interface OperationRepository extends JpaRepository<OperationJpaEntity, Long> {
 
-    @Query(value = "SELECT op FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId",
-           countQuery = "SELECT COUNT(op) FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId")
-    Page<OperationJpaEntity> findAllByUserId(@Param("userId") String userId, Pageable pageable);
+       @Query(value = "SELECT op FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId", countQuery = "SELECT COUNT(op) FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId")
+       Page<OperationJpaEntity> findAllByUserId(@Param("userId") String userId, Pageable pageable);
 
-    List<OperationJpaEntity> findByFieldId(Long fieldId);
+       List<OperationJpaEntity> findByFieldId(Long fieldId);
 
-    @Query("SELECT op FROM OperationJpaEntity op WHERE op.cycleId = :cycleId ORDER BY op.date DESC")
-    Page<OperationJpaEntity> findByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.cycleId = :cycleId ORDER BY op.date DESC")
+       Page<OperationJpaEntity> findByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
 
-    boolean existsByCycleIdAndStatus(Long cycleId, OperationStatus status);
+       boolean existsByCycleIdAndStatus(Long cycleId, OperationStatus status);
 
-    @Query("SELECT op FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId AND op.date >= :startDate AND op.date < :endDate ORDER BY op.field.farm.name ASC, op.field.id ASC, op.date ASC")
-    List<OperationJpaEntity> findByUserIdAndDateBetween(
-            @Param("userId") String userId,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate);
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId AND op.date >= :startDate AND op.date < :endDate ORDER BY op.field.farm.name ASC, op.field.id ASC, op.date ASC")
+       List<OperationJpaEntity> findByUserIdAndDateBetween(
+                     @Param("userId") String userId,
+                     @Param("startDate") LocalDate startDate,
+                     @Param("endDate") LocalDate endDate);
+
+       // Essa querie retorna apenas os campos necessarios para o OperationDetails
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.field.identification = :fieldName AND op.field.farm.userId = :userId ORDER BY op.date ASC, op.time ASC")
+       List<OperationJpaEntity> findAllByFieldNameAndUserId(
+                     @Param("fieldName") String fieldName,
+                     @Param("userId") String userId);
 }

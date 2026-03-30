@@ -3,8 +3,8 @@ package com.safralogic.backend.modules.operation.application.facade;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import com.safralogic.backend.modules.operation.domain.dto.CreateOperationDomainRequest;
-import com.safralogic.backend.modules.operation.domain.dto.UpdateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 public interface OperationModuleFacade {

@@ -10,12 +10,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldDomainResponse;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
+import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldMapper;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -31,6 +33,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
 
     private final FieldRepository repository;
     private final FieldPersistenceMapper mapper;
+    private final FieldMapper fieldMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -109,13 +112,14 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
         }
     }
 
+    // busque os talhoes pelo nome da fazenda, usado no tool de listar talhoes
     @Override
     @Transactional(readOnly = true)
-    public List<Field> findByFarmName(String farmName, String userId) {
+    public List<FieldDomainResponse> findByFarmName(String farmName, String userId) {
         try {
             log.debug("Buscando talhoes por nome da fazenda: userId={}, farmName={}", userId, farmName);
             return repository.findByFarmNameAndUserId(farmName, userId).stream()
-                    .map(mapper::toDomainEntity)
+                    .map(fieldMapper::toDomain)
                     .toList();
         } catch (Exception e) {
             log.error("Erro na busca de talhoes por nome da fazenda: erro={}", e.getMessage(), e);

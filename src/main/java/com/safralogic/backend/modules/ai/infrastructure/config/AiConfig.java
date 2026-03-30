@@ -136,13 +136,13 @@ public class AiConfig {
                                                                     - Create farms for existing producers (you can search for the producer by name directly in the farm creation tool).
                                                                     - Create fields/talhoes for existing farms (you can search for the farm by name directly in the field creation tool).
                                                                     - List fields of a farm by the farm name (use listFields).
-                                                                    - Consult current month's operations grouped by farm and field (use listOperationsThisMonth).
+                                                                    - List operations of a specific field by its name (use listOperationsByFieldName).
                                                                     - List soil analyses for a specific field (use listSoilAnalysesByField).
                                                                     - Extract and display data from a stored soil analysis (use extractSoilAnalysisData).
                                                                     - Answer agronomic questions using technical search tools.
                                                                     - Consult agricultural pesticides registered with MAPA via AGROFIT.
 
-                                                                    Whenever the user asks about scheduled or planned operations, use the listOperationsThisMonth tool.
+                                                                    Whenever the user asks about operations of a specific field, use the listOperationsByFieldName tool.
                                                                     The userId must always be extracted from the request context.
                                                                     Always respond to the user in Portuguese (pt-BR).
                                                                 """)

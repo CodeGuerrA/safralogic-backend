@@ -1,12 +1,12 @@
-package com.safralogic.backend.modules.field.domain.dto;
+package com.safralogic.backend.modules.field.domain.dto.request;
 
 import java.math.BigDecimal;
 
 /**
- * Domain Request para criar um Field (Talhão).
+ * Domain Request para atualizar um Field (Talhão).
  */
-public record CreateFieldDomainRequest(
-                Long farmId,
+public record UpdateFieldDomainRequest(
+                Long id,
                 String identification,
                 BigDecimal area,
                 String currentCrop,
