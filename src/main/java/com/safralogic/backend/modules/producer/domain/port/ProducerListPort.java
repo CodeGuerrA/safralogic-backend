@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.producer.domain.port;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -20,4 +22,9 @@ public interface ProducerListPort {
      * @return página de produtores
      */
     Page<Producer> findAll(String userId, Pageable pageable);
+
+    /**
+     * Lista todos os produtores de um usuário (sem paginação).
+     */
+    List<Producer> findByUserId(String userId);
 }

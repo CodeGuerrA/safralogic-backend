@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.producer.application.event.ProducerDeletedEvent;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
-import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
+import com.safralogic.backend.modules.producer.domain.port.ProducerListPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 
 import lombok.RequiredArgsConstructor;
@@ -33,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class DeactivateProducersByUserIdService {
 
-    private final ProducerFindPort findPort;
+    private final ProducerListPort listPort;
     private final ProducerSavePort savePort;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -51,7 +51,7 @@ public class DeactivateProducersByUserIdService {
     public void execute(String userId) {
         log.info("Iniciando inativacao em cascata de produtores para o usuario: userId={}", userId);
 
-        List<Producer> producers = findPort.findByUserId(userId);
+        List<Producer> producers = listPort.findByUserId(userId);
 
         if (producers.isEmpty()) {
             log.info("Nenhum produtor encontrado para inativar. userId={}", userId);

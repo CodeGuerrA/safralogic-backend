@@ -1,7 +1,5 @@
 package com.safralogic.backend.modules.producer.application.service;
 
-import java.util.List;
-
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
@@ -30,10 +28,6 @@ public class FindProducerService {
      * @throws ProducerNotFoundException se o produtor não existir ou estiver
      *                                   inativo
      */
-    public List<Producer> executeAll(String userId) {
-        log.info("Listando todos os produtores: userId={}", userId);
-        return findPort.findByUserId(userId);
-    }
 
     public Producer execute(Long id, String userId) {
         log.info("Buscando produtor: id={}, userId={}", id, userId);

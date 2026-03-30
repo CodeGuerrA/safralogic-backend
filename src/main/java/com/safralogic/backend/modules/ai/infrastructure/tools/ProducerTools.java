@@ -10,7 +10,7 @@ import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.producer.application.service.CreateProducerService;
-import com.safralogic.backend.modules.producer.application.service.FindProducerService;
+import com.safralogic.backend.modules.producer.application.service.ListProducerService;
 import com.safralogic.backend.modules.producer.domain.dto.CreateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 
@@ -21,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 public class ProducerTools {
 
     private final CreateProducerService createProducerService;
-    private final FindProducerService findProducerService;
+    private final ListProducerService listProducerService;
     private final ToolCallEventBus toolCallEventBus;
 
     // Ferramenta para meu agente listar os produtores.
@@ -31,7 +31,7 @@ public class ProducerTools {
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listProducers\"}");
 
         try {
-            List<Producer> producers = findProducerService.executeAll(userId);
+            List<Producer> producers = listProducerService.executeAll(userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listProducers\"}");
             return producers;
         } catch (Exception e) {

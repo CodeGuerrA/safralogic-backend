@@ -26,9 +26,8 @@ import lombok.extern.slf4j.Slf4j;
  * Isola o domínio de detalhes JPA — o domínio nunca conhece JPA diretamente.
  *
  * Implementa:
- * - ProducerFindPort: busca por ID (apenas ativos, via @SQLRestriction na
- * entidade)
- * - ProducerListPort: listagem paginada (apenas ativos)
+ * - ProducerFindPort: busca por ID (apenas ativos)
+ * - ProducerListPort: listagem paginada e listagem total por usuário
  * - ProducerSearchPort: busca por nome ou documento (barra de pesquisa)
  *
  * SEGURANÇA: Todas as queries são gerenciadas pelo JPA/Hibernate via
