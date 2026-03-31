@@ -52,27 +52,27 @@ public class ChatWorker {
 
       Posso te ajudar com:
 
-      **Agronomy**
+      **Agronomia**
       - Cálculos de calagem, gessagem e adubação NPK
       - Interpretação de análises de solo
       - Recomendações técnicas para culturas do Cerrado
       - Consulta de defensivos registrados no MAPA (AGROFIT)
 
-      **Producer Management**
+      **Gestão de Produtores**
       - Cadastrar novo produtor
       - Listar produtores cadastrados
 
-      **Farm Management**
+      **Gestão de Fazendas**
       - Cadastrar nova fazenda para um produtor
 
-      **Field Management**
+      **Gestão de Talhões**
       - Cadastrar novo talhão em uma fazenda
       - Listar talhões de uma fazenda
 
-      **Operations Management**
+      **Gestão de Operações**
       - Listar todas as operações agendadas por fazenda e talhão
 
-      **Help & User Guide**
+      **Ajuda e Guia de Uso**
       - Solicite um guia completo de uso do sistema
       - Aprenda o que posso fazer por você
 

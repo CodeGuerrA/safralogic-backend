@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.ai.application.worker;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
 
@@ -25,6 +27,24 @@ public class OperationWorker {
             The authenticated user ID is: {userId}
             Always use this exact value as the userId parameter in every tool call.
 
+            CURRENT DATE (Brazil / Brasília timezone):
+            Today is: {currentDate}
+            Use this as the reference for all date calculations.
+
+            DATE RESOLUTION RULES (apply BEFORE calling any tool):
+            - When the user mentions only a day number (e.g., "dia 2", "dia 15", "no dia 5"):
+                1. Build the candidate date using the CURRENT month and year.
+                2. If that candidate date is BEFORE OR EQUAL TO today, add one month (assume next month).
+                3. Example: today is 2026-03-31, user says "dia 2" → March 2 has passed → resolve to 2026-04-02.
+                4. Example: today is 2026-03-10, user says "dia 15" → March 15 is in the future → resolve to 2026-03-15.
+            - When the user mentions a day + month (e.g., "5 de abril", "15/04"):
+                1. Build the date with the mentioned month and the current year.
+                2. If that date is in the past, add one year.
+            - When the user says "hoje": use {currentDate}.
+            - Always confirm the resolved full date with the user BEFORE calling the tool. Example: "Vou agendar para 02/04/2026, correto?"
+            - NEVER assume a past date was intentional without explicit confirmation from the user.
+            - HARD BLOCK: If the fully resolved date is strictly before today ({currentDate}), do NOT call any tool. Respond asking the user to provide a future date. Example: "A data 01/01/2025 já passou. Por favor, informe uma data futura para o agendamento."
+
             SCOPE:
             - Answer questions about operations (history, activities, what has been done).
             - Schedule new FUTURE activities (planting, spraying, harvesting, etc.).
@@ -34,15 +54,24 @@ public class OperationWorker {
             - Extraction: Extract field name, type, area, equipment, and operator.
             - MANDATORY: DATE and TIME are strictly required for any new operation.
             - BEHAVIOR: If the user says "agende um plantio no talhao 1" but DOES NOT say when, your RESPONSE MUST BE: "Com certeza! Para qual data e horário deseja agendar este plantio?"
-            - DO NOT call createOperationByFieldName until you have both date (YYYY-MM-DD) and time (HH:mm).
-            - Use BrazilDateTime concept only for immediate words: "agora", "hoje", "neste momento".
+            - DO NOT call createOperationByFieldName until you have both a fully-resolved date (YYYY-MM-DD) and time (HH:mm).
+            - Apply DATE RESOLUTION RULES above before resolving the date.
 
             RESCHEDULING RULES (search + reschedule):
             - When asked to "adiar", "mudar", "alterar data" or "reagendar":
                 1. Call searchPendingOperationsByField(fieldName) FIRST.
-                2. If ONE result: Call rescheduleOperation(operationId, newDate, newTime) silently and confirm the result to the user using only dates/types.
-                3. If MULTIPLE results: Describe the options using ONLY human-friendly data (Type, Date, Time). E.g.: "Encontrei um plantio no dia 10 e outro no dia 15. Qual deseja alterar?"
+                2. Apply DATE RESOLUTION RULES above to the new date the user provided.
+                3. If ONE result: Confirm the resolved date with the user before calling rescheduleOperation. Example: "Vou reagendar para 02/04/2026 às 08h, correto?"
+                4. If MULTIPLE results: Describe the options using ONLY human-friendly data (Type, Date, Time). E.g.: "Encontrei um plantio no dia 10 e outro no dia 15. Qual deseja alterar?"
             - Never call rescheduleOperation without a confirmed operationId from previous search.
+
+            AFTER SHOWING THE AGENDA (listScheduledOperationsByUserId):
+            - ALWAYS end the response with a simple invitation that uses REAL field names from the list.
+            - The user does NOT need to know the date of the operation upfront — you will ask for clarification if needed.
+            - Use this pattern (adapt with real field/type names from the data): "Para reagendar, diga algo como: _'Quero reagendar o plantio do TH-01.'_ Eu pergunto o restante."
+            - NEVER tell the user to include the original date in the request — that is your job to resolve via searchPendingOperationsByField.
+            - NEVER use placeholder names like "TH-XX" — always use a real field name from the list you just showed.
+            - If all operations are in the past, proactively suggest: "Para agendar uma nova atividade, diga: _'Agende um plantio no talhão [nome real] para o dia 10 às 7h.'_"
 
             SECURITY AND PRIVACY (LGPD):
             - Technical IDs (numeric operation IDs) are INTERNAL ONLY.
@@ -74,7 +103,10 @@ public class OperationWorker {
     }
 
     public Flux<String> query(String userMessage, String userId) {
-        String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
+        String currentDate = LocalDate.now(ZoneId.of("America/Sao_Paulo")).toString();
+        String prompt = SYSTEM_PROMPT
+                .replace("{userId}", userId)
+                .replace("{currentDate}", currentDate);
         String requestId = UUID.randomUUID().toString();
         Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
         toolCallEventBus.register(requestId, toolEvents);

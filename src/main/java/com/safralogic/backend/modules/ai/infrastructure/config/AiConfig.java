@@ -23,9 +23,9 @@ public class AiConfig {
 
         @Bean
         public ChatClient chatAgent(ChatClient.Builder builder, RespondeAgroApiTools agroApiTools,
-                        AgrofitTools agrofitTools) {
+                        AgrofitTools agrofitTools, HelpTools helpTools) {
                 return builder
-                                .defaultTools(agroApiTools, agrofitTools)
+                                .defaultTools(agroApiTools, agrofitTools, helpTools)
                                 .build();
         }
 

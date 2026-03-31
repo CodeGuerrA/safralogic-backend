@@ -42,28 +42,43 @@ public class OperationTools {
     @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
     public List<OperationAIPendingResponse> searchPendingOperationsByField(
             @ToolParam(description = "The name of the field to search for.") String fieldName,
+            @ToolParam(description = "The authenticated user ID.") String userId,
             ToolContext toolContext) {
-        String userId = ExtractUtils.extractRequestId(toolContext);
-        if (userId == null)
-            return List.of();
+        String requestId = ExtractUtils.extractRequestId(toolContext);
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchPendingOperationsByField\"}");
 
-        return findPendingOperationsByFieldNameService.execute(fieldName, userId);
+        if (userId == null || userId.isBlank()) {
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchPendingOperationsByField\"}");
+            return List.of();
+        }
+
+        try {
+            List<OperationAIPendingResponse> results = findPendingOperationsByFieldNameService.execute(fieldName,
+                    userId);
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchPendingOperationsByField\"}");
+            return results;
+        } catch (Exception e) {
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"searchPendingOperationsByField\"}");
+            throw e;
+        }
     }
 
     @Tool(description = "Updates the date and time of an existing operation. Use searchPendingOperationsByField first to get the correct operation ID if not sure. Date format: YYYY-MM-DD, Time format: HH:mm.")
     public String rescheduleOperation(
             RescheduleOperationRequest request,
             ToolContext toolContext) {
-        String userId = ExtractUtils.extractRequestId(toolContext);
-        if (userId == null)
-            return "Erro: Usuário não autenticado.";
+        String requestId = ExtractUtils.extractRequestId(toolContext);
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"rescheduleOperation\"}");
 
         try {
             LocalDate date = LocalDate.parse(request.newDate());
             LocalTime time = LocalTime.parse(request.newTime());
-            rescheduleService.execute(userId, request.operationId(), date, time);
+            rescheduleService.execute(request.userId(), request.operationId(), date, time);
+
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"rescheduleOperation\"}");
             return "Operação reagendada com sucesso para " + request.newDate() + " às " + request.newTime() + ".";
         } catch (Exception e) {
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"rescheduleOperation\"}");
             return "Erro ao reagendar operação: " + e.getMessage();
         }
     }
