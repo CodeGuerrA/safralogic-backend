@@ -10,21 +10,16 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
-import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationAIPendingResponse;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationByFieldNameCreationRequest;
-import com.safralogic.backend.modules.ai.infrastructure.tools.mapper.OperationAIMapper;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.modules.operation.application.service.CreateOperationService;
-import com.safralogic.backend.modules.operation.application.service.FindOperationsByFieldNameService;
-import com.safralogic.backend.modules.operation.application.service.ListScheduledOperationsService;
-import com.safralogic.backend.modules.operation.application.service.RescheduleOperationService;
+import com.safralogic.backend.modules.operation.application.service.*;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
-import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,8 +35,7 @@ public class OperationTools {
     private final CreateOperationService createOperationService;
     private final FieldFindPort fieldFindPort;
     private final CycleFindPort cycleFindPort;
-    private final OperationRepository repository;
-    private final OperationAIMapper aiMapper;
+    private final FindPendingOperationsByFieldNameService findPendingOperationsByFieldNameService;
     private final RescheduleOperationService rescheduleService;
 
     @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
@@ -52,10 +46,7 @@ public class OperationTools {
         if (userId == null)
             return List.of();
 
-        return repository.findPendingByFieldNameAndUserId(fieldName, userId)
-                .stream()
-                .map(aiMapper::toPendingResponse)
-                .toList();
+        return findPendingOperationsByFieldNameService.execute(fieldName, userId);
     }
 
     @Tool(description = "Updates the date and time of an existing operation. Use searchPendingOperationsByField first to get the correct operation ID if not sure. Date format: YYYY-MM-DD, Time format: HH:mm.")

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -18,6 +19,7 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
+import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationAIMapper;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationDetailsMapper;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
 
@@ -35,6 +37,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
     private final OperationRepository repository;
     private final OperationPersistenceMapper mapper;
     private final OperationDetailsMapper detailsMapper;
+    private final OperationAIMapper aiMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -164,6 +167,23 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
                     userId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
                     "Erro ao listar operacoes pendentes por talhao", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OperationAIPendingResponse> findPendingByFieldNameAndUserId(String fieldName, String userId) {
+        log.debug("Buscando operacoes pendentes por talhao: fieldName={}, userId={}", fieldName, userId);
+        try {
+            return repository.findPendingByFieldNameAndUserId(fieldName, userId)
+                    .stream()
+                    .map(aiMapper::toPendingResponse)
+                    .toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar operacoes pendentes por talhao: fieldName={}, userId={}, erro={}", fieldName,
+                    userId, e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao buscar operacoes pendentes por talhao", null, e);
         }
     }
 }

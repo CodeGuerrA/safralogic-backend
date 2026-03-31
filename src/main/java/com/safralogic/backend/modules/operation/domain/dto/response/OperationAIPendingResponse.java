@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.tools.dto;
+package com.safralogic.backend.modules.operation.domain.dto.response;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

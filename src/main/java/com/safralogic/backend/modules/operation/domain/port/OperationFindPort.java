@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.operation.domain.port;
 import java.util.List;
 import java.util.Optional;
 
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 /**
@@ -32,4 +33,13 @@ public interface OperationFindPort {
     List<Operation> findByFieldId(Long fieldId);
 
     boolean existsPendingByCycleId(Long cycleId);
+
+    /**
+     * Busca operações com status PENDING por nome de talhão e ID de usuário.
+     *
+     * @param fieldName Nome (parcial) do talhão
+     * @param userId    ID do usuário
+     * @return Lista de operações encontradas
+     */
+    List<OperationAIPendingResponse> findPendingByFieldNameAndUserId(String fieldName, String userId);
 }

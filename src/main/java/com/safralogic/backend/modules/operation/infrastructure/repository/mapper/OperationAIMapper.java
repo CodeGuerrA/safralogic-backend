@@ -1,9 +1,9 @@
-package com.safralogic.backend.modules.ai.infrastructure.tools.mapper;
+package com.safralogic.backend.modules.operation.infrastructure.repository.mapper;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationAIPendingResponse;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 
 /**
