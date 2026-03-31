@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
+import com.safralogic.backend.shared.util.DocumentHashingUtil;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,7 @@ public class UpdateProducerService {
     private final ProducerEmailUpdateValidator emailUpdateValidator;
     private final ProducerDocumentUpdateValidator documentUpdateValidator;
     private final ProducerFindPort findPort;
+    private final DocumentHashingUtil documentHashingUtil;
 
     /**
      * Atualiza os dados de um produtor existente.
@@ -41,15 +43,18 @@ public class UpdateProducerService {
         Producer producer = findPort.findById(request.id(), request.userId())
                 .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND,
                         "Produtor não encontrado", request.id()));
+
+        String hashedDocument = documentHashingUtil.hash(request.document());
+
         // Valida as mudanças de email e documento
         emailUpdateValidator.validate(producer, request.email());
-        documentUpdateValidator.validate(producer, request.document());
+        documentUpdateValidator.validate(producer, hashedDocument);
 
         producer.update(
                 request.name(),
                 request.email(),
                 request.whatsapp(),
-                request.document(),
+                hashedDocument,
                 request.documentType());
 
         Producer updatedProducer = updatePort.update(producer);

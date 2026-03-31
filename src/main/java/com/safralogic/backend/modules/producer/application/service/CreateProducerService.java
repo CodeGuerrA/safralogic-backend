@@ -7,6 +7,7 @@ import com.safralogic.backend.modules.producer.application.validator.ProducerEma
 import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
+import com.safralogic.backend.shared.util.DocumentHashingUtil;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ public class CreateProducerService {
     private final ProducerSavePort savePort;
     private final ProducerEmailValidator emailValidator;
     private final ProducerDocumentValidator documentValidator;
+    private final DocumentHashingUtil documentHashingUtil;
 
     /**
      * Cria um novo produtor e persiste no banco de dados.
@@ -33,7 +35,8 @@ public class CreateProducerService {
         log.info("Iniciando criação de produtor: {}", request.name());
 
         String email = emailValidator.validate(request.email());
-        String document = documentValidator.validate(request.document());
+        String hashedDocument = documentHashingUtil.hash(request.document());
+        String document = documentValidator.validate(hashedDocument);
         Producer producer = Producer.builder()
                 .name(request.name())
                 .email(email)

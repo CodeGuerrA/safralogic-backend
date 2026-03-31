@@ -33,13 +33,13 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
     @Query(value = "SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId", countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p WHERE p.userId = :userId")
     Page<ProducerJpaEntity> findAllProducers(@Param("userId") String userId, @NonNull Pageable pageable);
 
-    // Busca paginada por nome (prefixo, case-insensitive) ou documento (prefixo)
-    @Query(value = "SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId AND (" +
-            "LOWER(p.name) LIKE LOWER(CONCAT(:query, '%')) OR " +
-            "p.document LIKE CONCAT(:query, '%'))", countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p WHERE p.userId = :userId AND ("
-                    +
-                    "LOWER(p.name) LIKE LOWER(CONCAT(:query, '%')) OR " +
-                    "p.document LIKE CONCAT(:query, '%'))")
+    // Busca paginada por nome (prefixo, case-insensitive).
+    // Busca por documento foi removida: o campo é armazenado como hash HMAC-SHA256
+    // e não suporta pesquisa por prefixo/substring.
+    @Query(value = "SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId AND " +
+            "LOWER(p.name) LIKE LOWER(CONCAT(:query, '%'))",
+            countQuery = "SELECT COUNT(p) FROM ProducerJpaEntity p WHERE p.userId = :userId AND " +
+                    "LOWER(p.name) LIKE LOWER(CONCAT(:query, '%'))")
     Page<ProducerJpaEntity> search(@Param("userId") String userId, @Param("query") String query, Pageable pageable);
 
     // Busca um produtor pelo ID garantindo que pertence ao usuário (isolamento de
