@@ -11,7 +11,6 @@ public interface OperationDetailsMapper {
 
     @Mapping(target = "tipo", source = "type.description")
     @Mapping(target = "data", source = "date")
-    @Mapping(target = "hora", source = "time")
     @Mapping(target = "nomeTalhao", source = "field.identification")
     @Mapping(target = "nomeFazenda", source = "field.farm.name")
     @Mapping(target = "cidade", source = "field.farm.city")

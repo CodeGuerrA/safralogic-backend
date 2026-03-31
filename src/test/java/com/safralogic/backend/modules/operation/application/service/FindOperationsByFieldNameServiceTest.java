@@ -5,7 +5,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -32,9 +31,9 @@ class FindOperationsByFieldNameServiceTest {
         String fieldName = "Talhao 1";
         String userId = "user-123";
         List<OperationResponseDetails> expectedOperations = List.of(
-                new OperationResponseDetails("Sowing", LocalDate.now(), LocalTime.now(), "Talhão 1", "Fazenda X", "Cuiabá",
+                new OperationResponseDetails("Sowing", LocalDate.now(), "Talhão 1", "Fazenda X", "Cuiabá",
                         "MT", "João"),
-                new OperationResponseDetails("Harvesting", LocalDate.now(), LocalTime.now(), "Talhão 1", "Fazenda X", "Cuiabá",
+                new OperationResponseDetails("Harvesting", LocalDate.now(), "Talhão 1", "Fazenda X", "Cuiabá",
                         "MT", "João"));
 
         when(listPort.listDetailsByFieldNameAndUserId(fieldName, userId)).thenReturn(expectedOperations);

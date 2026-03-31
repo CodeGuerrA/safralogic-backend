@@ -35,4 +35,10 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        List<OperationJpaEntity> findAllByFieldNameAndUserId(
                      @Param("fieldName") String fieldName,
                      @Param("userId") String userId);
+
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "WHERE op.field.farm.userId = :userId " +
+                     "ORDER BY op.date ASC, op.time ASC")
+       List<OperationJpaEntity> findAllScheduledByUserId(@Param("userId") String userId);
+
 }

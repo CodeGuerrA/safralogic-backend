@@ -16,4 +16,6 @@ public interface OperationListPort {
     List<Operation> listByUserIdAndMonth(String userId, int month, int year);
 
     List<OperationResponseDetails> listDetailsByFieldNameAndUserId(String fieldName, String userId);
+
+    List<OperationResponseDetails> listScheduledDetailsByUserId(String userId);
 }

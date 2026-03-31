@@ -40,8 +40,10 @@ public class HelpTools {
 
                 ## 📈 4. Operações & Análise de Solo
                 *Monitore histórico, atividades e resultados nutricionais.*
-                - **Ver Histórico de Operações:**
+                - **Ver Histórico de Operações por Talhão:**
                     - *Comando:* "Quais operações estão agendadas para o 'Talhão 01'?" ou "O que foi feito no campo 'Talhão 01' ultimamente?"
+                - **Ver Minha Agenda Geral:**
+                    - *Comando:* "Quais são minhas próximas atividades?" ou "Mostrar tudo o que tenho marcado para fazer."
                 - **Gerenciar Nutrição do Solo:**
                     - **Listar Análises:** "Ver todas as análises de solo do 'Talhão 01'."
                     - **Extração Técnica:** "Extrair dados da análise de solo ID 12345." (Isso processará o PDF completo e extrairá macronutrientes, micronutrientes, etc.)

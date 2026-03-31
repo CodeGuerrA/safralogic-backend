@@ -133,4 +133,20 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
                     "Erro ao listar detalhes de operacoes por nome de talhao", null, e);
         }
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OperationResponseDetails> listScheduledDetailsByUserId(String userId) {
+        log.debug("Listando detalhes de operacoes agendadas para usuario: userId={}", userId);
+        try {
+            return repository.findAllScheduledByUserId(userId)
+                    .stream()
+                    .map(detailsMapper::toDetails)
+                    .toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar detalhes de operacoes agendadas: userId={}, erro={}", userId, e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar detalhes de operacoes agendadas", null, e);
+        }
+    }
 }
