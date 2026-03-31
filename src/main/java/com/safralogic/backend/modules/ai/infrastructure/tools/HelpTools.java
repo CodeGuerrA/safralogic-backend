@@ -39,14 +39,16 @@ public class HelpTools {
                     - *Comando:* "Mostrar todos os talhões da 'Fazenda Esperança'."
 
                 ## 🚜 4. Operações & Agenda
-                *Monitore seu histórico e agende novas atividades no campo.*
+                *Monitore seu histórico, agende novas atividades ou reorganize seus compromissos.*
                 - **Agendar uma Operação (Atividades Futuras):**
                     - *Comando:* "Agendar um plantio para o 'Talhão 01' amanhã às 08:00 com o trator John Deere operado pelo Carlos."
-                    - *Comando:* "Marcar uma pulverização no 'Talhão 02' para a próxima segunda-feira às 07:30."
-                - **Ver Histórico de Operações por Talhão:**
+                - **Ver Histórico ou Agendamentos por Talhão:**
                     - *Comando:* "Quais operações estão agendadas para o 'Talhão 01'?" ou "O que foi feito no campo 'Talhão 01' ultimamente?"
                 - **Ver Minha Agenda Geral (Todas as fazendas):**
                     - *Comando:* "Quais são minhas próximas atividades?" ou "Mostrar tudo o que tenho marcado para fazer."
+                - **Reagendar uma Operação:**
+                    - *Comando:* "Mude o agendamento de pulverização do 'Talhão 01' para depois de amanhã às 09:00."
+                    - *Nota:* Eu buscarei as operações pendentes primeiro e confirmarei qual você deseja alterar.
 
                 ## 📉 5. Análise de Solo & Nutrição
                 *Gerencie a saúde do seu solo e resultados laboratoriais.*
@@ -64,7 +66,8 @@ public class HelpTools {
                 ## 💡 Dicas de Interação:
                 1.  **Precisão é Fundamental:** Tente fornecer nomes completos e detalhes em uma única mensagem. Se algo faltar (como cidade ou tipo de cultura), eu entrarei em contato com você.
                 2.  **Identificação:** Use o nome exato da Fazenda ou Talhão para recuperação imediata de dados.
-                3.  **PDFs:** Nosso sistema pode processar PDFs de análise de solo. Uma vez carregados, você pode solicitar a extração técnica dos dados para auxiliar na tomada de decisões.
+                3.  **Segurança de Dados:** Para sua segurança, IDs técnicos e documentos sensíveis nunca são mostrados em texto. Eu cuido deles internamente para processar suas solicitações.
+                4.  **PDFs:** Nosso sistema pode processar PDFs de análise de solo. Uma vez carregados, você pode solicitar a extração técnica dos dados.
 
                 Como posso ajudar em suas operações agrícolas hoje?
                 """;
