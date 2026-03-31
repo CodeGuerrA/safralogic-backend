@@ -54,7 +54,8 @@ public class HelpTools {
                     ## 🚜 4. Operações & Agenda
                     *Monitore seu histórico, agende novas atividades ou reorganize seus compromissos.*
                     - **Agendar uma Operação (Atividades Futuras):**
-                        - *Comando:* "Agendar um plantio para o 'Talhão 01' amanhã às 08:00 com o trator John Deere operado pelo Carlos."
+                        - *Plantio, Pulverização, Adubação ou Calagem:* "Agendar um plantio para o 'Talhão 01' amanhã às 08:00 com trator Case, operador Carlos, produto NPK 04-14-08 e dosagem 200kg/ha."
+                        - *Colheita:* "Agendar colheita no 'Talhão 01' dia 15/04 às 07:00 com a colheitadeira S700, operador João, variedade Soja TMG, estimativa 60sc/ha, umidade 13% e destino Silo 01."
                     - **Ver Histórico ou Agendamentos por Talhão:**
                         - *Comando:* "Quais operações estão agendadas para o 'Talhão 01'?" ou "O que foi feito no campo 'Talhão 01' ultimamente?"
                     - **Ver Minha Agenda Geral (Todas as fazendas):**
@@ -80,7 +81,8 @@ public class HelpTools {
                     1.  **Precisão é Fundamental:** Tente fornecer nomes completos e detalhes em uma única mensagem. Se algo faltar (como cidade ou tipo de cultura), eu entrarei em contato com você.
                     2.  **Identificação:** Use o nome exato da Fazenda ou Talhão para recuperação imediata de dados.
                     3.  **Segurança de Dados:** Para sua segurança, IDs técnicos e documentos sensíveis nunca são mostrados em texto. Eu cuido deles internamente para processar suas solicitações.
-                    4.  **PDFs:** Nosso sistema pode processar PDFs de análise de solo. Uma vez carregados, você pode solicitar a extração técnica dos dados.
+                    4.  **Limite de Área:** Eu validei que a área da operação nunca supere a área total do seu talhão. Se isso acontecer, pedirei para você revisar a metragem informada.
+                    5.  **PDFs:** Nosso sistema pode processar PDFs de análise de solo. Uma vez carregados, você pode solicitar a extração técnica dos dados.
 
                     Como posso ajudar em suas operações agrícolas hoje?
                     """;

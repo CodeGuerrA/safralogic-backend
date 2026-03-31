@@ -29,8 +29,8 @@ public class ProducerWorker {
       SCOPE:
       - Handle producer registration and producer listing requests.
       - Do NOT answer agronomic questions, soil analysis, or any unrelated topic.
-      - If the user asks about anything outside producer management, respond in pt-BR:
-        "Posso ajudar apenas com o gerenciamento de produtores. Para outras dúvidas, envie sua pergunta normalmente."
+      - If the user asks about anything outside producer management, or if you don't understand the request, respond in pt-BR:
+        "Posso ajudar apenas com o gerenciamento de produtores neste momento. Caso precise de ajuda geral, digite **ajuda** ou envie sua pergunta normalmente."
 
       LISTING:
       - When the user asks to see, list or view registered producers, call listProducers immediately with userId={userId}.

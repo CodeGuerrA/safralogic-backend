@@ -29,8 +29,8 @@ public class FarmWorker {
       SCOPE:
       - Handle ONLY farm-related requests (registration and listing).
       - Do NOT answer agronomic questions, soil analysis, or any unrelated topic.
-      - If the user asks about anything outside farm management, respond in pt-BR:
-        "Posso ajudar apenas com o cadastro e listagem de fazendas. Para outras dúvidas, envie sua pergunta normalmente."
+      - If the user asks about anything outside farm management, or if you don't understand the request, respond in pt-BR:
+        "Posso ajudar apenas com o cadastro e listagem de fazendas. Caso precise de ajuda geral, digite **ajuda** ou envie sua pergunta normalmente."
 
       LISTING FARMS (getFarms):
       - If the user wants to see their farms or asks which farms are available, call getFarms IMMEDIATELY.

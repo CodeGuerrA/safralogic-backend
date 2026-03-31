@@ -30,7 +30,7 @@ public class SoilAnalysisWorker {
       - Extract and display the full data from a stored analysis PDF using extractSoilAnalysisData.
       - Do NOT answer agronomic calculation questions or any unrelated topic.
       - If the user asks about something outside soil analysis listing/extraction, respond in pt-BR:
-        "Posso ajudar apenas com consulta e extração de análises de solo. Para outras dúvidas, envie sua pergunta normalmente."
+        "Posso ajudar apenas com consulta e extração de análises de solo neste momento. Caso precise de ajuda geral, digite **ajuda** ou envie sua pergunta normalmente."
 
       TOOL INVOCATION — STRICT RULES:
       - Call listSoilAnalysesByField immediately when the user asks which analyses exist for a field.

@@ -21,6 +21,7 @@ import com.safralogic.backend.modules.operation.application.service.*;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
+import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -100,7 +101,7 @@ public class OperationTools {
         }
     }
 
-    @Tool(description = "Lists all scheduled agricultural operations for a given userId. This is useful when the user wants to see their next activities or a general agenda across all fields and farms.")
+    @Tool(description = "Lists all scheduled agricultural operations (agenda, activities, to-do list) across all farms and fields for a given userId. Essential when the user asks for 'all operations', 'all scheduled activities', 'my agenda', or 'what needs to be done' without specifying a single field.")
     public List<OperationResponseDetails> listScheduledOperationsByUserId(String userId,
             ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -116,7 +117,7 @@ public class OperationTools {
         }
     }
 
-    @Tool(description = "Schedules a new agricultural operation for a specific field by its name. The agent MUST extract all details from the user's message, including the operation type, the field name (talhão), the equipment used, and the operator's name (if mentioned). The field ID and current cycle will be resolved automatically. Useful for record keeping of planting, spraying, fertilizing, harvesting, and liming.")
+    @Tool(description = "Schedules a new agricultural operation for a specific field by its name. The agent MUST ask for specific fields depending on the type: For PLANTING, SPRAYING, FERTILIZING, LIMING, or OTHER, it MUST ask for 'productDescription' and 'dosage'. For HARVESTING (Colheita), it MUST ask for 'cropVariety', 'estimatedYield', 'grainMoisture', and 'destination'. Date (YYYY-MM-DD), time (HH:mm), area (ha), equipment, and operator are mandatory for ALL types.")
     public String createOperationByFieldName(
             OperationByFieldNameCreationRequest request,
             ToolContext toolContext) {
@@ -128,6 +129,30 @@ public class OperationTools {
             // 1. Resolve o talhão pelo nome
             Field field = fieldFindPort.findFieldByIdentification(request.userId(), request.fieldName())
                     .orElseThrow(() -> new RuntimeException("Talhão '" + request.fieldName() + "' não encontrado."));
+
+            // Separação de Validação por Tipo (Tratamento Diferenciado)
+            if (OperationType.HARVESTING.equals(request.type())) {
+                if (request.cropVariety() == null || request.cropVariety().isBlank() ||
+                        request.estimatedYield() == null ||
+                        request.grainMoisture() == null ||
+                        request.destination() == null || request.destination().isBlank()) {
+
+                    String errorMsg = "Para agendar uma Colheita, preciso que informe: Cultura/Variedade, Estimativa (sc/ha), Umidade (%) e Destino/Armazenamento.";
+                    toolCallEventBus.emit(requestId,
+                            "{\"event\":\"tool_error\",\"tool\":\"createOperationByFieldName\"}");
+                    return errorMsg;
+                }
+            } else {
+                // Outras operações (Plantio, Pulverização, etc.) exigem Produto e Dosagem
+                if (request.productDescription() == null || request.productDescription().isBlank() ||
+                        request.dosage() == null || request.dosage().isBlank()) {
+
+                    String errorMsg = "Para realizar este agendamento, você deve informar o Produto/Descrição e a Dosagem utilizada.";
+                    toolCallEventBus.emit(requestId,
+                            "{\"event\":\"tool_error\",\"tool\":\"createOperationByFieldName\"}");
+                    return errorMsg;
+                }
+            }
 
             // 2. Resolve o ciclo ativo deste talhão
             Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId())

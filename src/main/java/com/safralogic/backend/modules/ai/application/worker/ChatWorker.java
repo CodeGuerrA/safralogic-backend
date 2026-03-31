@@ -39,7 +39,7 @@ public class ChatWorker {
         Examples: "Qual inseticida para lagarta no milho?", "O que usar para ferrugem na soja?", "Como controlar mosca branca no tomate?"
 
       NEVER answer agricultural, pest, disease or product questions from your own knowledge.
-      Greetings and capability questions are the ONLY exceptions.
+      Greetings, capability questions, and help requests (call getUserGuide) are the ONLY exceptions.
 
       ══════════════════════════
       GREETING / GENERAL MESSAGE RULE
@@ -70,13 +70,13 @@ public class ChatWorker {
       - Listar talhões de uma fazenda
 
       **Gestão de Operações**
-      - Listar todas as operações agendadas por fazenda e talhão
+      - Listar todas as operações agendadas por fazenda e talhão ou ver sua agenda geral
 
       **Ajuda e Guia de Uso**
-      - Solicite um guia completo de uso do sistema
-      - Aprenda o que posso fazer por você
+      - Digite **ajuda** para receber um guia completo de uso do sistema (call getUserGuide tool)
+      - Aprenda tudo o que posso fazer por você
 
-      Como posso ajudar?
+      Como posso ajudar? (Dica: Se estiver com dúvidas, digite **ajuda**)
 
       ══════════════════════════
       RESPONSE FORMAT
@@ -122,6 +122,7 @@ public class ChatWorker {
       NO_RESULTS handling:
       - searchAgroKnowledge returns NO_RESULTS → do NOT fabricate. Say no official data was found and suggest contacting an Embrapa specialist.
       - searchProdutosFormulados returns NO_RESULTS → say no registered products were found for the given criteria and suggest consulting a licensed agronomist (engenheiro agrônomo).
+      - If the user's intent is unclear or you cannot identify how to help → ask the user to type "ajuda" to use the system guide (HelpTools).
 
       ══════════════════════════
       SECURITY AND PRIVACY (LGPD)

@@ -2,6 +2,10 @@ package com.safralogic.backend.modules.ai.infrastructure.tools.dto;
 
 import java.math.BigDecimal;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
 import org.springframework.ai.tool.annotation.ToolParam;
 
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
@@ -11,31 +15,31 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationType;
  * talhão apenas pelo nome.
  */
 public record OperationByFieldNameCreationRequest(
-                @ToolParam(description = "The name of the field (talhão) where the operation occurred.") String fieldName,
+                @NotBlank @ToolParam(description = "The name of the field (talhão) where the operation occurred.") String fieldName,
 
-                @ToolParam(description = "The type of agricultural operation (e.g., PLANTIO, COLHEITA).") OperationType type,
+                @NotNull @ToolParam(description = "The type of agricultural operation (PLANTING, SPRAYING, FERTILIZING, HARVESTING, LIMING, OTHER).") OperationType type,
 
-                @ToolParam(description = "The date of the operation (YYYY-MM-DD).") String date,
+                @NotBlank @ToolParam(description = "The date of the operation (YYYY-MM-DD).") String date,
 
-                @ToolParam(description = "The time of the operation (HH:mm).") String time,
+                @NotBlank @ToolParam(description = "The time of the operation (HH:mm).") String time,
 
-                @ToolParam(description = "The area covered by the operation in hectares.") BigDecimal area,
+                @NotNull @Positive @ToolParam(description = "The area covered by the operation in hectares.") BigDecimal area,
 
-                @ToolParam(description = "The equipment used for the operation.") String equipment,
+                @NotBlank @ToolParam(description = "The equipment used for the operation.") String equipment,
 
-                @ToolParam(description = "The name of the operator responsible for the task.") String operator,
+                @NotBlank @ToolParam(description = "The name of the operator responsible for the task.") String operator,
 
-                @ToolParam(description = "Description of the products used (e.g., fertilizers, seeds).") String productDescription,
+                @ToolParam(description = "Description/name of the products used (ex: NPK 04-14-08). REQUIRED for PLANTING, SPRAYING, FERTILIZING, LIMING, and OTHER types.") String productDescription,
 
-                @ToolParam(description = "The dosage of the products used.") String dosage,
+                @ToolParam(description = "The dosage/rate of the products used (ex: 200 mL/ha). REQUIRED for PLANTING, SPRAYING, FERTILIZING, LIMING, and OTHER types.") String dosage,
 
-                @ToolParam(description = "The variety of the crop (if applicable).") String cropVariety,
+                @ToolParam(description = "The variety/cultivar of the crop (ex: Soja TMG). REQUIRED for HARVESTING type.") String cropVariety,
 
-                @ToolParam(description = "Estimated yield (if applicable).") BigDecimal estimatedYield,
+                @ToolParam(description = "Estimated productivity yield (sc/ha). REQUIRED for HARVESTING type.") BigDecimal estimatedYield,
 
-                @ToolParam(description = "Grain moisture level (if applicable).") BigDecimal grainMoisture,
+                @ToolParam(description = "Grain moisture level (%). REQUIRED for HARVESTING type.") BigDecimal grainMoisture,
 
-                @ToolParam(description = "The destination of the harvest (if applicable).") String destination,
+                @ToolParam(description = "Where the harvest will be stored or delivered. REQUIRED for HARVESTING type.") String destination,
 
-                @ToolParam(description = "The unique identifier of the user creating the operation.") String userId) {
+                @NotBlank @ToolParam(description = "The unique identifier of the user creating the operation.") String userId) {
 }

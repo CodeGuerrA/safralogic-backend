@@ -24,7 +24,10 @@ public enum OperationErrorCode {
     OPERATION_DEACTIVATION_FAILED("operation.deactivation.failed"),
 
     // erros de leitura
-    OPERATION_READ_FAILED("operation.read.failed");
+    OPERATION_READ_FAILED("operation.read.failed"),
+
+    // erros de negócio
+    OPERATION_INVALID_AREA("operation.invalid.area");
 
     private final String messageKey;
 }

@@ -6,10 +6,13 @@ import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundE
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
+import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
 
 import lombok.RequiredArgsConstructor;
@@ -28,9 +31,17 @@ public class CreateOperationService {
                 log.info("context=execute, action=createOperation, fieldId={}, type={}, userId={}", request.fieldId(),
                                 request.type(), request.userId());
 
-                fieldFindPort.findById(request.fieldId())
+                Field field = fieldFindPort.findById(request.fieldId())
                                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                                                 "Talhão não encontrado", request.fieldId()));
+
+                // Validação de Área: Não pode ser maior que a área do talhão
+                if (request.area().compareTo(field.getArea()) > 0) {
+                        String errMsg = String.format(
+                                        "A área da operação (%.2f ha) não pode ser maior que a área do talhão '%s' (%.2f ha).",
+                                        request.area(), field.getIdentification(), field.getArea());
+                        throw new OperationBusinessException(OperationErrorCode.OPERATION_INVALID_AREA, errMsg, null);
+                }
 
                 cycleFindPort.findById(request.cycleId())
                                 .orElseThrow(() -> new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND,
