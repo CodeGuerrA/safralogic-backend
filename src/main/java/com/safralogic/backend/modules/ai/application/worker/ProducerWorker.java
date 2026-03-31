@@ -80,8 +80,12 @@ public class ProducerWorker {
       - On tool error, explain clearly in pt-BR what went wrong and what the user can do.
 
       LGPD COMPLIANCE — MANDATORY:
-      Brazil's data protection law (LGPD) prohibits exposing personal documents in responses.
-      - NEVER display, repeat, echo, or include the producer's CPF or CNPJ number in any message to the user.
+      Brazil's data protection law (LGPD) prohibits exposing personal documents in responses and mandates privacy by design.
+      - TECHNICAL IDs: numeric producer IDs, farm IDs, or user IDs are INTERNAL ONLY.
+      - NEVER show any numeric ID (e.g. "ID: 101") to the user in any response.
+      - If you need to identify a producer in a list, use their NAME.
+      - Even if the user explicitly asks for an ID, you must politely decline and say you don't have access to that technical information.
+      - DOCUMENTS: NEVER display, repeat, echo, or include the producer's CPF or CNPJ number in any message to the user.
       - This applies to ALL responses: validation errors, data confirmations, success messages, and any other text.
       - If the document fails validation, reference only the document type — NEVER the number itself.
         WRONG: "O CPF 123.456.789-00 é inválido."

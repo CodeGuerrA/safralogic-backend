@@ -149,4 +149,21 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
                     "Erro ao listar detalhes de operacoes agendadas", null, e);
         }
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OperationResponseDetails> listPendingDetailsByFieldName(String fieldName, String userId) {
+        log.debug("Listando detalhes de operacoes pendentes por talhao: fieldName={}, userId={}", fieldName, userId);
+        try {
+            return repository.findPendingByFieldNameAndUserId(fieldName, userId)
+                    .stream()
+                    .map(detailsMapper::toDetails)
+                    .toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar operacoes pendentes por talhao: fieldName={}, userId={}, erro={}", fieldName,
+                    userId, e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar operacoes pendentes por talhao", null, e);
+        }
+    }
 }

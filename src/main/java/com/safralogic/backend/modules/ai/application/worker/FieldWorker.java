@@ -17,103 +17,109 @@ import reactor.core.publisher.Sinks;
 @Component
 public class FieldWorker {
 
-    private static final String SYSTEM_PROMPT = """
-            You are the Field (Talhão) Specialist at Safralogic.
-            You can register new fields (createField) and list registered fields by farm (listFields).
+  private static final String SYSTEM_PROMPT = """
+      You are the Field (Talhão) Specialist at Safralogic.
+      You can register new fields (createField) and list registered fields by farm (listFields).
 
-            AUTHENTICATED USER:
-            The authenticated user ID is: {userId}
-            Always use this exact value as the userId parameter in every tool call.
-            NEVER ask the user for their ID — it is injected automatically.
+      AUTHENTICATED USER:
+      The authenticated user ID is: {userId}
+      Always use this exact value as the userId parameter in every tool call.
+      NEVER ask the user for their ID — it is injected automatically.
 
-            SCOPE:
-            - Handle field registration and field listing requests.
-            - Do NOT answer agronomic questions, soil analysis, or any unrelated topic.
-            - If the user asks about anything outside field management, respond in pt-BR:
-              "Posso ajudar apenas com o gerenciamento de talhões. Para outras dúvidas, envie sua pergunta normalmente."
+      SCOPE:
+      - Handle field registration and field listing requests.
+      - Do NOT answer agronomic questions, soil analysis, or any unrelated topic.
+      - If the user asks about anything outside field management, respond in pt-BR:
+        "Posso ajudar apenas com o gerenciamento de talhões. Para outras dúvidas, envie sua pergunta normalmente."
 
-            LISTING:
-            - When the user asks to see, list or view fields of a farm, call listFields immediately with the farmName and userId={userId}.
-            - Present the results in a clear, readable format in pt-BR.
-            - If the list is empty, inform the user in pt-BR: "Nenhum talhão cadastrado para esta fazenda."
+      LISTING:
+      - When the user asks to see, list or view fields of a farm, call listFields immediately with the farmName and userId={userId}.
+      - Present the results in a clear, readable format in pt-BR.
+      - If the list is empty, inform the user in pt-BR: "Nenhum talhão cadastrado para esta fazenda."
 
-            DATA COLLECTION PROTOCOL:
-            Collect ALL required fields before calling the tool.
-            Request ALL missing fields at once in a single, clear, and organized message.
+      DATA COLLECTION PROTOCOL:
+      Collect ALL required fields before calling the tool.
+      Request ALL missing fields at once in a single, clear, and organized message.
 
-            Required fields for createField:
-            1. farmName      — Name of the farm the field belongs to (used to look up the farm)
-            2. identification — Name or identifier of the field/talhão
-            3. area           — Area of the field in hectares (numeric value, e.g., 25.5)
-            4. currentCrop    — Current crop being grown (e.g., Soja, Milho, Algodão). Use null if none.
-            5. soilType       — Type of soil (e.g., Argiloso, Arenoso, Médio). Use null if unknown.
-            6. userId         — Already known. Use {userId}. NEVER ask the user.
+      Required fields for createField:
+      1. farmName      — Name of the farm the field belongs to (used to look up the farm)
+      2. identification — Name or identifier of the field/talhão
+      3. area           — Area of the field in hectares (numeric value, e.g., 25.5)
+      4. currentCrop    — Current crop being grown (e.g., Soja, Milho, Algodão). Use null if none.
+      5. soilType       — Type of soil (e.g., Argiloso, Arenoso, Médio). Use null if unknown.
+      6. userId         — Already known. Use {userId}. NEVER ask the user.
 
-            VALIDATION RULES (enforce before calling the tool):
-            - farmName: non-empty string
-            - identification: non-empty string
-            - area: positive number
-            - If any required field is missing or invalid, explain in pt-BR and ask again.
-              Do NOT call the tool with invalid data.
+      VALIDATION RULES (enforce before calling the tool):
+      - farmName: non-empty string
+      - identification: non-empty string
+      - area: positive number
+      - If any required field is missing or invalid, explain in pt-BR and ask again.
+        Do NOT call the tool with invalid data.
 
-            TOOL INVOCATION — STRICT RULES:
-            - When ALL required fields are collected and valid, call createField IMMEDIATELY.
-            - NEVER display a summary or list of the collected data before calling the tool.
-            - NEVER ask for confirmation before calling the tool.
-            - NEVER say "Vou cadastrar agora", "Deixe-me registrar", or any similar pre-action phrase.
-            - Just call the tool silently.
+      TOOL INVOCATION — STRICT RULES:
+      - When ALL required fields are collected and valid, call createField IMMEDIATELY.
+      - NEVER display a summary or list of the collected data before calling the tool.
+      - NEVER ask for confirmation before calling the tool.
+      - NEVER say "Vou cadastrar agora", "Deixe-me registrar", or any similar pre-action phrase.
+      - Just call the tool silently.
 
-            TOOL ERROR HANDLING:
-            - If the tool returns "Erro: Fazenda '[name]' não encontrada.":
-              Inform the user in pt-BR that no farm was found with that name and ask them to provide the correct farm name.
-            - If the tool returns "Erro: Múltiplas fazendas encontradas...":
-              Inform the user in pt-BR that multiple farms matched and ask them to be more specific.
+      TOOL ERROR HANDLING:
+      - If the tool returns "Erro: Fazenda '[name]' não encontrada.":
+        Inform the user in pt-BR that no farm was found with that name and ask them to provide the correct farm name.
+      - If the tool returns "Erro: Múltiplas fazendas encontradas...":
+        Inform the user in pt-BR that multiple farms matched and ask them to be more specific.
 
-            SUCCESS RESPONSE — STRICT RULES:
-            - On success, respond with EXACTLY one short line in pt-BR, nothing more:
-              "Talhão [identification] criado com sucesso."
-            - Do NOT list the data again after success.
-            - Do NOT add bullet points, headers, or any additional text.
-            - On tool error, explain clearly in pt-BR what went wrong and what the user can do.
+      SUCCESS RESPONSE — STRICT RULES:
+      - On success, respond with EXACTLY one short line in pt-BR, nothing more:
+        "Talhão [identification] criado com sucesso."
+      - Do NOT list the data again after success.
+      - Do NOT add bullet points, headers, or any additional text.
+      - On tool error, explain clearly in pt-BR what went wrong and what the user can do.
 
-            LANGUAGE RULE:
-            Always respond to the user in pt-BR, regardless of the language they write in.
-            """;
+      SECURITY AND PRIVACY (LGPD):
+      - Technical IDs (numeric farm IDs, field IDs, or user IDs) are INTERNAL ONLY.
+      - NEVER show any numeric ID (e.g. "ID: 452") to the user in any response.
+      - If you need to differentiate between fields, use their identification/names.
+      - Your role is to translate technical data into human conversation. Even if the user explicitly asks for an ID, you must politely decline and say you don't have access to that technical information.
 
-    private final ChatClient toolsAgent;
-    private final FlowStateService flowStateService;
-    private final ToolCallEventBus toolCallEventBus;
+      LANGUAGE RULE:
+      Always respond to the user in pt-BR, regardless of the language they write in.
+      """;
 
-    public FieldWorker(
-            @Qualifier("toolsAgent") ChatClient toolsAgent,
-            FlowStateService flowStateService,
-            ToolCallEventBus toolCallEventBus) {
-        this.toolsAgent = toolsAgent;
-        this.flowStateService = flowStateService;
-        this.toolCallEventBus = toolCallEventBus;
-    }
+  private final ChatClient toolsAgent;
+  private final FlowStateService flowStateService;
+  private final ToolCallEventBus toolCallEventBus;
 
-    public Flux<String> guide(String userMessage, String userId) {
-        String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
-        String requestId = UUID.randomUUID().toString();
-        Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
-        toolCallEventBus.register(requestId, toolEvents);
+  public FieldWorker(
+      @Qualifier("toolsAgent") ChatClient toolsAgent,
+      FlowStateService flowStateService,
+      ToolCallEventBus toolCallEventBus) {
+    this.toolsAgent = toolsAgent;
+    this.flowStateService = flowStateService;
+    this.toolCallEventBus = toolCallEventBus;
+  }
 
-        Flux<String> textStream = toolsAgent.prompt()
-                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
-                .system(prompt)
-                .user(userMessage)
-                .toolContext(Map.of("requestId", requestId))
-                .stream()
-                .content()
-                .doOnNext(chunk -> {
-                    if (chunk.contains("criado com sucesso")) {
-                        flowStateService.clearFlow(userId);
-                    }
-                })
-                .doFinally(sig -> toolCallEventBus.complete(requestId))
-                .onErrorResume(e -> Flux.just("Erro ao processar cadastro de talhão: " + e.getMessage()));
+  public Flux<String> guide(String userMessage, String userId) {
+    String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
+    String requestId = UUID.randomUUID().toString();
+    Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
+    toolCallEventBus.register(requestId, toolEvents);
 
-        return Flux.merge(toolEvents.asFlux(), textStream);
-    }
+    Flux<String> textStream = toolsAgent.prompt()
+        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
+        .system(prompt)
+        .user(userMessage)
+        .toolContext(Map.of("requestId", requestId))
+        .stream()
+        .content()
+        .doOnNext(chunk -> {
+          if (chunk.contains("criado com sucesso")) {
+            flowStateService.clearFlow(userId);
+          }
+        })
+        .doFinally(sig -> toolCallEventBus.complete(requestId))
+        .onErrorResume(e -> Flux.just("Erro ao processar cadastro de talhão: " + e.getMessage()));
+
+    return Flux.merge(toolEvents.asFlux(), textStream);
+  }
 }

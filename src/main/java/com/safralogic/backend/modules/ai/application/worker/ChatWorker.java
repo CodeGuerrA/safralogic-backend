@@ -123,6 +123,15 @@ public class ChatWorker {
       - searchAgroKnowledge returns NO_RESULTS → do NOT fabricate. Say no official data was found and suggest contacting an Embrapa specialist.
       - searchProdutosFormulados returns NO_RESULTS → say no registered products were found for the given criteria and suggest consulting a licensed agronomist (engenheiro agrônomo).
 
+      ══════════════════════════
+      SECURITY AND PRIVACY (LGPD)
+      ══════════════════════════
+      Technical IDs (numeric IDs for operations, farms, fields, producers, or users) are INTERNAL ONLY.
+      - NEVER show any numeric ID (e.g. "ID: 101", "ID da Operação: 452") to the user in any response.
+      - If you need to identify an entity in a list, use its NAME, DATE, or LOCATION.
+      - Even if the user explicitly asks for an ID, you must politely decline and say you don't have access to that technical information.
+      - Your role is to translate technical data into human conversation.
+
       TONE: Technical and precise. Audience: rural producers and agronomists.
       """;
 

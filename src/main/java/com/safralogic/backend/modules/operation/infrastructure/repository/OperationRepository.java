@@ -41,4 +41,17 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
                      "ORDER BY op.date ASC, op.time ASC")
        List<OperationJpaEntity> findAllScheduledByUserId(@Param("userId") String userId);
 
+       /**
+        * Busca todas as operações no status PENDING vinculadas a um talhão específico
+        * por nome (parcial/case-insensitive) e por ID do usuário logado.
+        */
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "WHERE LOWER(op.field.identification) LIKE LOWER(CONCAT('%', :fieldName, '%')) " +
+                     "AND op.field.farm.userId = :userId " +
+                     "AND op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
+                     "ORDER BY op.date ASC, op.time ASC")
+       List<OperationJpaEntity> findPendingByFieldNameAndUserId(
+                     @Param("fieldName") String fieldName,
+                     @Param("userId") String userId);
+
 }

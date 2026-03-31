@@ -38,17 +38,22 @@ public class HelpTools {
                 - **Listar Talhões por Fazenda:**
                     - *Comando:* "Mostrar todos os talhões da 'Fazenda Esperança'."
 
-                ## 📈 4. Operações & Análise de Solo
-                *Monitore histórico, atividades e resultados nutricionais.*
+                ## 🚜 4. Operações & Agenda
+                *Monitore seu histórico e agende novas atividades no campo.*
+                - **Agendar uma Operação (Atividades Futuras):**
+                    - *Comando:* "Agendar um plantio para o 'Talhão 01' amanhã às 08:00 com o trator John Deere operado pelo Carlos."
+                    - *Comando:* "Marcar uma pulverização no 'Talhão 02' para a próxima segunda-feira às 07:30."
                 - **Ver Histórico de Operações por Talhão:**
                     - *Comando:* "Quais operações estão agendadas para o 'Talhão 01'?" ou "O que foi feito no campo 'Talhão 01' ultimamente?"
-                - **Ver Minha Agenda Geral:**
+                - **Ver Minha Agenda Geral (Todas as fazendas):**
                     - *Comando:* "Quais são minhas próximas atividades?" ou "Mostrar tudo o que tenho marcado para fazer."
-                - **Gerenciar Nutrição do Solo:**
-                    - **Listar Análises:** "Ver todas as análises de solo do 'Talhão 01'."
-                    - **Extração Técnica:** "Extrair dados da análise de solo ID 12345." (Isso processará o PDF completo e extrairá macronutrientes, micronutrientes, etc.)
 
-                ## 🔬 5. Conhecimento Técnico & Registro Oficial (Embrapa/MAPA)
+                ## 📉 5. Análise de Solo & Nutrição
+                *Gerencie a saúde do seu solo e resultados laboratoriais.*
+                - **Listar Análises:** "Ver todas as análises de solo do 'Talhão 01'."
+                - **Extração Técnica (OCR/PDF):** "Extrair dados da análise de solo ID 12345." (Isso processará o PDF completo e extrairá macronutrientes, micronutrientes, etc.)
+
+                ## 🔬 6. Conhecimento Técnico & Registro Oficial (Embrapa/MAPA)
                 - **Perguntas Agronômicas (Base Embrapa):**
                     - *Comando:* "Como devo manejar a Ferrugem Asiática na Soja?" ou "Qual a melhor adubação NPK para Milho no Cerrado?"
                 - **Registro de Defensivos / Produtos (Base AGROFIT/MAPA):**

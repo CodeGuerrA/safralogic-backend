@@ -18,4 +18,6 @@ public interface OperationListPort {
     List<OperationResponseDetails> listDetailsByFieldNameAndUserId(String fieldName, String userId);
 
     List<OperationResponseDetails> listScheduledDetailsByUserId(String userId);
+
+    List<OperationResponseDetails> listPendingDetailsByFieldName(String fieldName, String userId);
 }
