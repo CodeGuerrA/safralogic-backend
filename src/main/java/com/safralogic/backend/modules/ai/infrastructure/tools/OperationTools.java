@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationByFieldNameCreationRequest;
+import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOperationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
@@ -51,19 +52,17 @@ public class OperationTools {
 
     @Tool(description = "Updates the date and time of an existing operation. Use searchPendingOperationsByField first to get the correct operation ID if not sure. Date format: YYYY-MM-DD, Time format: HH:mm.")
     public String rescheduleOperation(
-            @ToolParam(description = "The numeric ID of the operation to reschedule.") Long operationId,
-            @ToolParam(description = "The new date (YYYY-MM-DD).") String newDate,
-            @ToolParam(description = "The new time (HH:mm).") String newTime,
+            RescheduleOperationRequest request,
             ToolContext toolContext) {
         String userId = ExtractUtils.extractRequestId(toolContext);
         if (userId == null)
             return "Erro: Usuário não autenticado.";
 
         try {
-            LocalDate date = LocalDate.parse(newDate);
-            LocalTime time = LocalTime.parse(newTime);
-            rescheduleService.execute(userId, operationId, date, time);
-            return "Operação reagendada com sucesso para " + newDate + " às " + newTime + ".";
+            LocalDate date = LocalDate.parse(request.newDate());
+            LocalTime time = LocalTime.parse(request.newTime());
+            rescheduleService.execute(userId, request.operationId(), date, time);
+            return "Operação reagendada com sucesso para " + request.newDate() + " às " + request.newTime() + ".";
         } catch (Exception e) {
             return "Erro ao reagendar operação: " + e.getMessage();
         }
