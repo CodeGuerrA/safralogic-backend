@@ -29,13 +29,14 @@ public class AgroTermosClient {
     }
 
     /**
-     * Consulta a um termo e/ou conceito específico pelo identificador único.
-     * Normalmente retorna um objeto ou lista contendo 1 item.
+     * Consulta de termos e/ou conceitos de forma parcial contendo partes do seu
+     * nome (string).
      *
-     * @param id Identificador do termo
+     * @param label String/Nome do termo ou conceito para consulta
+     * @param limit Limite máximo de resultados
      */
-    public List<JsonNode> termoById(String id) {
-        return executeGetList("/termoById", "id", id, 1);
+    public List<JsonNode> termoParcial(String label, int limit) {
+        return executeGetList("/termoParcial", "label", label, limit);
     }
 
     /**
@@ -46,25 +47,6 @@ public class AgroTermosClient {
      */
     public List<JsonNode> termoComRelacoes(String label, int limit) {
         return executeGetList("/termoComRelacoes", "label", label, limit);
-    }
-
-    /**
-     * Consulta das relações disponíveis no Agrotermos.
-     *
-     * @param limit Limite máximo de resultados
-     */
-    public List<JsonNode> relacoes(int limit) {
-        return executeGetList("/relacoes", null, null, limit);
-    }
-
-    /**
-     * Consulta a uma relação específica do Agrotermos.
-     *
-     * @param label Nome da relação para consulta
-     * @param limit Limite máximo de resultados
-     */
-    public List<JsonNode> relacao(String label, int limit) {
-        return executeGetList("/relacao", "label", label, limit);
     }
 
     /**

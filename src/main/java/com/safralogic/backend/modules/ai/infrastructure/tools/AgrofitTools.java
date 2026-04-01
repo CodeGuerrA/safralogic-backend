@@ -44,7 +44,9 @@ public class AgrofitTools {
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchProdutosFormulados\"}");
 
         try {
-            List<AgrofitProdutoResult> results = agrofitClient.search(cultura, praga, ingredienteAtivo, MAX_RESULTS);
+            List<AgrofitProdutoResult> results = agrofitClient.search(cultura, praga, ingredienteAtivo, 3); // Max 3 to
+                                                                                                            // save
+                                                                                                            // tokens
 
             if (results.isEmpty()) {
                 toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchProdutosFormulados\"}");
@@ -52,30 +54,32 @@ public class AgrofitTools {
             }
 
             StringBuilder sb = new StringBuilder();
-            sb.append("Registered products from AGROFIT (MAPA — official Brazil pesticide registry):\n\n");
+            sb.append("Registered products from AGROFIT:\n");
 
             for (int i = 0; i < results.size(); i++) {
                 AgrofitProdutoResult p = results.get(i);
-                sb.append("--- Product [").append(i + 1).append("] ---\n");
-                sb.append("REGISTRO: ").append(p.numeroRegistro()).append("\n");
-                sb.append("MARCA: ").append(String.join(", ", p.marcaComercial())).append("\n");
-                sb.append("TITULAR: ").append(p.titularRegistro()).append("\n");
-                sb.append("CLASSE: ").append(String.join(", ", p.classeCategoriaAgronomica())).append("\n");
-                sb.append("INGREDIENTE_ATIVO: ").append(String.join(", ", p.ingredienteAtivo())).append("\n");
-                sb.append("TOXICOLOGIA: ").append(p.classificacaoToxicologica()).append("\n");
-                sb.append("CLASSIFICACAO_AMBIENTAL: ").append(p.classificacaoAmbiental()).append("\n");
+                sb.append("P[").append(i + 1).append("] REG:").append(p.numeroRegistro())
+                        .append(" | MARCA:").append(String.join(",", p.marcaComercial()))
+                        .append(" | TITULAR:").append(p.titularRegistro())
+                        .append(" | CLASSE:").append(String.join(",", p.classeCategoriaAgronomica()))
+                        .append(" | IA:").append(String.join(",", p.ingredienteAtivo()))
+                        .append(" | TOX:").append(p.classificacaoToxicologica()).append("\n");
 
                 if (p.indicacaoUso() != null && !p.indicacaoUso().isEmpty()) {
-                    sb.append("INDICACOES_DE_USO:\n");
-                    for (AgrofitProdutoResult.IndicacaoUso uso : p.indicacaoUso()) {
+                    sb.append("  USOS_PRINCIPAIS:");
+                    // Limit indications to avoid massive context size
+                    int maxIndications = Math.min(p.indicacaoUso().size(), 3);
+                    for (int j = 0; j < maxIndications; j++) {
+                        AgrofitProdutoResult.IndicacaoUso uso = p.indicacaoUso().get(j);
                         String pragas = uso.pragaNomeComum() != null
-                                ? uso.pragaNomeComum().stream().collect(Collectors.joining(", "))
+                                ? uso.pragaNomeComum().stream().limit(3).collect(Collectors.joining(","))
                                 : "";
-                        sb.append("  CULTURA: ").append(uso.cultura()).append(" | PRAGAS: ").append(pragas)
-                                .append("\n");
+                        sb.append("[").append(uso.cultura()).append(">").append(pragas).append("] ");
                     }
+                    if (p.indicacaoUso().size() > 3)
+                        sb.append("... (+outras)");
+                    sb.append("\n");
                 }
-                sb.append("\n");
             }
 
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchProdutosFormulados\"}");

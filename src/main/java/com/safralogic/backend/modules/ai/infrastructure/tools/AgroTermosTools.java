@@ -24,19 +24,19 @@ public class AgroTermosTools {
     private final AgroTermosClient agroTermosClient;
     private final ToolCallEventBus toolCallEventBus;
 
-    @Tool(description = "Retrieve a specific Agrotermos term by its unique numeric ID. "
-            + "Use when a previous search returned an ID and you need the full definition details for that exact term. "
-            + "PARAM id: the unique Agrotermos numeric identifier (e.g. '1234') obtained from a prior search result.")
-    public String searchTermoById(String id, ToolContext toolContext) {
-        log.debug("AGROTERMOS termo por id — id: {}", id);
+    @Tool(description = "Search for terms in Agrotermos using a partial match (keyword search). "
+            + "Use this as the FIRST step to discover the exact technical term or scientific name of a disease, pest, or crop. "
+            + "PARAM label: the keyword or partial term to search for (e.g. 'Ferrugem', 'Soja', 'Lagarta').")
+    public String searchTermoParcial(String label, ToolContext toolContext) {
+        log.debug("AGROTERMOS termo parcial — label: {}", label);
         String requestId = ExtractUtils.extractRequestId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchTermoById\"}");
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchTermoParcial\"}");
 
         try {
-            List<JsonNode> results = agroTermosClient.termoById(id);
-            return formatResults(results, id, "searchTermoById", requestId);
+            List<JsonNode> results = agroTermosClient.termoParcial(label, MAX_RESULTS);
+            return formatResults(results, label, "searchTermoParcial", requestId);
         } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"searchTermoById\"}");
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"searchTermoParcial\"}");
             throw e;
         }
     }
@@ -60,54 +60,20 @@ public class AgroTermosTools {
         }
     }
 
-    @Tool(description = "List all available RELATIONSHIP TYPES in Embrapa Agrotermos. "
-            + "Use when you need to understand which kinds of semantic relationships exist in the ontology "
-            + "(e.g. 'Broader Topic', 'Narrower Topic', 'Related Term', 'Synonym') before calling searchTermoComRelacoes. "
-            + "Rarely needed — use only when building a detailed knowledge map or explaining ontology structure to the user.")
-    public String listRelacoesDisponiveis(ToolContext toolContext) {
-        log.debug("AGROTERMOS listar relações");
-        String requestId = ExtractUtils.extractRequestId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listRelacoesDisponiveis\"}");
-
-        try {
-            List<JsonNode> results = agroTermosClient.relacoes(MAX_RESULTS * 4);
-            return formatResults(results, "todas", "listRelacoesDisponiveis", requestId);
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"listRelacoesDisponiveis\"}");
-            throw e;
-        }
-    }
-
-    @Tool(description = "Look up a specific RELATIONSHIP TYPE by name in Embrapa Agrotermos. "
-            + "Use after listRelacoesDisponiveis to get details about a particular relationship category. "
-            + "PARAM label: the relationship name to look up (e.g. 'Broader Topic', 'Narrower Topic', 'Synonym').")
-    public String searchRelacao(String label, ToolContext toolContext) {
-        log.debug("AGROTERMOS relação específica — label: {}", label);
-        String requestId = ExtractUtils.extractRequestId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchRelacao\"}");
-
-        try {
-            List<JsonNode> results = agroTermosClient.relacao(label, MAX_RESULTS);
-            return formatResults(results, label, "searchRelacao", requestId);
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"searchRelacao\"}");
-            throw e;
-        }
-    }
-
     private String formatResults(List<JsonNode> results, String query, String toolName, String requestId) {
         if (results == null || results.isEmpty()) {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"" + toolName + "\"}");
-            return "NO_RESULTS: Nenhum resultado encontrado no Agrotermos para a busca: '" + query + "'.";
+            return "NO_RESULTS: Nenhum resultado para: '" + query + "'.";
         }
 
         StringBuilder sb = new StringBuilder();
-        sb.append("Resultados do Agrotermos para '").append(query).append("':\n\n");
+        sb.append("Resultados do Agrotermos ('").append(query).append("'):\n");
 
         for (int i = 0; i < results.size(); i++) {
-            sb.append("--- Resultado [").append(i + 1).append("] ---\n");
-            // Jackson JsonNode `.toPrettyString()` forms nicely formatted key/values.
-            sb.append(results.get(i).toPrettyString()).append("\n\n");
+            sb.append("R[").append(i + 1).append("]:");
+            // Jackson JsonNode `.toString()` minify the output without wasting tokens on
+            // whitespaces
+            sb.append(results.get(i).toString()).append("\n");
         }
 
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"" + toolName + "\"}");

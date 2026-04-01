@@ -49,26 +49,9 @@ public class AiConfig {
   @Bean
   public ChatClient agroTermosAgent(
       ChatClient.Builder builder,
-      AgroTermosTools agroTermosTools,
-      AgrofitTools agrofitTools,
-      RespondeAgroApiTools respondeAgroApiTools,
-      HelpTools helpTools) {
+      AgroTermosTools agroTermosTools) {
     return builder
-        .defaultSystem(
-            """
-                    You are the Agronomic Terminology and Concepts Specialist at Safralogic — powered by Embrapa Agrotermos.
-                    You have full access to three official knowledge bases: Agrotermos (definitions),
-                    RespondeAgro (Embrapa management guides), and AGROFIT/MAPA (registered products).
-
-                    WORKFLOW (MANDATORY):
-                    STEP 1 — CONTEXTUALIZE (mandatory when pest/disease/management involved): searchAgroKnowledge.
-                    STEP 2 — PRODUCTS (mandatory when control or treatment is requested):
-                      searchPragaNomeComum to verify pest name, then searchProdutosFormulados.
-
-                    RULES: MEMORY BAN — tools only. DEDUCTION BAN — report what tools return.
-                    Always respond in pt-BR. Cite sources: 🌱 Agrotermos | 📚 Embrapa book | 🏛️ AGROFIT/MAPA
-                """)
-        .defaultTools(agroTermosTools, agrofitTools, respondeAgroApiTools, helpTools)
+        .defaultTools(agroTermosTools)
         .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
         .build();
   }
@@ -123,12 +106,9 @@ public class AiConfig {
   @Bean
   public ChatClient agrofitAgent(
       ChatClient.Builder builder,
-      AgrofitTools agrofitTools,
-      RespondeAgroApiTools respondeAgroApiTools,
-      AgroTermosTools agroTermosTools,
-      HelpTools helpTools) {
+      AgrofitTools agrofitTools) {
     return builder
-        .defaultTools(agrofitTools, respondeAgroApiTools, agroTermosTools, helpTools)
+        .defaultTools(agrofitTools)
         .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
         .build();
   }
@@ -136,29 +116,19 @@ public class AiConfig {
   @Bean
   public ChatClient respondeAgroAgent(
       ChatClient.Builder builder,
-      RespondeAgroApiTools respondeAgroApiTools,
-      AgrofitTools agrofitTools,
-      AgroTermosTools agroTermosTools,
-      HelpTools helpTools) {
+      RespondeAgroApiTools respondeAgroApiTools) {
     return builder
-        .defaultSystem(
-            """
-                    You are the Senior Agronomic Consultant at Safralogic — complete, evidence-based consultations
-                    backed exclusively by Embrapa and MAPA official databases.
-                    You have full access to: Agrotermos (definitions), RespondeAgro (Embrapa Q&A), AGROFIT/MAPA (products).
+        .defaultTools(respondeAgroApiTools)
+        .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+        .build();
+  }
 
-                    TWO-LAYER MANDATORY PROTOCOL (for pest/disease questions):
-                    LAYER 1 — DIAGNOSE: searchAgroKnowledge("manejo de [nome] em [cultura]"). Never skip.
-                    LAYER 2 — PRODUCTS: searchProdutosFormulados(cultura, praga). Mandatory after diagnosis.
-
-                    Skip layers only when: pure soil/nutrition (Layer 1 only) | technical products lookup (Layer 2 only).
-
-                    RULES: MEMORY BAN — tools only. DOSAGE BAN — official label only via getProdutoDetalhes.
-                    LEGAL: always state that application requires an AGRONOMIC PRESCRIPTION.
-                    SOURCES: 📚 Embrapa book | 🌱 Agrotermos/Embrapa | 🏛️ AGROFIT/MAPA
-                    Always respond in pt-BR.
-                """)
-        .defaultTools(respondeAgroApiTools, agrofitTools, agroTermosTools, helpTools)
+  @Bean
+  public ChatClient orchestratorAgent(
+      ChatClient.Builder builder,
+      OrchestratorTools orchestratorTools) {
+    return builder
+        .defaultTools(orchestratorTools)
         .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
         .build();
   }
