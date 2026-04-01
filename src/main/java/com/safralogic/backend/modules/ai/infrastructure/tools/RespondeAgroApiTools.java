@@ -47,10 +47,16 @@ public class RespondeAgroApiTools {
 
     // Ferramenta para meu agente buscar conhecimento técnico oficial na base
     // RespondeAgro da Embrapa.
-    @Tool(description = "MANDATORY: Official Embrapa technical knowledge base (RespondeAgro). "
-            + "Use for technical questions about crops, soil, pests, or diagnosis. "
-            + "IF TREATMENT/CONTROL: the query MUST be 'manejo de [praga] em [cultura]'. "
-            + "NEVER answer agricultural questions from your own knowledge. Always search first.")
+    @Tool(description = "MANDATORY: Official Embrapa technical knowledge base — RespondeAgro (500 Perguntas 500 Respostas). "
+            + "Returns Q&A pairs from official Embrapa publications with book title, chapter, and year for citation. "
+            + "Use for: pest/disease diagnosis, management guidelines, IPM/MIP protocols, soil science, nutrition, "
+            + "crop biology, economic damage thresholds, biological control, and preventive measures. "
+            + "QUERY FORMAT for pest/disease management: 'manejo de [nome_cientifico_ou_comum] em [cultura]' "
+            + "  (e.g. 'manejo de Chrysodeixis includens em Soja', 'manejo de ferrugem asiática em soja'). "
+            + "QUERY FORMAT for general topics: '[conceito_tecnico]' "
+            + "  (e.g. 'calagem do solo', 'adubação nitrogenada milho', 'rotação de culturas'). "
+            + "If first query returns no results, retry with a shorter or more generic term. "
+            + "NEVER answer agricultural questions from training memory. Always call this tool first.")
     public String searchAgroKnowledge(String query, ToolContext toolContext) {
         log.debug("Searching RespondeAgro for: '{}'", query);
 
