@@ -8,6 +8,7 @@ public enum RouteDecision {
     FIELD_CREATION,
     FIELD_DATA,
     OPERATION_QUERY,
+    OPERATION_CREATION,
     SOIL_ANALYSIS_QUERY,
     GENERAL
 }

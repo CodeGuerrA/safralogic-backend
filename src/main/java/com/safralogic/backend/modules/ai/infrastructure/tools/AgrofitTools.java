@@ -26,13 +26,12 @@ public class AgrofitTools {
     private final ToolCallEventBus toolCallEventBus;
 
     // Ferramenta para meu agente buscar produtos registrados no AGROFIT.
-    @Tool(description = "Search AGROFIT — Brazil's official pesticide registry (MAPA). "
-            + "Use when the user asks: which pesticides/defensivos are registered for a crop or pest, "
-            + "what commercial brands are allowed, active ingredients, toxicology classification, "
-            + "or whether a specific product is legally registered. "
-            + "Parameters: cultura (e.g. 'Soja', 'Milho', 'Tomate'), "
-            + "praga (pest common name, e.g. 'ferrugem', 'mosca branca'), "
-            + "ingredienteAtivo (e.g. 'glifosato', 'flutriafol') — all optional but provide at least one. "
+    @Tool(description = "MANDATORY: Official Brazil pesticide registry (AGROFIT/MAPA). "
+            + "Use for commercial brands, active ingredients, or toxicological classes. "
+            + "PARAM cultura: MANDATORY (e.g. 'Soja', 'Milho'). "
+            + "PARAM praga: common name of the pest/disease (e.g. 'ferrugem', 'lagarta do cartucho'). "
+            + "PARAM ingredienteAtivo: chemical name (e.g. 'glifosato'). "
+            + "Always provide the crop (cultura) to avoid generic results. "
             + "NEVER answer pesticide registration questions from your own knowledge. Always call this tool.")
     public String searchProdutosFormulados(String cultura, String praga, String ingredienteAtivo,
             ToolContext toolContext) {
