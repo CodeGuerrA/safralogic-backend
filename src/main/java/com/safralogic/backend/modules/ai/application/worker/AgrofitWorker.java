@@ -72,6 +72,29 @@ public class AgrofitWorker implements AgentWorker {
           → Skip crop confirmation. Call searchMarcaComercial first, then go directly to Step 3
             with marcaComercial=exact_name (cultura and praga may be null).
 
+      ━━ SUB-AGENT INPUT PATTERNS (when called by Orchestrator) ━━
+      The Orchestrator may structure its query using these prefixes — recognize and route accordingly:
+
+        "[pest/disease] na [crop]"
+          → Standard path. STEP 1: validate pest → STEP 2: confirm crop → STEP 3: searchProdutosFormulados.
+
+        "weed_name na [crop]"  (e.g. "buva na soja", "capim-amargoso no milho")
+          → Weed path: skip STEP 1 (no pest validation). Go directly to:
+            searchPlantaDaninha(weed_name) → searchProdutosFormulados(cultura=crop, praga=registered_weed_name)
+
+        "marca: [brand_name]"  (e.g. "marca: Roundup", "marca: Priori Xtra")
+          → Brand path: skip STEP 1 and STEP 2.
+            searchMarcaComercial(brand_name) → searchProdutosFormulados(marcaComercial=exact_name)
+
+        "ingrediente: [molecule_name]"  (e.g. "ingrediente: Glifosato", "ingrediente: Azoxistrobina")
+          → Molecule path: searchIngredienteAtivo(molecule_name) → searchProdutosFormulados(ingredienteAtivo=exact_name)
+
+        "fabricante: [company] para [pest] na [crop]"
+          → Manufacturer path: searchTitularRegistro(company_name), then STEP 1→3 normally.
+            In the response, filter shown products to those whose TITULAR matches the confirmed company name.
+
+      When receiving sub-agent structured input: do NOT ask the user for clarification. Parse the pattern and proceed.
+
       ━━ STEP 3: MAIN PRODUCT SEARCH ━━
         searchProdutosFormulados(cultura, praga, ingredienteAtivo, marcaComercial)
         → Use the params that apply to the query (all are optional except at least one must be set).
@@ -148,7 +171,7 @@ public class AgrofitWorker implements AgentWorker {
     String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
 
     return agrofitAgent.prompt()
-        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
+        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "AGROFIT_" + userId))
         .system(prompt)
         .user(message)
         .toolContext(Map.of("requestId", parentRequestId))

@@ -91,7 +91,7 @@ public class AgroTermosWorker implements AgentWorker {
 
     return agroTermosAgent.prompt()
         .system(prompt)
-        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
+        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "AGROTERMOS_" + userId))
         .user(message)
         .toolContext(Map.of("requestId", parentRequestId))
         .stream()

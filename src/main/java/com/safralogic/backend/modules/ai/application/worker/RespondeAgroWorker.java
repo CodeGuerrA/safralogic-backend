@@ -94,7 +94,7 @@ public class RespondeAgroWorker implements AgentWorker {
     String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
 
     return respondeAgroAgent.prompt()
-        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
+        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "RESPONDE_AGRO_" + userId))
         .system(prompt)
         .user(message)
         .toolContext(Map.of("requestId", parentRequestId))
