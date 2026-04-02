@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.ai.infrastructure.config;
 
+import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -17,7 +18,7 @@ public class AiConfig {
   @Bean
   public ChatMemory chatMemory() {
     return MessageWindowChatMemory.builder()
-        .maxMessages(8)
+        .maxMessages(20)
         .build();
   }
 
@@ -36,12 +37,17 @@ public class AiConfig {
                     - OPERATION_QUERY: user asks about scheduled, pending, or registered operations (agenda, operações marcadas, agendadas, cadastradas, o que está marcado, quais operações temos, minhas atividades)
                     - OPERATION_CREATION: user wants to schedule, record, add or create a new operation/activity (agende um plantio, quero marcar uma pulverização, registre uma colheita)
                     - SOIL_ANALYSIS_QUERY: user asks about soil analyses stored in the system for a specific field/talhão, or wants to extract/read data from a stored soil analysis PDF (análises de solo do talhão X, extraia os dados da análise, quais análises tem no talhão Y)
-                    - AGROFIT_QUERY: user EXPLICITLY requests a list of registered products, commercial brands, active ingredients, toxicological class, or a registration number — and already knows the pest/crop combination (e.g., "quais produtos registrados para ferrugem na soja", "qual defensivo para lagarta do cartucho no milho", "marcas de glifosato", "registro do Roundup", "qual ingrediente ativo para mosca branca")
-                    - AGROTERMOS_QUERY: user asks SPECIFICALLY for the definition, meaning, or concept map of an agronomic term (e.g., "o que é adubação verde", "defina lixiviação", "qual o significado de MIP", "explique o termo técnico plantio direto", "como se relaciona resistência com pragas")
-                    - RESPONDE_AGRO_QUERY: user DESCRIBES a crop problem or asks for diagnosis, management advice, or general agronomic guidance — even if products may ultimately be needed (e.g., "minha soja está com manchas", "apareceram lagartas no milho o que faço", "como manejar ferrugem", "quais pragas afetam o café", "o que é falsa-medideira e como controlar", "dicas para plantio de milho")
+                    - AGROTERMOS_QUERY: user asks ONLY for the definition, scientific name, meaning, or concept map of a single agronomic term — no management or product question involved (e.g., "o que é adubação verde", "defina lixiviação", "qual o significado de MIP", "qual o nome científico da ferrugem asiática", "como se relaciona resistência com pragas")
+                    - AGROFIT_QUERY: user asks ONLY about registered products, commercial brands, active ingredients, or registration numbers — pest and crop are clearly stated, no management or terminology question involved (e.g., "quais fungicidas registrados para ferrugem na soja", "qual defensivo para lagarta do cartucho no milho", "marcas de glifosato", "registro do Roundup")
+                    - RESPONDE_AGRO_QUERY: user asks ONLY about management practices, cultural control, IPM, diagnosis, or agronomic guidance — no product listing or terminology definition requested (e.g., "como manejar ferrugem na soja", "quais pragas afetam o café", "dicas para plantio de milho", "como fazer rotação de culturas", "nível de dano econômico da lagarta")
+                    - ORCHESTRATOR_QUERY: user asks about TWO OR MORE domains in the same message — any combination of: diagnosis/identification + management + products (e.g., "minha soja está com manchas, o que é, como manejar e quais produtos usar", "apareceram lagartas no milho o que faço e que produto usar", "como identificar e tratar ferrugem e quais fungicidas são registrados", "o que pode ser isso, como controlar e tem algum defensivo autorizado")
 
-                    RULE: When in doubt between AGROFIT_QUERY and RESPONDE_AGRO_QUERY, always choose RESPONDE_AGRO_QUERY.
-                    RULE: AGROFIT_QUERY is ONLY for pure product-registry lookups where pest and crop are clearly stated.
+                    RULES:
+                    - ORCHESTRATOR_QUERY takes priority: if the message asks for management AND products, or diagnosis AND products, or all three — always choose ORCHESTRATOR_QUERY.
+                    - AGROFIT_QUERY is ONLY for pure product-registry lookups with no management question.
+                    - RESPONDE_AGRO_QUERY is ONLY when the user asks solely about management/diagnosis with no product request.
+                    - When in doubt between AGROFIT_QUERY and RESPONDE_AGRO_QUERY, choose RESPONDE_AGRO_QUERY.
+                    - When in doubt between any single-domain category and ORCHESTRATOR_QUERY, choose ORCHESTRATOR_QUERY.
                 """)
         .build();
   }
@@ -51,6 +57,10 @@ public class AiConfig {
       ChatClient.Builder builder,
       AgroTermosTools agroTermosTools) {
     return builder
+        .defaultOptions(AnthropicChatOptions.builder()
+            .model("claude-haiku-4-5-20251001")
+            .maxTokens(4096)
+            .build())
         .defaultTools(agroTermosTools)
         .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
         .build();
@@ -108,6 +118,10 @@ public class AiConfig {
       ChatClient.Builder builder,
       AgrofitTools agrofitTools) {
     return builder
+        .defaultOptions(AnthropicChatOptions.builder()
+            .model("claude-haiku-4-5-20251001")
+            .maxTokens(4096)
+            .build())
         .defaultTools(agrofitTools)
         .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
         .build();
@@ -118,6 +132,10 @@ public class AiConfig {
       ChatClient.Builder builder,
       RespondeAgroApiTools respondeAgroApiTools) {
     return builder
+        .defaultOptions(AnthropicChatOptions.builder()
+            .model("claude-haiku-4-5-20251001")
+            .maxTokens(4096)
+            .build())
         .defaultTools(respondeAgroApiTools)
         .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
         .build();
@@ -128,6 +146,9 @@ public class AiConfig {
       ChatClient.Builder builder,
       OrchestratorTools orchestratorTools) {
     return builder
+        .defaultOptions(AnthropicChatOptions.builder()
+            .maxTokens(8192)
+            .build())
         .defaultTools(orchestratorTools)
         .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
         .build();

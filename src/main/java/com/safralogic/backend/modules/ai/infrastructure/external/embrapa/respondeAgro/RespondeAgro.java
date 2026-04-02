@@ -55,7 +55,7 @@ public class RespondeAgro {
                         String cleanAnswer = s.answer() != null
                                 ? s.answer().replaceAll("<[^>]+>", "").trim()
                                 : "";
-                        return new RespondeAgroApiResult(s.question(), cleanAnswer, s.book(), s.chapter(), s.year());
+                        return new RespondeAgroApiResult(s.question(), cleanAnswer, s.book(), s.chapter(), s.year(), s.epub(), s.pdf());
                     })
                     .toList();
         } catch (Exception e) {

@@ -111,21 +111,31 @@ public class AgroTermosClient {
             }
 
             JsonNode dados = rootResponse.get("dados");
-            if (dados == null || !dados.isArray()) {
+
+            // termoParcial → dados is an array of term objects
+            // termoComRelacoes → dados is a single object {termo:{...}, relacoes:[...]}
+            List<JsonNode> resultList = new java.util.ArrayList<>();
+
+            if (dados == null) {
+                // no dados key — try root as array
                 if (rootResponse.isArray()) {
-                    dados = rootResponse;
-                } else {
-                    return List.of();
+                    for (JsonNode n : rootResponse) {
+                        if (resultList.size() >= limit) break;
+                        resultList.add(n);
+                    }
                 }
+            } else if (dados.isArray()) {
+                // termoParcial format: dados is directly an array of terms
+                for (JsonNode n : dados) {
+                    if (resultList.size() >= limit) break;
+                    resultList.add(n);
+                }
+            } else if (dados.isObject()) {
+                // termoComRelacoes format: dados is {termo:{...}, relacoes:[...]}
+                // Return as single item so the LLM receives the full structure
+                resultList.add(dados);
             }
 
-            List<JsonNode> resultList = new java.util.ArrayList<>();
-            for (JsonNode n : dados) {
-                if (resultList.size() >= limit) {
-                    break;
-                }
-                resultList.add(n);
-            }
             return resultList;
         } catch (AiIntegrationException e) {
             throw e;

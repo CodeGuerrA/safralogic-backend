@@ -5,5 +5,7 @@ public record RespondeAgroApiResult(
         String answer,
         String book,
         String chapter,
-        int year) {
+        int year,
+        String epub,
+        String pdf) {
 }

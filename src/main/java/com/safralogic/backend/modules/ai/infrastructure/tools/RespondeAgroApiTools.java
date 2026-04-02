@@ -47,16 +47,16 @@ public class RespondeAgroApiTools {
 
     // Ferramenta para meu agente buscar conhecimento técnico oficial na base
     // RespondeAgro da Embrapa.
-    @Tool(description = "MANDATORY: Official Embrapa technical knowledge base — RespondeAgro (500 Perguntas 500 Respostas). "
-            + "Returns Q&A pairs from official Embrapa publications with book title, chapter, and year for citation. "
-            + "Use for: pest/disease diagnosis, management guidelines, IPM/MIP protocols, soil science, nutrition, "
-            + "crop biology, economic damage thresholds, biological control, and preventive measures. "
-            + "QUERY FORMAT for pest/disease management: 'manejo de [nome_cientifico_ou_comum] em [cultura]' "
-            + "  (e.g. 'manejo de Chrysodeixis includens em Soja', 'manejo de ferrugem asiática em soja'). "
-            + "QUERY FORMAT for general topics: '[conceito_tecnico]' "
-            + "  (e.g. 'calagem do solo', 'adubação nitrogenada milho', 'rotação de culturas'). "
-            + "If first query returns no results, retry with a shorter or more generic term. "
-            + "NEVER answer agricultural questions from training memory. Always call this tool first.")
+    @Tool(description = "MANDATORY: Search official Embrapa technical knowledge base — RespondeAgro (500 Perguntas 500 Respostas). "
+            + "Returns Q&A pairs with BOOK, CHAPTER, YEAR, and PDF_LINK for official citation. NEVER answer from training memory. "
+            + "Use for: pest/disease management, IPM/MIP protocols, diagnosis, economic damage thresholds, "
+            + "biological control, soil science, crop nutrition, planting seasons, and preventive measures. "
+            + "QUERY FORMAT — pest/disease in a crop: 'manejo de [nome] em [cultura]' "
+            + "  e.g. 'manejo de ferrugem asiática em soja', 'manejo de Spodoptera frugiperda em milho'. "
+            + "QUERY FORMAT — general agronomic topic: '[conceito]' "
+            + "  e.g. 'calagem do solo', 'adubação nitrogenada milho', 'controle biológico lagarta'. "
+            + "RETRY (max 2 attempts): shorten query → switch between common/scientific name → use broader term. "
+            + "After 2 failed retries, state that no official Embrapa data was found — do NOT use training memory.")
     public String searchAgroKnowledge(String query, ToolContext toolContext) {
         log.debug("Searching RespondeAgro for: '{}'", query);
 
@@ -87,6 +87,10 @@ public class RespondeAgroApiTools {
                 if (r.chapter() != null && !r.chapter().isBlank())
                     sb.append(" | CHAPTER: ").append(r.chapter());
                 sb.append(" | YEAR: ").append(r.year()).append("\n");
+                if (r.pdf() != null && !r.pdf().isBlank())
+                    sb.append("PDF_LINK: ").append(r.pdf()).append("\n");
+                else if (r.epub() != null && !r.epub().isBlank())
+                    sb.append("EPUB_LINK: ").append(r.epub()).append("\n");
                 sb.append("ORIGINAL_QUESTION: ").append(r.question()).append("\n");
                 sb.append("TECHNICAL_ANSWER: ").append(r.answer()).append("\n\n");
             }

@@ -20,13 +20,16 @@ import lombok.extern.slf4j.Slf4j;
 public class AgroTermosTools {
 
     private static final int MAX_RESULTS = 5;
+    private static final int MAX_RESULTS_RELACOES = 2;
 
     private final AgroTermosClient agroTermosClient;
     private final ToolCallEventBus toolCallEventBus;
 
-    @Tool(description = "Search for terms in Agrotermos using a partial match (keyword search). "
-            + "Use this as the FIRST step to discover the exact technical term or scientific name of a disease, pest, or crop. "
-            + "PARAM label: the keyword or partial term to search for (e.g. 'Ferrugem', 'Soja', 'Lagarta').")
+    @Tool(description = "ALWAYS CALL FIRST: Search for agronomic terms by keyword in Embrapa Agrotermos. "
+            + "Returns matching terms with: id, label (official name), definicao, dataregistro, tesauroorigem. "
+            + "Use the 'id' and 'label' from the result for citations and as input to searchTermoComRelacoes. "
+            + "If NO_RESULTS: shorten the keyword (e.g. 'ferrugem asiática da soja' → 'ferrugem') and retry. "
+            + "PARAM label: keyword or partial name (e.g. 'Ferrugem', 'Lagarta', 'MIP', 'Adubação Verde', 'Soja').")
     public String searchTermoParcial(String label, ToolContext toolContext) {
         log.debug("AGROTERMOS termo parcial — label: {}", label);
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -41,18 +44,18 @@ public class AgroTermosTools {
         }
     }
 
-    @Tool(description = "Retrieve an agronomic term from Embrapa Agrotermos WITH ALL ITS RELATIONSHIPS to other terms. "
-            + "Returns the full concept map: Broader Topic (termo mais amplo), Narrower Topic (subtópicos), "
-            + "synonyms (sinônimos), and related concepts. "
-            + "Use when the user asks 'como se relaciona X com Y', 'quais são os tipos de X', or wants a mind map of a concept. "
-            + "PARAM label: the term name to retrieve with all relationships (e.g. 'Resistência a Herbicidas', 'Manejo Integrado de Pragas').")
+    @Tool(description = "CONDITIONAL SECOND STEP: Retrieve an agronomic term WITH its full relationship map from Embrapa Agrotermos. "
+            + "Returns: termo (id, label, definicao) + relacoes (Related Term, Broader Term, Narrower Term, Synonym) from Agrovoc/Thesagro. "
+            + "Call ONLY when: user asks for a definition, subtypes, synonyms, or how concepts relate to each other. "
+            + "SKIP when: user only needs the scientific/common name (searchTermoParcial result is sufficient). "
+            + "PARAM label: the exact term name confirmed by searchTermoParcial (e.g. 'Ferrugem Asiática', 'Manejo Integrado de Pragas').")
     public String searchTermoComRelacoes(String label, ToolContext toolContext) {
         log.debug("AGROTERMOS termo com relações search — label: {}", label);
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchTermoComRelacoes\"}");
 
         try {
-            List<JsonNode> results = agroTermosClient.termoComRelacoes(label, MAX_RESULTS);
+            List<JsonNode> results = agroTermosClient.termoComRelacoes(label, MAX_RESULTS_RELACOES);
             return formatResults(results, label, "searchTermoComRelacoes", requestId);
         } catch (Exception e) {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"searchTermoComRelacoes\"}");

@@ -34,7 +34,8 @@ public class AgrofitClient {
      * ingrediente ativo).
      * É a principal ferramenta de busca para encontrar soluções defensivas.
      */
-    public List<AgrofitProdutoResult> search(String cultura, String praga, String ingredienteAtivo, int limit) {
+    public List<AgrofitProdutoResult> search(String cultura, String praga, String ingredienteAtivo,
+            String marcaComercial, int limit) {
         String token = agroApiClient.getValidToken();
 
         UriComponentsBuilder uriBuilder = UriComponentsBuilder
@@ -47,6 +48,8 @@ public class AgrofitClient {
             uriBuilder.queryParam("praga_nome_comum", praga);
         if (ingredienteAtivo != null && !ingredienteAtivo.isBlank())
             uriBuilder.queryParam("ingrediente_ativo", ingredienteAtivo);
+        if (marcaComercial != null && !marcaComercial.isBlank())
+            uriBuilder.queryParam("marca_comercial", marcaComercial);
 
         String url = uriBuilder.toUriString();
         log.debug("AGROFIT search: {}", url);

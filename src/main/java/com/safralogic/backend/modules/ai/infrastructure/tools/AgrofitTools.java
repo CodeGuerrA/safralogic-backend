@@ -26,27 +26,30 @@ public class AgrofitTools {
     private final ToolCallEventBus toolCallEventBus;
 
     // Ferramenta para meu agente buscar produtos registrados no AGROFIT.
-    @Tool(description = "MANDATORY: Official Brazil pesticide and crop protection product registry (AGROFIT/MAPA). "
-            + "Returns officially registered formulated products with brand names, active ingredients, toxicological class, "
-            + "environmental class, and registered uses per crop+pest combination. "
-            + "PARAM cultura: MANDATORY — the crop name exactly as registered (e.g. 'Soja', 'Milho', 'Café'). "
-            + "  Use searchCultura first if the crop name is ambiguous or informal. "
-            + "PARAM praga: common name of the pest/disease/weed (e.g. 'ferrugem asiática', 'lagarta do cartucho', 'buva'). "
-            + "  Use searchPragaNomeComum first to validate the exact registered name. "
-            + "PARAM ingredienteAtivo: optional — filter by active ingredient chemical name (e.g. 'Glifosato', 'Azoxistrobina'). "
-            + "Always provide cultura. Use validated pest names from searchPragaNomeComum for best results. "
-            + "NEVER answer pesticide questions from your own knowledge. Always call this tool.")
+    @Tool(description = "MAIN PRODUCT SEARCH: Returns crop protection products officially registered in AGROFIT/MAPA. "
+            + "Each result includes: brand name (MARCA), registration holder (TITULAR), registration number (REG), "
+            + "active ingredient (IA), toxicological class (TOX), registered crop+pest uses (USOS_PRINCIPAIS), "
+            + "and a direct link to the official bula PDF (BULA_PDF). "
+            + "PARAM cultura: crop name as registered in MAPA (e.g. 'Soja', 'Milho', 'Café'). "
+            + "  Call searchCultura first when the crop name is informal or ambiguous (e.g. 'café conilon', 'feijão caupi'). "
+            + "  Required unless searching by marcaComercial alone. "
+            + "PARAM praga: PESTS and DISEASES only — NOT weeds. Use the exact name returned by searchPragaNomeComum or searchPragaNomeCientifico. "
+            + "  For weeds (ervas daninhas, capim, plantas invasoras), use searchPlantaDaninha first, then pass its result here. "
+            + "PARAM ingredienteAtivo: optional — filter by exact active ingredient name returned by searchIngredienteAtivo. "
+            + "PARAM marcaComercial: optional — filter by exact brand name returned by searchMarcaComercial. "
+            + "  Use when the user asks about a specific product brand (e.g. 'Roundup Original', 'Priori Xtra'). "
+            + "NEVER use crop protection knowledge from training memory.")
     public String searchProdutosFormulados(String cultura, String praga, String ingredienteAtivo,
-            ToolContext toolContext) {
-        log.debug("AGROFIT search — cultura: {}, praga: {}, ingrediente: {}", cultura, praga, ingredienteAtivo);
+            String marcaComercial, ToolContext toolContext) {
+        log.debug("AGROFIT search — cultura: {}, praga: {}, ingrediente: {}, marca: {}",
+                cultura, praga, ingredienteAtivo, marcaComercial);
 
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchProdutosFormulados\"}");
 
         try {
-            List<AgrofitProdutoResult> results = agrofitClient.search(cultura, praga, ingredienteAtivo, 3); // Max 3 to
-                                                                                                            // save
-                                                                                                            // tokens
+            List<AgrofitProdutoResult> results = agrofitClient.search(cultura, praga, ingredienteAtivo,
+                    marcaComercial, 3);
 
             if (results.isEmpty()) {
                 toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchProdutosFormulados\"}");
@@ -80,6 +83,12 @@ public class AgrofitTools {
                         sb.append("... (+outras)");
                     sb.append("\n");
                 }
+
+                // Include official document links (bulas/rótulos PDFs) directly from search result
+                if (p.documentos() != null && !p.documentos().isEmpty()) {
+                    AgrofitProdutoResult.Documento firstDoc = p.documentos().get(0);
+                    sb.append("  BULA_PDF:").append(firstDoc.url()).append("\n");
+                }
             }
 
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchProdutosFormulados\"}");
@@ -91,11 +100,13 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar pragas pelo nome comum
-    @Tool(description = "MANDATORY FIRST STEP: Search for COMMON NAMES of pests/diseases in AGROFIT/MAPA. "
-            + "Always call this BEFORE searchProdutosFormulados when the user mentions a pest by popular/informal name. "
-            + "Returns the exact registered common name to use in subsequent product searches. "
-            + "PARAM nome: the popular or informal pest name to search (e.g. 'ferrugem', 'lagarta falsa-medideira', 'ácaro vermelho', 'mosca branca'). "
-            + "If no result: try searchPragaNomeCientifico or a broader term.")
+    @Tool(description = "Validate PEST or DISEASE by COMMON NAME in AGROFIT/MAPA. "
+            + "Use when the user mentions a pest by popular or informal name (e.g. 'ferrugem', 'lagarta', 'mosca branca'). "
+            + "Returns the exact registered common name — use it as the 'praga' param in searchProdutosFormulados. "
+            + "Do NOT use for weeds (ervas daninhas) — use searchPlantaDaninha instead. "
+            + "Do NOT use when the user provides a scientific/Latin name — use searchPragaNomeCientifico instead. "
+            + "PARAM nome: popular pest name to search (e.g. 'ferrugem asiática', 'lagarta falsa-medideira', 'ácaro vermelho'). "
+            + "If NO_RESULTS: shorten the term (e.g. 'ferrugem asiática da soja' → 'ferrugem') or try searchPragaNomeCientifico.")
     public String searchPragaNomeComum(String nome, ToolContext toolContext) {
         log.debug("AGROFIT pragas nome comum search — nome: {}", nome);
 
@@ -125,10 +136,12 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar pragas pelo nome científico
-    @Tool(description = "Search for SCIENTIFIC (Latin) NAMES of pests/diseases in AGROFIT/MAPA. "
-            + "Use when you need the scientific name for a pest mentioned by the user, or to cross-reference with Agrotermos. "
-            + "PARAM nome: genus or species name to search (e.g. 'Phakopsora pachyrhizi', 'Spodoptera frugiperda', 'Chrysodeixis includens', 'Bemisia tabaci'). "
-            + "Returns a list of matching scientific names registered in AGROFIT.")
+    @Tool(description = "Validate PEST or DISEASE by SCIENTIFIC (Latin) NAME in AGROFIT/MAPA. "
+            + "Use when: (1) the user provides a genus/species name directly, "
+            + "or (2) searchPragaNomeComum returned NO_RESULTS and you want to try the scientific name instead. "
+            + "Returns the exact registered scientific name — use it as the 'praga' param in searchProdutosFormulados. "
+            + "PARAM nome: genus or species name to search (e.g. 'Phakopsora pachyrhizi', 'Spodoptera frugiperda', 'Chrysodeixis includens'). "
+            + "If NO_RESULTS: try a shorter term (genus only, e.g. 'Phakopsora' instead of 'Phakopsora pachyrhizi').")
     public String searchPragaNomeCientifico(String nome, ToolContext toolContext) {
         log.debug("AGROFIT pragas nome científico search — nome: {}", nome);
 
@@ -158,11 +171,11 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar plantas daninhas pelo nome comum
-    @Tool(description = "Search for WEEDS (plantas daninhas) registered in AGROFIT. "
-            + "Use this INSTEAD OF searchPragaNomeComum when the problem is a weed (erva daninha, planta invasora). "
-            + "Returns the official AGROFIT registered weed name to use in searchProdutosFormulados for herbicide lookup. "
-            + "PARAM nome: common name of the weed (e.g. 'buva', 'capim-amargoso', 'corda-de-viola', 'trapoeraba'). "
-            + "If no result, try a shorter or broader term.")
+    @Tool(description = "Validate WEEDS (plantas daninhas, ervas daninhas, capim, plantas invasoras) in AGROFIT. "
+            + "Use this INSTEAD OF searchPragaNomeComum when the problem target is a weed — NEVER use searchPragaNomeComum for weeds. "
+            + "Returns the official registered weed name — use it as the 'praga' param in searchProdutosFormulados for herbicide lookup. "
+            + "PARAM nome: common weed name to search (e.g. 'buva', 'capim-amargoso', 'corda-de-viola', 'trapoeraba', 'papuã'). "
+            + "If NO_RESULTS: try a shorter or broader term (e.g. 'capim amargoso' → 'capim').")
     public String searchPlantaDaninha(String nome, ToolContext toolContext) {
         log.debug("AGROFIT weeds search — nome: {}", nome);
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -190,11 +203,11 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar ingredientes ativos
-    @Tool(description = "Search for ACTIVE INGREDIENTS (ingredientes ativos) registered in AGROFIT. "
-            + "Use when the user asks about a specific chemical molecule, or when building a resistance-rotation plan. "
-            + "Returns the official registered name and group information for the active ingredient. "
-            + "PARAM query: chemical or common name of the active ingredient (e.g. 'Glifosato', 'Atrazina', 'Azoxistrobina', 'Imidacloprido'). "
-            + "Combine with searchProdutosTecnicos for toxicological and environmental data on the pure molecule.")
+    @Tool(description = "Validate an ACTIVE INGREDIENT name as registered in AGROFIT. "
+            + "Use when the user mentions a molecule name and you need the exact registered spelling before using it as a filter in searchProdutosFormulados. "
+            + "Different from searchProdutosTecnicos: this returns the validated name only; searchProdutosTecnicos returns toxicological data on pure molecules. "
+            + "PARAM query: molecule name to validate (e.g. 'Glifosato', 'Atrazina', 'Azoxistrobina', 'Imidacloprido'). "
+            + "After finding the exact name, pass it as 'ingredienteAtivo' in searchProdutosFormulados.")
     public String searchIngredienteAtivo(String query, ToolContext toolContext) {
         log.debug("AGROFIT ingredients search — query: {}", query);
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -222,10 +235,10 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar formulações
-    @Tool(description = "List registered FORMULATIONS (e.g. 'WP', 'SC') in AGROFIT. "
-            + "Helps with physical compatibility and tank mixing advice. "
-            + "PARAM query: optional name filter (e.g. 'Pó'). "
-            + "Returns matching formulation names.")
+    @Tool(description = "List FORMULATION TYPES registered in AGROFIT (e.g. 'SC - Suspensão Concentrada', 'WP - Pó Molhável', 'EC - Concentrado Emulsionável'). "
+            + "Use ONLY when the user explicitly asks about formulation types, physical compatibility, or tank-mix preparation. "
+            + "Do NOT call unless specifically requested — results are informational lists, not product recommendations. "
+            + "PARAM query: optional filter term (e.g. 'Pó', 'Suspensão'). Leave blank to list all.")
     public String listFormulacoes(String query, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listFormulacoes\"}");
@@ -248,8 +261,9 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar classes agronômicas
-    @Tool(description = "List AGRONOMIC CLASSES/CATEGORIES (e.g. 'Herbicida', 'Inseticida') in AGROFIT. "
-            + "Used to refine product searches.")
+    @Tool(description = "List AGRONOMIC PRODUCT CLASSES registered in AGROFIT (e.g. 'Herbicida', 'Fungicida', 'Inseticida', 'Acaricida', 'Nematicida'). "
+            + "Use ONLY when the user asks to filter products by type (e.g. 'quero apenas fungicidas', 'mostre só inseticidas'). "
+            + "Returns the exact class names — use them as context when calling searchProdutosFormulados with the class filter intent.")
     public String listClassesCategorias(ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listClassesCategorias\"}");
@@ -266,8 +280,9 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar modos de ação
-    @Tool(description = "List MODES OF ACTION (e.g. 'Sistêmico', 'Contato') from AGROFIT. "
-            + "Fundamental to explain how a product impacts its target.")
+    @Tool(description = "List MODES OF ACTION registered in AGROFIT (e.g. biochemical mechanisms like 'Inibidor da síntese de ergosterol', 'Inibidor da acetilcolinesterase'). "
+            + "Use for resistance management plans requiring FRAC/IRAC/HRAC group rotation, "
+            + "or when the user asks how a product acts on its target organism.")
     public String listModosAcao(ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listModosAcao\"}");
@@ -284,8 +299,9 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar técnicas de aplicação
-    @Tool(description = "List APPLICATION TECHNIQUES (e.g. 'Terrestre', 'Aérea') from AGROFIT. "
-            + "Helps validate if the product is suitable for the producer's equipment.")
+    @Tool(description = "List REGISTERED APPLICATION TECHNIQUES in AGROFIT (e.g. 'Terrestre', 'Aérea', 'Drench', 'Tratamento de Sementes'). "
+            + "Use ONLY when the user asks about compatible equipment or application method for a product (e.g. 'posso aplicar de avião?', 'funciona via tratamento de sementes?'). "
+            + "Returns official technique names registered in MAPA — validates what is legally permitted per product.")
     public String listTecnicasAplicacao(ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listTecnicasAplicacao\"}");
@@ -302,11 +318,13 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar detalhes de um produto
-    @Tool(description = "Get COMPLETE DETAILS of a registered formulated product, including links to official bulas/rótulos (PDF labels). "
-            + "MANDATORY when the user asks for dosage, withdrawal period, re-entry interval, or the official product leaflet. "
-            + "Returns the registration certificate, classification, and direct PDF links to the official MAPA documents. "
-            + "PARAM numeroRegistro: the unique MAPA registration number from a previous searchProdutosFormulados call. "
-            + "NEVER state dosages from memory — always use this tool to get the official label link.")
+    @Tool(description = "Get COMPLETE OFFICIAL DETAILS of a formulated product by its MAPA registration number. "
+            + "Returns: all PDF bula/rótulo links (ALL documents, not just the first), environmental classification, and full registration data. "
+            + "Call this when: (1) BULA_PDF is missing from a searchProdutosFormulados result, "
+            + "or (2) the user asks for dosage, withdrawal period (carência), re-entry interval, or the complete official label. "
+            + "Do NOT call this just to get the bula link — searchProdutosFormulados already returns BULA_PDF. "
+            + "PARAM numeroRegistro: the exact MAPA registration number from a previous searchProdutosFormulados or searchMarcaComercial result. "
+            + "NEVER state dosages from training memory — always present the official bula PDF link to the user.")
     public String getProdutoDetalhes(String numeroRegistro, ToolContext toolContext) {
         log.debug("AGROFIT getProdutoDetalhes — registro: {}", numeroRegistro);
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -347,11 +365,10 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar culturas
-    @Tool(description = "Search for registered CROP NAMES (Culturas) in AGROFIT. "
-            + "Use to verify the exact registered crop name before calling searchProdutosFormulados. "
-            + "Necessary when the user provides an informal, regional, or ambiguous crop name. "
-            + "PARAM nome: crop name to search (e.g. 'Soja', 'Milho', 'Trigo', 'Café', 'Cana-de-açúcar', 'Arroz'). "
-            + "Returns a list of matching official crop names — use the exact result in searchProdutosFormulados.")
+    @Tool(description = "Validate a CROP NAME as officially registered in AGROFIT/MAPA. "
+            + "Use ONLY when the crop name is informal, regional, or ambiguous (e.g. 'café conilon', 'feijão caupi', 'cana'). "
+            + "Skip this tool when the crop is unambiguous (e.g. 'Soja', 'Milho', 'Trigo', 'Arroz', 'Café'). "
+            + "PARAM nome: crop name to validate. Returns official registered names — use the exact match in searchProdutosFormulados.")
     public String searchCultura(String nome, ToolContext toolContext) {
         log.debug("AGROFIT culturas search — nome: {}", nome);
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -377,10 +394,12 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar marcas comerciais
-    @Tool(description = "Search for COMMERCIAL BRANDS (Marcas Comerciais) registered in AGROFIT. "
-            + "Use when the user mentions a specific product brand name and wants to verify its registration or find details. "
-            + "PARAM nome: brand name to search (e.g. 'Roundup', 'Priori Xtra', 'Karate Zeon', 'Belt'). "
-            + "After finding the brand, use searchProdutosFormulados or getProdutoDetalhes for full registration data.")
+    @Tool(description = "Validate a COMMERCIAL BRAND NAME (Marca Comercial) in AGROFIT/MAPA. "
+            + "Use when the user mentions a specific product by brand (e.g. 'Roundup', 'Priori Xtra', 'Karate Zeon', 'Belt CE'). "
+            + "Returns the exact registered brand name(s). "
+            + "Next step: pass the exact brand name to searchProdutosFormulados(marcaComercial=name) to get full product details, "
+            + "registration number, and official bula PDF. "
+            + "Do NOT try to call getProdutoDetalhes directly — this tool does not return a registration number.")
     public String searchMarcaComercial(String nome, ToolContext toolContext) {
         log.debug("AGROFIT marcas comerciais search — nome: {}", nome);
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -406,10 +425,12 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar titulares de registro
-    @Tool(description = "Search for REGISTRATION HOLDERS (Titulares de Registro — manufacturers and distributors) in AGROFIT. "
-            + "Use when the user asks which company manufactures or holds the registration of a specific product. "
-            + "PARAM nome: company name to search (e.g. 'Bayer', 'Syngenta', 'Basf', 'UPL', 'FMC', 'Corteva'). "
-            + "Returns matching company names registered as holders in AGROFIT/MAPA.")
+    @Tool(description = "Validate a REGISTRATION HOLDER name (Titular de Registro — manufacturer/distributor) in AGROFIT/MAPA. "
+            + "Use when the user asks about a specific manufacturer (e.g. 'quais produtos a Bayer tem?', 'a Syngenta tem algo para ferrugem?'). "
+            + "PARAM nome: company name (e.g. 'Bayer', 'Syngenta', 'Basf', 'UPL', 'FMC', 'Corteva', 'Adama'). "
+            + "Returns the exact registered company name(s). INFORMATIONAL ONLY — there is no filter by manufacturer in searchProdutosFormulados. "
+            + "After confirming the company name, use searchProdutosFormulados with the crop + pest to find their registered products, "
+            + "then filter the results shown to the user by the confirmed TITULAR name.")
     public String searchTitularRegistro(String nome, ToolContext toolContext) {
         log.debug("AGROFIT titulares registro search — nome: {}", nome);
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -436,11 +457,12 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar produtos técnicos
-    @Tool(description = "Search for TECHNICAL PRODUCTS (Produtos Técnicos — pure, unformulated molecules) in AGROFIT. "
-            + "Use for toxicological and environmental classification of the pure active ingredient, "
-            + "or when discussing chemical groups for resistance management (FRAC/IRAC/HRAC). "
-            + "PARAM ingredienteAtivo: the chemical active ingredient name (e.g. 'Glifosato', 'Mancozebe', 'Lambda-cialotrina'). "
-            + "Follow with getProdutoTecnicoDetalhes to get official registration certificates and PDF documents.")
+    @Tool(description = "Search for TECHNICAL PRODUCTS (Produtos Técnicos — pure unformulated molecules) registered in AGROFIT. "
+            + "Different from searchIngredienteAtivo: this returns the full toxicological and environmental data on the pure molecule itself (not commercial formulations). "
+            + "Use when: the user asks about FRAC/IRAC/HRAC chemical groups, resistance rotation strategy, "
+            + "or the regulatory status of a raw active ingredient independent of any commercial brand. "
+            + "PARAM ingredienteAtivo: the active ingredient name (e.g. 'Glifosato', 'Mancozebe', 'Lambda-cialotrina'). "
+            + "Follow with getProdutoTecnicoDetalhes(numeroRegistro) for the official MAPA registration certificate.")
     public String searchProdutosTecnicos(String ingredienteAtivo, ToolContext toolContext) {
         log.debug("AGROFIT produtos tecnicos search — ingrediente: {}", ingredienteAtivo);
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -479,9 +501,10 @@ public class AgrofitTools {
     }
 
     // Ferramenta para buscar detalhes de um produto técnico
-    @Tool(description = "Get COMPLETE DETAILS of a TECHNICAL PRODUCT (Produto Técnico) by its registration number. "
-            + "Provides links to the official Technical registration certificates and labels. "
-            + "PARAM numeroRegistro: the unique MAPA registration number for the Technical Product.")
+    @Tool(description = "Get COMPLETE DETAILS of a TECHNICAL PRODUCT (Produto Técnico — pure molecule) by registration number. "
+            + "Returns: official MAPA registration certificate PDF, full toxicological class, environmental class, and formulation type. "
+            + "Call this after searchProdutosTecnicos returns a registration number the user needs to verify. "
+            + "PARAM numeroRegistro: the exact MAPA registration number from a previous searchProdutosTecnicos result.")
     public String getProdutoTecnicoDetalhes(String numeroRegistro, ToolContext toolContext) {
         log.debug("AGROFIT getProdutoTecnicoDetalhes — registro: {}", numeroRegistro);
         String requestId = ExtractUtils.extractRequestId(toolContext);

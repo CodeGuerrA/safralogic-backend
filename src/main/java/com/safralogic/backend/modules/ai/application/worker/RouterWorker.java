@@ -34,6 +34,12 @@ public class RouterWorker {
                 return RouteDecision.OPERATION_CREATION;
             if (trimmed.contains("SOIL_ANALYSIS_QUERY"))
                 return RouteDecision.SOIL_ANALYSIS_QUERY;
+            if (trimmed.contains("AGROTERMOS_QUERY"))
+                return RouteDecision.AGROTERMOS_QUERY;
+            if (trimmed.contains("AGROFIT_QUERY"))
+                return RouteDecision.AGROFIT_QUERY;
+            if (trimmed.contains("RESPONDE_AGRO_QUERY"))
+                return RouteDecision.RESPONDE_AGRO_QUERY;
             if (trimmed.contains("ORCHESTRATOR_QUERY"))
                 return RouteDecision.ORCHESTRATOR_QUERY;
             return RouteDecision.ORCHESTRATOR_QUERY;
