@@ -151,6 +151,11 @@ public class AiConfig {
             .build())
         .defaultTools(orchestratorTools)
         .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+        .defaultOptions(AnthropicChatOptions.builder()
+            .model("claude-sonnet-4-20250514")
+            .temperature(0.0)
+            .maxTokens(8192)
+            .build())
         .build();
   }
 

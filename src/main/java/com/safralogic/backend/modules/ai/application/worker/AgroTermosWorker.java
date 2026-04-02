@@ -79,25 +79,19 @@ public class AgroTermosWorker implements AgentWorker {
     Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
     toolCallEventBus.register(requestId, toolEvents);
 
-    Flux<String> textStream = agroTermosAgent.prompt()
-        .system(SYSTEM_PROMPT.replace("{userId}", userId))
-        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
-        .user(message)
-        .toolContext(Map.of("requestId", requestId))
-        .stream()
-        .content()
-        .doFinally(sig -> toolCallEventBus.complete(requestId))
-        .onErrorResume(e -> Flux.just(
-            "\n\n⚠️ **Erro de Conexão:** A comunicação com o assistente Agrotermos foi interrompida. Por favor, tente reenviar sua mensagem."));
+    Flux<String> textStream = queryAsSubAgent(message, userId, requestId)
+        .doFinally(sig -> toolCallEventBus.complete(requestId));
 
     return Flux.merge(toolEvents.asFlux(), textStream);
   }
 
   @Override
   public Flux<String> queryAsSubAgent(String message, String userId, String parentRequestId) {
+    String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
+
     return agroTermosAgent.prompt()
-        .system(SYSTEM_PROMPT.replace("{userId}", userId))
-        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, parentRequestId))
+        .system(prompt)
+        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
         .user(message)
         .toolContext(Map.of("requestId", parentRequestId))
         .stream()

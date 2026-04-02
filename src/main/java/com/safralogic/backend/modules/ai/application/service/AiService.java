@@ -44,6 +44,8 @@ public class AiService {
         return Flux.concat(
                 Flux.just("{\"event\":\"thinking\"}"),
                 routerWorker.classifyIntent(message)
+                        .doOnNext(decision -> System.out
+                                .println("DEBUG AI: Decision for '" + message + "' is " + decision))
                         .flatMapMany(decision -> switch (decision) {
                             case PRODUCER_REGISTRATION -> {
                                 flowStateService.setFlow(userId, FlowState.REGISTRATION_ACTIVE);
