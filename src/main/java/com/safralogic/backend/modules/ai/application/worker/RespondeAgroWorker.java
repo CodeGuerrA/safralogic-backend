@@ -14,7 +14,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
 @Component
-public class RespondeAgroWorker {
+public class RespondeAgroWorker implements AgentWorker {
 
   private static final String SYSTEM_PROMPT = """
       Você é o Consultor Técnico de Manejo Agronômico da Safralogic (Especialista Embrapa).
@@ -41,23 +41,30 @@ public class RespondeAgroWorker {
     this.toolCallEventBus = toolCallEventBus;
   }
 
+  @Override
   public Flux<String> query(String message, String userId) {
-    String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
     String requestId = UUID.randomUUID().toString();
     Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
     toolCallEventBus.register(requestId, toolEvents);
 
-    Flux<String> textStream = respondeAgroAgent.prompt()
+    Flux<String> textStream = queryAsSubAgent(message, userId, requestId)
+        .doFinally(sig -> toolCallEventBus.complete(requestId));
+
+    return Flux.merge(toolEvents.asFlux(), textStream);
+  }
+
+  @Override
+  public Flux<String> queryAsSubAgent(String message, String userId, String parentRequestId) {
+    String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
+
+    return respondeAgroAgent.prompt()
         .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
         .system(prompt)
         .user(message)
-        .toolContext(Map.of("requestId", requestId))
+        .toolContext(Map.of("requestId", parentRequestId))
         .stream()
         .content()
-        .doFinally(sig -> toolCallEventBus.complete(requestId))
         .onErrorResume(e -> Flux.just(
             "\n\n⚠️ **Erro de Conexão:** A comunicação com o assistente foi interrompida. Por favor, tente reenviar sua mensagem."));
-
-    return Flux.merge(toolEvents.asFlux(), textStream);
   }
 }

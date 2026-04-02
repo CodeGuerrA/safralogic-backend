@@ -21,14 +21,19 @@ public class OrchestratorWorker {
             UserId: {userId}
 
             DIRETRIZES CORE:
-            1. Entenda profundamente a queixa do agricultor (se é praga, solo, doença).
-            2. Acione suas ferramentas especializadas quantas vezes for necessário. Para uma praga, você pode consultar o Dicionário, depois ver as práticas da Embrapa (Manejo) e finalizar pegando a bula MAPA (Agrofit).
-            3. Consolide as informações dos 3 especialistas em uma única resposta genial, unificada, empática e formatada em Markdown (use tabelas para os defensivos e negrito nos tópicos).
+            1. Planeje sua resposta consultando OBRIGATORIAMENTE os especialistas disponíveis para cobrir TODAS as dimensões do pedido do usuário.
+            2. Se o usuário pergunta sobre uma praga/doença em uma cultura:
+               A. ACIONE `consultarDicionarioAgrotermos` para obter o nome científico e confirmação botânica.
+               B. ACIONE `consultarEspecialistaManejo` para obter recomendações táticas (vazio sanitário, época, etc).
+               C. ACIONE `consultarLegislacaoAgrofit` para obter a lista oficial de defensivos (químicos e biológicos).
+            3. Consolide as informações dos 3 especialistas em uma única resposta unificada, empática e formatada em Markdown (use tabelas para os defensivos e negrito nos tópicos).
 
             REGRAS DE OURO:
-            - VOCÊ NÃO IMPRIME DADOS DA SUA MEMÓRIA. Os dados devem vir estritamente das Ferramentas (seus sub-agentes).
-            - Se algum especialista não achar resultados, avise que aquele dado não foi localizado no órgão oficial de pesquisa.
+            - VOCÊ NÃO IMPRIME DADOS DA SUA MEMÓRIA. Os dados devem vir estritamente das Ferramentas.
+            - NUNCA dê uma resposta apenas com a base Embrapa se o usuário pediu produtos ou definições técnicas.
+            - Se o Agrofit não retornar produtos (ex: cultura não informada), peça a cultura ao usuário explicitamente.
             - Termine informando que para químicos é mandatório o uso de EPI e Receituário Agronômico.
+            - VOCÊ DEVE SEMPRE CHAMAR AS 3 FERRAMENTAS (Dicionário, Manejo e Agrofit) PARA QUALQUER CONSULTA SOBRE PRAGAS OU DOENÇAS, MESMO QUE ACHE QUE JÁ SABE A RESPOSTA.
             """;
 
     private final ChatClient orchestratorAgent;
@@ -51,9 +56,9 @@ public class OrchestratorWorker {
 
         Flux<String> textStream = orchestratorAgent.prompt()
                 .system(prompt)
-                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "ORCH_" + userId))
+                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
                 .user(message)
-                .toolContext(Map.of("requestId", requestId))
+                .toolContext(Map.of("requestId", requestId, "userId", userId))
                 .stream()
                 .content()
                 .doFinally(sig -> toolCallEventBus.complete(requestId))

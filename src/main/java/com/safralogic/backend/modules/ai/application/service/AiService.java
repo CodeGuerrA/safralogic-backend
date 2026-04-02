@@ -20,6 +20,9 @@ public class AiService {
     private final OperationWorker operationWorker;
     private final SoilAnalysisWorker soilAnalysisWorker;
     private final OrchestratorWorker orchestratorWorker;
+    private final AgroTermosWorker agroTermosWorker;
+    private final AgrofitWorker agrofitWorker;
+    private final RespondeAgroWorker respondeAgroWorker;
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
         if (fileBase64 != null && !fileBase64.isEmpty()) {
@@ -41,6 +44,8 @@ public class AiService {
         return Flux.concat(
                 Flux.just("{\"event\":\"thinking\"}"),
                 routerWorker.classifyIntent(message)
+                        .doOnNext(decision -> System.out
+                                .println("DEBUG AI: Decision for '" + message + "' is " + decision))
                         .flatMapMany(decision -> switch (decision) {
                             case PRODUCER_REGISTRATION -> {
                                 flowStateService.setFlow(userId, FlowState.REGISTRATION_ACTIVE);
@@ -57,6 +62,9 @@ public class AiService {
                             case OPERATION_QUERY, OPERATION_CREATION ->
                                 operationWorker.query(message, userId);
                             case SOIL_ANALYSIS_QUERY -> soilAnalysisWorker.query(message, userId);
+                            case AGROTERMOS_QUERY -> agroTermosWorker.query(message, userId);
+                            case AGROFIT_QUERY -> agrofitWorker.query(message, userId);
+                            case RESPONDE_AGRO_QUERY -> respondeAgroWorker.query(message, userId);
                             case ORCHESTRATOR_QUERY -> orchestratorWorker.query(message, userId);
                             default -> orchestratorWorker.query(message, userId);
                         }));
