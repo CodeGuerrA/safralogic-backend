@@ -9,14 +9,13 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.service.FlowStateService;
-import com.safralogic.backend.modules.ai.application.worker.core.AgentWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
 @Component
-public class SimpleAgroWorker implements AgentWorker {
+public class SimpleAgroWorker {
 
     private static final String SYSTEM_PROMPT = """
             Você é o Especialista Agronômico da Safralogic. Seu objetivo é ajudar o usuário com dúvidas gerais sobre agricultura,
@@ -74,19 +73,5 @@ public class SimpleAgroWorker implements AgentWorker {
                         "\n\n⚠️ **Erro de Conexão:** Houve uma falha ao processar sua dúvida agronômica."));
 
         return Flux.merge(toolEvents.asFlux(), textStream);
-    }
-
-    @Override
-    public Flux<String> queryAsSubAgent(String message, String userId, String parentRequestId) {
-        String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
-        return simpleAgroAgent.prompt()
-                .system(prompt)
-                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "SIMPLE_AGRO_" + userId))
-                .user(message)
-                .toolContext(Map.of("requestId", parentRequestId, "userId", userId))
-                .stream()
-                .content()
-                .onErrorResume(e -> Flux.just(
-                        "\n\n⚠️ **Erro de Sub-Agente:** O fluxo SimpleAgro falhou."));
     }
 }

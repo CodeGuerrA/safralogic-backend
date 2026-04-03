@@ -124,6 +124,11 @@ public class AiConfig {
                                                                     The userId must always be extracted from the request context.
                                                                     Always respond to the user in Portuguese (pt-BR).
                                                                 """)
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model("claude-sonnet-4-6")
+                                                .temperature(0.0)
+                                                .maxTokens(4096)
+                                                .build())
                                 .defaultTools(producerTools, farmTools, fieldTools, operationTools,
                                                 soilAnalysisTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())

@@ -112,6 +112,11 @@ public class RespondeAgroWorker implements AgentWorker {
     return Flux.merge(toolEvents.asFlux(), textStream);
   }
 
+  // permitir que o especialista trabalhe dentro de uma requisição que já existe,
+  // sem finalizá-la antes da hora.
+  // Veja o
+  // contraste brutal
+  // entre os dois:
   @Override
   public Flux<String> queryAsSubAgent(String message, String userId, String parentRequestId) {
     String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
