@@ -19,36 +19,18 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class AgroTermosTools {
 
-    private static final int MAX_RESULTS = 5;
-    private static final int MAX_RESULTS_RELACOES = 2;
+    private static final int MAX_RESULTS_RELACOES = 3;
 
     private final AgroTermosClient agroTermosClient;
     private final ToolCallEventBus toolCallEventBus;
 
-    @Tool(description = "ALWAYS CALL FIRST: Search for agronomic terms by keyword in Embrapa Agrotermos. "
-            + "Returns matching terms with: id, label (official name), definicao, dataregistro, tesauroorigem. "
-            + "Use the 'id' and 'label' from the result for citations and as input to searchTermoComRelacoes. "
-            + "If NO_RESULTS: shorten the keyword (e.g. 'ferrugem asiática da soja' → 'ferrugem') and retry. "
-            + "PARAM label: keyword or partial name (e.g. 'Ferrugem', 'Lagarta', 'MIP', 'Adubação Verde', 'Soja').")
-    public String searchTermoParcial(String label, ToolContext toolContext) {
-        log.debug("AGROTERMOS termo parcial — label: {}", label);
-        String requestId = ExtractUtils.extractRequestId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchTermoParcial\"}");
-
-        try {
-            List<JsonNode> results = agroTermosClient.termoParcial(label, MAX_RESULTS);
-            return formatResults(results, label, "searchTermoParcial", requestId);
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"searchTermoParcial\"}");
-            throw e;
-        }
-    }
-
-    @Tool(description = "CONDITIONAL SECOND STEP: Retrieve an agronomic term WITH its full relationship map from Embrapa Agrotermos. "
-            + "Returns: termo (id, label, definicao) + relacoes (Related Term, Broader Term, Narrower Term, Synonym) from Agrovoc/Thesagro. "
-            + "Call ONLY when: user asks for a definition, subtypes, synonyms, or how concepts relate to each other. "
-            + "SKIP when: user only needs the scientific/common name (searchTermoParcial result is sufficient). "
-            + "PARAM label: the exact term name confirmed by searchTermoParcial (e.g. 'Ferrugem Asiática', 'Manejo Integrado de Pragas').")
+    @Tool(description = "ALWAYS CALL: Search for an agronomic term WITH its full relationship map in Embrapa Agrotermos. "
+            + "Returns: termo (id, label, definicao, tesauroorigem) + relacoes (Related Term, Broader Term, Narrower Term, Synonym). "
+            + "Use for: pest/disease names, crop concepts, management practices, or symptom-based queries. "
+            + "SYMPTOM QUERIES (e.g. 'mancha foliar', 'amarelamento'): the Narrower Terms section lists the specific "
+            + "diseases/pests that cause that symptom — extract each for subsequent tool calls. "
+            + "If NO_RESULTS: shorten to a single keyword and retry (e.g. 'ferrugem asiática da soja' → 'ferrugem'). "
+            + "PARAM label: keyword or term name (e.g. 'Ferrugem Asiática', 'Lagarta', 'MIP', 'mancha foliar', 'Soja').")
     public String searchTermoComRelacoes(String label, ToolContext toolContext) {
         log.debug("AGROTERMOS termo com relações search — label: {}", label);
         String requestId = ExtractUtils.extractRequestId(toolContext);

@@ -8,12 +8,18 @@ import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.RestClient;
 
 import com.safralogic.backend.modules.ai.infrastructure.tools.*;
 
 @Configuration
 @EnableConfigurationProperties(AgroApiProperties.class)
 public class AiConfig {
+
+    @Bean
+    public RestClient restClient() {
+        return RestClient.create();
+    }
 
     @Bean
     public ChatMemory chatMemory() {
@@ -40,17 +46,14 @@ public class AiConfig {
                                     - FIELD_CREATION: user wants to register, create, add, list or manage a field/talhão
                                     - OPERATION_QUERY: user asks about scheduled, pending, or registered operations (agenda, operações marcadas, agendadas, cadastradas, o que está marcado, quais operações temos, minhas atividades)
                                     - OPERATION_CREATION: user wants to schedule, record, add or create a new operation/activity (agende um plantio, quero marcar uma pulverização, registre uma colheita)
-                                    - SOIL_ANALYSIS_QUERY: user asks about soil analyses stored in the system for a specific field/talhão, or wants to extract/read data from a stored soil analysis PDF (análises de solo do talhão X, extraia os dados da análise, quais análises tem no talhão Y)
-                                    - AGROTERMOS_QUERY: user asks ONLY for the definition, scientific name, meaning, or concept map of a single agronomic term — no management or product question involved (e.g., "o que é adubação verde", "defina lixiviação", "qual o significado de MIP", "qual o nome científico da ferrugem asiática", "como se relaciona resistência com pragas")
-                                    - AGROFIT_QUERY: user asks ONLY about registered products, commercial brands, active ingredients, or registration numbers — pest and crop are clearly stated, no management or terminology question involved (e.g., "quais fungicidas registrados para ferrugem na soja", "qual defensivo para lagarta do cartucho no milho", "marcas de glifosato", "registro do Roundup")
-                                    - RESPONDE_AGRO_QUERY: user asks ONLY about management practices, cultural control, IPM, diagnosis, or agronomic guidance — no product listing or terminology definition requested (e.g., "como manejar ferrugem na soja", "quais pragas afetam o café", "dicas para plantio de milho", "como fazer rotação de culturas", "nível de dano econômico da lagarta")
-                                    - ORCHESTRATOR_QUERY: user asks about TWO OR MORE domains in the same message — any combination of: diagnosis/identification + management + products (e.g., "minha soja está com manchas, o que é, como manejar e quais produtos usar", "apareceram lagartas no milho o que faço e que produto usar", "como identificar e tratar ferrugem e quais fungicidas são registrados", "o que pode ser isso, como controlar e tem algum defensivo autorizado")
+                                    - SOIL_ANALYSIS_QUERY: user asks about soil analyses stored in the system for a specific field/talhão, or wants to extract/read data from a stored soil analysis PDF
+                                    - SIMPLE_AGRO_QUERY: user asks about agronomic topics WITHOUT requesting products or chemicals — includes: what is X, define X, how to manage X, diagnosis of symptoms, IPM/MIP protocols, monitoring guidelines, economic damage thresholds, biological control, planting season, crop rotation, soil science concepts (e.g., "o que é ferrugem asiática", "como manejar lagarta na soja", "manchas amarelas na folha de milho", "nível de dano econômico da cigarrinha")
+                                    - ORCHESTRATOR_QUERY: user asks for a COMPREHENSIVE response involving products AND management, OR explicitly requests defensivos/fungicidas/inseticidas/herbicidas/produtos, OR asks "o que usar", "qual produto", "quais defensivos", OR combines diagnosis + management + products in the same message (e.g., "lagarta na soja quais defensivos usar", "ferrugem na soja o que é, como manejar e que produto usar", "quais fungicidas registrados para ferrugem", "Roundup", "glifosato")
 
                                     RULES:
-                                    - ORCHESTRATOR_QUERY takes priority: if the message asks for management AND products, or diagnosis AND products, or all three — always choose ORCHESTRATOR_QUERY.
-                                    - AGROFIT_QUERY is ONLY for pure product-registry lookups with no management question.
-                                    - RESPONDE_AGRO_QUERY is ONLY when the user asks solely about management/diagnosis with no product request.
-                                    - When in doubt between AGROFIT_QUERY and RESPONDE_AGRO_QUERY, choose RESPONDE_AGRO_QUERY.
+                                    - ORCHESTRATOR_QUERY takes priority: if the message mentions defensivos / fungicida / inseticida / herbicida / produto / "o que usar" / "qual produto" / "tratamento químico" → always choose ORCHESTRATOR_QUERY.
+                                    - SIMPLE_AGRO_QUERY: purely about understanding, diagnosis, or management — no chemical product intent.
+                                    - When in doubt between SIMPLE_AGRO_QUERY and ORCHESTRATOR_QUERY, choose ORCHESTRATOR_QUERY.
                                     - When in doubt between any single-domain category and ORCHESTRATOR_QUERY, choose ORCHESTRATOR_QUERY.
                                 """)
                 .build();
@@ -137,8 +140,9 @@ public class AiConfig {
             RespondeAgroApiTools respondeAgroApiTools) {
         return builder
                 .defaultOptions(AnthropicChatOptions.builder()
-                        .model("claude-haiku-4-5-20251001")
-                        .maxTokens(4096)
+                        .model("claude-sonnet-4-6")
+                        .maxTokens(8192)
+                        .temperature(0.1)
                         .build())
                 .defaultTools(respondeAgroApiTools)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())

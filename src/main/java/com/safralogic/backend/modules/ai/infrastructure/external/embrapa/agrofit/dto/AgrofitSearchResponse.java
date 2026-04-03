@@ -12,7 +12,10 @@ public record AgrofitSearchResponse(
                 @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY) @JsonProperty("marca_comercial") List<String> marcaComercial,
                 @JsonProperty("titular_registro") String titularRegistro,
                 @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY) @JsonProperty("classe_categoria_agronomica") List<String> classeCategoriaAgronomica,
-                @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY) @JsonProperty("ingrediente_ativo") List<String> ingredienteAtivo,
+                @JsonProperty("ingrediente_ativo") List<String> ingredienteAtivo,
+                @JsonProperty("formulacao") String formulacao,
+                @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY) @JsonProperty("modo_acao") List<String> modoAcao,
+                @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY) @JsonProperty("tecnica_aplicacao") List<String> tecnicaAplicacao,
                 @JsonProperty("indicacao_uso") List<IndicacaoUsoJson> indicacaoUso,
                 @JsonProperty("classificacao_toxicologica") String classificacaoToxicologica,
                 @JsonProperty("classificacao_ambiental") String classificacaoAmbiental,
@@ -27,6 +30,7 @@ public record AgrofitSearchResponse(
         @JsonIgnoreProperties(ignoreUnknown = true)
         public record IndicacaoUsoJson(
                         @JsonProperty("cultura") String cultura,
+                        @JsonProperty("praga_nome_cientifico") String pragaNomeCientifico,
                         @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY) @JsonProperty("praga_nome_comum") List<String> pragaNomeComum) {
         }
 }

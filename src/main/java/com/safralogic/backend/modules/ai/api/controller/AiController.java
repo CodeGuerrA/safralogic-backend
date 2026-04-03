@@ -1,7 +1,5 @@
 package com.safralogic.backend.modules.ai.api.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -10,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.api.dto.request.ChatRequest;
 import com.safralogic.backend.modules.ai.application.service.AiService;
 
@@ -33,7 +33,8 @@ public class AiController {
 
     private String toJsonEvent(String chunk) {
         // Tool events already arrive as serialized JSON — pass through as-is
-        if (chunk.startsWith("{\"event\":")) return chunk;
+        if (chunk.startsWith("{\"event\":"))
+            return chunk;
         try {
             return objectMapper.writeValueAsString(new DeltaEvent(chunk));
         } catch (JsonProcessingException e) {
@@ -41,6 +42,7 @@ public class AiController {
         }
     }
 
-    record DeltaEvent(String delta) {}
+    record DeltaEvent(String delta) {
+    }
 
 }

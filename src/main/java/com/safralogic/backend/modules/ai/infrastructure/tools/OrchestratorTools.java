@@ -25,10 +25,10 @@ public class OrchestratorTools {
     @Tool(description = "Invokes the Agronomic Terminology Expert (Embrapa Agrotermos). "
             + "Use to: (1) look up scientific names, define agronomic terms, explain concepts of diseases, pests, weeds, or agricultural practices; "
             + "(2) SYMPTOM DIAGNOSIS: when the user describes visual symptoms (manchas, amarelamento, lesão, clorose, murcha) "
-            + "without naming a specific pest, call with the symptom description — the specialist returns a '## Possíveis Causas' "
-            + "section listing specific diseases/pests found as Narrower Terms (name, scientific name, ID). "
+            + "without naming a specific pest, call with a short symptom keyword (e.g. 'mancha foliar', 'amarelamento') — "
+            + "the specialist returns a '## Possíveis Causas' section listing specific diseases/pests found as Narrower Terms. "
             + "Extract each disease name from that section to then call consultarLegislacaoAgrofit for each confirmed disease. "
-            + "PARAM termoOuConceito: the term, symptom description, or concept to be researched.")
+            + "PARAM termoOuConceito: the term, short symptom keyword, or concept to be researched.")
     public String consultarDicionarioAgrotermos(String termoOuConceito, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = extractUserId(toolContext);
@@ -58,18 +58,17 @@ public class OrchestratorTools {
     @Tool(description = "Invokes the MAPA Regulatory Auditor (AGROFIT registry). "
             + "Use to find officially registered crop protection products, verify brands, check resistance groups, and get bula/rótulo PDF links. "
             + "QUERY PATTERNS this specialist understands: "
-            + "  '[pest_name] na [crop]'                          -> standard pest/disease + crop lookup "
-            + "  'weed_name na [crop]'                            -> weed/herbicide lookup (e.g. 'buva na soja', 'capim-amargoso no milho') "
-            + "  'marca: [brand_name]'                            -> commercial brand verification, crop optional (e.g. 'marca: Roundup', 'marca: Priori Xtra') "
-            + "  'ingrediente: [molecule_name]'                   -> active ingredient / FRAC/IRAC resistance group lookup (e.g. 'ingrediente: Glifosato') "
-            + "  'fabricante: [company] para [pest] na [crop]'    -> manufacturer product filter (e.g. 'fabricante: Bayer para ferrugem na soja') "
+            + "  'produtos para [pest_name] na [crop]'           -> standard search (e.g. 'produtos para ferrugem na soja') "
+            + "  'weed_name na [crop]'                            -> weed/herbicide lookup (e.g. 'buva na soja') "
+            + "  'marca: [brand_name]'                            -> commercial brand verification (e.g. 'marca: Roundup') "
+            + "  'ingrediente: [molecule_name]'                   -> active ingredient lookup (e.g. 'ingrediente: Glifosato') "
             + "NEVER use for management advice or terminology definitions. "
-            + "PARAM pragaECultura: describe the query using one of the patterns above.")
-    public String consultarLegislacaoAgrofit(String pragaECultura, ToolContext toolContext) {
+            + "PARAM query: describe the user's need using one of the patterns above.")
+    public String consultarLegislacaoAgrofit(String query, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = extractUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"consultarLegislacaoAgrofit\"}");
-        String result = extractTextOnly(agrofitWorker.queryAsSubAgent(pragaECultura, userId, requestId));
+        String result = extractTextOnly(agrofitWorker.queryAsSubAgent(query, userId, requestId));
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"consultarLegislacaoAgrofit\"}");
         return result;
     }
@@ -85,8 +84,10 @@ public class OrchestratorTools {
      * via the shared requestId in toolContext — they do NOT appear in this stream.
      * The filter is a safety net only.
      *
-     * onErrorReturn ensures a sub-agent failure does not crash the entire orchestration —
-     * the Orchestrator receives a structured error string and continues building the report
+     * onErrorReturn ensures a sub-agent failure does not crash the entire
+     * orchestration —
+     * the Orchestrator receives a structured error string and continues building
+     * the report
      * with the remaining specialists.
      */
     private String extractTextOnly(Flux<String> agentStream) {
@@ -94,7 +95,8 @@ public class OrchestratorTools {
                 .filter(chunk -> !chunk.trim().startsWith("{\"event\":"))
                 .collectList()
                 .map(list -> String.join("", list))
-                .onErrorReturn("SPECIALIST_UNAVAILABLE: Este especialista encontrou um erro interno e não pôde retornar dados. Continue o relatório com os demais especialistas disponíveis.")
+                .onErrorReturn(
+                        "SPECIALIST_UNAVAILABLE: Este especialista encontrou um erro interno e não pôde retornar dados. Continue o relatório com os demais especialistas disponíveis.")
                 .block();
     }
 }
