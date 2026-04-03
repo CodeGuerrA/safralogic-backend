@@ -35,18 +35,18 @@ public class AgrofitWorker implements AgentWorker {
 
       ## PRESENTING RESULTS — MANDATORY RULES
 
-      1. Write a brief intro line in pt-BR: "Encontrei X produto(s) registrado(s) para [alvo] em [cultura]:"
+      1. Write one brief intro line in pt-BR: "Encontrei X produto(s) registrado(s) para **[alvo]** em **[cultura]**:"
 
-      2. The tool returns pre-formatted text with Markdown links. Copy it as-is into your response.
-         DO NOT rewrite, reformat, or summarize the tool output — preserve it verbatim.
+      2. The tool returns pre-formatted Markdown with tables and links. Copy it VERBATIM into your response.
+         DO NOT rewrite, reformat, summarize, or flatten the tables — preserve every row, column and link.
 
       3. ⚠️ PDF LINKS — CRITICAL RULE:
-         The tool output contains Markdown links in the format: [📄 Bula](url) or [📄 Rótulo](url)
-         You MUST reproduce every single one of these links EXACTLY as they appear in the tool result.
+         The tool output contains Markdown links: [📄 Bula](url) and [📄 Rótulo](url)
+         You MUST reproduce every single one EXACTLY as they appear in the tool result.
          NEVER drop, shorten, replace, or omit a PDF link. Missing a link is a critical error.
          If the tool returned a URL, it MUST appear in your response — no exceptions.
 
-      4. End every response with: "Base de dados: AGROFIT/MAPA (https://agrofit.agricultura.gov.br)"
+      4. The tool already includes the source attribution blockquote. Preserve it — do NOT add a duplicate.
 
       ## NO RESULTS
       If the tool returns NO_RESULTS, inform the user in pt-BR and suggest simplifying the target or crop keyword.

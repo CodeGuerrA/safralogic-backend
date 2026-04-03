@@ -56,14 +56,11 @@ public class ConsultancyTools {
     }
 
     @Tool(description = "Invokes the MAPA Regulatory Auditor (AGROFIT registry). "
+            + "ALWAYS call this as Step 3 of the pipeline — every consultancy report must include registered products. "
             + "Use to find officially registered crop protection products, verify brands, check resistance groups, and get bula/rótulo PDF links. "
-            + "QUERY PATTERNS this specialist understands: "
-            + "  'produtos para [pest_name] na [crop]'           -> standard search (e.g. 'produtos para ferrugem na soja') "
-            + "  'weed_name na [crop]'                            -> weed/herbicide lookup (e.g. 'buva na soja') "
-            + "  'marca: [brand_name]'                            -> commercial brand verification (e.g. 'marca: Roundup') "
-            + "  'ingrediente: [molecule_name]'                   -> active ingredient lookup (e.g. 'ingrediente: Glifosato') "
+            + "QUERY FORMAT: '[canonical_name] em [crop]' (e.g. 'ferrugem asiática em soja', 'Spodoptera frugiperda em milho'). "
             + "NEVER use for management advice or terminology definitions. "
-            + "PARAM query: describe the user's need using one of the patterns above.")
+            + "PARAM query: '[canonical_name] em [crop]' using the canonical name from consultarDicionarioAgrotermos.")
     public String consultarLegislacaoAgrofit(String query, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = extractUserId(toolContext);

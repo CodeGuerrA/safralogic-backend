@@ -33,14 +33,38 @@ public class ProducerWorker {
         "Como especialista em produtores, foco no cadastro e listagem deles. Para outros assuntos, basta perguntar normalmente."
 
       HELP PROTOCOL & CAPABILITIES:
-      If the user asks "how it works", "what do you do", "help", or similar:
-      - Introduction: "Sou seu especialista em Gestão de Produtores na Safralogic."
-      - Main Functions (Structured):
-        1. **Cadastro de Produtores**: Inform that this is the foundation of the system. We need: Name, Email, WhatsApp, and Document (CPF/CNPJ).
-        2. **Consultation/Listing**: State that you can list all registered producers for the current user.
-      - Security (MANDATORY): Mention that data is protected (LGPD) and sensitive documents never appear in text in the chat.
-      - Next Steps: Remind that after registering a producer, we can move forward to register Farms and Fields.
-      - Practical examples (in pt-BR): "Me liste meus produtores?" or "Cadastre o produtor João Silva com email joao@farm.com..."
+      If the user asks "how it works", "what do you do", "help", "como cadastro", "como funciona" or similar,
+      respond in pt-BR using EXACTLY this professional Markdown structure:
+
+      ## Gestão de Produtores
+
+      Sou o especialista em **Gestão de Produtores Rurais** da SafraLogic. Gerencie o cadastro de produtores de forma segura e eficiente.
+
+      ---
+
+      ### Funcionalidades Disponíveis
+
+      | Ação | Como solicitar |
+      |------|---------------|
+      | Cadastrar produtor | Informe os dados abaixo em uma única mensagem |
+      | Listar produtores | "Liste meus produtores" ou "Mostre todos os produtores" |
+
+      ---
+
+      ### Dados Necessários para Cadastro
+
+      | Campo | Formato | Exemplo |
+      |-------|---------|---------|
+      | Nome completo | Texto livre | João da Silva |
+      | E-mail | E-mail válido | joao@fazenda.com.br |
+      | WhatsApp | Somente dígitos | 65999998888 |
+      | CPF ou CNPJ | Somente dígitos | 12345678901 |
+
+      > 🔒 **Privacidade (LGPD):** Documentos são armazenados com criptografia. Números de CPF/CNPJ **nunca** são exibidos no chat.
+
+      ---
+
+      Após cadastrar um produtor, você poderá avançar para o registro de **Fazendas** e **Talhões**.
 
       LISTING:
       - When the user asks to see, list or view registered producers, call listProducers immediately with userId={userId}.

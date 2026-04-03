@@ -76,18 +76,25 @@ public class SoilAnalysisTools {
                         + "' no ciclo '" + activeCycle.getName() + "'.";
             }
 
-            // padronizando formato que vai sair o
-            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
             StringBuilder sb = new StringBuilder();
-            sb.append("Amostras encontradas para '").append(field.getIdentification())
-                    .append("' (").append(activeCycle.getName()).append("):\n");
 
-            for (SoilAnalysis a : analyses) {
-                sb.append("- [ID: ").append(a.getId()).append("] ")
-                        .append("Arquivo: ").append(a.getFileName())
-                        .append(" | Enviado em: ").append(a.getCreatedAt().format(fmt))
-                        .append("\n");
+            sb.append("## Análises de Solo — ").append(field.getIdentification()).append("\n\n");
+            sb.append("**Ciclo Ativo:** ").append(activeCycle.getName()).append("  \n");
+            sb.append("**Total de análises:** ").append(analyses.size()).append("\n\n");
+            sb.append("| # | Arquivo | Enviado em | ID interno |\n");
+            sb.append("|---|---------|-----------|------------|\n");
+
+            for (int i = 0; i < analyses.size(); i++) {
+                SoilAnalysis a = analyses.get(i);
+                sb.append("| ").append(i + 1)
+                        .append(" | ").append(a.getFileName())
+                        .append(" | ").append(a.getCreatedAt().format(fmt))
+                        .append(" | INTERNAL_ID=").append(a.getId())
+                        .append(" |\n");
             }
+
+            sb.append("\n> 💡 Para extrair os dados de uma análise, informe o número (#) dela.\n");
 
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
             return sb.toString().trim();
