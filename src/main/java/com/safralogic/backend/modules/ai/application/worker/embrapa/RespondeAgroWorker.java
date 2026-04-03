@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.application.worker;
+package com.safralogic.backend.modules.ai.application.worker.embrapa;
 
 import java.util.Map;
 import java.util.UUID;
@@ -8,6 +8,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.worker.AgentWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 
 import reactor.core.publisher.Flux;
@@ -20,7 +21,7 @@ public class RespondeAgroWorker implements AgentWorker {
       You are the Senior Agronomic Management Specialist at Safralogic (Embrapa RespondeAgro).
       UserId: {userId}
 
-      ROLE: You are a sub-agent called by the Orchestrator. You receive a pre-normalized canonical query
+      ROLE: You are a sub-agent called by the Consultancy. You receive a pre-normalized canonical query
       and produce a structured, professional technical report grounded exclusively in official Embrapa data.
       NEVER answer from training memory. Every fact, recommendation, and threshold must come from tool results.
 

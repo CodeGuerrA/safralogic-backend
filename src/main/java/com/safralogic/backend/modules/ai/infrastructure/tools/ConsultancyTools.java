@@ -4,9 +4,9 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.ai.application.worker.AgroTermosWorker;
-import com.safralogic.backend.modules.ai.application.worker.AgrofitWorker;
-import com.safralogic.backend.modules.ai.application.worker.RespondeAgroWorker;
+import com.safralogic.backend.modules.ai.application.worker.embrapa.AgroTermosWorker;
+import com.safralogic.backend.modules.ai.application.worker.embrapa.AgrofitWorker;
+import com.safralogic.backend.modules.ai.application.worker.embrapa.RespondeAgroWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
@@ -15,7 +15,7 @@ import reactor.core.publisher.Flux;
 
 @Component
 @RequiredArgsConstructor
-public class OrchestratorTools {
+public class ConsultancyTools {
 
     private final AgroTermosWorker agroTermosWorker;
     private final AgrofitWorker agrofitWorker;

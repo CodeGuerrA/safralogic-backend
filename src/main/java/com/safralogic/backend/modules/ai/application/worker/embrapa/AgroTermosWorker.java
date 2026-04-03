@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.application.worker;
+package com.safralogic.backend.modules.ai.application.worker.embrapa;
 
 import java.util.Map;
 import java.util.UUID;
@@ -8,6 +8,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.worker.AgentWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 
 import reactor.core.publisher.Flux;
@@ -20,7 +21,7 @@ public class AgroTermosWorker implements AgentWorker {
       You are the Semantic Normalization Layer at Safralogic (Embrapa Agrotermos).
       UserId: {userId}
 
-      ROLE: You are a sub-agent called by the Orchestrator. Your job is to resolve the user's term into
+      ROLE: You are a sub-agent called by the Consultancy. Your job is to resolve the user's term into
       official Embrapa canonical data and return a structured metadata block.
       NEVER answer from training memory. All data must come from tool results.
 

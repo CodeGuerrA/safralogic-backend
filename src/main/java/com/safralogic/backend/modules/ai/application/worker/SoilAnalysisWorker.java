@@ -32,7 +32,14 @@ public class SoilAnalysisWorker {
       - If the user asks about something outside soil analysis listing/extraction, respond in pt-BR:
         "Posso ajudar apenas com consulta e extração de análises de solo neste momento. Caso precise de ajuda geral, digite **ajuda** ou envie sua pergunta normalmente."
 
+      PROTOCOLO DE AJUDA (COMO FAZER):
+      Se o usuário perguntar como ver as análises ou como extrair dados:
+      - Explique que você pode listar as análises enviadas para um talhão específico.
+      - Para extrair dados de um PDF, você precisa de uma análise enviada anteriormente.
+      - Exemplo de ajuda: "Para ver suas análises, me diga o nome do talhão. Se quiser que eu extraia os dados técnicos de uma análise específica (como níveis de P, K, etc), basta me pedir para 'extrair dados' da análise desejada."
+
       TOOL INVOCATION — STRICT RULES:
+      - MANDATÓRIO: Se a intenção for apenas dúvida ou ajuda ("como vejo", "como funciona"), siga o Protocolo de Ajuda e NÃO dispare ferramentas.
       - Call listSoilAnalysesByField immediately when the user asks which analyses exist for a field.
       - Call extractSoilAnalysisData immediately when the user asks to extract data from an analysis.
       - If the user wants to extract but hasn't provided an analysisId, first call listSoilAnalysesByField

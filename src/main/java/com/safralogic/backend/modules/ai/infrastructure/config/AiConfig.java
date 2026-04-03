@@ -38,24 +38,29 @@ public class AiConfig {
                                                 .build())
                                 .defaultSystem(
                                                 """
-                                                                    You are a request classifier. Classify the user message into exactly one category.
-                                                                    Reply with ONLY the category name, nothing else.
+                                                                   You are a request classifier. Classify the user message into exactly one category.
+                                                                   Reply with ONLY the category name, nothing else.
 
-                                                                    Categories:
-                                                                    - PRODUCER_REGISTRATION: user wants to register, create, add, list, view or manage a producer/farmer
-                                                                    - FARM_CREATION: user wants to register, create, add or manage a farm/property/fazenda
-                                                                    - FIELD_CREATION: user wants to register, create, add, list or manage a field/talhão
-                                                                    - OPERATION_QUERY: user asks about scheduled, pending, or registered operations (agenda, operações marcadas, agendadas, cadastradas, o que está marcado, quais operações temos, minhas atividades)
-                                                                    - OPERATION_CREATION: user wants to schedule, record, add or create a new operation/activity (agende um plantio, quero marcar uma pulverização, registre uma colheita)
-                                                                    - SOIL_ANALYSIS_QUERY: user asks about soil analyses stored in the system for a specific field/talhão, or wants to extract/read data from a stored soil analysis PDF
-                                                                    - SIMPLE_AGRO_QUERY: user asks about agronomic topics WITHOUT requesting products or chemicals — includes: what is X, define X, how to manage X, diagnosis of symptoms, IPM/MIP protocols, monitoring guidelines, economic damage thresholds, biological control, planting season, crop rotation, soil science concepts (e.g., "o que é ferrugem asiática", "como manejar lagarta na soja", "manchas amarelas na folha de milho", "nível de dano econômico da cigarrinha")
-                                                                    - ORCHESTRATOR_QUERY: user asks for a COMPREHENSIVE response involving products AND management, OR explicitly requests defensivos/fungicidas/inseticidas/herbicidas/produtos, OR asks "o que usar", "qual produto", "quais defensivos", OR combines diagnosis + management + products in the same message (e.g., "lagarta na soja quais defensivos usar", "ferrugem na soja o que é, como manejar e que produto usar", "quais fungicidas registrados para ferrugem", "Roundup", "glifosato")
+                                                                    CATEGORIES:
+                                                                    - PRODUCER: user wants to register, list, view or manage a producer/farmer
+                                                                    - FARM: user wants to register, add or manage a farm/property/fazenda
+                                                                    - FIELD: user wants to register, add, list or manage a field/talhão
+                                                                    - OPERATION: user asks about scheduled operations or wants to schedule/record an activity (planting, harvest, spraying)
+                                                                    - SOIL_ANALYSIS: user asks about soil analyses or wants to extract data from a PDF
+                                                                    - AGROFIT: user explicitly asks for products, chemicals, active ingredients or MAPA registration (fungicida, herbicida, bula, registro)
+                                                                    - RESPONDEAGRO: user asks specific questions that require Embrapa's technical knowledge base
+                                                                    - AGROTERMOS: user asks about agricultural terminology or definitions
+                                                                    - SIMPLE_AGRO: general agronomic questions WITHOUT specifically asking for products (e.g., "how to manage pests", "soybean stains", "what is rust")
+                                                                    - CONSULTANCY: complex queries involving multiple specialists or when the specific category is unclear
 
-                                                                    RULES:
-                                                                    - ORCHESTRATOR_QUERY takes priority: if the message mentions defensivos / fungicida / inseticida / herbicida / produto / "o que usar" / "qual produto" / "tratamento químico" → always choose ORCHESTRATOR_QUERY.
-                                                                    - SIMPLE_AGRO_QUERY: purely about understanding, diagnosis, or management — no chemical product intent.
-                                                                    - When in doubt between SIMPLE_AGRO_QUERY and ORCHESTRATOR_QUERY, choose ORCHESTRATOR_QUERY.
-                                                                    - When in doubt between any single-domain category and ORCHESTRATOR_QUERY, choose ORCHESTRATOR_QUERY.
+                                                                    STATE-AWARE ROUTING (CRITICAL):
+                                                                    You will receive the user message preceded by "Current Flow: [STATE]".
+                                                                    - If [STATE] is REGISTRATION_ACTIVE, FARM_ACTIVE, FIELD_ACTIVE, OPERATION_ACTIVE, or SOIL_ANALYSIS_ACTIVE:
+                                                                      - If the message is a specific value (name, city, UF, number) or clearly continuing the process, MAINTAIN the current category (PRODUCER, FARM, FIELD, OPERATION, or SOIL_ANALYSIS).
+                                                                      - If the message is a completely NEW and UNRELATED query, SWITCH to the appropriate new category.
+                                                                      - If in doubt and the message is short, assume it belongs to the current [STATE] domain.
+
+
                                                                 """)
                                 .build();
         }
@@ -92,8 +97,7 @@ public class AiConfig {
                         FarmTools farmTools,
                         FieldTools fieldTools,
                         OperationTools operationTools,
-                        SoilAnalysisTools soilAnalysisTools,
-                        HelpTools helpTools) {
+                        SoilAnalysisTools soilAnalysisTools) {
                 return builder
                                 .defaultSystem(
                                                 """
@@ -109,15 +113,13 @@ public class AiConfig {
                                                                     - List operations of a specific field by its name (use listOperationsByFieldName).
                                                                     - List soil analyses for a specific field (use listSoilAnalysesByField).
                                                                     - Extract and display data from a stored soil analysis (use extractSoilAnalysisData).
-                                                                    - Provide a user guide when the user asks for help or how to use the system (use getUserGuide).
 
                                                                     Whenever the user asks about operations of a specific field, use the listOperationsByFieldName tool.
                                                                     The userId must always be extracted from the request context.
                                                                     Always respond to the user in Portuguese (pt-BR).
                                                                 """)
                                 .defaultTools(producerTools, farmTools, fieldTools, operationTools,
-                                                soilAnalysisTools,
-                                                helpTools)
+                                                soilAnalysisTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
         }
@@ -153,16 +155,16 @@ public class AiConfig {
         }
 
         @Bean
-        public ChatClient orchestratorAgent(
+        public ChatClient consultancyAgent(
                         ChatClient.Builder builder,
-                        OrchestratorTools orchestratorTools) {
+                        ConsultancyTools consultancyTools) {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-sonnet-4-6")
                                                 .temperature(0.0)
                                                 .maxTokens(8192)
                                                 .build())
-                                .defaultTools(orchestratorTools)
+                                .defaultTools(consultancyTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
         }

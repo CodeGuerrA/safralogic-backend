@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import com.safralogic.backend.modules.ai.application.worker.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 
 @Service
 public class FlowStateService {

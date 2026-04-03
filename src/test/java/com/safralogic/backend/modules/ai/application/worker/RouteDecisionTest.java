@@ -1,41 +1,37 @@
 package com.safralogic.backend.modules.ai.application.worker;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 
 class RouteDecisionTest {
 
     @Test
-    @DisplayName("Deve conter SIMPLE_AGRO_QUERY e não deve conter as 3 rotas individuais removidas")
-    void should_have_simple_agro_query_and_not_have_individual_routes() {
+    @DisplayName("Deve conter as rotas simplificadas")
+    void should_have_simplified_routes() {
         List<String> names = Arrays.stream(RouteDecision.values())
                 .map(Enum::name)
                 .toList();
 
-        assertTrue(names.contains("SIMPLE_AGRO_QUERY"), "Deve ter SIMPLE_AGRO_QUERY");
-        assertFalse(names.contains("AGROTERMOS_QUERY"), "Não deve ter AGROTERMOS_QUERY");
-        assertFalse(names.contains("AGROFIT_QUERY"), "Não deve ter AGROFIT_QUERY");
-        assertFalse(names.contains("RESPONDE_AGRO_QUERY"), "Não deve ter RESPONDE_AGRO_QUERY");
-    }
+        assertTrue(names.contains("PRODUCER"));
+        assertTrue(names.contains("FARM"));
+        assertTrue(names.contains("FIELD"));
+        assertTrue(names.contains("OPERATION"));
+        assertTrue(names.contains("SOIL_ANALYSIS"));
+        assertTrue(names.contains("CONSULTANCY"));
+        assertTrue(names.contains("AGROFIT"));
+        assertTrue(names.contains("RESPONDEAGRO"));
+        assertTrue(names.contains("AGROTERMOS"));
+        assertTrue(names.contains("SIMPLE_AGRO"));
 
-    @Test
-    @DisplayName("Deve manter todas as rotas de sistema (não agronômicas)")
-    void should_keep_system_routes() {
-        List<String> names = Arrays.stream(RouteDecision.values())
-                .map(Enum::name)
-                .toList();
-
-        assertTrue(names.contains("PRODUCER_REGISTRATION"));
-        assertTrue(names.contains("FARM_CREATION"));
-        assertTrue(names.contains("FIELD_CREATION"));
-        assertTrue(names.contains("OPERATION_QUERY"));
-        assertTrue(names.contains("OPERATION_CREATION"));
-        assertTrue(names.contains("SOIL_ANALYSIS_QUERY"));
-        assertTrue(names.contains("ORCHESTRATOR_QUERY"));
+        assertFalse(names.contains("SIMPLE_AGRO_QUERY"));
+        assertFalse(names.contains("PRODUCER_REGISTRATION"));
     }
 }

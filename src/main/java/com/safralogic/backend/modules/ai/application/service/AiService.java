@@ -3,6 +3,10 @@ package com.safralogic.backend.modules.ai.application.service;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.ai.application.worker.*;
+import com.safralogic.backend.modules.ai.application.worker.embrapa.AgroTermosWorker;
+import com.safralogic.backend.modules.ai.application.worker.embrapa.AgrofitWorker;
+import com.safralogic.backend.modules.ai.application.worker.embrapa.RespondeAgroWorker;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
@@ -19,7 +23,10 @@ public class AiService {
     private final FieldWorker fieldWorker;
     private final OperationWorker operationWorker;
     private final SoilAnalysisWorker soilAnalysisWorker;
-    private final OrchestratorWorker orchestratorWorker;
+    private final ConsultancyWorker consultancyWorker;
+    private final AgrofitWorker agrofitWorker;
+    private final RespondeAgroWorker respondeAgroWorker;
+    private final AgroTermosWorker agroTermosWorker;
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
         if (fileBase64 != null && !fileBase64.isEmpty()) {
@@ -27,40 +34,44 @@ public class AiService {
                     .concatWith(Flux.just("{\"event\":\"done\"}"));
         }
 
-        Flux<String> response = switch (flowStateService.getFlow(userId)) {
-            case REGISTRATION_ACTIVE -> producerWorker.guide(message, userId);
-            case FARM_CREATION_ACTIVE -> farmWorker.guide(message, userId);
-            case FIELD_CREATION_ACTIVE -> fieldWorker.guide(message, userId);
-            default -> classifyAndRoute(message, userId);
-        };
-
-        return response.concatWith(Flux.just("{\"event\":\"done\"}"));
+        return classifyAndRoute(message, userId)
+                .concatWith(Flux.just("{\"event\":\"done\"}"));
     }
 
     private Flux<String> classifyAndRoute(String message, String userId) {
+        FlowState currentFlow = flowStateService.getFlow(userId);
         return Flux.concat(
                 Flux.just("{\"event\":\"thinking\"}"),
-                routerWorker.classifyIntent(message)
+                routerWorker.classifyIntent(message, currentFlow)
                         .doOnNext(decision -> System.out
-                                .println("DEBUG AI: Decision for '" + message + "' is " + decision))
+                                .println("DEBUG AI: Decision for '" + message + "' (Flow: " + currentFlow + ") is "
+                                        + decision))
                         .flatMapMany(decision -> switch (decision) {
-                            case PRODUCER_REGISTRATION -> {
+                            case PRODUCER -> {
                                 flowStateService.setFlow(userId, FlowState.REGISTRATION_ACTIVE);
                                 yield producerWorker.guide(message, userId);
                             }
-                            case FARM_CREATION -> {
-                                flowStateService.setFlow(userId, FlowState.FARM_CREATION_ACTIVE);
+                            case FARM -> {
+                                flowStateService.setFlow(userId, FlowState.FARM_ACTIVE);
                                 yield farmWorker.guide(message, userId);
                             }
-                            case FIELD_CREATION -> {
-                                flowStateService.setFlow(userId, FlowState.FIELD_CREATION_ACTIVE);
+                            case FIELD -> {
+                                flowStateService.setFlow(userId, FlowState.FIELD_ACTIVE);
                                 yield fieldWorker.guide(message, userId);
                             }
-                            case OPERATION_QUERY, OPERATION_CREATION ->
-                                operationWorker.query(message, userId);
-                            case SOIL_ANALYSIS_QUERY -> soilAnalysisWorker.query(message, userId);
-                            case SIMPLE_AGRO_QUERY, ORCHESTRATOR_QUERY -> orchestratorWorker.query(message, userId);
-                            default -> orchestratorWorker.query(message, userId);
+                            case OPERATION -> {
+                                flowStateService.setFlow(userId, FlowState.OPERATION_ACTIVE);
+                                yield operationWorker.query(message, userId);
+                            }
+                            case SOIL_ANALYSIS -> {
+                                flowStateService.setFlow(userId, FlowState.SOIL_ANALYSIS_ACTIVE);
+                                yield soilAnalysisWorker.query(message, userId);
+                            }
+                            case AGROFIT -> agrofitWorker.query(message, userId);
+                            case RESPONDEAGRO -> respondeAgroWorker.query(message, userId);
+                            case AGROTERMOS -> agroTermosWorker.query(message, userId);
+                            case SIMPLE_AGRO, CONSULTANCY -> consultancyWorker.query(message, userId);
+                            default -> consultancyWorker.query(message, userId);
                         }));
     }
 }

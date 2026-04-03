@@ -14,7 +14,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
 @Component
-public class OrchestratorWorker {
+public class ConsultancyWorker {
 
   private static final String SYSTEM_PROMPT = """
       Você é o Agrônomo Chefe da Safralogic. Você fornece relatórios agronômicos completos \
@@ -95,19 +95,25 @@ public class OrchestratorWorker {
 
       ⚠️ RODAPÉ OBRIGATÓRIO: "O uso de defensivos agrícolas requer EPI e Receituário Agronômico obrigatórios."
 
+      ━━ REGRAS DE PRIVACIDADE E CONFORMIDADE (LGPD) ━━
+      - O campo `userId` é um identificador técnico interno necessário para as ferramentas, mas NUNCA deve ser exibido, mencionado ou confirmado para o usuário final.
+      - Se uma ferramenta solicitar o `userId`, use o valor fornecido no contexto `{userId}`, mas mantenha-o oculto na sua resposta textual.
+      - NUNCA peça ao usuário para fornecer o seu próprio ID de usuário.
+
       ━━ REGRAS DE RESPOSTA ━━
       - Idioma: SEMPRE responda em pt-BR.
       - NUNCA responda a partir da memória de treinamento.
       - Se nenhuma ferramenta retornar resultados, informe que não há dados oficiais nos órgãos integrados.
+      - Se o usuário solicitar o cadastro de um produtor, apresente a confirmação de forma extremamente profissional e organizada usando Markdown.
       """;
 
-  private final ChatClient orchestratorAgent;
+  private final ChatClient consultancyAgent;
   private final ToolCallEventBus toolCallEventBus;
 
-  public OrchestratorWorker(
-      @Qualifier("orchestratorAgent") ChatClient orchestratorAgent,
+  public ConsultancyWorker(
+      @Qualifier("consultancyAgent") ChatClient consultancyAgent,
       ToolCallEventBus toolCallEventBus) {
-    this.orchestratorAgent = orchestratorAgent;
+    this.consultancyAgent = consultancyAgent;
     this.toolCallEventBus = toolCallEventBus;
   }
 
@@ -119,9 +125,9 @@ public class OrchestratorWorker {
     Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
     toolCallEventBus.register(requestId, toolEvents);
 
-    Flux<String> textStream = orchestratorAgent.prompt()
+    Flux<String> textStream = consultancyAgent.prompt()
         .system(prompt)
-        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "ORCH_" + userId))
+        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "CONSULTANCY_" + userId))
         .user(message)
         .toolContext(Map.of("requestId", requestId, "userId", userId))
         .stream()
