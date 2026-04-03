@@ -5,6 +5,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa.AgroTermosWorker;
+import com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa.AgrofitWorker;
 import com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa.RespondeAgroWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
@@ -18,6 +19,7 @@ public class SimpleAgroTools {
 
     private final AgroTermosWorker agroTermosWorker;
     private final RespondeAgroWorker respondeAgroWorker;
+    private final AgrofitWorker agrofitWorker;
     private final ToolCallEventBus toolCallEventBus;
 
     @Tool(description = "Invokes the Agronomic Terminology Expert (Embrapa Agrotermos). "
@@ -47,6 +49,21 @@ public class SimpleAgroTools {
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"consultarEspecialistaManejo\"}");
         String result = extractTextOnly(respondeAgroWorker.queryAsSubAgent(duvidaOuManejo, userId, requestId));
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"consultarEspecialistaManejo\"}");
+        return result;
+    }
+
+    @Tool(description = "Invokes the MAPA Regulatory Auditor (AGROFIT registry). "
+            + "ALWAYS call this as Step 3 of the pipeline — every consultancy report must include registered products. "
+            + "Use to find officially registered crop protection products, verify brands, check resistance groups, and get bula/rótulo PDF links. "
+            + "QUERY FORMAT: '[canonical_name] em [crop]' (e.g. 'ferrugem asiática em soja', 'Spodoptera frugiperda em milho'). "
+            + "NEVER use for management advice or terminology definitions. "
+            + "PARAM query: '[canonical_name] em [crop]' using the canonical name from consultarDicionarioAgrotermos.")
+    public String consultarLegislacaoAgrofit(String query, ToolContext toolContext) {
+        String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.extractRequestId(toolContext);
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"consultarLegislacaoAgrofit\"}");
+        String result = extractTextOnly(agrofitWorker.queryAsSubAgent(query, userId, requestId));
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"consultarLegislacaoAgrofit\"}");
         return result;
     }
 

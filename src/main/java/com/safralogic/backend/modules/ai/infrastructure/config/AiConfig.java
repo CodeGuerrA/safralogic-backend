@@ -1,14 +1,21 @@
 package com.safralogic.backend.modules.ai.infrastructure.config;
 
+import java.time.Duration;
+
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.web.reactive.function.client.WebClientCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
+
+import reactor.netty.http.client.HttpClient;
+import reactor.netty.resources.ConnectionProvider;
 
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.ConsultancyTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.SimpleAgroTools;
@@ -24,6 +31,16 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.registration.Produ
 @Configuration
 @EnableConfigurationProperties(AgroApiProperties.class)
 public class AiConfig {
+
+        @Bean
+        public WebClientCustomizer reactorNettyConnectionPoolCustomizer() {
+                ConnectionProvider provider = ConnectionProvider.builder("anthropic")
+                                .maxIdleTime(Duration.ofSeconds(20))
+                                .evictInBackground(Duration.ofSeconds(60))
+                                .build();
+                HttpClient httpClient = HttpClient.create(provider);
+                return builder -> builder.clientConnector(new ReactorClientHttpConnector(httpClient));
+        }
 
         @Bean
         public RestClient restClient() {
