@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.tools;
+package com.safralogic.backend.modules.ai.infrastructure.tools.operation;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

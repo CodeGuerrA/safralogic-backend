@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.tools;
+package com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa;
 
 import java.util.List;
 
@@ -92,7 +92,8 @@ public class AgrofitTools {
                                                 String cult = ind.cultura() != null ? ind.cultura() : "—";
                                                 String pragaNome = (ind.pragaNomeComum() != null
                                                                 && !ind.pragaNomeComum().isEmpty())
-                                                                                ? String.join(", ", ind.pragaNomeComum())
+                                                                                ? String.join(", ",
+                                                                                                ind.pragaNomeComum())
                                                                                 : "—";
                                                 String sci = ind.pragaNomeCientifico() != null
                                                                 ? " (" + ind.pragaNomeCientifico() + ")"
@@ -117,9 +118,11 @@ public class AgrofitTools {
                                                         .filter(d -> d.tipoDocumento() != null
                                                                         && (d.tipoDocumento().toLowerCase()
                                                                                         .contains("bula")
-                                                                                        || d.tipoDocumento().toLowerCase()
+                                                                                        || d.tipoDocumento()
+                                                                                                        .toLowerCase()
                                                                                                         .contains("rótulo")
-                                                                                        || d.tipoDocumento().toLowerCase()
+                                                                                        || d.tipoDocumento()
+                                                                                                        .toLowerCase()
                                                                                                         .contains("rotulo"))
                                                                         && d.url() != null && !d.url().isBlank())
                                                         .toList();

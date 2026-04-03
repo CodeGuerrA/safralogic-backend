@@ -10,7 +10,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
 
-import com.safralogic.backend.modules.ai.infrastructure.tools.*;
+import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.ConsultancyTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.SimpleAgroTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgroTermosTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgrofitTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.RespondeAgroApiTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.operation.OperationTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.operation.SoilAnalysisTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FarmTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FieldTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.registration.ProducerTools;
 
 @Configuration
 @EnableConfigurationProperties(AgroApiProperties.class)

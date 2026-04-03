@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.tools;
+package com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa;
 
 import java.util.List;
 

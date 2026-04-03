@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.tools;
+package com.safralogic.backend.modules.ai.infrastructure.tools.agronomy;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
