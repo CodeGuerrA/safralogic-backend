@@ -47,10 +47,7 @@ public class AiConfig {
                                                                     - FIELD: user wants to register, add, list or manage a field/talhão
                                                                     - OPERATION: user asks about scheduled operations or wants to schedule/record an activity (planting, harvest, spraying)
                                                                     - SOIL_ANALYSIS: user asks about soil analyses or wants to extract data from a PDF
-                                                                    - AGROFIT: user explicitly asks for products, chemicals, active ingredients or MAPA registration (fungicida, herbicida, bula, registro)
-                                                                    - RESPONDEAGRO: user asks specific questions that require Embrapa's technical knowledge base
-                                                                    - AGROTERMOS: user asks about agricultural terminology or definitions
-                                                                    - SIMPLE_AGRO: general agronomic questions WITHOUT specifically asking for products (e.g., "how to manage pests", "soybean stains", "what is rust")
+                                                                    - SIMPLE_AGRO: general agronomic questions (pests, diseases, management, technical terms, product registration, chemicals)
                                                                     - CONSULTANCY: complex queries involving multiple specialists or when the specific category is unclear
 
                                                                     STATE-AWARE ROUTING (CRITICAL):
@@ -165,6 +162,21 @@ public class AiConfig {
                                                 .maxTokens(8192)
                                                 .build())
                                 .defaultTools(consultancyTools)
+                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .build();
+        }
+
+        @Bean
+        public ChatClient simpleAgroAgent(
+                        ChatClient.Builder builder,
+                        SimpleAgroTools simpleAgroTools) {
+                return builder
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model("claude-sonnet-4-6")
+                                                .temperature(0.0)
+                                                .maxTokens(4096)
+                                                .build())
+                                .defaultTools(simpleAgroTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
         }

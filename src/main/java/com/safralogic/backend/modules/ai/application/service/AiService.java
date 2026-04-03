@@ -2,11 +2,16 @@ package com.safralogic.backend.modules.ai.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.ai.application.worker.*;
-import com.safralogic.backend.modules.ai.application.worker.embrapa.AgroTermosWorker;
-import com.safralogic.backend.modules.ai.application.worker.embrapa.AgrofitWorker;
-import com.safralogic.backend.modules.ai.application.worker.embrapa.RespondeAgroWorker;
+import com.safralogic.backend.modules.ai.application.worker.agronomy.ConsultancyWorker;
+import com.safralogic.backend.modules.ai.application.worker.agronomy.SimpleAgroWorker;
+import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
+import com.safralogic.backend.modules.ai.application.worker.core.RouterWorker;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.operation.OperationWorker;
+import com.safralogic.backend.modules.ai.application.worker.operation.SoilAnalysisWorker;
+import com.safralogic.backend.modules.ai.application.worker.registration.FarmWorker;
+import com.safralogic.backend.modules.ai.application.worker.registration.FieldWorker;
+import com.safralogic.backend.modules.ai.application.worker.registration.ProducerWorker;
 
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
@@ -24,9 +29,7 @@ public class AiService {
     private final OperationWorker operationWorker;
     private final SoilAnalysisWorker soilAnalysisWorker;
     private final ConsultancyWorker consultancyWorker;
-    private final AgrofitWorker agrofitWorker;
-    private final RespondeAgroWorker respondeAgroWorker;
-    private final AgroTermosWorker agroTermosWorker;
+    private final SimpleAgroWorker simpleAgroWorker;
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
         if (fileBase64 != null && !fileBase64.isEmpty()) {
@@ -67,11 +70,18 @@ public class AiService {
                                 flowStateService.setFlow(userId, FlowState.SOIL_ANALYSIS_ACTIVE);
                                 yield soilAnalysisWorker.query(message, userId);
                             }
-                            case AGROFIT -> agrofitWorker.query(message, userId);
-                            case RESPONDEAGRO -> respondeAgroWorker.query(message, userId);
-                            case AGROTERMOS -> agroTermosWorker.query(message, userId);
-                            case SIMPLE_AGRO, CONSULTANCY -> consultancyWorker.query(message, userId);
-                            default -> consultancyWorker.query(message, userId);
+                            case SIMPLE_AGRO -> {
+                                flowStateService.setFlow(userId, FlowState.SIMPLE_AGRO_ACTIVE);
+                                yield simpleAgroWorker.query(message, userId);
+                            }
+                            case CONSULTANCY -> {
+                                flowStateService.setFlow(userId, FlowState.CONSULTANCY_ACTIVE);
+                                yield consultancyWorker.query(message, userId);
+                            }
+                            default -> {
+                                flowStateService.setFlow(userId, FlowState.CONSULTANCY_ACTIVE);
+                                yield consultancyWorker.query(message, userId);
+                            }
                         }));
     }
 }

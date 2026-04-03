@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.application.worker;
+package com.safralogic.backend.modules.ai.application.worker.agronomy;
 
 import java.util.Map;
 import java.util.UUID;
@@ -8,6 +8,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 
 import reactor.core.publisher.Flux;
@@ -108,12 +109,15 @@ public class ConsultancyWorker {
       """;
 
   private final ChatClient consultancyAgent;
+  private final FlowStateService flowStateService;
   private final ToolCallEventBus toolCallEventBus;
 
   public ConsultancyWorker(
       @Qualifier("consultancyAgent") ChatClient consultancyAgent,
+      FlowStateService flowStateService,
       ToolCallEventBus toolCallEventBus) {
     this.consultancyAgent = consultancyAgent;
+    this.flowStateService = flowStateService;
     this.toolCallEventBus = toolCallEventBus;
   }
 
@@ -132,6 +136,11 @@ public class ConsultancyWorker {
         .toolContext(Map.of("requestId", requestId, "userId", userId))
         .stream()
         .content()
+        .doOnNext(chunk -> {
+          if (chunk.contains("criada com sucesso")) {
+            flowStateService.clearFlow(userId);
+          }
+        })
         .doFinally(sig -> toolCallEventBus.complete(requestId))
         .onErrorResume(e -> Flux.just(
             "\n\n⚠️ **Erro de Conexão:** A orquestração sofreu uma falha em uma das etapas."));

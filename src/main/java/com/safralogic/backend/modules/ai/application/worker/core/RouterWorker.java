@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.application.worker;
+package com.safralogic.backend.modules.ai.application.worker.core;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -35,9 +35,6 @@ public class RouterWorker {
                 case String s when s.contains("FIELD") -> RouteDecision.FIELD;
                 case String s when s.contains("OPERATION") -> RouteDecision.OPERATION;
                 case String s when s.contains("SOIL_ANALYSIS") -> RouteDecision.SOIL_ANALYSIS;
-                case String s when s.contains("AGROFIT") -> RouteDecision.AGROFIT;
-                case String s when s.contains("RESPONDEAGRO") -> RouteDecision.RESPONDEAGRO;
-                case String s when s.contains("AGROTERMOS") -> RouteDecision.AGROTERMOS;
                 case String s when s.contains("SIMPLE_AGRO") -> RouteDecision.SIMPLE_AGRO;
                 case String s when s.contains("CONSULTANCY") -> RouteDecision.CONSULTANCY;
                 default -> RouteDecision.CONSULTANCY;

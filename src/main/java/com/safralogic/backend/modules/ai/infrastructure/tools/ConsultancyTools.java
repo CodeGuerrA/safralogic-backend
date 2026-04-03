@@ -4,9 +4,9 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.ai.application.worker.embrapa.AgroTermosWorker;
-import com.safralogic.backend.modules.ai.application.worker.embrapa.AgrofitWorker;
-import com.safralogic.backend.modules.ai.application.worker.embrapa.RespondeAgroWorker;
+import com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa.AgroTermosWorker;
+import com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa.AgrofitWorker;
+import com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa.RespondeAgroWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 

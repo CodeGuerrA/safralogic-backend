@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.application.worker;
+package com.safralogic.backend.modules.ai.application.worker.operation;
 
 import java.time.LocalDate;
 import java.time.ZoneId;

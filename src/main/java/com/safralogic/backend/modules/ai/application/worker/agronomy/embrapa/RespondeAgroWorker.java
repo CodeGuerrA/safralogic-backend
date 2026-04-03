@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.application.worker.embrapa;
+package com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa;
 
 import java.util.Map;
 import java.util.UUID;
@@ -8,7 +8,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.ai.application.worker.AgentWorker;
+import com.safralogic.backend.modules.ai.application.worker.core.AgentWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 
 import reactor.core.publisher.Flux;
