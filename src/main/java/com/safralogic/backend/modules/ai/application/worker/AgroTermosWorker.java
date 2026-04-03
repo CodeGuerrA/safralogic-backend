@@ -53,7 +53,7 @@ public class AgroTermosWorker implements AgentWorker {
 
       ━━ CITATION — MANDATORY ━━
       End every response with:
-      "🌱 Fonte: Embrapa Agrotermos — [label] (ID: [id]) | Tesauro: [tesauroorigem]"
+      "🌱 Fonte: Embrapa Agrotermos — [label] | Tesauro: [tesauroorigem]"
       List each consulted term on a separate line.
 
       Always respond in pt-BR.

@@ -33,52 +33,117 @@ public class AgrofitTools {
                         + "PARAM praga: pest or disease search-friendly keyword (e.g. 'ferrugem', 'lagarta'). Pass null for herbicide searches. "
                         + "PARAM daninha: weed search-friendly keyword (e.g. 'buva', 'capim'). Pass null for insecticide/fungicide searches. "
                         + "Use simplified keywords rather than long technical names to ensure higher match rates in the MAPA database.")
-        public List<AgrofitSearchResponse> searchProdutosFormulados(String cultura, String praga, String daninha,
+        public String searchProdutosFormulados(String cultura, String praga, String daninha,
                         ToolContext toolContext) {
                 String requestId = ExtractUtils.extractRequestId(toolContext);
                 toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchProdutosFormulados\"}");
                 try {
-                        List<AgrofitSearchResponse> rawProducts = agrofitClient.searchProdutosFormulados(cultura, praga,
-                                        daninha,
-                                        MAX_RESULTS);
+                        List<AgrofitSearchResponse> products = agrofitClient.searchProdutosFormulados(cultura, praga,
+                                        daninha, MAX_RESULTS);
 
-                        // Re-implement structured filtering of indications and documents
-                        // to keep the response focused on the target and save tokens.
-                        List<AgrofitSearchResponse> products = rawProducts.stream()
-                                        .map(p -> new AgrofitSearchResponse(
-                                                        p.numeroRegistro(),
-                                                        p.marcaComercial(),
-                                                        p.titularRegistro(),
-                                                        p.classeCategoriaAgronomica(),
-                                                        p.ingredienteAtivo(),
-                                                        p.formulacao(),
-                                                        p.modoAcao(),
-                                                        p.tecnicaAplicacao(),
-                                                        p.indicacaoUso() != null ? p.indicacaoUso().stream()
-                                                                        .filter(i -> i.cultura() != null
-                                                                                        && (cultura == null
-                                                                                                        || i.cultura().toLowerCase()
-                                                                                                                        .contains(cultura
-                                                                                                                                        .toLowerCase())))
-                                                                        .toList() : null,
-                                                        p.classificacaoToxicologica(),
-                                                        p.classificacaoAmbiental(),
-                                                        p.documentoCadastrado() != null
-                                                                        ? p.documentoCadastrado().stream()
-                                                                                        .filter(d -> {
-                                                                                                String desc = d.descricao()
-                                                                                                                .toLowerCase();
-                                                                                                return desc.contains(
-                                                                                                                "bula")
-                                                                                                                || desc.contains(
-                                                                                                                                "rotulo");
-                                                                                        }).toList()
-                                                                        : null))
-                                        .toList();
+                        if (products.isEmpty()) {
+                                toolCallEventBus.emit(requestId,
+                                                "{\"event\":\"tool_done\",\"tool\":\"searchProdutosFormulados\"}");
+                                return "NO_RESULTS: Nenhum produto registrado encontrado no AGROFIT/MAPA para os parâmetros informados.";
+                        }
+
+                        StringBuilder sb = new StringBuilder();
+                        sb.append("=== AGROFIT/MAPA — Produtos Registrados ===\n\n");
+
+                        for (int i = 0; i < products.size(); i++) {
+                                AgrofitSearchResponse p = products.get(i);
+
+                                sb.append("PRODUTO ").append(i + 1).append("\n");
+
+                                // Marca comercial
+                                if (p.marcaComercial() != null && !p.marcaComercial().isEmpty())
+                                        sb.append("🛡️ Marca Comercial: ").append(String.join(", ", p.marcaComercial()))
+                                                        .append("\n");
+
+                                // Número de registro
+                                if (p.numeroRegistro() != null && !p.numeroRegistro().isBlank())
+                                        sb.append("🏷️ Registro MAPA: ").append(p.numeroRegistro()).append("\n");
+
+                                // Ingrediente ativo
+                                if (p.ingredienteAtivo() != null && !p.ingredienteAtivo().isEmpty())
+                                        sb.append("🧪 Ingrediente(s) Ativo(s): ")
+                                                        .append(String.join(" + ", p.ingredienteAtivo())).append("\n");
+
+                                // Modo de ação
+                                if (p.modoAcao() != null && !p.modoAcao().isEmpty())
+                                        sb.append("📊 Modo de Ação: ").append(String.join(", ", p.modoAcao()))
+                                                        .append("\n");
+
+                                // Modo de uso / técnica de aplicação
+                                if (p.tecnicaAplicacao() != null && !p.tecnicaAplicacao().isEmpty())
+                                        sb.append("🚜 Modo de Uso: ").append(String.join(", ", p.tecnicaAplicacao()))
+                                                        .append("\n");
+
+                                // Classe/categoria agronômica
+                                if (p.classeCategoriaAgronomica() != null && !p.classeCategoriaAgronomica().isEmpty())
+                                        sb.append("📋 Classe Agronômica: ")
+                                                        .append(String.join(", ", p.classeCategoriaAgronomica()))
+                                                        .append("\n");
+
+                                // Indicações de uso
+                                if (p.indicacaoUso() != null && !p.indicacaoUso().isEmpty()) {
+                                        sb.append("🎯 Indicação de Uso:\n");
+                                        for (AgrofitSearchResponse.IndicacaoUsoJson ind : p.indicacaoUso()) {
+                                                String cult = ind.cultura() != null ? ind.cultura() : "—";
+                                                String pragaNome = (ind.pragaNomeComum() != null
+                                                                && !ind.pragaNomeComum().isEmpty())
+                                                                                ? String.join(", ", ind.pragaNomeComum())
+                                                                                : "—";
+                                                String sci = ind.pragaNomeCientifico() != null
+                                                                ? " (" + ind.pragaNomeCientifico() + ")"
+                                                                : "";
+                                                sb.append("   • ").append(cult).append(" — ").append(pragaNome)
+                                                                .append(sci).append("\n");
+                                        }
+                                }
+
+                                // Classificações
+                                if (p.classificacaoToxicologica() != null && !p.classificacaoToxicologica().isBlank())
+                                        sb.append("☠️ Classificação Toxicológica: ")
+                                                        .append(p.classificacaoToxicologica()).append("\n");
+                                if (p.classificacaoAmbiental() != null && !p.classificacaoAmbiental().isBlank())
+                                        sb.append("🌿 Classificação Ambiental: ").append(p.classificacaoAmbiental())
+                                                        .append("\n");
+
+                                // Documentos oficiais — filtra por tipo_documento "Bula" ou "Rótulo"
+                                if (p.documentoCadastrado() != null && !p.documentoCadastrado().isEmpty()) {
+                                        List<AgrofitSearchResponse.DocumentoJson> bulaRotulo = p.documentoCadastrado()
+                                                        .stream()
+                                                        .filter(d -> d.tipoDocumento() != null
+                                                                        && (d.tipoDocumento().toLowerCase()
+                                                                                        .contains("bula")
+                                                                                        || d.tipoDocumento().toLowerCase()
+                                                                                                        .contains("rótulo")
+                                                                                        || d.tipoDocumento().toLowerCase()
+                                                                                                        .contains("rotulo"))
+                                                                        && d.url() != null && !d.url().isBlank())
+                                                        .toList();
+
+                                        if (!bulaRotulo.isEmpty()) {
+                                                sb.append("📄 Documentos Oficiais:\n");
+                                                for (AgrofitSearchResponse.DocumentoJson doc : bulaRotulo) {
+                                                        String label = doc.tipoDocumento() != null ? doc.tipoDocumento()
+                                                                        : "Documento";
+                                                        sb.append("   [📄 ").append(label).append("](")
+                                                                        .append(doc.url()).append(")\n");
+                                                }
+                                        }
+                                }
+
+                                sb.append("\n");
+                        }
+
+                        sb.append("===\n");
+                        sb.append("Fonte: AGROFIT/MAPA — https://agrofit.agricultura.gov.br\n");
 
                         toolCallEventBus.emit(requestId,
                                         "{\"event\":\"tool_done\",\"tool\":\"searchProdutosFormulados\"}");
-                        return products;
+                        return sb.toString().trim();
                 } catch (Exception e) {
                         toolCallEventBus.emit(requestId,
                                         "{\"event\":\"tool_error\",\"tool\":\"searchProdutosFormulados\"}");

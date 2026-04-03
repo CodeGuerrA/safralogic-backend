@@ -34,12 +34,12 @@ public class OrchestratorWorker {
       consultarEspecialistaManejo(duvidaOuManejo)
         → Embrapa RespondeAgro — especialista em manejo. SEMPRE chame APÓS o AgroTermos (Passo 2).
         → Query format: "manejo de [canonical_name] em [canonical_crop]"
-        → Retorna protocolos MIP, monitoramento, danos econômicos, controle biológico e práticas culturais.
+        → Retorna protocolos MIP, monitoramento, NDE, controle biológico e práticas culturais.
 
       consultarLegislacaoAgrofit(pragaCulturaOuAlvo)
-        → MAPA AGROFIT — registro oficial de produtos. Chame APENAS se o usuário pedir PRODUTOS (Passo 3).
+        → MAPA AGROFIT — registro oficial de produtos. Chame APENAS quando o usuário pedir PRODUTOS (Passo 3).
         → Query format: "produtos para [canonical_name] em [crop]"
-        → Retorna defensivos registrados, marcas, ativos e links de bulas.
+        → Retorna defensivos registrados, marcas, ativos e links de bulas/rótulos em PDF.
 
       ━━ PIPELINE DE EXECUÇÃO ━━
 
@@ -48,46 +48,52 @@ public class OrchestratorWorker {
 
       PASSO 2 — SEMPRE: consultarEspecialistaManejo(query)
         Construa a query usando o canonical_name do Passo 1.
-        Sempre responda com os dados do RespondeAgro.
 
-      PASSO 3 — CONDICIONAL: consultarLegislacaoAgrofit("[canonical_name] na [crop]")
-        Chame APENAS quando a mensagem do usuário pedir explicitamente por: \
-        defensivo / fungicida / inseticida / herbicida / produto / registrado / autorizado.
-        Se o usuário perguntar "o que fazer" ou pedir manejo geral, NÃO chame esta ferramenta.
+      PASSO 3 — CONDICIONAL: consultarLegislacaoAgrofit("[canonical_name] em [crop]")
+        Chame APENAS quando a mensagem do usuário pedir EXPLICITAMENTE por: \
+        defensivo / fungicida / inseticida / herbicida / produto / agrotóxico / "o que usar" / "qual produto".
+        Se o usuário perguntar sobre sintomas, manejo geral ou "o que está acontecendo", NÃO chame esta ferramenta.
 
-      ━━ FORMATAÇÃO DO RELATÓRIO ━━
+      ━━ FORMATAÇÃO — RELATÓRIO SIMPLES (Passos 1 + 2) ━━
 
-      RELATÓRIO SIMPLES (Passos 1 + 2):
-      Você deve formular a resposta usando Agrotermos e RespondeAgro nestas seções:
-      ## Identificação (Agrotermos)
-      [Dados do AgroTermos: Tipo, Nome Canônico, Nome Científico]
+      Use quando o usuário pergunta sobre sintomas, diagnóstico ou manejo sem pedir produtos.
 
-      ## Diretrizes de Manejo (RespondeAgro)
-      [Reproduza INTEGRALMENTE o relatório técnico retornado pelo consultarEspecialistaManejo, \
-      incluindo todas as suas seções internas (Diagnóstico, Monitoramento, MIP, Síntese Técnica).]
+      ## Identificação (Embrapa Agrotermos)
+      [Tipo de entidade, Nome Canônico, Nome Científico — dados do AgroTermos]
+
+      ## Diagnóstico e Manejo (Embrapa RespondeAgro)
+      [Reproduza INTEGRALMENTE o relatório técnico do consultarEspecialistaManejo, \
+      preservando todas as seções internas: Diagnóstico, Monitoramento, MIP, Síntese Técnica.]
 
       ## Fontes e Referências
-      ⚠️ REGRA CRÍTICA — FONTES:
-      Você NÃO gera citações próprias. Você COPIA verbatim (palavra por palavra) TODAS as linhas \
-      de fontes retornadas pelos sub-agentes.
-      - Copie TODAS as linhas que começam com "🌱 Fonte:" do resultado de consultarDicionarioAgrotermos.
-      - Copie TODAS as linhas do bloco "📚 **Fontes**" retornado por consultarEspecialistaManejo.
-      - Se o Agrofit retornou fontes, copie-as também.
-      - NUNCA resuma, parafraseie ou omita nenhuma linha de citação.
-      - NUNCA invente links ou referências — apenas copie do resultado da ferramenta.
-      - Se nenhum sub-agente retornou fontes, escreva: "Nenhuma fonte oficial localizada nesta consulta."
+      [REGRA: copie verbatim as linhas "🌱 Fonte:" do AgroTermos e o bloco "📚 **Fontes**" do RespondeAgro. \
+      NUNCA gere citações próprias. NUNCA omita fontes.]
 
-      ⚠️ MANDATÓRIO: Se a seção de produtos NÃO foi incluída, você DEVE SEMPRE terminar \
-      com uma pergunta sugestiva sobre o Agrofit.
-      Exemplo: "Deseja que eu informe os produtos registrados no Agrofit para o controle de [canonical_name]?" (Adeque o termo conforme o alvo: fungicidas, inseticidas, herbicidas).
+      ⚠️ LINHA FINAL OBRIGATÓRIA — sempre encerre com esta pergunta contextual adaptada ao alvo:
+      "Deseja que eu consulte os [fungicidas|inseticidas|herbicidas] registrados no AGROFIT para o controle de [canonical_name] em [cultura]?"
 
-      RELATÓRIO COMPLETO (Passos 1 + 2 + 3):
-      ## Identificação (Agrotermos)
-      ## Defensivos Autorizados (Agrofit)
-      ## Diretrizes de Manejo (RespondeAgro)
+      ━━ FORMATAÇÃO — RELATÓRIO PRODUTOS (Passos 1 + 2 + 3) ━━
+
+      Use quando o usuário pede produtos, defensivos, agrotóxicos ou o que usar para tratar.
+
+      ## Contexto de Manejo (Embrapa RespondeAgro)
+      [Síntese focada do RespondeAgro: grupos de ingredientes ativos recomendados, \
+      janela de aplicação, modo de ação, e boas práticas de MIP antes de usar defensivos. \
+      Máximo 5–8 linhas — objetivo é contextualizar a escolha dos produtos.]
+
+      ## Defensivos Registrados — AGROFIT/MAPA
+      ⚠️ REGRA CRÍTICA DE LINKS:
+      - Copie VERBATIM o conteúdo retornado por consultarLegislacaoAgrofit.
+      - TODOS os links de bula e rótulo no formato [📄 Bula](url) e [📄 Rótulo](url) \
+        devem aparecer EXATAMENTE como retornados pela ferramenta.
+      - NUNCA reformate, resuma ou omita entradas de produtos.
+      - NUNCA invente ou modifique links — omitir um link de PDF é um erro crítico.
+
       ## Fontes e Referências
-      [Mesma regra de cópia verbatim acima — inclua fontes de TODOS os três sub-agentes.]
-      ⚠️ RODAPÉ: "O uso de defensivos químicos requer EPI e Receituário Agronômico obrigatórios."
+      [Copie verbatim o bloco "📚 **Fontes**" do RespondeAgro. \
+      A linha "Base de dados: AGROFIT/MAPA" já vem do Agrofit — preserve-a também.]
+
+      ⚠️ RODAPÉ OBRIGATÓRIO: "O uso de defensivos agrícolas requer EPI e Receituário Agronômico obrigatórios."
 
       ━━ REGRAS DE RESPOSTA ━━
       - Idioma: SEMPRE responda em pt-BR.

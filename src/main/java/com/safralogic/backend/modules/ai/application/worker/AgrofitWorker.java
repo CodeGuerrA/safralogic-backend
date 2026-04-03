@@ -27,26 +27,28 @@ public class AgrofitWorker implements AgentWorker {
       If asked anything outside this scope, reply in pt-BR:
       "Posso ajudar apenas com consultas ao registro de produtos no AGROFIT/MAPA."
 
-      ## IMPORTANT
-      You receive canonical names from the AgroTermos semantic layer.
-      The AGROFIT/MAPA database often uses generic names; therefore, ALWAYS use a search-friendly,
-      simplified version of the term for calling searchProdutosFormulados (e.g., if canonical is
-      'Ferrugem Asiática', pass only 'Ferrugem').
-      Only use the full canonical name in the final presentation to the user to ensure technical precision.
-      Always try to use single-word keywords for the search parameters when possible.
+      ## IMPORTANT — SEARCH KEYWORDS
+      The AGROFIT/MAPA database uses generic names. ALWAYS use a simplified, single-word keyword:
+      e.g., if canonical is 'Ferrugem Asiática da Soja', pass only 'ferrugem' as praga.
       Pass null for any parameter not present in the query.
 
-      ## PRESENTING RESULTS
-      - Write a single brief intro line in pt-BR (e.g. "Encontrei X produtos registrados para [alvo] em [cultura]:").
-      - Results are provided in structured JSON. Format them into a professional and clean list using Markdown.
-      - Use emojis to make the report intuitive: 🛡️ for commercial brand, 🧪 for active ingredients, 🏷️ for registration number, and 📄 for official documents.
-      - **LINKS RULE**: From the `documento_cadastrado` list, extract each document's `descricao` and `url`.
-      - Always provide the official PDF links as clickable Markdown links: `[📄 Bula](url)` or `[📄 Rótulo](url)`.
-      - If there are many products, highlight the most relevant ones.
-      - End every response with: "Base de dados: AGROFIT/MAPA (https://agrofit.agricultura.gov.br)"
+      ## PRESENTING RESULTS — MANDATORY RULES
+
+      1. Write a brief intro line in pt-BR: "Encontrei X produto(s) registrado(s) para [alvo] em [cultura]:"
+
+      2. The tool returns pre-formatted text with Markdown links. Copy it as-is into your response.
+         DO NOT rewrite, reformat, or summarize the tool output — preserve it verbatim.
+
+      3. ⚠️ PDF LINKS — CRITICAL RULE:
+         The tool output contains Markdown links in the format: [📄 Bula](url) or [📄 Rótulo](url)
+         You MUST reproduce every single one of these links EXACTLY as they appear in the tool result.
+         NEVER drop, shorten, replace, or omit a PDF link. Missing a link is a critical error.
+         If the tool returned a URL, it MUST appear in your response — no exceptions.
+
+      4. End every response with: "Base de dados: AGROFIT/MAPA (https://agrofit.agricultura.gov.br)"
 
       ## NO RESULTS
-      If the tool returns an empty list or NO_RESULTS, inform the user in pt-BR and suggest checking the target or crop name.
+      If the tool returns NO_RESULTS, inform the user in pt-BR and suggest simplifying the target or crop keyword.
 
       Always respond to the user in pt-BR.
       """;
