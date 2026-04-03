@@ -27,7 +27,7 @@ public class RouterWorker {
                     message);
             String content = routerAgent.prompt().user(prompt).call().content();
             if (content == null)
-                return RouteDecision.CONSULTANCY;
+                return RouteDecision.SIMPLE_AGRO;
             String trimmed = content.trim().toUpperCase();
             return switch (trimmed) {
                 case String s when s.contains("PRODUCER") -> RouteDecision.PRODUCER;
@@ -36,11 +36,10 @@ public class RouterWorker {
                 case String s when s.contains("OPERATION") -> RouteDecision.OPERATION;
                 case String s when s.contains("SOIL_ANALYSIS") -> RouteDecision.SOIL_ANALYSIS;
                 case String s when s.contains("SIMPLE_AGRO") -> RouteDecision.SIMPLE_AGRO;
-                case String s when s.contains("CONSULTANCY") -> RouteDecision.CONSULTANCY;
-                default -> RouteDecision.CONSULTANCY;
+                default -> RouteDecision.SIMPLE_AGRO;
             };
         })
                 .subscribeOn(Schedulers.boundedElastic())
-                .onErrorReturn(RouteDecision.CONSULTANCY);
+                .onErrorReturn(RouteDecision.SIMPLE_AGRO);
     }
 }

@@ -14,10 +14,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
 
-import reactor.netty.http.client.HttpClient;
-import reactor.netty.resources.ConnectionProvider;
-
-import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.ConsultancyTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.SimpleAgroTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgroTermosTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgrofitTools;
@@ -27,6 +23,9 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.operation.SoilAnal
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.ProducerTools;
+
+import reactor.netty.http.client.HttpClient;
+import reactor.netty.resources.ConnectionProvider;
 
 @Configuration
 @EnableConfigurationProperties(AgroApiProperties.class)
@@ -73,8 +72,8 @@ public class AiConfig {
                                                                     - FIELD: user wants to register, add, list or manage a field/talhão
                                                                     - OPERATION: user asks about scheduled operations or wants to schedule/record an activity (planting, harvest, spraying)
                                                                     - SOIL_ANALYSIS: user asks about soil analyses or wants to extract data from a PDF
-                                                                    - SIMPLE_AGRO: general agronomic questions (pests, diseases, management, technical terms, product registration, chemicals)
-                                                                    - CONSULTANCY: complex queries involving multiple specialists or when the specific category is unclear
+                                                                    - SIMPLE_AGRO: general agronomic questions (pests, diseases, management, technical terms, product registration, chemicals/agrofit)
+
 
                                                                     STATE-AWARE ROUTING (CRITICAL):
                                                                     You will receive the user message preceded by "Current Flow: [STATE]".
@@ -178,21 +177,6 @@ public class AiConfig {
                                                 .temperature(0.0)
                                                 .build())
                                 .defaultTools(respondeAgroApiTools)
-                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
-                                .build();
-        }
-
-        @Bean
-        public ChatClient consultancyAgent(
-                        ChatClient.Builder builder,
-                        ConsultancyTools consultancyTools) {
-                return builder
-                                .defaultOptions(AnthropicChatOptions.builder()
-                                                .model("claude-sonnet-4-6")
-                                                .temperature(0.0)
-                                                .maxTokens(8192)
-                                                .build())
-                                .defaultTools(consultancyTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
         }

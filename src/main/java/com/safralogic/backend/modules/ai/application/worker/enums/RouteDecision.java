@@ -6,6 +6,5 @@ public enum RouteDecision {
     FIELD,
     OPERATION,
     SOIL_ANALYSIS,
-    CONSULTANCY,
     SIMPLE_AGRO
 }

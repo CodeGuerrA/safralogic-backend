@@ -25,10 +25,6 @@ class RouteDecisionTest {
         assertTrue(names.contains("FIELD"));
         assertTrue(names.contains("OPERATION"));
         assertTrue(names.contains("SOIL_ANALYSIS"));
-        assertTrue(names.contains("CONSULTANCY"));
-        assertTrue(names.contains("AGROFIT"));
-        assertTrue(names.contains("RESPONDEAGRO"));
-        assertTrue(names.contains("AGROTERMOS"));
         assertTrue(names.contains("SIMPLE_AGRO"));
 
         assertFalse(names.contains("SIMPLE_AGRO_QUERY"));

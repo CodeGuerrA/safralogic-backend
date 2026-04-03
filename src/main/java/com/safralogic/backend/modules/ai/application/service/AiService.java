@@ -2,7 +2,6 @@ package com.safralogic.backend.modules.ai.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.ai.application.worker.agronomy.ConsultancyWorker;
 import com.safralogic.backend.modules.ai.application.worker.agronomy.SimpleAgroWorker;
 import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
 import com.safralogic.backend.modules.ai.application.worker.core.RouterWorker;
@@ -28,7 +27,6 @@ public class AiService {
     private final FieldWorker fieldWorker;
     private final OperationWorker operationWorker;
     private final SoilAnalysisWorker soilAnalysisWorker;
-    private final ConsultancyWorker consultancyWorker;
     private final SimpleAgroWorker simpleAgroWorker;
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
@@ -74,13 +72,9 @@ public class AiService {
                                 flowStateService.setFlow(userId, FlowState.SIMPLE_AGRO_ACTIVE);
                                 yield simpleAgroWorker.query(message, userId);
                             }
-                            case CONSULTANCY -> {
-                                flowStateService.setFlow(userId, FlowState.CONSULTANCY_ACTIVE);
-                                yield consultancyWorker.query(message, userId);
-                            }
                             default -> {
-                                flowStateService.setFlow(userId, FlowState.CONSULTANCY_ACTIVE);
-                                yield consultancyWorker.query(message, userId);
+                                flowStateService.setFlow(userId, FlowState.SIMPLE_AGRO_ACTIVE);
+                                yield simpleAgroWorker.query(message, userId);
                             }
                         }));
     }
