@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
@@ -74,7 +75,8 @@ public class AgrofitTools {
 
                                 if (p.ingredienteAtivo() != null && !p.ingredienteAtivo().isEmpty())
                                         sb.append("| 🧪 Ingrediente(s) Ativo(s) | ")
-                                                        .append(String.join(" + ", p.ingredienteAtivo())).append(" |\n");
+                                                        .append(String.join(" + ", p.ingredienteAtivo()))
+                                                        .append(" |\n");
 
                                 if (p.modoAcao() != null && !p.modoAcao().isEmpty())
                                         sb.append("| 📊 Modo de Ação | ")
@@ -89,6 +91,35 @@ public class AgrofitTools {
                                                         .append(String.join(", ", p.classeCategoriaAgronomica()))
                                                         .append(" |\n");
 
+                                // Alvos em Cultura (Filtro local para a cultura pesquisada)
+                                if (cultura != null && !cultura.isBlank() && p.indicacaoUso() != null) {
+                                        String focus = cultura.toLowerCase().trim();
+                                        String targets = p.indicacaoUso().stream()
+                                                        .filter(ind -> ind.cultura() != null
+                                                                        && ind.cultura().toLowerCase().contains(focus))
+                                                        .map(ind -> {
+                                                                String t = (ind.pragaNomeComum() != null
+                                                                                && !ind.pragaNomeComum().isEmpty())
+                                                                                                ? String.join(", ",
+                                                                                                                ind.pragaNomeComum())
+                                                                                                : "—";
+                                                                if (ind.pragaNomeCientifico() != null
+                                                                                && !ind.pragaNomeCientifico()
+                                                                                                .isBlank()) {
+                                                                        t += " (*" + ind.pragaNomeCientifico().trim()
+                                                                                        + "*)";
+                                                                }
+                                                                return t;
+                                                        })
+                                                        .distinct()
+                                                        .collect(Collectors.joining("; "));
+
+                                        if (!targets.isEmpty()) {
+                                                sb.append("| 🎯 Alvos em ").append(cultura).append(" | ")
+                                                                .append(targets).append(" |\n");
+                                        }
+                                }
+
                                 if (p.classificacaoToxicologica() != null
                                                 && !p.classificacaoToxicologica().isBlank())
                                         sb.append("| ☠️ Classificação Toxicológica | ")
@@ -99,57 +130,6 @@ public class AgrofitTools {
                                                         .append(p.classificacaoAmbiental()).append(" |\n");
 
                                 sb.append("\n");
-
-                                // Indicações de uso
-                                if (p.indicacaoUso() != null && !p.indicacaoUso().isEmpty()) {
-                                        sb.append("**🎯 Indicações de Uso Registradas:**\n\n");
-                                        sb.append("| Cultura | Alvo Biológico | Nome Científico |\n");
-                                        sb.append("|---------|---------------|-----------------|\n");
-                                        for (AgrofitSearchResponse.IndicacaoUsoJson ind : p.indicacaoUso()) {
-                                                String cult = ind.cultura() != null ? ind.cultura() : "—";
-                                                String pragaNome = (ind.pragaNomeComum() != null
-                                                                && !ind.pragaNomeComum().isEmpty())
-                                                                                ? String.join(", ",
-                                                                                                ind.pragaNomeComum())
-                                                                                : "—";
-                                                String sci = ind.pragaNomeCientifico() != null
-                                                                && !ind.pragaNomeCientifico().isBlank()
-                                                                                ? "*" + ind.pragaNomeCientifico() + "*"
-                                                                                : "—";
-                                                sb.append("| ").append(cult).append(" | ").append(pragaNome)
-                                                                .append(" | ").append(sci).append(" |\n");
-                                        }
-                                        sb.append("\n");
-                                }
-
-                                // Documentos oficiais — filtra por tipo_documento "Bula" ou "Rótulo"
-                                if (p.documentoCadastrado() != null && !p.documentoCadastrado().isEmpty()) {
-                                        List<AgrofitSearchResponse.DocumentoJson> bulaRotulo = p.documentoCadastrado()
-                                                        .stream()
-                                                        .filter(d -> d.tipoDocumento() != null
-                                                                        && (d.tipoDocumento().toLowerCase()
-                                                                                        .contains("bula")
-                                                                                        || d.tipoDocumento()
-                                                                                                        .toLowerCase()
-                                                                                                        .contains("rótulo")
-                                                                                        || d.tipoDocumento()
-                                                                                                        .toLowerCase()
-                                                                                                        .contains("rotulo"))
-                                                                        && d.url() != null && !d.url().isBlank())
-                                                        .toList();
-
-                                        if (!bulaRotulo.isEmpty()) {
-                                                sb.append("**📄 Documentos Oficiais:**  \n");
-                                                for (AgrofitSearchResponse.DocumentoJson doc : bulaRotulo) {
-                                                        String label = doc.tipoDocumento() != null
-                                                                        ? doc.tipoDocumento()
-                                                                        : "Documento";
-                                                        sb.append("[📄 ").append(label).append("](")
-                                                                        .append(doc.url()).append(")  \n");
-                                                }
-                                                sb.append("\n");
-                                        }
-                                }
 
                                 sb.append("---\n\n");
                         }
