@@ -56,6 +56,7 @@ public class SecurityConfig {
                                                                 "/api/v1/test/minio/**",
                                                                 "/api/v1/visits/photos/**",
                                                                 "/api/v1/soil-analyses/pdf/**",
+                                                                "/api/v1/reports/test-pdf",
                                                                 "/actuator/health")
                                                 .permitAll()
 

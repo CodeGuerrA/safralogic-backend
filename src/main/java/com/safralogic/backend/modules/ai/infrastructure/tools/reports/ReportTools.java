@@ -1,0 +1,70 @@
+package com.safralogic.backend.modules.ai.infrastructure.tools.reports;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Component;
+
+import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
+import com.safralogic.backend.modules.visit.domain.entity.Visit;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class ReportTools {
+
+    private final FarmModuleFacade farmFacade;
+    private final FieldModuleFacade fieldFacade;
+    private final CycleModuleFacade cycleFacade;
+    private final OperationModuleFacade operationFacade;
+    private final VisitModuleFacade visitFacade;
+
+    @Tool(description = "Busca detalhes básicos da fazenda, talhões e ciclo para compor o cabeçalho do relatório.")
+    public String getBaseContext(
+            @ToolParam(description = "ID da fazenda") Long farmId,
+            @ToolParam(description = "Lista de IDs dos talhões") List<Long> fieldIds,
+            @ToolParam(description = "ID do ciclo/safra") Long cycleId,
+            @ToolParam(description = "ID do usuário autenticado") String userId) {
+
+        Farm farm = farmFacade.findFarmById(farmId, userId);
+        Cycle cycle = cycleFacade.findById(cycleId);
+        List<Field> fields = fieldIds.stream()
+                .map(id -> fieldFacade.findFieldById(id, userId))
+                .collect(Collectors.toList());
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Fazenda: ").append(farm.getName()).append(" (").append(farm.getCity()).append("/")
+                .append(farm.getState()).append(")\n");
+        sb.append("Ciclo: ").append(cycle.getName()).append(" [Cultura: ").append(cycle.getCulture()).append("]\n");
+        sb.append("Talhões: ").append(fields.stream().map(Field::getIdentification).collect(Collectors.joining(", ")));
+
+        return sb.toString();
+    }
+
+    @Tool(description = "Busca o histórico de operações agrícolas realizadas no ciclo atual para os talhões selecionados.")
+    public List<Operation> getOperationLogs(
+            @ToolParam(description = "ID do ciclo/safra") Long cycleId) {
+        // Busca as primeiras 50 operações para não sobrecarregar o contexto
+        return operationFacade.listByCycle(cycleId, PageRequest.of(0, 50)).getContent();
+    }
+
+    @Tool(description = "Busca o histórico de visitas técnicas (diagnósticos e fotos) realizadas no ciclo atual.")
+    public List<Visit> getVisitLogs(
+            @ToolParam(description = "ID do ciclo/safra") Long cycleId) {
+        return visitFacade.listByCycle(cycleId, PageRequest.of(0, 50)).getContent();
+    }
+}

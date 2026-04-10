@@ -30,14 +30,23 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
                      @Param("startDate") LocalDate startDate,
                      @Param("endDate") LocalDate endDate);
 
-       // Essa querie retorna apenas os campos necessarios para o OperationDetails
-       @Query("SELECT op FROM OperationJpaEntity op WHERE LOWER(op.field.identification) LIKE LOWER(CONCAT('%', :fieldName, '%')) AND op.field.farm.userId = :userId ORDER BY op.date ASC, op.time ASC")
+       // JOIN FETCH em field → farm → producer evita N+1 ao usar OperationDetailsMapper e OperationAIMapper
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN FETCH f.farm fa " +
+                     "JOIN FETCH fa.producer p " +
+                     "WHERE LOWER(f.identification) LIKE LOWER(CONCAT('%', :fieldName, '%')) " +
+                     "AND fa.userId = :userId " +
+                     "ORDER BY op.date ASC, op.time ASC")
        List<OperationJpaEntity> findAllByFieldNameAndUserId(
                      @Param("fieldName") String fieldName,
                      @Param("userId") String userId);
 
        @Query("SELECT op FROM OperationJpaEntity op " +
-                     "WHERE op.field.farm.userId = :userId " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN FETCH f.farm fa " +
+                     "JOIN FETCH fa.producer p " +
+                     "WHERE fa.userId = :userId " +
                      "ORDER BY op.date ASC, op.time ASC")
        List<OperationJpaEntity> findAllScheduledByUserId(@Param("userId") String userId);
 
@@ -46,8 +55,11 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
         * por nome (parcial/case-insensitive) e por ID do usuário logado.
         */
        @Query("SELECT op FROM OperationJpaEntity op " +
-                     "WHERE LOWER(op.field.identification) LIKE LOWER(CONCAT('%', :fieldName, '%')) " +
-                     "AND op.field.farm.userId = :userId " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN FETCH f.farm fa " +
+                     "JOIN FETCH fa.producer p " +
+                     "WHERE LOWER(f.identification) LIKE LOWER(CONCAT('%', :fieldName, '%')) " +
+                     "AND fa.userId = :userId " +
                      "AND op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
                      "ORDER BY op.date ASC, op.time ASC")
        List<OperationJpaEntity> findPendingByFieldNameAndUserId(

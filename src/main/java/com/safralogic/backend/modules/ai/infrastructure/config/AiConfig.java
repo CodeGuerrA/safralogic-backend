@@ -23,6 +23,7 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.operation.SoilAnal
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.ProducerTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.reports.ReportTools;
 
 import reactor.netty.http.client.HttpClient;
 import reactor.netty.resources.ConnectionProvider;
@@ -193,6 +194,51 @@ public class AiConfig {
                                                 .build())
                                 .defaultTools(simpleAgroTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .build();
+        }
+
+        @Bean
+        public ChatClient reportAgent(
+                        ChatClient.Builder builder,
+                        ReportTools reportTools) {
+                return builder
+                                .defaultSystem(
+                                                """
+                                                                    Você é o Especialista em Relatórios Analíticos da Safralogic.
+                                                                    Sua missão é gerar relatórios agronômicos profissionais e profundos.
+
+                                                                    FLUXO DE TRABALHO:
+                                                                    1. Use o 'getBaseContext' para entender a fazenda, talhões e ciclo.
+                                                                    2. Use 'getOperationLogs' e 'getVisitLogs' para coletar o histórico.
+                                                                    3. Sintetize as informações em um formato estruturado (JSON).
+
+                                                                    DIRETRIZES DE ANÁLISE:
+                                                                    - Analise se as operações foram feitas no tempo certo.
+                                                                    - Correlacione os diagnósticos das visitas com as ações tomadas.
+                                                                    - Se houver fotos, mencione que o registro visual comprova o estado X.
+                                                                    - Dê recomendações práticas ao final.
+
+                                                                    SAÍDA:
+                                                                    Você deve sempre retornar um JSON estruturado seguindo exatamente este formato:
+                                                                    {
+                                                                      "farmSummary": "Resumo da propriedade...",
+                                                                      "cycleAnalysis": "Análise do ciclo atual...",
+                                                                      "operationInsights": "Insights sobre as aplicações/atividades...",
+                                                                      "visitHighlights": "Destaques das visitas técnicas...",
+                                                                      "recommendations": "Recomendações para o produtor...",
+                                                                      "imagePaths": ["caminho/foto1.jpg", "caminho/foto2.jpg"]
+                                                                    }
+
+                                                                    IMPORTANTE:
+                                                                    - Responda APENAS o JSON, sem textos explicativos fora dele.
+                                                                    - Use sempre pt-BR.
+                                                                """)
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model("claude-sonnet-4-6")
+                                                .temperature(0.0)
+                                                .maxTokens(4096)
+                                                .build())
+                                .defaultTools(reportTools)
                                 .build();
         }
 
