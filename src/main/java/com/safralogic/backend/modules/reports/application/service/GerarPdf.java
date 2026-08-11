@@ -654,31 +654,69 @@ public class GerarPdf {
             }
         }
 
-        // ── Utilitários de texto ──────────────────────────────────────────────
+        /**
+         * Remove o que a fonte não sabe desenhar.
+         *
+         * {@code showText} estoura com IllegalArgumentException em qualquer
+         * caractere sem glifo — não só controle. Foi assim que a síntese da IA
+         * derrubou a geração inteira com "No glyph for U+000A" ao devolver um
+         * texto com quebra de linha. Vale para o relatório sem IA também: a
+         * observação de uma visita digitada com Enter tem o mesmo efeito.
+         */
+        private String sanitize(String text, PDType0Font font) {
+            StringBuilder clean = new StringBuilder(text.length());
+
+            for (int i = 0; i < text.length();) {
+                int codePoint = text.codePointAt(i);
+                i += Character.charCount(codePoint);
+
+                if (Character.isISOControl(codePoint)) {
+                    clean.append(' ');
+                    continue;
+                }
+
+                String character = new String(Character.toChars(codePoint));
+                try {
+                    font.getStringWidth(character);
+                    clean.append(character);
+                } catch (Exception e) {
+                    // Sem glifo na fonte (emoji, símbolo raro): melhor perder o
+                    // caractere do que perder o documento.
+                    clean.append('?');
+                }
+            }
+            return clean.toString();
+        }
 
         private List<String> wrapText(String text, PDType0Font font, float fontSize) throws IOException {
             List<String> lines = new ArrayList<>();
             if (text == null || text.isBlank()) return lines;
 
             float scale = fontSize / 1000f;
-            String[] words = text.split(" ");
-            StringBuilder current = new StringBuilder();
 
-            for (String word : words) {
-                String candidate = current.isEmpty() ? word : current + " " + word;
-                float width = font.getStringWidth(candidate) * scale;
-                if (width > CONTENT_WIDTH && !current.isEmpty()) {
-                    lines.add(current.toString());
-                    current = new StringBuilder(word);
-                } else {
-                    current = new StringBuilder(candidate);
+            // Quebra de linha do texto de origem vira quebra de parágrafo aqui.
+            // Antes ela seguia embutida numa "palavra" e chegava no showText.
+            for (String paragraph : text.split("\\R")) {
+                String clean = sanitize(paragraph, font).trim();
+                if (clean.isEmpty()) {
+                    continue;
                 }
+
+                StringBuilder current = new StringBuilder();
+                for (String word : clean.split("\\s+")) {
+                    String candidate = current.isEmpty() ? word : current + " " + word;
+                    float width = font.getStringWidth(candidate) * scale;
+                    if (width > CONTENT_WIDTH && !current.isEmpty()) {
+                        lines.add(current.toString());
+                        current = new StringBuilder(word);
+                    } else {
+                        current = new StringBuilder(candidate);
+                    }
+                }
+                if (!current.isEmpty()) lines.add(current.toString());
             }
-            if (!current.isEmpty()) lines.add(current.toString());
             return lines;
         }
-
-        // ── API pública ───────────────────────────────────────────────────────
 
         void writeTitle(String text, float fontSize) throws IOException {
             float lineHeight = fontSize * 1.3f;
@@ -686,7 +724,9 @@ public class GerarPdf {
             stream.beginText();
             stream.setFont(bold, fontSize);
             stream.newLineAtOffset(MARGIN, y);
-            stream.showText(text);
+            // Sanitiza aqui também: writeTitle escreve direto, sem passar pelo
+            // wrapText, então um caractere sem glifo estouraria do mesmo jeito.
+            stream.showText(sanitize(text, bold));
             stream.endText();
             y -= lineHeight;
         }
