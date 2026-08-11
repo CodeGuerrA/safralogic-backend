@@ -11,7 +11,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -174,8 +176,6 @@ public class GerarPdf {
 
     private ReportData loadReportData(ReportRequestDTO request, String userId) {
         Farm farm = farmFacade.findFarmById(request.getFarmId(), userId);
-        Long cycleId = request.getCycleId();
-        Cycle cycle = cycleId == null ? null : cycleFacade.findById(cycleId);
 
         Producer producer = farm.getProducerId() == null
                 ? null
@@ -192,14 +192,23 @@ public class GerarPdf {
                 .filter(field -> requestedFieldIds.contains(field.getId()))
                 .toList();
 
-        List<Visit> visits = loadVisits(request, userId).stream()
-                .filter(visit -> requestedFieldIds.contains(visit.getFieldId()))
+        // A partir daqui o filtro é SEMPRE esta lista, nunca a do request.
+        // listByCycle/listByField não recebem userId, então filtrar pelos ids
+        // pedidos deixaria um talhão alheio passar: bastaria informar a própria
+        // fazenda (que passa na checagem de dono) e o talhão e o ciclo de outro
+        // usuário para imprimir as visitas dele no PDF.
+        Set<Long> ownedFieldIds = fields.stream().map(Field::getId).collect(Collectors.toSet());
+
+        Cycle cycle = loadOwnedCycle(request.getCycleId(), ownedFieldIds);
+
+        List<Visit> visits = loadVisits(request, ownedFieldIds).stream()
+                .filter(visit -> ownedFieldIds.contains(visit.getFieldId()))
                 .filter(visit -> withinPeriod(visit.getDate(), request))
                 .sorted(Comparator.comparing(Visit::getDate, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
 
-        List<Operation> operations = loadOperations(request, userId).stream()
-                .filter(operation -> requestedFieldIds.contains(operation.getFieldId()))
+        List<Operation> operations = loadOperations(request, userId, ownedFieldIds).stream()
+                .filter(operation -> ownedFieldIds.contains(operation.getFieldId()))
                 .filter(operation -> withinPeriod(operation.getDate(), request))
                 .sorted(Comparator.comparing(Operation::getDate, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
@@ -208,27 +217,44 @@ public class GerarPdf {
     }
 
     /**
-     * Com safra informada, busca pelo ciclo. Sem safra — talhão novo, antes da
-     * primeira safra —, busca por talhão: é o caso que a tela permite e que
-     * quebraria se o ciclo fosse tratado como obrigatório.
+     * Carrega o ciclo só depois de confirmar que ele pertence a um talhão do
+     * usuário. Falha fechada: um ciclo alheio é recusado em vez de ser ignorado
+     * em silêncio, porque só um request forjado informa ciclo de outro dono — e
+     * mesmo o nome e a cultura dele já seriam vazamento.
      */
-    private List<Visit> loadVisits(ReportRequestDTO request, String userId) {
+    private Cycle loadOwnedCycle(Long cycleId, Set<Long> ownedFieldIds) {
+        if (cycleId == null) {
+            return null;
+        }
+        Cycle cycle = cycleFacade.findById(cycleId);
+        if (cycle == null || !ownedFieldIds.contains(cycle.getFieldId())) {
+            throw new IllegalArgumentException("Ciclo informado não pertence aos talhões selecionados.");
+        }
+        return cycle;
+    }
+
+    /**
+     * Com safra informada, busca pelo ciclo — já validado como pertencente aos
+     * talhões do usuário. Sem safra, busca pelos talhões CONFIRMADOS como dele,
+     * não pelos ids que vieram no request.
+     */
+    private List<Visit> loadVisits(ReportRequestDTO request, Set<Long> ownedFieldIds) {
         if (request.getCycleId() != null) {
             return fetchAllPages(pageable -> visitFacade.listByCycle(request.getCycleId(), pageable), "visitas");
         }
         List<Visit> visits = new ArrayList<>();
-        for (Long fieldId : request.getFieldIds()) {
+        for (Long fieldId : ownedFieldIds) {
             visits.addAll(fetchAllPages(pageable -> visitFacade.listByField(fieldId, pageable), "visitas"));
         }
         return visits;
     }
 
-    private List<Operation> loadOperations(ReportRequestDTO request, String userId) {
+    private List<Operation> loadOperations(ReportRequestDTO request, String userId, Set<Long> ownedFieldIds) {
         if (request.getCycleId() != null) {
             return fetchAllPages(pageable -> operationFacade.listByCycle(request.getCycleId(), pageable), "operações");
         }
         List<Operation> operations = new ArrayList<>();
-        for (Long fieldId : request.getFieldIds()) {
+        for (Long fieldId : ownedFieldIds) {
             operations.addAll(fetchAllPages(
                     pageable -> operationFacade.listOperationsByField(fieldId, userId, pageable), "operações"));
         }
