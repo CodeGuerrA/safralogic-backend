@@ -1,10 +1,17 @@
 package com.safralogic.backend.modules.reports.api.controller;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.core.io.InputStreamResource;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,10 +21,23 @@ import org.springframework.web.bind.annotation.*;
 import com.safralogic.backend.modules.ai.application.worker.reports.ReportWorker;
 import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.api.dto.ReportResponseDTO;
 import com.safralogic.backend.modules.reports.application.service.GerarPdf;
+import com.safralogic.backend.modules.reports.application.service.StoreGeneratedReportService;
+import com.safralogic.backend.modules.reports.domain.entity.Report;
+import com.safralogic.backend.modules.reports.domain.port.ReportFindPort;
+import com.safralogic.backend.modules.reports.domain.port.ReportListPort;
+import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/reports")
 @RequiredArgsConstructor
@@ -25,6 +45,10 @@ public class ReportController {
 
     private final GerarPdf gerarPdf;
     private final ReportWorker reportWorker;
+    private final StoreGeneratedReportService storeGeneratedReportService;
+    private final ReportListPort reportListPort;
+    private final ReportFindPort reportFindPort;
+    private final StorageReadPort storageReadPort;
 
     @GetMapping("/test-pdf")
     public ResponseEntity<byte[]> testPdf() throws IOException {
@@ -37,20 +61,88 @@ public class ReportController {
     }
 
     @PostMapping("/generate")
-    public ResponseEntity<byte[]> generateReport(
+    @Operation(summary = "Gerar relatório", description = "Monta o PDF, arquiva no storage e devolve o metadado. O arquivo é obtido depois por /reports/{id}/pdf.")
+    public ResponseEntity<ReportResponseDTO> generateReport(
             @Valid @RequestBody ReportRequestDTO request,
             @AuthenticationPrincipal Jwt jwt) throws IOException {
         String userId = jwt.getSubject();
 
-        // 🤖 Sintetiza o relatório com a IA
-        AiReportResponseDTO aiData = reportWorker.generateSynthesizedReport(request, userId);
+        byte[] pdfContent = request.isUseAi()
+                ? generateWithAi(request, userId)
+                : gerarPdf.gerarPdfRelatorio(request, userId);
 
-        // 📄 Gera o PDF com os dados da IA
-        byte[] pdfContent = gerarPdf.gerarPdfRelatorioAi(request, aiData, userId);
+        // Devolve o metadado, não os bytes: o PDF já está arquivado e a tela o
+        // busca sob demanda no preview ou no download. Trafegar o arquivo aqui
+        // seria mandá-lo duas vezes para quem só quer ver a linha na lista.
+        Report report = storeGeneratedReportService.archive(request, pdfContent, buildFileName(request), userId,
+                resolveUserName(jwt));
 
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=relatorio_safra.pdf")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdfContent);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ReportResponseDTO.from(report));
     }
+
+    /**
+     * Nome de exibição vindo do próprio token — sem consulta extra. Cai para o
+     * subject só para nunca gravar nulo; nesse caso a tela mostra o id, que é
+     * feio mas honesto, em vez de um nome inventado.
+     */
+    private String resolveUserName(Jwt jwt) {
+        String name = jwt.getClaimAsString("name");
+        if (name != null && !name.isBlank()) {
+            return name;
+        }
+        String username = jwt.getClaimAsString("preferred_username");
+        return (username != null && !username.isBlank()) ? username : jwt.getSubject();
+    }
+
+    @GetMapping
+    @Operation(summary = "Histórico de relatórios", description = "Lista os relatórios gerados pelo usuário autenticado, do mais recente para o mais antigo.")
+    public ResponseEntity<List<ReportResponseDTO>> listReports(@AuthenticationPrincipal Jwt jwt) {
+        List<ReportResponseDTO> reports = reportListPort.listByOwner(jwt.getSubject()).stream()
+                .map(ReportResponseDTO::from)
+                .toList();
+
+        return ResponseEntity.ok(reports);
+    }
+
+    @GetMapping("/{id}/pdf")
+    @Operation(summary = "Download de um relatório do histórico", description = "Devolve o PDF armazenado. Relatório de outro usuário não é encontrado.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "PDF retornado"),
+            @ApiResponse(responseCode = "404", description = "Relatório não encontrado para este usuário")
+    })
+    public ResponseEntity<InputStreamResource> downloadReport(
+            @Parameter(description = "ID do relatório") @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        // A autorização está na consulta: id de outro dono simplesmente não é
+        // encontrado, então não há comparação para alguém esquecer de escrever.
+        return reportFindPort.findByIdAndOwner(id, jwt.getSubject())
+                .map(report -> ResponseEntity.ok()
+                        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + report.getFileName())
+                        .contentType(MediaType.APPLICATION_PDF)
+                        .body(new InputStreamResource(storageReadPort.getObject(report.getObjectKey()))))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Falha da IA degrada para o relatório sem síntese, em vez de derrubar a
+     * geração inteira ou imprimir a exceção dentro do documento. Relatório sem
+     * síntese é útil; relatório com mensagem de erro no corpo, não.
+     */
+    private byte[] generateWithAi(ReportRequestDTO request, String userId) throws IOException {
+        Optional<AiReportResponseDTO> aiData = reportWorker.generateSynthesizedReport(request, userId);
+
+        if (aiData.isEmpty()) {
+            log.warn("Síntese da IA indisponível; gerando relatório sem ela. farmId={}, cycleId={}",
+                    request.getFarmId(), request.getCycleId());
+            return gerarPdf.gerarPdfRelatorio(request, userId);
+        }
+        return gerarPdf.gerarPdfRelatorioAi(request, aiData.get(), userId);
+    }
+
+    private String buildFileName(ReportRequestDTO request) {
+        String stamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        return "relatorio-" + request.getType().getWireValue() + "-" + stamp + ".pdf";
+    }
+
 }

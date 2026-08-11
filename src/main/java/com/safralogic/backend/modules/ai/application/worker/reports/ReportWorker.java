@@ -1,10 +1,11 @@
 package com.safralogic.backend.modules.ai.application.worker.reports;
 
+import java.util.Optional;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
 
@@ -15,33 +16,36 @@ import lombok.extern.slf4j.Slf4j;
 public class ReportWorker {
 
     private final ChatClient reportAgent;
-    private final ObjectMapper objectMapper;
 
-    public ReportWorker(@Qualifier("reportAgent") ChatClient reportAgent, ObjectMapper objectMapper) {
+    public ReportWorker(@Qualifier("reportAgent") ChatClient reportAgent) {
         this.reportAgent = reportAgent;
-        this.objectMapper = objectMapper;
     }
 
-    public AiReportResponseDTO generateSynthesizedReport(ReportRequestDTO request, String userId) {
+    /**
+     * Devolve a síntese da IA, ou vazio quando ela não pôde ser produzida.
+     *
+     * O vazio é deliberado: antes, a falha virava um DTO com
+     * "Erro ao gerar resumo automático: <exceção>" no farmSummary, e esse texto
+     * era IMPRESSO no PDF entregue ao produtor. Sinalizar a ausência deixa quem
+     * chama decidir — hoje, cair para o relatório sem IA.
+     */
+    public Optional<AiReportResponseDTO> generateSynthesizedReport(ReportRequestDTO request, String userId) {
         String userMessage = String.format(
                 "Gere um relatório para a fazenda ID %d, talhões %s e ciclo ID %d. O usuário autenticado é %s. Use as ferramentas para buscar os dados primeiro.",
                 request.getFarmId(), request.getFieldIds().toString(), request.getCycleId(), userId);
 
         try {
-            String jsonResponse = reportAgent.prompt()
+            // .entity() gera as instruções de formato a partir do schema da classe
+            // e converte a resposta. Substitui o par "pedir JSON no prompt +
+            // objectMapper.readValue na mão", que não impunha nada: o modelo
+            // respondia prosa e o parse estourava.
+            return Optional.ofNullable(reportAgent.prompt()
                     .user(userMessage)
                     .call()
-                    .content();
-
-            // Limpa possíveis marcações de markdown do JSON se o modelo as incluir
-            String cleanedJson = jsonResponse.replaceAll("```json", "").replaceAll("```", "").trim();
-
-            return objectMapper.readValue(cleanedJson, AiReportResponseDTO.class);
+                    .entity(AiReportResponseDTO.class));
         } catch (Exception e) {
             log.error("Erro ao sintetizar relatório com IA: {}", e.getMessage(), e);
-            return AiReportResponseDTO.builder()
-                    .farmSummary("Erro ao gerar resumo automático: " + e.getMessage())
-                    .build();
+            return Optional.empty();
         }
     }
 }

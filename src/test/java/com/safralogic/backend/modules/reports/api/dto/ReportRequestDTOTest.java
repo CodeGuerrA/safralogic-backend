@@ -1,0 +1,96 @@
+package com.safralogic.backend.modules.reports.api.dto;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.safralogic.backend.modules.reports.domain.enums.ReportType;
+
+/**
+ * O DTO é classe Lombok com @Getter e sem setters, enquanto o restante do projeto
+ * usa record para @RequestBody. Esses testes existem para provar que o corpo JSON
+ * da tela realmente chega preenchido ao controller — sem eles, uma falha de
+ * binding apareceria só como 400 opaco em produção.
+ */
+class ReportRequestDTOTest {
+
+    private ObjectMapper objectMapper;
+
+    @BeforeEach
+    void setUp() {
+        objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    }
+
+    @Test
+    @DisplayName("Payload completo da tela chega com todos os campos preenchidos")
+    void should_BindAllFields_when_FullPayloadSent() throws Exception {
+        String json = """
+                {
+                  "farmId": 7,
+                  "fieldIds": [11, 12],
+                  "cycleId": 3,
+                  "type": "full-season",
+                  "periodStart": "2026-01-01",
+                  "periodEnd": "2026-06-30",
+                  "observation": "Reunião semanal",
+                  "useAi": true
+                }
+                """;
+
+        ReportRequestDTO request = objectMapper.readValue(json, ReportRequestDTO.class);
+
+        assertThat(request.getFarmId()).isEqualTo(7L);
+        assertThat(request.getFieldIds()).containsExactly(11L, 12L);
+        assertThat(request.getCycleId()).isEqualTo(3L);
+        assertThat(request.getType()).isEqualTo(ReportType.FULL_SEASON);
+        assertThat(request.getPeriodStart()).isEqualTo(LocalDate.of(2026, 1, 1));
+        assertThat(request.getPeriodEnd()).isEqualTo(LocalDate.of(2026, 6, 30));
+        assertThat(request.getObservation()).isEqualTo("Reunião semanal");
+        assertThat(request.isUseAi()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Talhão sem safra envia cycleId nulo e o binding aceita")
+    void should_AcceptNullCycle_when_FieldHasNoSeason() throws Exception {
+        String json = """
+                {"farmId": 7, "fieldIds": [11], "cycleId": null, "type": "visit"}
+                """;
+
+        ReportRequestDTO request = objectMapper.readValue(json, ReportRequestDTO.class);
+
+        assertThat(request.getCycleId()).isNull();
+        assertThat(request.getType()).isEqualTo(ReportType.VISIT);
+    }
+
+    @Test
+    @DisplayName("Sem useAi no corpo, o relatório sai sem IA")
+    void should_DefaultToFalse_when_UseAiAbsent() throws Exception {
+        String json = """
+                {"farmId": 7, "fieldIds": [11], "cycleId": 3, "type": "management"}
+                """;
+
+        ReportRequestDTO request = objectMapper.readValue(json, ReportRequestDTO.class);
+
+        assertThat(request.isUseAi()).isFalse();
+    }
+
+    @Test
+    @DisplayName("O tipo aceita tanto o valor do select quanto o nome da constante")
+    void should_AcceptBothForms_when_TypeDeserialized() throws Exception {
+        assertThat(ReportType.fromValue("full-season")).isEqualTo(ReportType.FULL_SEASON);
+        assertThat(ReportType.fromValue("FULL_SEASON")).isEqualTo(ReportType.FULL_SEASON);
+        assertThat(ReportType.fromValue("visit")).isEqualTo(ReportType.VISIT);
+
+        String json = """
+                {"farmId": 1, "fieldIds": [1], "type": "MANAGEMENT"}
+                """;
+        assertThat(objectMapper.readValue(json, ReportRequestDTO.class).getType())
+                .isEqualTo(ReportType.MANAGEMENT);
+    }
+}
