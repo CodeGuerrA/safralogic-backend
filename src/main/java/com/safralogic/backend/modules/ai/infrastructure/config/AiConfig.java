@@ -5,6 +5,7 @@ import java.time.Duration;
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -15,6 +16,7 @@ import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
 
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.SimpleAgroTools;
+import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgroTermosTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgrofitTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.RespondeAgroApiTools;
@@ -237,6 +239,15 @@ public class AiConfig {
                                                 .model("claude-sonnet-4-6")
                                                 .temperature(0.0)
                                                 .maxTokens(4096)
+                                                .build())
+                                // Valida a resposta contra o schema de AiReportResponseDTO e,
+                                // se não for JSON válido, devolve o erro ao modelo e tenta de
+                                // novo. Sem isto o prompt só PEDE JSON: depois de várias
+                                // rodadas de tool-use o modelo escreveu prosa ("Com base...")
+                                // e o parse estourou, derrubando a síntese inteira.
+                                .defaultAdvisors(StructuredOutputValidationAdvisor.builder()
+                                                .outputType(AiReportResponseDTO.class)
+                                                .maxRepeatAttempts(3)
                                                 .build())
                                 .defaultTools(reportTools)
                                 .build();
