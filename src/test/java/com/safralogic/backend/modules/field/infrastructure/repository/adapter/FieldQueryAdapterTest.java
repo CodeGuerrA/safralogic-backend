@@ -18,12 +18,13 @@ import com.safralogic.backend.modules.farm.infrastructure.repository.entity.Farm
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
+import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldMapperDetailsImpl;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapperImpl;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
 @DataJpaTest
-@Import({ FieldQueryAdapter.class, FieldPersistenceMapperImpl.class })
+@Import({ FieldQueryAdapter.class, FieldPersistenceMapperImpl.class, FieldMapperDetailsImpl.class })
 class FieldQueryAdapterTest {
 
         @Autowired

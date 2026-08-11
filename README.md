@@ -37,7 +37,8 @@ O projeto segue os princípios do **Antigravity Project Constitution**, garantin
 Recentemente, o projeto passou por uma refatoração profunda para atingir o estado de **Zero Dívida Técnica**:
 
 ### 🔒 Segurança Avançada
-- **Secrets Management:** Remoção total de credenciais hardcoded. Implementada injeção via variáveis de ambiente.
+- **Secrets Management:** Credenciais injetadas via variáveis de ambiente (`.env`), nunca no código.
+  Use `.env.example` como template.
 - **Stateless Auth:** Configuração refinada de segurança stateless via JWT, eliminando riscos de CSRF.
 - **Proteção de PII:** Padrões rigorosos de log para evitar exposição de dados sensíveis.
 
@@ -47,10 +48,8 @@ Recentemente, o projeto passou por uma refatoração profunda para atingir o est
 - **Acessibilidade (E-mail):** Templates de e-mail modernizados com CSS inline e conformidade WCAG AA.
 
 ### 📊 Status SonarCloud
-- **Bugs:** 0
-- **Vulnerabilidades:** 0
-- **Security Hotspots:** 0 (Revisados)
-- **Technical Debt:** 0 horas
+Consulte os badges no topo deste README — eles refletem o estado atual da análise.
+Números fixos não são mantidos aqui para não divergirem da realidade.
 
 ---
 
@@ -67,15 +66,56 @@ Recentemente, o projeto passou por uma refatoração profunda para atingir o est
     git clone https://github.com/CodeGuerrA/safralogic-backend.git
     ```
 2.  **Configure as variáveis de ambiente:**
-    Crie um arquivo `.env` na raiz do projeto baseado nas chaves listadas em `docker-compose.yml`.
-3.  **Suba a infraestrutura:**
     ```bash
-    docker-compose up -d
+    cp .env.example .env
     ```
-4.  **Execute o backend:**
+    Edite o `.env` e preencha as variáveis marcadas como `[OBRIGATÓRIA]`.
+    Sem `POSTGRES_PASSWORD` o container do banco nem inicia.
+
+3.  **Suba a stack completa:**
     ```bash
+    docker compose up -d
+    ```
+
+    | Serviço | Porta no host | Observação |
+    |---|---|---|
+    | `postgres` | 5440 | banco principal |
+    | `keycloak` | 8081 | console admin |
+    | `keycloak-db` (MySQL) | 3310 | |
+    | `redis` | 6382 | códigos de recuperação de senha |
+    | `minio` | 9010 / 9011 | API / console |
+    | `backend` | 8082 | API + Swagger |
+
+    As portas são um bloco próprio para não colidir com outros projetos locais.
+    Todas são configuráveis via `.env` (veja a seção 0 do `.env.example`).
+
+4.  **Keycloak — realm automático:**
+    O realm `safralogic-realm` (com o client `safralogic-client` e as roles
+    `AGRONOMO`/`DEV`) é importado de `keycloak/realm-export.json` no primeiro boot.
+    Só falta pegar o *Client Secret* em
+    `http://localhost:8081` > `safralogic-realm` > Clients > `safralogic-client` >
+    Credentials, e colar em `KEYCLOAK_CLIENT_SECRET` no `.env`.
+
+5.  **Crie o primeiro usuário** (endpoint público, sem autenticação):
+    ```bash
+    curl -X POST http://localhost:8082/api/v1/users \
+      -H "Content-Type: application/json" \
+      -d '{"firstName":"Joao","lastName":"Silva","email":"joao@exemplo.com"}'
+    ```
+    A senha temporária vai por e-mail. Sem SMTP configurado, defina uma senha
+    direto no console do Keycloak (Users > Credentials) e atribua a role `AGRONOMO`.
+
+6.  **Alternativa — backend fora do Docker:**
+    ```bash
+    docker compose up -d postgres keycloak keycloak-db redis minio
     ./mvnw spring-boot:run
     ```
+    Nesse modo as variáveis do `.env` precisam estar exportadas no shell.
+
+### Rodando os testes
+```bash
+./mvnw clean test
+```
 
 ---
 

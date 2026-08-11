@@ -35,6 +35,7 @@ build/
 ### Environment & Secrets ###
 .env
 .env.*
+!.env.example
 application-local.properties
 
 ### Temporary & Testing ###
@@ -45,6 +46,7 @@ application-local.properties
 ### AI Agents & Planning ###
 .agent/
 .claude/
+.serena/
 .planning/
 .gemini/
 .antigravity/

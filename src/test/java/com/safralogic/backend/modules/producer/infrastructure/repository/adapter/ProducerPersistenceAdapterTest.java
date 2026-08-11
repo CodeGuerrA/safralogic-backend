@@ -12,7 +12,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
+import com.safralogic.backend.SafraLogicBackendApplication;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerMapperDetailsImpl;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapperImpl;
 
 /**
@@ -23,9 +25,9 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.
  * em conjunto, validando a integração com banco H2 em memória.
  */
 @DataJpaTest
-@Import({ com.safralogic.backend.SafraLogicBackendApplication.class,
+@Import({ SafraLogicBackendApplication.class,
         ProducerPersistenceAdapter.class, ProducerQueryAdapter.class,
-        ProducerPersistenceMapperImpl.class })
+        ProducerPersistenceMapperImpl.class, ProducerMapperDetailsImpl.class })
 class ProducerPersistenceAdapterTest {
 
     @Autowired

@@ -18,6 +18,7 @@ import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducer
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
+import com.safralogic.backend.shared.util.DocumentHashingUtil;
 
 /**
  * Testes unitários para o serviço {@link CreateProducerService}.
@@ -34,6 +35,9 @@ class CreateProducerServiceTest {
     @Mock
     private ProducerDocumentValidator documentValidator;
 
+    @Mock
+    private DocumentHashingUtil documentHashingUtil;
+
     @InjectMocks
     private CreateProducerService createProducerService;
 
@@ -45,6 +49,7 @@ class CreateProducerServiceTest {
         Producer expectedProducer = ProducerFixture.validProducerWithId();
 
         when(emailValidator.validate(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(documentHashingUtil.hash(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         when(documentValidator.validate(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         when(savePort.save(any(Producer.class))).thenReturn(expectedProducer);
 

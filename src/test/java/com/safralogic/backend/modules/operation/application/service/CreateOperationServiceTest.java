@@ -56,7 +56,8 @@ class CreateOperationServiceTest {
                 "Semente Soy", "120 kg/ha", null, null, null, null, "user-test");
         Operation savedOperation = OperationFixture.validPlantingOperation();
 
-        when(fieldFindPort.findById(anyLong())).thenReturn(Optional.of(Field.builder().id(1L).build()));
+        when(fieldFindPort.findById(anyLong()))
+                .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
         when(cycleFindPort.findById(10L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(savePort.save(any(Operation.class))).thenReturn(savedOperation);
 
@@ -81,7 +82,8 @@ class CreateOperationServiceTest {
 
     @Test
     void should_use_provided_cycleId_when_not_null() {
-        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
+        when(fieldFindPort.findById(1L))
+                .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
         when(cycleFindPort.findById(99L)).thenReturn(Optional.of(Cycle.builder().id(99L).build()));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 

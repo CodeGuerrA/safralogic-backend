@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.producer.application.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 import java.util.Optional;
@@ -21,6 +22,7 @@ import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
+import com.safralogic.backend.shared.util.DocumentHashingUtil;
 
 /**
  * Testes unitários para o serviço {@link UpdateProducerService}.
@@ -40,6 +42,9 @@ class UpdateProducerServiceTest {
     @Mock
     private ProducerDocumentUpdateValidator documentUpdateValidator;
 
+    @Mock
+    private DocumentHashingUtil documentHashingUtil;
+
     @InjectMocks
     private UpdateProducerService updateProducerService;
 
@@ -54,6 +59,7 @@ class UpdateProducerServiceTest {
                 request.documentType());
 
         when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.of(existingProducer));
+        when(documentHashingUtil.hash(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         when(updatePort.update(any(Producer.class))).thenReturn(updatedProducer);
 
         // Act

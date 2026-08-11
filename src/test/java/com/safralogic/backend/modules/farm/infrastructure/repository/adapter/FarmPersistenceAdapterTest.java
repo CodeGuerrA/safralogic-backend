@@ -15,11 +15,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmDetailsMapperImpl;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapperImpl;
+import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
 @DataJpaTest
-@Import({ FarmPersistenceAdapter.class, FarmQueryAdapter.class, FarmPersistenceMapperImpl.class })
+@Import({ FarmPersistenceAdapter.class, FarmQueryAdapter.class, FarmPersistenceMapperImpl.class,
+        FarmDetailsMapperImpl.class })
 class FarmPersistenceAdapterTest {
 
     @Autowired
@@ -39,7 +42,7 @@ class FarmPersistenceAdapterTest {
                 .name("Produtor Teste")
                 .email("produtor@test.com")
                 .document("12345678901")
-                .documentType(com.safralogic.backend.modules.producer.domain.enums.DocumentType.CPF)
+                .documentType(DocumentType.CPF)
                 .userId("user-test")
                 .active(true)
                 .build();
