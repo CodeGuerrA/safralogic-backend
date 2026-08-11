@@ -1,0 +1,78 @@
+package com.safralogic.backend.modules.weather.domain.service;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+import com.safralogic.backend.modules.weather.domain.model.DailyForecast;
+import com.safralogic.backend.modules.weather.domain.model.WeatherRisk;
+
+/**
+ * Regras agronômicas de risco climático por tipo de operação.
+ *
+ * Portadas de js/services/modules/weather-service.js, onde estavam corretas mas
+ * sem teste e alimentadas por previsão simulada. Os limiares são os mesmos do
+ * original — este serviço muda de onde vem o dado, não o que é considerado
+ * arriscado.
+ *
+ * Adubação, calagem e "outro" não têm regra: também não tinham no original, e
+ * inventar limiar para elas seria decidir agronomia sem respaldo.
+ */
+@Service
+public class OperationWeatherRiskAnalyzer {
+
+    /** Acima disso a deriva leva o produto para fora do alvo. */
+    private static final double MAX_SPRAYING_WIND_KMH = 10.0;
+
+    /** Abaixo disso a gota evapora antes de atingir a folha. */
+    private static final double MIN_SPRAYING_HUMIDITY_PERCENT = 50.0;
+
+    /** Qualquer chuva no dia já compromete aplicação e colheita. */
+    private static final double RAIN_THRESHOLD_MM = 0.1;
+
+    /** Volume que encharca o solo a ponto de atrapalhar o plantio. */
+    private static final double HEAVY_RAIN_THRESHOLD_MM = 10.0;
+
+    public List<WeatherRisk> analyze(OperationType type, DailyForecast forecast) {
+        List<WeatherRisk> risks = new ArrayList<>();
+        boolean raining = forecast.precipitationMm() >= RAIN_THRESHOLD_MM;
+
+        switch (type) {
+            case SPRAYING -> {
+                if (forecast.maxWindSpeedKmh() > MAX_SPRAYING_WIND_KMH) {
+                    risks.add(WeatherRisk.high(
+                            "Vento de %.0f km/h inadequado (deriva).".formatted(forecast.maxWindSpeedKmh())));
+                }
+                if (raining) {
+                    risks.add(WeatherRisk.high(
+                            "Chuva prevista de %.1f mm (lavagem do produto).".formatted(forecast.precipitationMm())));
+                }
+                if (forecast.meanHumidityPercent() < MIN_SPRAYING_HUMIDITY_PERCENT) {
+                    risks.add(WeatherRisk.medium(
+                            "Umidade baixa (%.0f%%). Risco de evaporação.".formatted(forecast.meanHumidityPercent())));
+                }
+            }
+            case HARVESTING -> {
+                if (raining) {
+                    risks.add(WeatherRisk.high(
+                            "Chuva prevista de %.1f mm impede a colheita (umidade do grão)."
+                                    .formatted(forecast.precipitationMm())));
+                }
+            }
+            case PLANTING -> {
+                if (forecast.precipitationMm() >= HEAVY_RAIN_THRESHOLD_MM) {
+                    risks.add(WeatherRisk.medium(
+                            "Chuva forte de %.1f mm. Solo pode estar encharcado."
+                                    .formatted(forecast.precipitationMm())));
+                }
+            }
+            case FERTILIZING, LIMING, OTHER -> {
+                // Sem regra definida — ver javadoc da classe.
+            }
+        }
+
+        return List.copyOf(risks);
+    }
+}
