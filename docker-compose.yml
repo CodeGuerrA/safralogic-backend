@@ -30,8 +30,13 @@ services:
       KC_LOG_LEVEL: "INFO,liquibase.executor.jvm.JdbcExecutor:ERROR"
     ports:
       - "${KEYCLOAK_PORT:-8081}:8080"
+    # service_healthy, não a forma curta: esperar o container do MySQL apenas
+    # INICIAR fazia o Keycloak subir antes do banco aceitar conexão, morrer com
+    # "Communications link failure" e — ao ser reiniciado depois — perder o alias
+    # de rede, quebrando a resolução do nome "keycloak" para o backend.
     depends_on:
-      - keycloak-db
+      keycloak-db:
+        condition: service_healthy
     volumes:
       # Importa o realm safralogic-realm (client + roles AGRONOMO/DEV) no primeiro
       # boot. Se o realm já existir, o Keycloak ignora o import.
@@ -55,6 +60,12 @@ services:
       - "${KEYCLOAK_DB_PORT:-3310}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
     restart: always
     networks:
       - safralogic-network
