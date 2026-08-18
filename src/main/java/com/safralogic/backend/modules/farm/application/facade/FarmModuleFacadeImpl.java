@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.farm.application.service.*;
 import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmLocationDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class FarmModuleFacadeImpl implements FarmModuleFacade {
     private final FindFarmService findFarmService;
     private final ListFarmService listFarmService;
     private final UpdateFarmService updateFarmService;
+    private final UpdateFarmLocationService updateFarmLocationService;
     private final DeleteFarmService deleteFarmService;
 
     @Override
@@ -50,6 +52,12 @@ public class FarmModuleFacadeImpl implements FarmModuleFacade {
     public Farm updateFarm(UpdateFarmDomainRequest request) {
         log.info("Facade: delegando atualizacao de fazenda: id={}, userId={}", request.id(), request.userId());
         return updateFarmService.execute(request);
+    }
+
+    @Override
+    public Farm updateFarmLocation(UpdateFarmLocationDomainRequest request) {
+        log.info("Facade: delegando atualizacao de localizacao: id={}, userId={}", request.id(), request.userId());
+        return updateFarmLocationService.execute(request);
     }
 
     @Override

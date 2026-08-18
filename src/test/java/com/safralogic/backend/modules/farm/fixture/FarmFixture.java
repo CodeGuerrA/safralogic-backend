@@ -122,6 +122,8 @@ public final class FarmFixture {
                 "MG",
                 1L,
                 0,
+                -13.452134,
+                -56.089201,
                 LocalDateTime.now(),
                 null);
     }

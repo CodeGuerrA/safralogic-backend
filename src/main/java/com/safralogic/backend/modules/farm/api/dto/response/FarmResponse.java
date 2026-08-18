@@ -21,6 +21,10 @@ public record FarmResponse(
 
         @Schema(description = "Quantidade de talhões na fazenda", example = "3") Integer fieldCount,
 
+        @Schema(description = "Latitude da fazenda em graus decimais", example = "-13.452134") Double latitude,
+
+        @Schema(description = "Longitude da fazenda em graus decimais", example = "-56.089201") Double longitude,
+
         @Schema(description = "Data de criação") LocalDateTime createdAt,
 
         @Schema(description = "Data da última atualização") LocalDateTime updatedAt) {
