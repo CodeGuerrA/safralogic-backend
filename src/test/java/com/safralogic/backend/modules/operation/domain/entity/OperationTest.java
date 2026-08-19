@@ -1,9 +1,15 @@
 package com.safralogic.backend.modules.operation.domain.entity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 import org.junit.jupiter.api.Test;
 
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 class OperationTest {
@@ -58,5 +64,56 @@ class OperationTest {
          */
         assertThat(operation.getCropVariety()).isNotNull();
         assertThat(operation.getProductDescription()).isNull();
+    }
+
+    /*
+     * Operação concluída registra o que JÁ aconteceu no campo. Mover a data
+     * depois disso reescreveria o histórico -- e o histórico é o que alimenta
+     * relatório e rastreabilidade. Quem errou a data de uma operação concluída
+     * edita a operação; remarcar é para o que ainda vai acontecer.
+     */
+    @Test
+    void reschedule_pendingOperation_alteraDataEHora() {
+        Operation operation = Operation.builder()
+                .status(OperationStatus.PENDING)
+                .date(LocalDate.of(2026, 8, 12))
+                .time(LocalTime.of(8, 0))
+                .build();
+
+        operation.reschedule(LocalDate.of(2026, 8, 20), LocalTime.of(14, 30));
+
+        assertThat(operation.getDate()).isEqualTo(LocalDate.of(2026, 8, 20));
+        assertThat(operation.getTime()).isEqualTo(LocalTime.of(14, 30));
+    }
+
+    @Test
+    void reschedule_completedOperation_lancaBusinessException() {
+        Operation operation = Operation.builder()
+                .status(OperationStatus.COMPLETED)
+                .date(LocalDate.of(2026, 8, 12))
+                .time(LocalTime.of(8, 0))
+                .build();
+
+        assertThatThrownBy(
+                () -> operation.reschedule(LocalDate.of(2026, 8, 20), LocalTime.of(14, 30)))
+                .isInstanceOf(OperationBusinessException.class);
+    }
+
+    @Test
+    void reschedule_completedOperation_naoAlteraNadaAoRecusar() {
+        // Recusar tem de deixar a operação intacta: mudar a data e só depois
+        // falhar deixaria o objeto num estado que o banco não tem.
+        Operation operation = Operation.builder()
+                .status(OperationStatus.COMPLETED)
+                .date(LocalDate.of(2026, 8, 12))
+                .time(LocalTime.of(8, 0))
+                .build();
+
+        assertThatThrownBy(
+                () -> operation.reschedule(LocalDate.of(2026, 8, 20), LocalTime.of(14, 30)))
+                .isInstanceOf(OperationBusinessException.class);
+
+        assertThat(operation.getDate()).isEqualTo(LocalDate.of(2026, 8, 12));
+        assertThat(operation.getTime()).isEqualTo(LocalTime.of(8, 0));
     }
 }
