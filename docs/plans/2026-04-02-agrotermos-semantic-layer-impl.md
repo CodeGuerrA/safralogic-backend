@@ -1,5 +1,16 @@
 # AgroTermos Semantic Layer — Implementation Plan
 
+> ## ⚠️ REVERTIDO em 19/08/2026 — não execute este plano
+>
+> O AgroTermos saiu do módulo de IA: a API passou a responder HTTP 500 em todas
+> as chamadas (fault WSO2 101500, falha do gateway da Embrapa em alcançar o
+> serviço por trás dele). Agrofit e RespondeAgro continuam funcionando com a
+> mesma credencial e são as duas fontes em uso hoje.
+>
+> Este plano assume o AgroTermos como Step 1 obrigatório de todo pipeline
+> agronômico — premissa que não vale mais. Fica como registro histórico.
+> Ver `2026-04-02-agrotermos-semantic-layer-design.md` para o mesmo aviso.
+
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** Transformar AgroTermos em camada semântica obrigatória que normaliza termos antes de chamar RespondeAgro e Agrofit, eliminando os 3 workers diretos e concentrando toda query agronômica no OrchestratorWorker.

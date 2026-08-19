@@ -1,7 +1,22 @@
 # Design: AgroTermos como Camada Semântica — Integração Harmônica das 3 APIs Embrapa
 
 **Data:** 2026-04-02  
-**Status:** Aprovado
+**Status:** ~~Aprovado~~ → **REVERTIDO em 19/08/2026. Não descreve o sistema atual.**
+
+> O AgroTermos foi removido do módulo de IA: a API passou a responder HTTP 500
+> em todas as chamadas (fault WSO2 101500 "Error in Sender", falha do gateway
+> da Embrapa em alcançar o serviço por trás dele), sem previsão de volta e sem
+> ação possível do nosso lado. Com o mesmo token e no mesmo gateway, Agrofit e
+> RespondeAgro seguem respondendo normalmente — e são as duas fontes que o
+> sistema usa hoje.
+>
+> Com isso caiu junto a premissa central deste documento: não existe mais etapa
+> de normalização semântica antes das outras APIs. O `consultarEspecialistaManejo`
+> (RespondeAgro) virou a porta de entrada e recebe os sintomas junto da cultura;
+> o Agrofit recebe o alvo que ele identificou.
+>
+> O texto abaixo fica como registro da decisão de abril, não como referência do
+> que existe. Ver o commit da remoção para o estado atual.
 
 ---
 
