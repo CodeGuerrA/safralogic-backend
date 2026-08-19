@@ -7,6 +7,9 @@ import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperati
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 public interface OperationModuleFacade {
 
     Operation createOperation(CreateOperationDomainRequest request);
@@ -19,6 +22,9 @@ public interface OperationModuleFacade {
     Operation updateOperation(UpdateOperationDomainRequest request);
 
     Operation finalizeOperation(Long id, String userId);
+
+    /** Altera apenas data e hora, preservando o resto da operação. */
+    Operation rescheduleOperation(Long id, String userId, LocalDate newDate, LocalTime newTime);
 
     void deleteOperation(Long id, String userId);
 }
