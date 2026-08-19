@@ -3,7 +3,6 @@ package com.safralogic.backend.modules.producer.api.dto.request;
 import org.hibernate.validator.constraints.br.CNPJ;
 import org.hibernate.validator.constraints.br.CPF;
 
-import com.safralogic.backend.modules.producer.application.validator.DocumentUtils;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
@@ -26,8 +25,21 @@ public record UpdateProducerRequest(
 
                 @Schema(description = "CNPJ do produtor (preencher se pessoa jurídica)", example = "11.222.333/0001-81") @CNPJ(message = "CNPJ inválido") String cnpj) {
 
+        /*
+         * Na edição o documento é OPCIONAL: omitir os dois campos significa
+         * "manter o que já está gravado". O valor é guardado como hash
+         * irreversível (LGPD), então a tela não tem como exibi-lo para o
+         * usuário conferir e reenviar — exigir o reenvio impediria corrigir
+         * nome, e-mail ou WhatsApp de quem não soubesse o CPF de cor.
+         *
+         * O que continua proibido é mandar CPF E CNPJ juntos, que seria
+         * ambíguo. Na CRIAÇÃO o documento segue obrigatório
+         * (CreateProducerRequest), porque ali não há valor anterior a manter.
+         */
         @AssertTrue(message = "Informe CPF ou CNPJ, não ambos")
         public boolean isDocumentValid() {
-                return DocumentUtils.isValid(cpf, cnpj);
+                boolean temCpf = cpf != null && !cpf.isBlank();
+                boolean temCnpj = cnpj != null && !cnpj.isBlank();
+                return !(temCpf && temCnpj);
         }
 }

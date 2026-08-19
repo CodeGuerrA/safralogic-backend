@@ -86,4 +86,49 @@ class UpdateProducerServiceTest {
         assertThrows(ProducerNotFoundException.class, () -> updateProducerService.execute(request));
         verify(updatePort, never()).update(any());
     }
+
+    /*
+     * O documento saiu da tela de edição: ele é guardado como hash irreversível
+     * (HMAC com pepper, por LGPD), então não há como exibi-lo para conferência
+     * e reenviá-lo. Sem este tratamento, a atualização chamaria hash(null) e
+     * estouraria -- ou pior, hash("") gravaria o hash de string vazia por cima
+     * do documento real.
+     */
+    @Test
+    @DisplayName("Sem documento no pedido, mantem o que ja estava gravado")
+    void execute_requestWithoutDocument_preservaDocumentoAtual() {
+        Producer existente = ProducerFixture.validProducer();
+        String documentoOriginal = existente.getDocument();
+        UpdateProducerDomainRequest request = new UpdateProducerDomainRequest(
+                existente.getId(), "Nome Novo", "novo@email.com", "(34) 90000-0000",
+                null, null, "user-1");
+
+        when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.of(existente));
+        when(updatePort.update(any(Producer.class))).thenAnswer(i -> i.getArgument(0));
+
+        Producer atualizado = updateProducerService.execute(request);
+
+        assertEquals(documentoOriginal, atualizado.getDocument());
+        assertEquals("Nome Novo", atualizado.getName());
+        verify(documentHashingUtil, never()).hash(anyString());
+    }
+
+    @Test
+    @DisplayName("Sem documento no pedido, nao revalida o documento")
+    void execute_requestWithoutDocument_naoChamaValidadorDeDocumento() {
+        // Revalidar um documento que não mudou seria pedir ao validador que
+        // comparasse o hash atual consigo mesmo — trabalho inútil que ainda por
+        // cima poderia acusar duplicidade contra o próprio produtor.
+        Producer existente = ProducerFixture.validProducer();
+        UpdateProducerDomainRequest request = new UpdateProducerDomainRequest(
+                existente.getId(), "Nome Novo", "novo@email.com", null,
+                null, null, "user-1");
+
+        when(findPort.findById(request.id(), request.userId())).thenReturn(Optional.of(existente));
+        when(updatePort.update(any(Producer.class))).thenAnswer(i -> i.getArgument(0));
+
+        updateProducerService.execute(request);
+
+        verify(documentUpdateValidator, never()).validate(any(), anyString());
+    }
 }
