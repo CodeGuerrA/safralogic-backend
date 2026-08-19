@@ -17,7 +17,6 @@ import org.springframework.web.client.RestClient;
 
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.SimpleAgroTools;
 import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
-import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgroTermosTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgrofitTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.RespondeAgroApiTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.operation.OperationTools;
@@ -103,21 +102,6 @@ public class AiConfig {
 
 
                                                                 """)
-                                .build();
-        }
-
-        @Bean
-        public ChatClient agroTermosAgent(
-                        ChatClient.Builder builder,
-                        AgroTermosTools agroTermosTools) {
-                return builder
-                                .defaultOptions(AnthropicChatOptions.builder()
-                                                .model("claude-haiku-4-5-20251001")
-                                                .maxTokens(4096)
-                                                .temperature(0.0)
-                                                .build())
-                                .defaultTools(agroTermosTools)
-                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
         }
 
