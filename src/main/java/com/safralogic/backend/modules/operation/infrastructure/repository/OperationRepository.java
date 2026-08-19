@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.operation.infrastructure.repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +17,14 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
 
        @Query(value = "SELECT op FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId", countQuery = "SELECT COUNT(op) FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId")
        Page<OperationJpaEntity> findAllByUserId(@Param("userId") String userId, Pageable pageable);
+
+       /*
+        * O dono entra na consulta, não numa conferência depois de carregar: assim a
+        * operação de outro usuário é indistinguível de uma que não existe, e o
+        * chamador não consegue nem confirmar que aquele id existe.
+        */
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.id = :id AND op.field.farm.userId = :userId")
+       Optional<OperationJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
        List<OperationJpaEntity> findByFieldId(Long fieldId);
 

@@ -32,17 +32,19 @@ public class RescheduleOperationService {
         log.info("context=execute, action=rescheduleOperation, operationId={}, newDate={}, newTime={}, userId={}",
                 operationId, newDate, newTime, userId);
 
-        // 1. Busca a operação
-        Operation operation = findPort.findById(operationId)
+        /*
+         * 1. Busca a operação JÁ restrita ao dono. Antes usava findById puro e tinha
+         * um TODO pedindo a verificação de posse — na prática, qualquer usuário
+         * autenticado reagendava a operação de outro sabendo o id. Filtrar na
+         * consulta resolve e ainda faz o registro alheio responder como inexistente,
+         * sem revelar que aquele id existe.
+         */
+        Operation operation = findPort.findByIdAndUserId(operationId, userId)
                 .orElseThrow(() -> new OperationBusinessException(
                         OperationErrorCode.OPERATION_NOT_FOUND,
                         "Operação não encontrada.", operationId));
 
-        // 2. TODO: Implementar verificação de segurança se a operação pertence ao
-        // userId
-        // (Isso depende de como o OperationFindPort/Domain Entity está estruturado)
-
-        // 3. Atualiza os dados (preservando o que não mudou)
+        // 2. Atualiza os dados (preservando o que não mudou)
         Operation updatedOperation = Operation.builder()
                 .id(operation.getId())
                 .fieldId(operation.getFieldId())
@@ -62,7 +64,7 @@ public class RescheduleOperationService {
                 .destination(operation.getDestination())
                 .build();
 
-        // 4. Salva no banco
+        // 3. Salva no banco
         return updatePort.update(updatedOperation);
     }
 }

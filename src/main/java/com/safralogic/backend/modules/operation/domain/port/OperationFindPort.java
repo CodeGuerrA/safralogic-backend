@@ -24,6 +24,21 @@ public interface OperationFindPort {
     Optional<Operation> findById(Long id);
 
     /**
+     * Busca uma operação pelo ID, restrita ao usuário dono.
+     *
+     * <p>
+     * É esta a busca que todo acesso pontual vindo de requisição deve usar. O
+     * {@link #findById(Long)} não filtra por dono e só cabe em fluxo interno onde
+     * a posse já foi verificada antes.
+     *
+     * @param id     identificador único da operação
+     * @param userId usuário dono da fazenda à qual a operação pertence
+     * @return {@code Optional} com a operação, ou vazio se não existir OU for de
+     *         outro usuário — os dois casos são deliberadamente indistinguíveis
+     */
+    Optional<Operation> findByIdAndUserId(Long id, String userId);
+
+    /**
      * Retorna todas as operações ativas de um talhão (sem paginação).
      * Utilizado exclusivamente na cascata de soft delete.
      *

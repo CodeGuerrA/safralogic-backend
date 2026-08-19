@@ -19,7 +19,7 @@ public class FindOperationService {
 
     public Operation execute(Long id, String userId) {
         log.info("context=execute, action=findOperation, id={}, userId={}", id, userId);
-        return findPort.findById(id).orElseThrow(() -> {
+        return findPort.findByIdAndUserId(id, userId).orElseThrow(() -> {
             log.warn("context=execute, action=findOperation, id={}, userId={}, status=not_found", id, userId);
             return new OperationNotFoundException(OperationErrorCode.OPERATION_NOT_FOUND, "Operação não encontrada",
                     id);

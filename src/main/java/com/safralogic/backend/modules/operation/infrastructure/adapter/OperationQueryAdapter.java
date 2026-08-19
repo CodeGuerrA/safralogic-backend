@@ -54,6 +54,19 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<Operation> findByIdAndUserId(Long id, String userId) {
+        log.debug("Buscando operacao por id e dono na base de dados: id={}, userId={}", id, userId);
+        try {
+            return repository.findByIdAndUserId(id, userId).map(mapper::toDomain);
+        } catch (DataAccessException e) {
+            log.error("Erro na busca de operacao: id={}, userId={}, erro={}", id, userId, e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED, "Erro ao buscar operacao",
+                    id, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Operation> findByFieldId(Long fieldId) {
         log.debug("Listando operacoes do talhao de forma completa: fieldId={}", fieldId);
         try {
