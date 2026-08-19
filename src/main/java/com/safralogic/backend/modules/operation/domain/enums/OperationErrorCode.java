@@ -27,7 +27,10 @@ public enum OperationErrorCode {
     OPERATION_READ_FAILED("operation.read.failed"),
 
     // erros de negócio
-    OPERATION_INVALID_AREA("operation.invalid.area");
+    OPERATION_INVALID_AREA("operation.invalid.area"),
+
+    /** Ação pedida não cabe no status atual (ex.: reagendar uma já concluída). */
+    OPERATION_ALREADY_COMPLETED("operation.already.completed");
 
     private final String messageKey;
 }

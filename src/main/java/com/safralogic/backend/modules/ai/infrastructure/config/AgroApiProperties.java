@@ -7,7 +7,6 @@ public record AgroApiProperties(
                 String tokenUrl,
                 String baseUrl,
                 String agrofitBaseUrl,
-                String agrotermosBaseUrl,
                 String clientId,
                 String clientSecret) {
 }

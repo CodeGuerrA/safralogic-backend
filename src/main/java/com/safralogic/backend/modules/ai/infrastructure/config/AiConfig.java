@@ -17,7 +17,6 @@ import org.springframework.web.client.RestClient;
 
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.SimpleAgroTools;
 import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
-import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgroTermosTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgrofitTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.RespondeAgroApiTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.operation.OperationTools;
@@ -78,30 +77,31 @@ public class AiConfig {
                                                                     - SIMPLE_AGRO: general agronomic questions (pests, diseases, management, technical terms, product registration, chemicals/agrofit)
 
 
+                                                                    CAPABILITY AND GREETING OVERRIDE (HIGHEST PRIORITY):
+                                                                    If the user asks WHAT THE ASSISTANT CAN DO, asks for the list of features,
+                                                                    or simply greets — e.g. "oi", "ola", "bom dia", "ajuda", "menu",
+                                                                    "o que voce faz", "o que voce pode fazer", "quais sao suas funcionalidades" —
+                                                                    answer SIMPLE_AGRO, IGNORING the Current Flow.
+                                                                    Only SIMPLE_AGRO holds the full capability catalog; the other categories
+                                                                    would answer with their own narrow slice of it.
+                                                                    This rule TAKES PRECEDENCE over STATE-AWARE ROUTING below.
+                                                                    It applies only to asking what the assistant is able to do — a request for
+                                                                    help completing the current step ("me ajuda a preencher o CPF") is NOT
+                                                                    covered and must follow STATE-AWARE ROUTING.
+
+
                                                                     STATE-AWARE ROUTING (CRITICAL):
                                                                     You will receive the user message preceded by "Current Flow: [STATE]".
                                                                     - If [STATE] is REGISTRATION_ACTIVE, FARM_ACTIVE, FIELD_ACTIVE, OPERATION_ACTIVE, or SOIL_ANALYSIS_ACTIVE:
                                                                       - If the message is a specific value (name, city, UF, number) or clearly continuing the process, MAINTAIN the current category (PRODUCER, FARM, FIELD, OPERATION, or SOIL_ANALYSIS).
                                                                       - If the message is a completely NEW and UNRELATED query, SWITCH to the appropriate new category.
                                                                       - If in doubt and the message is short, assume it belongs to the current [STATE] domain.
+                                                                      - EXCEPTION: this whole section loses to the CAPABILITY AND GREETING
+                                                                        OVERRIDE above. A capability question is never a continuation of a flow,
+                                                                        no matter how short it is.
 
 
                                                                 """)
-                                .build();
-        }
-
-        @Bean
-        public ChatClient agroTermosAgent(
-                        ChatClient.Builder builder,
-                        AgroTermosTools agroTermosTools) {
-                return builder
-                                .defaultOptions(AnthropicChatOptions.builder()
-                                                .model("claude-haiku-4-5-20251001")
-                                                .maxTokens(4096)
-                                                .temperature(0.0)
-                                                .build())
-                                .defaultTools(agroTermosTools)
-                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
         }
 

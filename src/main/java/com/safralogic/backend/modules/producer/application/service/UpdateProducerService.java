@@ -44,18 +44,32 @@ public class UpdateProducerService {
                 .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND,
                         "Produtor não encontrado", request.id()));
 
-        String hashedDocument = documentHashingUtil.hash(request.document());
+        /*
+         * Documento ausente significa "não mexer nele", e não "apagar".
+         *
+         * A edição não pede mais CPF/CNPJ: o valor é guardado como hash
+         * irreversível (HMAC com pepper, por LGPD), então não há como exibi-lo
+         * para o usuário conferir e reenviar. Sem esta guarda, hash(null)
+         * estouraria e hash("") gravaria o hash de string vazia por cima do
+         * documento real -- perda silenciosa de dado.
+         */
+        boolean documentoInformado = request.document() != null && !request.document().isBlank();
+        String hashedDocument = documentoInformado
+                ? documentHashingUtil.hash(request.document())
+                : producer.getDocument();
 
-        // Valida as mudanças de email e documento
         emailUpdateValidator.validate(producer, request.email());
-        documentUpdateValidator.validate(producer, hashedDocument);
+        // Revalidar um documento que não mudou o compararia consigo mesmo.
+        if (documentoInformado) {
+            documentUpdateValidator.validate(producer, hashedDocument);
+        }
 
         producer.update(
                 request.name(),
                 request.email(),
                 request.whatsapp(),
                 hashedDocument,
-                request.documentType());
+                documentoInformado ? request.documentType() : producer.getDocumentType());
 
         Producer updatedProducer = updatePort.update(producer);
 

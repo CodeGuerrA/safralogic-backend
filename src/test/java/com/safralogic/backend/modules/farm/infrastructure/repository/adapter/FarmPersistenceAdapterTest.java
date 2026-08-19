@@ -121,4 +121,48 @@ class FarmPersistenceAdapterTest {
         assertFalse(page.isEmpty());
         assertEquals(1, page.getTotalElements());
     }
+
+    @Test
+    @DisplayName("Deve persistir e recuperar a coordenada da fazenda")
+    void save_farmWithLocation_gravaERecuperaCoordenada() {
+        // Arrange
+        Farm farm = createValidFarm();
+        farm.updateLocation(-13.452134, -56.089201);
+
+        // Act
+        Farm saved = persistenceAdapter.save(farm);
+
+        // Força ida ao banco: sem isto o assert leria o objeto ainda em memória
+        // e passaria mesmo que a coluna não existisse.
+        testEntityManager.flush();
+        testEntityManager.clear();
+
+        Optional<Farm> found = queryAdapter.findById(saved.getId(), "user-test");
+
+        // Assert
+        assertTrue(found.isPresent());
+        assertEquals(-13.452134, found.get().getLatitude());
+        assertEquals(-56.089201, found.get().getLongitude());
+        assertTrue(found.get().hasLocation());
+    }
+
+    @Test
+    @DisplayName("Deve manter a fazenda sem coordenada quando ela não foi localizada")
+    void save_farmWithoutLocation_mantemCoordenadaNula() {
+        // Arrange
+        Farm farm = createValidFarm();
+
+        // Act
+        Farm saved = persistenceAdapter.save(farm);
+        testEntityManager.flush();
+        testEntityManager.clear();
+
+        Optional<Farm> found = queryAdapter.findById(saved.getId(), "user-test");
+
+        // Assert
+        assertTrue(found.isPresent());
+        assertNull(found.get().getLatitude());
+        assertNull(found.get().getLongitude());
+        assertFalse(found.get().hasLocation());
+    }
 }

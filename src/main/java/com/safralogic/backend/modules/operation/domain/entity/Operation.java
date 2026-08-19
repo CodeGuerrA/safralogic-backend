@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
@@ -100,6 +102,30 @@ public class Operation {
 
     public void complete() {
         this.status = OperationStatus.COMPLETED;
+    }
+
+    /**
+     * Move a operação para outra data/hora.
+     *
+     * <p>
+     * Recusa operação já concluída: ela registra o que JÁ aconteceu no campo, e
+     * mudar a data depois reescreveria o histórico que alimenta relatório e
+     * rastreabilidade. Quem errou a data de uma concluída deve editá-la;
+     * reagendar é para o que ainda vai acontecer.
+     *
+     * <p>
+     * A regra vive aqui, e não no serviço, porque há mais de um caminho até o
+     * reagendamento — o endpoint do calendário e a ferramenta da IA — e os dois
+     * precisam responder igual.
+     */
+    public void reschedule(LocalDate newDate, LocalTime newTime) {
+        if (this.status == OperationStatus.COMPLETED) {
+            throw new OperationBusinessException(
+                    OperationErrorCode.OPERATION_ALREADY_COMPLETED,
+                    "Operação já finalizada não pode ser reagendada.", this.id);
+        }
+        this.date = newDate;
+        this.time = newTime;
     }
 
     public void deactivate() {

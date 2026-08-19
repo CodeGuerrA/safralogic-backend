@@ -35,6 +35,11 @@ public class Farm {
     private String userId;
     private Integer fieldCount;
 
+    // Coordenada geográfica da sede da fazenda (WGS 84). Opcional: null significa
+    // "fazenda ainda não localizada" — o módulo weather cai no geocoding por cidade.
+    private Double latitude;
+    private Double longitude;
+
     // Controla se a fazenda está ativa. Padrão: true (ativa ao criar).
     // Quando false, a fazenda é considerada "deletada" (soft delete).
     @Builder.Default
@@ -57,6 +62,40 @@ public class Farm {
         this.name = name;
         this.city = city;
         this.state = state;
+    }
+
+    /**
+     * Define a coordenada geográfica da fazenda.
+     * A faixa é invariante de domínio: vale para qualquer caminho de entrada
+     * (API, facade, tools da IA), não só para o endpoint REST.
+     *
+     * @param latitude  latitude em graus decimais (-90..90)
+     * @param longitude longitude em graus decimais (-180..180)
+     * @throws IllegalArgumentException se algum valor for nulo ou fora da faixa
+     */
+    public void updateLocation(Double latitude, Double longitude) {
+        if (latitude == null || longitude == null) {
+            throw new IllegalArgumentException(
+                    "Latitude e longitude devem ser informadas juntas.");
+        }
+        if (!(latitude >= -90 && latitude <= 90)) {
+            throw new IllegalArgumentException(
+                    "Latitude deve estar entre -90 e 90 graus.");
+        }
+        if (!(longitude >= -180 && longitude <= 180)) {
+            throw new IllegalArgumentException(
+                    "Longitude deve estar entre -180 e 180 graus.");
+        }
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
+
+    /**
+     * Indica se a fazenda tem coordenada própria.
+     * Coordenada pela metade não conta — as duas precisam estar presentes.
+     */
+    public boolean hasLocation() {
+        return latitude != null && longitude != null;
     }
 
     /**

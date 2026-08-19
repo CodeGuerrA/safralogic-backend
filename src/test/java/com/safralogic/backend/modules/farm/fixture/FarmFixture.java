@@ -51,6 +51,17 @@ public final class FarmFixture {
                 .build();
     }
 
+
+    /**
+     * Retorna uma fazenda com coordenada geográfica preenchida.
+     * Coordenada real de área agrícola em Mato Grosso.
+     */
+    public static Farm farmWithLocation() {
+        Farm farm = validFarmWithId();
+        farm.updateLocation(-13.452134, -56.089201);
+        return farm;
+    }
+
     /**
      * Retorna uma entidade JPA {@link FarmJpaEntity} para testes de infraestrutura.
      */
@@ -122,6 +133,8 @@ public final class FarmFixture {
                 "MG",
                 1L,
                 0,
+                -13.452134,
+                -56.089201,
                 LocalDateTime.now(),
                 null);
     }

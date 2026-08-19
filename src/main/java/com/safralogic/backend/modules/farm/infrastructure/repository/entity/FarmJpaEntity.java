@@ -68,6 +68,15 @@ public class FarmJpaEntity {
     @Formula("(SELECT COUNT(f.id) FROM fields f WHERE f.farm_id = id AND f.active = true)")
     private Integer fieldCount;
 
+
+    // Coordenada geográfica (WGS 84), opcional. Com ddl-auto=update o Hibernate
+    // cria estas colunas como 'double precision' nullable — sem table rewrite.
+    @Column(name = "latitude")
+    private Double latitude;
+
+    @Column(name = "longitude")
+    private Double longitude;
+
     @Builder.Default
     @OneToMany(mappedBy = "farm", fetch = FetchType.LAZY)
     private List<FieldJpaEntity> fields = new ArrayList<>();

@@ -1,5 +1,8 @@
 package com.safralogic.backend.modules.operation.application.facade;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -22,6 +25,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     private final UpdateOperationService updateService;
     private final FinalizeOperationService finalizeService;
     private final DeleteOperationService deleteService;
+    private final RescheduleOperationService rescheduleService;
 
     @Override
     public Operation createOperation(CreateOperationDomainRequest request) {
@@ -36,6 +40,11 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     @Override
     public Page<Operation> listOperationsByField(Long fieldId, String userId, Pageable pageable) {
         return listService.execute(fieldId, userId, pageable);
+    }
+
+    @Override
+    public Operation rescheduleOperation(Long id, String userId, LocalDate newDate, LocalTime newTime) {
+        return rescheduleService.execute(userId, id, newDate, newTime);
     }
 
     @Override

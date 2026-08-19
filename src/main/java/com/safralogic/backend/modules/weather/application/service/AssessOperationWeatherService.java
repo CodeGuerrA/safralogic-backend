@@ -47,7 +47,7 @@ public class AssessOperationWeatherService {
         Field field = fieldModuleFacade.findFieldById(fieldId, userId);
         Farm farm = farmModuleFacade.findFarmById(field.getFarmId(), userId);
 
-        Optional<Coordinates> coordinates = geocodingPort.findCoordinates(farm.getCity(), farm.getState());
+        Optional<Coordinates> coordinates = resolveCoordinates(farm);
         if (coordinates.isEmpty()) {
             log.warn("context=assessWeather, action=geocode, result=notFound, farmId={}, city={}, state={}",
                     farm.getId(), farm.getCity(), farm.getState());
@@ -63,5 +63,21 @@ public class AssessOperationWeatherService {
         }
 
         return OperationWeatherAssessment.assessed(riskAnalyzer.analyze(type, forecast.get()), forecast.get());
+    }
+
+
+    /**
+     * Resolve a coordenada usada na consulta de previsão.
+     *
+     * A coordenada própria da fazenda tem precedência: o geocoding por cidade
+     * devolve o CENTRO DO MUNICÍPIO, que em municípios grandes do agro pode ficar
+     * dezenas de quilômetros do talhão — e chuva convectiva é local. O geocoding
+     * permanece como fallback para fazendas ainda não localizadas.
+     */
+    private Optional<Coordinates> resolveCoordinates(Farm farm) {
+        if (farm.hasLocation()) {
+            return Optional.of(new Coordinates(farm.getLatitude(), farm.getLongitude()));
+        }
+        return geocodingPort.findCoordinates(farm.getCity(), farm.getState());
     }
 }

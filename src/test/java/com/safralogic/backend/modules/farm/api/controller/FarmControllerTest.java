@@ -8,6 +8,7 @@ import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -16,9 +17,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import com.safralogic.backend.modules.farm.api.dto.request.CreateFarmRequest;
+import com.safralogic.backend.modules.farm.api.dto.request.UpdateFarmLocationRequest;
 import com.safralogic.backend.modules.farm.api.dto.response.FarmResponse;
 import com.safralogic.backend.modules.farm.api.mapper.FarmApiMapper;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmLocationDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.fixture.FarmFixture;
 
@@ -95,5 +98,37 @@ class FarmControllerTest {
         // Assert
         assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
         verify(facade, times(1)).deleteFarm(1L, "user-test");
+    }
+
+    @Test
+    @DisplayName("Deve retornar 200 ao atualizar a localização da fazenda")
+    void updateFarmLocation_validRequest_retorna200() {
+        // Arrange
+        UpdateFarmLocationRequest request = new UpdateFarmLocationRequest(-13.452134, -56.089201);
+        Farm farm = FarmFixture.validFarmWithId();
+        FarmResponse expected = FarmFixture.validResponse();
+
+        when(jwt.getSubject()).thenReturn("user-test");
+        when(facade.updateFarmLocation(any())).thenReturn(farm);
+        when(mapper.toResponse(farm)).thenReturn(expected);
+
+        // Act
+        ResponseEntity<FarmResponse> result = controller.updateFarmLocation(1L, request, jwt);
+
+        // Assert
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertNotNull(result.getBody());
+
+        // O controller é o único ponto que move lat/lon e userId posicionalmente
+        // para o DTO de domínio — any() deixaria passar troca lat↔lon ou userId
+        // errado sem nenhum teste reclamar.
+        ArgumentCaptor<UpdateFarmLocationDomainRequest> captor = ArgumentCaptor
+                .forClass(UpdateFarmLocationDomainRequest.class);
+        verify(facade).updateFarmLocation(captor.capture());
+        UpdateFarmLocationDomainRequest captured = captor.getValue();
+        assertEquals(1L, captured.id());
+        assertEquals(-13.452134, captured.latitude());
+        assertEquals(-56.089201, captured.longitude());
+        assertEquals("user-test", captured.userId());
     }
 }

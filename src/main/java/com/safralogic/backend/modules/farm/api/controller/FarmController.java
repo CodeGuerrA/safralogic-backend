@@ -15,11 +15,13 @@ import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.farm.api.dto.request.CreateFarmRequest;
 import com.safralogic.backend.modules.farm.api.dto.request.UpdateFarmRequest;
+import com.safralogic.backend.modules.farm.api.dto.request.UpdateFarmLocationRequest;
 import com.safralogic.backend.modules.farm.api.dto.response.FarmResponse;
 import com.safralogic.backend.modules.farm.api.mapper.FarmApiMapper;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmLocationDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
@@ -161,6 +163,36 @@ public class FarmController {
                 FarmResponse response = farmApiMapper.toResponse(updatedFarm);
 
                 log.info("Fazenda atualizada com sucesso: id={}", id);
+                return ResponseEntity.ok(response);
+        }
+
+
+        @PatchMapping("/{id}/location")
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Atualizar localização da fazenda", description = "Grava a coordenada geográfica (WGS 84) da fazenda. Usada pelo módulo de clima para consultar a previsão do ponto real, em vez do centro do município.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Localização atualizada com sucesso", content = @Content(schema = @Schema(implementation = FarmResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Coordenada inválida ou fora da faixa", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Fazenda não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<FarmResponse> updateFarmLocation(
+                        @Parameter(description = "ID da fazenda", example = "1", required = true) @PathVariable Long id,
+                        @RequestBody @Valid UpdateFarmLocationRequest request,
+                        @AuthenticationPrincipal Jwt jwt) {
+
+                String userId = jwt.getSubject();
+
+                // A coordenada não vai para o log: dado sensível de propriedade rural.
+                log.info("Recebida requisicao de atualizacao de localizacao: id={}, userId={}", id, userId);
+
+                UpdateFarmLocationDomainRequest domainRequest = new UpdateFarmLocationDomainRequest(
+                                id, request.latitude(), request.longitude(), userId);
+
+                Farm updatedFarm = farmModuleFacade.updateFarmLocation(domainRequest);
+                FarmResponse response = farmApiMapper.toResponse(updatedFarm);
+
+                log.info("Localizacao da fazenda atualizada com sucesso: id={}", id);
                 return ResponseEntity.ok(response);
         }
 

@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmDomainRequest;
+import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmLocationDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 
 /**
@@ -46,6 +47,14 @@ public interface FarmModuleFacade {
      * @return fazenda atualizada
      */
     Farm updateFarm(UpdateFarmDomainRequest request);
+
+    /**
+     * Grava a coordenada geográfica de uma fazenda.
+     *
+     * @param request dados da localização
+     * @return fazenda atualizada
+     */
+    Farm updateFarmLocation(UpdateFarmLocationDomainRequest request);
 
     /**
      * Realiza o soft delete de uma fazenda.

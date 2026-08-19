@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.operation.api.dto.request.CreateOperationRequest;
+import com.safralogic.backend.modules.operation.api.dto.request.RescheduleOperationRequest;
 import com.safralogic.backend.modules.operation.api.dto.request.UpdateOperationRequest;
 import com.safralogic.backend.modules.operation.api.dto.response.OperationResponse;
 import com.safralogic.backend.modules.operation.api.mapper.OperationApiMapper;
@@ -128,6 +129,30 @@ public class OperationController {
                 log.info("context=OperationController, action=update, id={}, userId={}", id, userId);
                 return mapper.toResponse(
                                 facade.updateOperation(mapper.toDomainRequest(id, request, userId)));
+        }
+
+        /*
+         * PATCH e não PUT: reagendar altera só quando a operação acontece. Pelo PUT o
+         * cliente teria de reenviar o objeto inteiro, e um campo esquecido no caminho
+         * seria apagado — risco real para quem arrasta a operação no calendário e não
+         * tem em mãos produto, dosagem e afins.
+         */
+        @PatchMapping("/operations/{id}/reschedule")
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Reagendar operação", description = "Altera apenas a data e a hora da operação, preservando os demais dados.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Operation rescheduled", content = @Content(schema = @Schema(implementation = OperationResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Invalid request data", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Operation not found", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public OperationResponse reschedule(
+                        @Parameter(description = "ID da operação", required = true) @PathVariable Long id,
+                        @Valid @RequestBody RescheduleOperationRequest request,
+                        @AuthenticationPrincipal Jwt jwt) {
+                String userId = jwt.getSubject();
+                log.info("context=OperationController, action=reschedule, id={}, userId={}", id, userId);
+                return mapper.toResponse(
+                                facade.rescheduleOperation(id, userId, request.date(), request.time()));
         }
 
         @PutMapping("/operations/{id}/finalize")
