@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.soilanalysis.domain.entity;
 
 import java.time.LocalDateTime;
 
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,6 +20,12 @@ public class SoilAnalysis {
     private Long cycleId;
     private String fileName;
     private String objectKey;
+    private ExtractionStatus extractionStatus;
+    private LocalDateTime extractedAt;
+    private String extractionModel;
+    private String labName;
+    private String rawExtraction;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

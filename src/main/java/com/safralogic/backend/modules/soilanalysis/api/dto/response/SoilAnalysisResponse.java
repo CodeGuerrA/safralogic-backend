@@ -11,5 +11,7 @@ public record SoilAnalysisResponse(
         @Schema(description = "ID do talhão associado") Long fieldId,
         @Schema(description = "Nome original do arquivo PDF") String fileName,
         @Schema(description = "Chave do objeto no MinIO") String objectKey,
+        @Schema(description = "Estado da leitura automática do laudo", example = "EXTRACTED") String extractionStatus,
+        @Schema(description = "Laboratório emissor, quando o laudo informa") String labName,
         @Schema(description = "Data e hora de criação") LocalDateTime createdAt
 ) {}

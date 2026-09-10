@@ -1,0 +1,41 @@
+package com.safralogic.backend.modules.soilanalysis.domain.entity;
+
+import java.math.BigDecimal;
+
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * Uma profundidade de amostragem, com os teores nas unidades canônicas do
+ * sistema: cátions em cmolc/dm3 e argila em %.
+ */
+@Getter
+@Builder(toBuilder = true)
+@NoArgsConstructor
+@AllArgsConstructor
+public class SoilAnalysisLayer {
+
+    private Long id;
+    private Long soilAnalysisId;
+    private Integer rowIndex;
+    private String sampleLabel;
+    private Integer depthFromCm;
+    private Integer depthToCm;
+    private BigDecimal calcium;
+    private BigDecimal magnesium;
+    private BigDecimal potassium;
+    private BigDecimal sodium;
+    private BigDecimal aluminum;
+    private BigDecimal potentialAcidity;
+    private BigDecimal clayPercent;
+    private BigDecimal phWater;
+    private BigDecimal smpIndex;
+    private BigDecimal organicMatter;
+    private BigDecimal phosphorus;
+    private ConsistencyStatus consistencyStatus;
+    private BigDecimal maxDivergencePct;
+}

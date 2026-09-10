@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.soilanalysis.api.controller;
 
 import java.io.InputStream;
+import java.util.List;
 
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 
+import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisLayerResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisResponse;
 import com.safralogic.backend.modules.soilanalysis.api.mapper.SoilAnalysisApiMapper;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
@@ -124,5 +126,31 @@ public class SoilAnalysisController {
         log.info("Excluindo análise de solo: id={}", id);
         facade.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/soil-analyses/{id}/layers")
+    @Operation(summary = "Listar as profundidades extraídas do laudo", description = "Devolve uma entrada por profundidade, com os teores já normalizados: cátions em cmolc/dm³ e argila em %.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Camadas do laudo"),
+            @ApiResponse(responseCode = "404", description = "Análise não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<List<SoilAnalysisLayerResponse>> listLayers(
+            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id) {
+
+        return ResponseEntity.ok(mapper.toLayerResponses(facade.listLayers(id)));
+    }
+
+    @PostMapping("/soil-analyses/{id}/extract")
+    @Operation(summary = "Reprocessar a leitura do laudo", description = "Relê o PDF e regrava os valores por profundidade. Usado quando a extração automática falhou ou o laudo foi substituído.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "202", description = "Reprocessamento aceito"),
+            @ApiResponse(responseCode = "404", description = "Análise não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<Void> reextract(
+            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id) {
+
+        log.info("Reprocessando extração da análise: id={}", id);
+        facade.reextract(id);
+        return ResponseEntity.accepted().build();
     }
 }

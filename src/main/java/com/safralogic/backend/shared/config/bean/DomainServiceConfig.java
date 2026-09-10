@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
+import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
@@ -47,5 +48,10 @@ public class DomainServiceConfig {
     @Bean
     public SmpLimingCalculator smpLimingCalculator() {
         return new SmpLimingCalculator();
+    }
+
+    @Bean
+    public CationConcentrationConverter cationConcentrationConverter() {
+        return new CationConcentrationConverter();
     }
 }

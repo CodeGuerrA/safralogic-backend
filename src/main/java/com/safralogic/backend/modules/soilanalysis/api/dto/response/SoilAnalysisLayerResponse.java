@@ -1,0 +1,27 @@
+package com.safralogic.backend.modules.soilanalysis.api.dto.response;
+
+import java.math.BigDecimal;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Uma profundidade de amostragem do laudo, com os teores já normalizados")
+public record SoilAnalysisLayerResponse(
+
+        @Schema(description = "Ordem da linha no laudo", example = "0") Integer rowIndex,
+        @Schema(description = "Identificação da amostra, quando o laudo usa amostras", example = "122913/19") String sampleLabel,
+        @Schema(description = "Profundidade inicial, em cm (nulo quando o laudo não informa)", example = "0") Integer depthFromCm,
+        @Schema(description = "Profundidade final, em cm", example = "20") Integer depthToCm,
+        @Schema(description = "Cálcio trocável, em cmolc/dm³", example = "2.5") BigDecimal calcium,
+        @Schema(description = "Magnésio trocável, em cmolc/dm³", example = "1.2") BigDecimal magnesium,
+        @Schema(description = "Potássio trocável, em cmolc/dm³", example = "0.2992") BigDecimal potassium,
+        @Schema(description = "Sódio trocável, em cmolc/dm³") BigDecimal sodium,
+        @Schema(description = "Alumínio trocável, em cmolc/dm³", example = "0.4") BigDecimal aluminum,
+        @Schema(description = "Acidez potencial (H+Al), em cmolc/dm³", example = "6.0") BigDecimal potentialAcidity,
+        @Schema(description = "Teor de argila, em %", example = "35.0") BigDecimal clayPercent,
+        @Schema(description = "pH em água", example = "5.4") BigDecimal phWater,
+        @Schema(description = "Índice SMP (laudos do RS e de SC)", example = "5.7") BigDecimal smpIndex,
+        @Schema(description = "Matéria orgânica") BigDecimal organicMatter,
+        @Schema(description = "Fósforo") BigDecimal phosphorus,
+        @Schema(description = "Reconferência contra os índices declarados pelo laudo", example = "OK") String consistencyStatus,
+        @Schema(description = "Maior divergência encontrada na reconferência, em %") BigDecimal maxDivergencePct
+) {}

@@ -1,0 +1,210 @@
+package com.safralogic.backend.modules.soilanalysis.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
+
+import java.io.ByteArrayInputStream;
+import java.math.BigDecimal;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedClay;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedLayer;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedValue;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ClayReportedUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
+import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class ExtractSoilAnalysisServiceTest {
+
+    @Mock private SoilReportExtractionPort extractionPort;
+    @Mock private SoilAnalysisLayerRepository layerRepository;
+    @Mock private FindSoilAnalysisService findSoilAnalysisService;
+    @Mock private GetSoilAnalysisPdfService getPdfService;
+    @Mock private SoilAnalysisSavePort savePort;
+
+    private ExtractSoilAnalysisService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new ExtractSoilAnalysisService(
+                extractionPort, layerRepository, findSoilAnalysisService, getPdfService,
+                savePort, new CationConcentrationConverter(), new ObjectMapper());
+
+        given(findSoilAnalysisService.execute(1L))
+                .willReturn(SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").build());
+        given(getPdfService.execute("k")).willReturn(new ByteArrayInputStream("pdf".getBytes()));
+    }
+
+    private static ExtractedValue cmolc(String v) {
+        return new ExtractedValue(new BigDecimal(v), ReportedUnit.CMOLC_DM3);
+    }
+
+    private static ExtractedSoilReport laudo(ExtractedValue potassio,
+            BigDecimal sb, BigDecimal ctc, BigDecimal v) {
+        return new ExtractedSoilReport("Lab X", "2026-08-01", "P-1",
+                List.of(new ExtractedLayer(null, 0, 20,
+                        cmolc("2.5"), cmolc("1.2"), potassio, null, cmolc("0.4"), cmolc("6.0"),
+                        new ExtractedClay(new BigDecimal("350"), ClayReportedUnit.G_KG),
+                        new BigDecimal("5.4"), null, null, null, sb, ctc, v, null)));
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<SoilAnalysisLayerJpaEntity> camadasGravadas() {
+        ArgumentCaptor<List<SoilAnalysisLayerJpaEntity>> captor = ArgumentCaptor.forClass(List.class);
+        verify(layerRepository).saveAll(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    void execute_potassiumInMgDm3_gravaEmCmolc() {
+        given(extractionPort.extract(any())).willReturn(
+                laudo(new ExtractedValue(new BigDecimal("117"), ReportedUnit.MG_DM3), null, null, null));
+
+        service.execute(1L);
+
+        assertThat(camadasGravadas().get(0).getPotassium())
+                .isEqualByComparingTo(new BigDecimal("0.2992"));
+    }
+
+    @Test
+    void execute_clayInGKg_gravaEmPercent() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
+
+        service.execute(1L);
+
+        assertThat(camadasGravadas().get(0).getClayPercent())
+                .isEqualByComparingTo(new BigDecimal("35.0"));
+    }
+
+    @Test
+    void execute_declaredIndicesMatch_marcaConsistencyOk() {
+        // Ca 2,5 + Mg 1,2 + K 0,3 = SB 4,0 · T = 4,0 + 6,0 = 10,0 · V% = 40
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"),
+                new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0")));
+
+        service.execute(1L);
+
+        assertThat(camadasGravadas().get(0).getConsistencyStatus()).isEqualTo(ConsistencyStatus.OK);
+    }
+
+    /**
+     * Caso do laudo real: o laboratório imprime V% arredondado. Ca 1,87 + Mg 0,63
+     * + K 0,17 = SB 2,67 e T 7,40 dão V = 36,081%, mas o laudo declara 36,1.
+     * Comparar arredondado contra arredondado zerava isso e fazia a métrica
+     * mentir — ela tem de registrar a diferença real, ainda que dentro da
+     * tolerância.
+     */
+    @Test
+    void execute_declaredIndicesRounded_registraDivergenciaPequenaMasNaoZero() {
+        given(extractionPort.extract(any())).willReturn(new ExtractedSoilReport(
+                "Lab Y", "2026-08-11", "44291",
+                List.of(new ExtractedLayer(null, 0, 20,
+                        cmolc("1.87"), cmolc("0.63"), cmolc("0.17"), null,
+                        cmolc("0.52"), cmolc("4.73"),
+                        new ExtractedClay(new BigDecimal("28.4"), ClayReportedUnit.PERCENT),
+                        new BigDecimal("4.8"), null, null, null,
+                        new BigDecimal("2.67"), new BigDecimal("7.40"),
+                        new BigDecimal("36.1"), null))));
+
+        service.execute(1L);
+
+        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.OK);
+        assertThat(camada.getMaxDivergencePct()).isGreaterThan(BigDecimal.ZERO);
+        assertThat(camada.getMaxDivergencePct()).isLessThan(new BigDecimal("1"));
+    }
+
+    @Test
+    void execute_declaredIndicesDiverge_marcaConsistencyDivergent() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"),
+                new BigDecimal("9.9"), new BigDecimal("10.0"), new BigDecimal("40.0")));
+
+        service.execute(1L);
+
+        assertThat(camadasGravadas().get(0).getConsistencyStatus())
+                .isEqualTo(ConsistencyStatus.DIVERGENT);
+    }
+
+    @Test
+    void execute_noDeclaredIndices_marcaNotPossible() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
+
+        service.execute(1L);
+
+        assertThat(camadasGravadas().get(0).getConsistencyStatus())
+                .isEqualTo(ConsistencyStatus.NOT_POSSIBLE);
+    }
+
+    @Test
+    void execute_layerWithoutPotassium_naoLancaEMarcaNotPossible() {
+        // SoilSample exige potassium: montar a amostra explodiria e derrubaria a camada.
+        given(extractionPort.extract(any())).willReturn(laudo(null,
+                new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0")));
+
+        service.execute(1L);
+
+        List<SoilAnalysisLayerJpaEntity> camadas = camadasGravadas();
+        assertThat(camadas).hasSize(1);
+        assertThat(camadas.get(0).getConsistencyStatus()).isEqualTo(ConsistencyStatus.NOT_POSSIBLE);
+    }
+
+    @Test
+    void execute_success_marcaAnaliseComoExtracted() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
+
+        service.execute(1L);
+
+        ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
+        verify(savePort).save(captor.capture());
+        assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.EXTRACTED);
+        assertThat(captor.getValue().getLabName()).isEqualTo("Lab X");
+        assertThat(captor.getValue().getRawExtraction()).contains("Lab X");
+    }
+
+    @Test
+    void execute_extractionThrows_marcaAnaliseComoFailed() {
+        given(extractionPort.extract(any())).willThrow(new RuntimeException("modelo fora do ar"));
+
+        service.execute(1L);
+
+        ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
+        verify(savePort).save(captor.capture());
+        assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.FAILED);
+    }
+
+    @Test
+    void execute_reprocessing_apagaCamadasAntigasAntesDeGravar() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
+
+        service.execute(1L);
+
+        InOrder ordem = inOrder(layerRepository);
+        ordem.verify(layerRepository).deleteAllBySoilAnalysisId(1L);
+        ordem.verify(layerRepository).saveAll(anyList());
+    }
+}
