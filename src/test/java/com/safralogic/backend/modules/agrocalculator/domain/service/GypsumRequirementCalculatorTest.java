@@ -1,0 +1,109 @@
+package com.safralogic.backend.modules.agrocalculator.domain.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+
+import org.junit.jupiter.api.Test;
+
+import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
+import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
+
+/**
+ * Dose de gesso e critério de indicação conforme SOUSA, LOBATO & REIN,
+ * Uso de Gesso Agrícola nos Solos do Cerrado, Circular Técnica 32,
+ * Embrapa Cerrados, 2005: "Culturas anuais: D.G. (kg/ha) = 50 x Argila (%)";
+ * "Culturas perenes: D.G. (kg/ha) = 75 x Argila (%)".
+ */
+class GypsumRequirementCalculatorTest {
+
+    private final GypsumRequirementCalculator calculator = new GypsumRequirementCalculator();
+
+    private static GypsumRequirementDomainRequest request(
+            String clay, ClayUnit clayUnit, CropCycleType cycle,
+            String aluminumSaturation, String calcium, String area) {
+        return new GypsumRequirementDomainRequest(
+                new BigDecimal(clay),
+                clayUnit,
+                cycle,
+                aluminumSaturation == null ? null : new BigDecimal(aluminumSaturation),
+                calcium == null ? null : new BigDecimal(calcium),
+                CationUnit.CMOLC_DM3,
+                area == null ? null : new BigDecimal(area));
+    }
+
+    @Test
+    void calculate_annualCrop_multiplicaArgilaPorCinquenta() {
+        GypsumRequirement result = calculator.calculate(
+                request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, null, null, null));
+
+        assertThat(result.dosePerHectareKg()).isEqualByComparingTo("1750");
+    }
+
+    @Test
+    void calculate_perennialCrop_multiplicaArgilaPorSetentaECinco() {
+        GypsumRequirement result = calculator.calculate(
+                request("35", ClayUnit.PERCENT, CropCycleType.PERENNIAL, null, null, null));
+
+        assertThat(result.dosePerHectareKg()).isEqualByComparingTo("2625");
+    }
+
+    /** Laudos que expressam argila em g/kg: 350 g/kg equivalem a 35%. */
+    @Test
+    void calculate_clayInGramsPerKilogram_convergeParaMesmaDose() {
+        GypsumRequirement result = calculator.calculate(
+                request("350", ClayUnit.G_KG, CropCycleType.ANNUAL, null, null, null));
+
+        assertThat(result.dosePerHectareKg()).isEqualByComparingTo("1750");
+    }
+
+    @Test
+    void calculate_aluminumSaturationAboveTwenty_recomendaGessagem() {
+        GypsumRequirement result = calculator.calculate(
+                request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, "25", "1.0", null));
+
+        assertThat(result.recommendation()).isEqualTo(GypsumRecommendation.RECOMMENDED);
+        assertThat(result.recommendationReason()).containsIgnoringCase("alumínio")
+                .contains("25%").doesNotContain("%%");
+    }
+
+    @Test
+    void calculate_lowSubsurfaceCalcium_recomendaGessagem() {
+        GypsumRequirement result = calculator.calculate(
+                request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, "10", "0.3", null));
+
+        assertThat(result.recommendation()).isEqualTo(GypsumRecommendation.RECOMMENDED);
+        assertThat(result.recommendationReason()).containsIgnoringCase("cálcio");
+    }
+
+    @Test
+    void calculate_healthySubsoil_naoRecomendaGessagem() {
+        GypsumRequirement result = calculator.calculate(
+                request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, "10", "1.0", null));
+
+        assertThat(result.recommendation()).isEqualTo(GypsumRecommendation.NOT_RECOMMENDED);
+        assertThat(result.dosePerHectareKg()).isEqualByComparingTo("1750");
+        assertThat(result.recommendationReason()).contains("20%").doesNotContain("%%");
+    }
+
+    @Test
+    void calculate_missingSubsurfaceData_retornaRecomendacaoIndefinida() {
+        GypsumRequirement result = calculator.calculate(
+                request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, null, null, null));
+
+        assertThat(result.recommendation()).isEqualTo(GypsumRecommendation.UNDETERMINED);
+        assertThat(result.recommendationReason()).contains("20-40");
+    }
+
+    @Test
+    void calculate_areaInformed_retornaTotalDaArea() {
+        GypsumRequirement result = calculator.calculate(
+                request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, null, null, "10"));
+
+        assertThat(result.totalKg()).isEqualByComparingTo("17500");
+    }
+}

@@ -3,6 +3,10 @@ package com.safralogic.backend.shared.config.bean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.cycle.domain.service.GenerateCycleName;
 import com.safralogic.backend.modules.user.domain.service.NameNormalizer;
 import com.safralogic.backend.modules.user.domain.service.UsernameGenerator;
@@ -23,5 +27,25 @@ public class DomainServiceConfig {
     @Bean
     public GenerateCycleName generateCycleName() {
         return new GenerateCycleName();
+    }
+
+    @Bean
+    public SoilFertilityIndicesCalculator soilFertilityIndicesCalculator() {
+        return new SoilFertilityIndicesCalculator();
+    }
+
+    @Bean
+    public LimingRequirementCalculator limingRequirementCalculator() {
+        return new LimingRequirementCalculator();
+    }
+
+    @Bean
+    public GypsumRequirementCalculator gypsumRequirementCalculator() {
+        return new GypsumRequirementCalculator();
+    }
+
+    @Bean
+    public SmpLimingCalculator smpLimingCalculator() {
+        return new SmpLimingCalculator();
     }
 }

@@ -1,0 +1,79 @@
+package com.safralogic.backend.modules.agrocalculator.infrastructure.repository.entity;
+
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
+import java.time.LocalDateTime;
+import java.util.Map;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import jakarta.persistence.*;
+
+import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+
+import lombok.*;
+
+/**
+ * Histórico de cálculos agronômicos do talhão.
+ *
+ * Entrada e resultado ficam em jsonb porque cada método tem um conjunto
+ * diferente de campos; colunas tipadas para os três dariam uma tabela larga e
+ * quase toda nula, e o registro é lido como um todo, nunca filtrado por campo
+ * interno.
+ */
+@Entity
+@Table(name = "soil_calculations", indexes = {
+        @Index(name = "idx_soil_calculations_field_id", columnList = "field_id"),
+        @Index(name = "idx_soil_calculations_cycle_id", columnList = "cycle_id")
+})
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class SoilCalculationJpaEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false, updatable = false)
+    private Long id;
+
+    @Column(name = "field_id", nullable = false, updatable = false)
+    private Long fieldId;
+
+    @Column(name = "cycle_id", updatable = false)
+    private Long cycleId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "method", nullable = false, length = 60, updatable = false)
+    private AgronomicMethod method;
+
+    @Column(name = "method_name", nullable = false, length = 200, updatable = false)
+    private String methodName;
+
+    @Column(name = "formula", nullable = false, length = 500, updatable = false)
+    private String formula;
+
+    @Column(name = "source", nullable = false, length = 1000, updatable = false)
+    private String source;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "input", nullable = false, updatable = false)
+    private Map<String, Object> input;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "result", nullable = false, updatable = false)
+    private Map<String, Object> result;
+
+    @Column(name = "created_by", nullable = false, length = 120, updatable = false)
+    private String createdBy;
+
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = nowDateTime();
+    }
+}
