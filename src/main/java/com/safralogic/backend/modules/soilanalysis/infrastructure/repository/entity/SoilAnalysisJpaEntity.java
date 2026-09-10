@@ -4,6 +4,11 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
+
 import jakarta.persistence.*;
 
 import lombok.*;
@@ -36,6 +41,25 @@ public class SoilAnalysisJpaEntity {
 
     @Column(name = "object_key", nullable = false, unique = true)
     private String objectKey;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "extraction_status", length = 20)
+    private ExtractionStatus extractionStatus;
+
+    @Column(name = "extracted_at")
+    private LocalDateTime extractedAt;
+
+    /** Qual modelo leu o laudo: a leitura muda quando o modelo muda. */
+    @Column(name = "extraction_model", length = 60)
+    private String extractionModel;
+
+    @Column(name = "lab_name", length = 120)
+    private String labName;
+
+    /** Tudo que o laudo trouxe, como veio — inclusive o que ainda não modelamos. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "raw_extraction", columnDefinition = "jsonb")
+    private String rawExtraction;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

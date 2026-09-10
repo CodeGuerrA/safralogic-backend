@@ -1,0 +1,118 @@
+package com.safralogic.backend.modules.agrocalculator.api.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.GypsumRequirementRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequirementRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequirementResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.MethodReferenceResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertilityIndicesResponse;
+import com.safralogic.backend.modules.agrocalculator.application.facade.AgroCalculatorModuleFacade;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.AluminumSaturationClass;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
+import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
+
+/**
+ * Valida o contrato HTTP: status, delegação para a facade e a presença do
+ * manual em toda resposta.
+ */
+@ExtendWith(MockitoExtension.class)
+class AgroCalculationControllerTest {
+
+    @Mock
+    private AgroCalculatorModuleFacade facade;
+
+    @InjectMocks
+    private AgroCalculationController controller;
+
+    @Test
+    void calculateSoilFertilityIndices_validRequest_retornaOkComFonteDoManual() {
+        when(facade.calculateFertilityIndices(any())).thenReturn(new SoilFertilityIndices(
+                new BigDecimal("4.00"), new BigDecimal("4.40"), new BigDecimal("10.00"),
+                new BigDecimal("40.0"), new BigDecimal("9.1"), AluminumSaturationClass.LOW,
+                AgronomicMethod.SOIL_FERTILITY_INDICES));
+
+        SoilSampleRequest request = new SoilSampleRequest(
+                new BigDecimal("2.5"), new BigDecimal("1.2"), new BigDecimal("0.3"),
+                null, new BigDecimal("0.4"), new BigDecimal("6.0"), CationUnit.CMOLC_DM3);
+
+        ResponseEntity<SoilFertilityIndicesResponse> result =
+                controller.calculateSoilFertilityIndices(request);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(result.getBody().baseSaturation()).isEqualByComparingTo("40.0");
+        assertThat(result.getBody().aluminumSaturationClass()).isEqualTo("LOW");
+        assertThat(result.getBody().method().source()).contains("Manual de Métodos de Análise de Solo");
+    }
+
+    @Test
+    void calculateLimingRequirement_validRequest_retornaOkComDose() {
+        when(facade.calculateLimingRequirement(any())).thenReturn(new LimingRequirement(
+                new BigDecimal("40.0"), new BigDecimal("70.0"), new BigDecimal("10.00"),
+                new BigDecimal("1.18"), new BigDecimal("3.53"), null,
+                AgronomicMethod.LIMING_BASE_SATURATION));
+
+        LimingRequirementRequest request = new LimingRequirementRequest(
+                new SoilSampleRequest(new BigDecimal("2.5"), new BigDecimal("1.2"), new BigDecimal("0.3"),
+                        null, new BigDecimal("0.4"), new BigDecimal("6.0"), CationUnit.CMOLC_DM3),
+                new BigDecimal("70"), new BigDecimal("85"), null, null);
+
+        ResponseEntity<LimingRequirementResponse> result = controller.calculateLimingRequirement(request);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(result.getBody().dosePerHectareTons()).isEqualByComparingTo("3.53");
+        assertThat(result.getBody().method().source()).contains("Circular Técnica, 33");
+    }
+
+    @Test
+    void calculateGypsumRequirement_validRequest_retornaOkComIndicacao() {
+        when(facade.calculateGypsumRequirement(any())).thenReturn(new GypsumRequirement(
+                new BigDecimal("1750"), null, GypsumRecommendation.RECOMMENDED,
+                "Saturação por alumínio de 25% na subsuperfície, acima do limite de 20%.",
+                AgronomicMethod.GYPSUM_CLAY_CONTENT));
+
+        GypsumRequirementRequest request = new GypsumRequirementRequest(
+                new BigDecimal("35"), ClayUnit.PERCENT, CropCycleType.ANNUAL,
+                new BigDecimal("25"), null, null, null, null);
+
+        ResponseEntity<GypsumRequirementResponse> result = controller.calculateGypsumRequirement(request);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(result.getBody().recommendation()).isEqualTo("RECOMMENDED");
+        assertThat(result.getBody().method().source()).contains("Circular Técnica, 32");
+    }
+
+    @Test
+    void listMethods_semParametro_retornaTodosOsMetodosComFormulaEFonte() {
+        ResponseEntity<List<MethodReferenceResponse>> result = controller.listMethods();
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(result.getBody()).hasSize(AgronomicMethod.values().length);
+        assertThat(result.getBody()).allSatisfy(method -> {
+            assertThat(method.formula()).isNotBlank();
+            assertThat(method.source()).isNotBlank();
+            assertThat(method.assumptions()).isNotEmpty();
+        });
+    }
+}

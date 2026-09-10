@@ -1,0 +1,139 @@
+package com.safralogic.backend.modules.agrocalculator.api.controller;
+
+import java.util.Arrays;
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
+
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.GypsumRequirementRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequirementRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequirementResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.MethodReferenceResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertilityIndicesResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.SmpLimingRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.SmpLimingResponse;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
+import com.safralogic.backend.modules.agrocalculator.application.facade.AgroCalculatorModuleFacade;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Calculadora agronômica: cálculos puros sobre os teores de um laudo, sem
+ * persistência. Toda resposta traz o manual que sustenta a conta.
+ */
+@Slf4j
+@RestController
+@RequestMapping("/api/v1/agro-calculations")
+@RequiredArgsConstructor
+@Tag(name = "Agro Calculations", description = "Calculadora agronômica a partir dos dados da análise de solo")
+public class AgroCalculationController {
+
+    private final AgroCalculatorModuleFacade facade;
+
+    @PostMapping("/soil-fertility-indices")
+    @Operation(summary = "Índices do complexo sortivo", description = """
+            Calcula soma de bases, CTC efetiva, CTC total, saturação por bases (V%) e saturação por
+            alumínio (m%) a partir dos teores do laudo. Quando o laudo não informa o alumínio
+            trocável, a CTC efetiva e o m% voltam nulos em vez de zero.
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Índices calculados"),
+            @ApiResponse(responseCode = "400", description = "Teores inválidos ou CTC total igual a zero", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<SoilFertilityIndicesResponse> calculateSoilFertilityIndices(
+            @RequestBody @Valid SoilSampleRequest request) {
+
+        log.debug("Calculando índices do complexo sortivo. unidade={}", request.unit());
+        return ResponseEntity.ok(
+                SoilFertilityIndicesResponse.from(facade.calculateFertilityIndices(request.toDomain())));
+    }
+
+    @PostMapping("/liming-smp")
+    @Operation(summary = "Necessidade de calagem pelo índice SMP (RS e SC)", description = """
+            Método oficial do Rio Grande do Sul e de Santa Catarina: a dose vem da Tabela 6.2
+            do Manual de Adubação e de Calagem RS/SC, indexada pelo índice SMP e pelo pH em
+            água desejado, e é corrigida pelo PRNT do calcário disponível.
+            Informe a UF da propriedade para receber o aviso quando o método não for o da região.
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Dose de calcário calculada"),
+            @ApiResponse(responseCode = "400", description = "Índice SMP fora da faixa da tabela ou dados inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<SmpLimingResponse> calculateSmpLiming(
+            @RequestBody @Valid SmpLimingRequest request) {
+
+        log.debug("Calagem pelo SMP. indice={}, pH alvo={}", request.smpIndex(), request.targetPh());
+        return ResponseEntity.ok(SmpLimingResponse.from(
+                facade.calculateSmpLiming(request.toDomain()),
+                SoilRegion.ofUf(request.stateUf())));
+    }
+
+    @PostMapping("/liming")
+    @Operation(summary = "Necessidade de calagem", description = """
+            Método da saturação por bases: NC (t/ha) = T x (V2 - V1) / 100 x 100/PRNT.
+            Devolve dose zero quando a saturação atual já alcança a desejada.
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Dose de calcário calculada"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos para o cálculo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<LimingRequirementResponse> calculateLimingRequirement(
+            @RequestBody @Valid LimingRequirementRequest request) {
+
+        log.debug("Calculando calagem. V2={}, PRNT={}", request.targetBaseSaturation(), request.limestonePrnt());
+        return ResponseEntity.ok(
+                LimingRequirementResponse.from(
+                        facade.calculateLimingRequirement(request.toDomain()),
+                        SoilRegion.ofUf(request.stateUf())));
+    }
+
+    @PostMapping("/gypsum")
+    @Operation(summary = "Necessidade de gesso agrícola", description = """
+            Dose em função do teor de argila (50 x argila% para anuais, 75 x argila% para perenes).
+            A indicação depende da camada subsuperficial: sem esse dado a resposta é UNDETERMINED,
+            nunca "não precisa".
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Dose de gesso calculada"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos para o cálculo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<GypsumRequirementResponse> calculateGypsumRequirement(
+            @RequestBody @Valid GypsumRequirementRequest request) {
+
+        log.debug("Calculando gessagem. ciclo={}, argila={}", request.cropCycleType(), request.clayContent());
+        return ResponseEntity.ok(
+                GypsumRequirementResponse.from(
+                        facade.calculateGypsumRequirement(request.toDomain()),
+                        SoilRegion.ofUf(request.stateUf())));
+    }
+
+    @GetMapping("/methods")
+    @Operation(summary = "Métodos e manuais utilizados", description = """
+            Lista os cálculos disponíveis com fórmula, fonte bibliográfica e premissas, para o
+            agrônomo conferir a metodologia antes de usar os resultados.
+            """)
+    @ApiResponse(responseCode = "200", description = "Métodos disponíveis")
+    public ResponseEntity<List<MethodReferenceResponse>> listMethods() {
+        return ResponseEntity.ok(Arrays.stream(AgronomicMethod.values())
+                .map(MethodReferenceResponse::from)
+                .toList());
+    }
+}

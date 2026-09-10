@@ -8,11 +8,16 @@ import static org.mockito.Mockito.*;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
+import org.mockito.ArgumentCaptor;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.anyString;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -42,6 +47,8 @@ class UploadSoilAnalysisServiceTest {
         private StorageUploadPort storageUploadPort;
         @Mock
         private CycleFindPort cycleFindPort;
+        @Mock
+        private ApplicationEventPublisher eventPublisher;
 
         @InjectMocks
         private UploadSoilAnalysisService service;
@@ -143,5 +150,35 @@ class UploadSoilAnalysisServiceTest {
                 assertThat(ex.getSoilAnalysisErrorCode()).isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED);
                 verify(storageUploadPort).upload(any(byte[].class), anyString(), anyString());
                 verifyNoInteractions(savePort);
+        }
+        /**
+         * Bug real: a chave era só "pasta/AAAA-MM-DD-nomearquivo". Subir o mesmo
+         * nome de arquivo duas vezes no mesmo dia gerava a MESMA chave — o MinIO
+         * sobrescrevia o objeto anterior e só então o INSERT batia na constraint
+         * unique de object_key, devolvendo ao usuário um erro que apontava para o
+         * storage. Relatórios já resolviam isso com UUID; análise de solo não.
+         */
+        @Test
+        void execute_mesmoArquivoNoMesmoDia_geraChavesDiferentes() {
+                Long fieldId = 10L;
+                when(cycleFindPort.findActiveByFieldId(fieldId))
+                                .thenReturn(Optional.of(Cycle.builder().id(20L).build()));
+                when(savePort.save(any())).thenReturn(SoilAnalysis.builder().id(1L).build());
+                when(storageUploadPort.upload(any(byte[].class), anyString(), anyString()))
+                                .thenReturn("qualquer");
+
+                MockMultipartFile arquivo = new MockMultipartFile(
+                                "file", "analise.pdf", "application/pdf", "conteudo".getBytes());
+
+                service.execute(fieldId, arquivo);
+                service.execute(fieldId, arquivo);
+
+                ArgumentCaptor<String> chaves = ArgumentCaptor.forClass(String.class);
+                verify(storageUploadPort, times(2))
+                                .upload(any(byte[].class), anyString(), chaves.capture());
+
+                assertThat(chaves.getAllValues().get(0))
+                                .isNotEqualTo(chaves.getAllValues().get(1));
+                assertThat(chaves.getAllValues()).allMatch(k -> k.endsWith("analise.pdf"));
         }
 }

@@ -1,0 +1,64 @@
+package com.safralogic.backend.modules.agrocalculator.application.facade;
+
+import org.springframework.stereotype.Component;
+
+import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
+import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
+import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Não há service de aplicação entre a facade e os calculadores porque não há o
+ * que orquestrar: o cálculo é puro, sem banco, sem I/O e sem transação.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class AgroCalculatorModuleFacadeImpl implements AgroCalculatorModuleFacade {
+
+    private final SoilFertilityIndicesCalculator soilFertilityIndicesCalculator;
+    private final SmpLimingCalculator smpLimingCalculator;
+    private final LimingRequirementCalculator limingRequirementCalculator;
+    private final GypsumRequirementCalculator gypsumRequirementCalculator;
+
+    @Override
+    public SoilFertilityIndices calculateFertilityIndices(SoilSample sample) {
+        SoilFertilityIndices indices = soilFertilityIndicesCalculator.calculate(sample);
+        log.info("Facade: índices do complexo sortivo calculados. V={}%, m={}%",
+                indices.baseSaturation(), indices.aluminumSaturation());
+        return indices;
+    }
+
+    @Override
+    public LimingRequirement calculateLimingRequirement(LimingRequirementDomainRequest request) {
+        LimingRequirement requirement = limingRequirementCalculator.calculate(request);
+        log.info("Facade: calagem calculada. dose={} t/ha, V1={}%, V2={}%",
+                requirement.dosePerHectareTons(), requirement.currentBaseSaturation(),
+                requirement.targetBaseSaturation());
+        return requirement;
+    }
+
+    @Override
+    public GypsumRequirement calculateGypsumRequirement(GypsumRequirementDomainRequest request) {
+        GypsumRequirement requirement = gypsumRequirementCalculator.calculate(request);
+        log.info("Facade: gessagem calculada. dose={} kg/ha, indicação={}",
+                requirement.dosePerHectareKg(), requirement.recommendation());
+        return requirement;
+    }
+
+    @Override
+    public SmpLiming calculateSmpLiming(SmpLimingDomainRequest request) {
+        return smpLimingCalculator.calculate(request);
+    }
+}

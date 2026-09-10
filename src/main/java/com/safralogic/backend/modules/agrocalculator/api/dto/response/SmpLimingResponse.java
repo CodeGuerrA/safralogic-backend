@@ -1,0 +1,35 @@
+package com.safralogic.backend.modules.agrocalculator.api.dto.response;
+
+import java.math.BigDecimal;
+
+import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Dose de calcário pelo índice SMP")
+public record SmpLimingResponse(
+
+        @Schema(description = "Índice SMP informado", example = "5.7") BigDecimal smpIndex,
+        @Schema(description = "pH em água desejado", example = "6,0") String targetPh,
+        @Schema(description = "Dose da tabela, para calcário PRNT 100%", example = "4.8") BigDecimal tabulatedDoseTons,
+        @Schema(description = "PRNT informado", example = "85") BigDecimal limestonePrnt,
+        @Schema(description = "Fator de correção 100/PRNT", example = "1.18") BigDecimal correctionFactor,
+        @Schema(description = "Dose corrigida, em t/ha", example = "5.65") BigDecimal dosePerHectareTons,
+        @Schema(description = "Total para a área, em toneladas") BigDecimal totalTons,
+        @Schema(description = "Aviso quando o método não é o da região da propriedade") String regionWarning,
+        @Schema(description = "Método, fórmula, fonte e premissas") MethodReferenceResponse method) {
+
+    public static SmpLimingResponse from(SmpLiming liming, SoilRegion regiao) {
+        return new SmpLimingResponse(
+                liming.smpIndex(),
+                liming.targetPh().getLabel(),
+                liming.tabulatedDoseTons(),
+                liming.limestonePrnt(),
+                liming.correctionFactor(),
+                liming.dosePerHectareTons(),
+                liming.totalTons(),
+                regiao.avisoDeMetodo(liming.method()),
+                MethodReferenceResponse.from(liming.method()));
+    }
+}

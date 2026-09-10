@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.soilanalysis.application.facade;
 
 import java.io.InputStream;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -9,6 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.soilanalysis.application.service.*;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +26,8 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     private final ListSoilAnalysesService listService;
     private final DeleteSoilAnalysisService deleteService;
     private final GetSoilAnalysisPdfService getPdfService;
+    private final ExtractSoilAnalysisService extractService;
+    private final ListSoilAnalysisLayersService listLayersService;
 
     @Override
     public SoilAnalysis upload(Long fieldId, MultipartFile file) {
@@ -59,5 +63,15 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     public Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable) {
         log.debug("Facade: listando análises do ciclo. cycleId={}", cycleId);
         return listSoilAnalysesByCycleService.execute(cycleId, pageable);
+    }
+
+    @Override
+    public void reextract(Long id) {
+        extractService.execute(id);
+    }
+
+    @Override
+    public List<SoilAnalysisLayer> listLayers(Long id) {
+        return listLayersService.execute(id);
     }
 }

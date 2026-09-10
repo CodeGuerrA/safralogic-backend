@@ -1,0 +1,95 @@
+package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity;
+
+import java.math.BigDecimal;
+
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+
+/**
+ * Uma profundidade de amostragem, com os teores JÁ NORMALIZADOS: cátions em
+ * cmolc/dm3 e argila em %. A unidade original fica no raw_extraction da
+ * análise, para auditar a conversão.
+ *
+ * A constraint de profundidade é a barreira de idempotência: reprocessar a
+ * mesma análise atualiza a camada em vez de duplicá-la.
+ */
+@Entity
+@Table(name = "soil_analysis_layers", uniqueConstraints = @UniqueConstraint(name = "uk_soil_analysis_layer_row", columnNames = {
+        "soil_analysis_id", "row_index" }), indexes = @Index(name = "idx_soil_analysis_layers_analysis_id", columnList = "soil_analysis_id"))
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class SoilAnalysisLayerJpaEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false, updatable = false)
+    private Long id;
+
+    @Column(name = "soil_analysis_id", nullable = false)
+    private Long soilAnalysisId;
+
+    /**
+     * Ordem da linha no laudo. É a chave natural: laudo do Cerrado traz uma linha
+     * por profundidade, laudo do Sul traz uma linha por amostra sem profundidade
+     * nenhuma. A ordem sempre existe, a profundidade nem sempre.
+     */
+    @Column(name = "row_index", nullable = false)
+    private Integer rowIndex;
+
+    /** Identificação da amostra como o laudo imprime, quando existe. */
+    @Column(name = "sample_label", length = 60)
+    private String sampleLabel;
+
+    @Column(name = "depth_from_cm")
+    private Integer depthFromCm;
+
+    @Column(name = "depth_to_cm")
+    private Integer depthToCm;
+
+    @Column(name = "calcium", precision = 12, scale = 4)
+    private BigDecimal calcium;
+
+    @Column(name = "magnesium", precision = 12, scale = 4)
+    private BigDecimal magnesium;
+
+    @Column(name = "potassium", precision = 12, scale = 4)
+    private BigDecimal potassium;
+
+    @Column(name = "sodium", precision = 12, scale = 4)
+    private BigDecimal sodium;
+
+    @Column(name = "aluminum", precision = 12, scale = 4)
+    private BigDecimal aluminum;
+
+    @Column(name = "potential_acidity", precision = 12, scale = 4)
+    private BigDecimal potentialAcidity;
+
+    @Column(name = "clay_percent", precision = 6, scale = 3)
+    private BigDecimal clayPercent;
+
+    @Column(name = "ph_water", precision = 4, scale = 2)
+    private BigDecimal phWater;
+
+    /** Índice SMP, quando o laudo traz (padrão RS/SC). */
+    @Column(name = "smp_index", precision = 4, scale = 2)
+    private BigDecimal smpIndex;
+
+    @Column(name = "organic_matter", precision = 8, scale = 3)
+    private BigDecimal organicMatter;
+
+    @Column(name = "phosphorus", precision = 10, scale = 3)
+    private BigDecimal phosphorus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "consistency_status", length = 20)
+    private ConsistencyStatus consistencyStatus;
+
+    @Column(name = "max_divergence_pct", precision = 8, scale = 3)
+    private BigDecimal maxDivergencePct;
+}
