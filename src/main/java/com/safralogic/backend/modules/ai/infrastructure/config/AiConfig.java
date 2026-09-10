@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ai.infrastructure.config;
 import java.time.Duration;
 
 import org.springframework.ai.anthropic.AnthropicChatOptions;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvisor;
@@ -106,8 +107,16 @@ public class AiConfig {
         }
 
         @Bean
-        public ChatClient ocrAgent(ChatClient.Builder builder) {
-                return builder.build();
+        public ChatClient ocrAgent(ChatClient.Builder builder,
+                        @Value("${safralogic.ai.ocr-model}") String ocrModel) {
+                // Sem override, este agente caia no modelo global (application.properties),
+                // que estava aposentado e sequer aceita PDF. A leitura do laudo depende
+                // de entrada multimodal em PDF, suportada pelo modulo Anthropic.
+                return builder
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model(ocrModel)
+                                                .build())
+                                .build();
         }
 
         @Bean
