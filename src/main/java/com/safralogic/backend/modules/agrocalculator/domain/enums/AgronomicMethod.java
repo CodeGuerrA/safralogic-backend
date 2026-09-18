@@ -66,7 +66,28 @@ public enum AgronomicMethod {
                     "pH de referência conforme a cultura (Tabela 6.1 do manual): 6,0 para a maioria "
                             + "dos grãos; 5,5 em plantio direto consolidado",
                     "O manual desaconselha calagem quando a saturação por bases já supera 80%",
-                    "Calibrado para os solos do RS e de SC"));
+                    "Calibrado para os solos do RS e de SC")),
+
+    CATION_BALANCE(
+            "Balanço de cátions: relações entre bases e participação de Ca, Mg e K na CTC a pH 7,0",
+            "Ca/Mg | Ca/K | Mg/K | (Ca+Mg)/K | %Ca = 100 x Ca/T | %Mg = 100 x Mg/T | %K = 100 x K/T, "
+                    + "com T = SB + (H+Al)",
+            "LOPES, A. S.; GUILHERME, L. R. G. Interpretação de análise de solo: conceitos e "
+                    + "aplicações. Ed. rev. São Paulo: ANDA, 2004. (Boletim Técnico, 2). "
+                    + "Participações: balanço teórico ideal de saturação de cátions da CTC a pH 7,0 "
+                    + "(Ca 60-70%, Mg 10-20%, K 2-5%). Relações: Tabela 5A do anexo, coluna "
+                    + "\"Adequado\" (adaptada de SOUSA & LOBATO, 2002): Ca/Mg 2-10, Ca/K 15-25, "
+                    + "Mg/K 5-15, (Ca+Mg)/K 20-30.",
+            List.of(
+                    "Teores trocáveis da camada arável em cmolc/dm3 ou mmolc/dm3; as relações "
+                            + "independem da unidade e as participações usam a CTC a pH 7,0 (T)",
+                    "ADEQUATE é a faixa \"Adequado\" da fonte; abaixo dela ficam os níveis "
+                            + "\"Baixo\" e \"Médio\" da Tabela 5A (BELOW_RANGE) e acima, o "
+                            + "\"Alto\" (ABOVE_RANGE)",
+                    "Relação com divisor zero (Mg ou K ausentes na amostra) vem nula, com o "
+                            + "motivo, em vez de erro",
+                    "A fonte ressalva que a relação Ca:Mg deve ficar entre 1:1 e 10:1, "
+                            + "respeitando-se sempre o teor mínimo de 0,5 cmolc/dm3"));
 
     private final String methodName;
     private final String formula;

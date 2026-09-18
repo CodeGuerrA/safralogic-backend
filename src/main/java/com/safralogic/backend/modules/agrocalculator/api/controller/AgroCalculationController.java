@@ -15,6 +15,7 @@ import jakarta.validation.Valid;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.GypsumRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.CationBalanceResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.MethodReferenceResponse;
@@ -64,6 +65,25 @@ public class AgroCalculationController {
         log.debug("Calculando índices do complexo sortivo. unidade={}", request.unit());
         return ResponseEntity.ok(
                 SoilFertilityIndicesResponse.from(facade.calculateFertilityIndices(request.toDomain())));
+    }
+
+    @PostMapping("/cation-balance")
+    @Operation(summary = "Balanço de cátions", description = """
+            Relações Ca/Mg, Ca/K, Mg/K e (Ca+Mg)/K e participação de Ca, Mg e K na CTC a pH 7,0
+            (100 x cátion / T), cada uma com a interpretação e a faixa adequada usada
+            (Lopes & Guilherme, Boletim Técnico 2, ANDA). Quando Mg ou K é zero, a relação
+            correspondente volta nula com o motivo, sem erro.
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Balanço calculado"),
+            @ApiResponse(responseCode = "400", description = "Teores inválidos ou CTC total igual a zero", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<CationBalanceResponse> calculateCationBalance(
+            @RequestBody @Valid SoilSampleRequest request) {
+
+        log.debug("Calculando balanço de cátions. unidade={}", request.unit());
+        return ResponseEntity.ok(
+                CationBalanceResponse.from(facade.calculateCationBalance(request.toDomain())));
     }
 
     @PostMapping("/liming-smp")

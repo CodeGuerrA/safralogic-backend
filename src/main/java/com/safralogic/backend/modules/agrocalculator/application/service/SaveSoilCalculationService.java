@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculati
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationSavePort;
+import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
@@ -58,10 +59,16 @@ public class SaveSoilCalculationService {
     private final SoilFertilityIndicesCalculator soilFertilityIndicesCalculator;
     private final LimingRequirementCalculator limingRequirementCalculator;
     private final GypsumRequirementCalculator gypsumRequirementCalculator;
+    private final CationBalanceCalculator cationBalanceCalculator;
 
     public SoilCalculation saveFertilityIndices(Long fieldId, SoilSample sample, String userId) {
         return persist(fieldId, userId, AgronomicMethod.SOIL_FERTILITY_INDICES,
                 sample, soilFertilityIndicesCalculator.calculate(sample));
+    }
+
+    public SoilCalculation saveCationBalance(Long fieldId, SoilSample sample, String userId) {
+        return persist(fieldId, userId, AgronomicMethod.CATION_BALANCE,
+                sample, cationBalanceCalculator.calculate(sample));
     }
 
     public SoilCalculation saveLiming(Long fieldId, LimingRequirementDomainRequest request, String userId) {

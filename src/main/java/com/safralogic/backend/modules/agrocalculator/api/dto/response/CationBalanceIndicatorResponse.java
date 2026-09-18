@@ -1,0 +1,31 @@
+package com.safralogic.backend.modules.agrocalculator.api.dto.response;
+
+import java.math.BigDecimal;
+
+import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalanceIndicator;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/**
+ * Valor e interpretação vêm nulos quando o divisor é zero; o motivo diz por
+ * quê. A faixa adequada acompanha sempre, para o agrônomo conferir a leitura.
+ */
+@Schema(description = "Indicador do balanço de cátions com a faixa adequada usada na interpretação")
+public record CationBalanceIndicatorResponse(
+        @Schema(description = "Valor arredondado a uma casa; nulo quando o divisor é zero", example = "4.0") BigDecimal value,
+        @Schema(description = "Posição em relação à faixa adequada", example = "ADEQUATE") String interpretation,
+        @Schema(description = "Interpretação por extenso", example = "Dentro da faixa adequada") String interpretationDescription,
+        @Schema(description = "Limite inferior da faixa adequada (inclusivo)", example = "2") BigDecimal adequateLowerBound,
+        @Schema(description = "Limite superior da faixa adequada (inclusivo)", example = "10") BigDecimal adequateUpperBound,
+        @Schema(description = "Motivo quando a relação não pode ser calculada", example = "Potássio igual a zero na amostra: relação Ca/K indefinida.") String reason) {
+
+    public static CationBalanceIndicatorResponse from(CationBalanceIndicator indicator) {
+        return new CationBalanceIndicatorResponse(
+                indicator.value(),
+                indicator.interpretation() == null ? null : indicator.interpretation().name(),
+                indicator.interpretation() == null ? null : indicator.interpretation().getDescription(),
+                indicator.adequateLowerBound(),
+                indicator.adequateUpperBound(),
+                indicator.reason());
+    }
+}

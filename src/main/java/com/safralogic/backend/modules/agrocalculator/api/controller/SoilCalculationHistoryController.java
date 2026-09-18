@@ -61,6 +61,23 @@ public class SoilCalculationHistoryController {
                 saveService.saveFertilityIndices(fieldId, request.toDomain(), jwt.getSubject())));
     }
 
+    @PostMapping("/fields/{fieldId}/agro-calculations/cation-balance")
+    @Operation(summary = "Calcula e grava o balanço de cátions no histórico do talhão")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Cálculo gravado"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Talhão não encontrado para este usuário", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<SoilCalculationResponse> saveCationBalance(
+            @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
+            @RequestBody @Valid SoilSampleRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        log.info("Gravando balanço de cátions no histórico: fieldId={}", fieldId);
+        return created(SoilCalculationResponse.from(
+                saveService.saveCationBalance(fieldId, request.toDomain(), jwt.getSubject())));
+    }
+
     @PostMapping("/fields/{fieldId}/agro-calculations/liming")
     @Operation(summary = "Calcula e grava a necessidade de calagem no histórico do talhão")
     @ApiResponses({
