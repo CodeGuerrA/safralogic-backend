@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMetho
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationSavePort;
+import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
@@ -54,6 +56,9 @@ class SaveSoilCalculationServiceTest {
 
     @Spy
     private final GypsumRequirementCalculator gypsumCalculator = new GypsumRequirementCalculator();
+
+    @Spy
+    private final CationBalanceCalculator cationBalanceCalculator = new CationBalanceCalculator();
 
     @InjectMocks
     private SaveSoilCalculationService service;
@@ -95,6 +100,39 @@ class SaveSoilCalculationServiceTest {
         assertThat(saved.getSource()).contains("Circular Técnica, 33");
         assertThat(saved.getInput()).containsKey("targetBaseSaturation");
         assertThat(saved.getResult().get("dosePerHectareTons").toString()).isEqualTo("3.00");
+        assertThat(saved.getResult()).doesNotContainKey("method");
+    }
+
+    @Test
+    void saveCationBalance_validRequest_gravaIndicadoresComFaixaEMotivoNoSnapshot() {
+        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
+        when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        SoilSample withoutPotassium = new SoilSample(
+                new BigDecimal("0.4"), new BigDecimal("0.1"), BigDecimal.ZERO,
+                null, new BigDecimal("1.5"), new BigDecimal("5.2"), CationUnit.CMOLC_DM3);
+
+        service.saveCationBalance(7L, withoutPotassium, "user-1");
+
+        ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
+        verify(savePort).save(captor.capture());
+        SoilCalculation saved = captor.getValue();
+
+        assertThat(saved.getMethod()).isEqualTo(AgronomicMethod.CATION_BALANCE);
+        assertThat(saved.getSource()).contains("ANDA");
+        assertThat(saved.getInput().get("potassium").toString()).isEqualTo("0");
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> caMg = (Map<String, Object>) saved.getResult().get("calciumMagnesiumRatio");
+        assertThat(caMg.get("value").toString()).isEqualTo("4.0");
+        assertThat(caMg.get("interpretation")).isEqualTo("ADEQUATE");
+        assertThat(caMg.get("adequateUpperBound").toString()).isEqualTo("10");
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> caK = (Map<String, Object>) saved.getResult().get("calciumPotassiumRatio");
+        assertThat(caK.get("value")).isNull();
+        assertThat(caK.get("reason").toString()).contains("Potássio igual a zero");
         assertThat(saved.getResult()).doesNotContainKey("method");
     }
 

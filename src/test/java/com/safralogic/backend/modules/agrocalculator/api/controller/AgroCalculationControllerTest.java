@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.GypsumRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.CationBalanceResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.MethodReferenceResponse;
@@ -25,10 +26,13 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertil
 import com.safralogic.backend.modules.agrocalculator.application.facade.AgroCalculatorModuleFacade;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AluminumSaturationClass;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.CationBalanceRange;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalance;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalanceIndicator;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
@@ -64,6 +68,38 @@ class AgroCalculationControllerTest {
         assertThat(result.getBody().baseSaturation()).isEqualByComparingTo("40.0");
         assertThat(result.getBody().aluminumSaturationClass()).isEqualTo("LOW");
         assertThat(result.getBody().method().source()).contains("Manual de Métodos de Análise de Solo");
+    }
+
+    @Test
+    void calculateCationBalance_validRequest_retornaOkComFaixaEMotivoDoDivisorZero() {
+        CationBalanceIndicator caMg = CationBalanceIndicator.of(
+                new BigDecimal("4.0"), CationBalanceRange.CALCIUM_MAGNESIUM_RATIO);
+        CationBalanceIndicator undefinedByPotassium = CationBalanceIndicator.undefined(
+                CationBalanceRange.CALCIUM_POTASSIUM_RATIO, "Potássio igual a zero na amostra: relação Ca/K indefinida.");
+        when(facade.calculateCationBalance(any())).thenReturn(new CationBalance(
+                caMg, undefinedByPotassium, undefinedByPotassium, undefinedByPotassium,
+                CationBalanceIndicator.of(new BigDecimal("7.0"), CationBalanceRange.CALCIUM_SATURATION),
+                CationBalanceIndicator.of(new BigDecimal("1.7"), CationBalanceRange.MAGNESIUM_SATURATION),
+                CationBalanceIndicator.of(new BigDecimal("0.0"), CationBalanceRange.POTASSIUM_SATURATION),
+                AgronomicMethod.CATION_BALANCE));
+
+        SoilSampleRequest request = new SoilSampleRequest(
+                new BigDecimal("0.4"), new BigDecimal("0.1"), BigDecimal.ZERO,
+                null, new BigDecimal("1.5"), new BigDecimal("5.2"), CationUnit.CMOLC_DM3);
+
+        ResponseEntity<CationBalanceResponse> result = controller.calculateCationBalance(request);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(result.getBody().calciumMagnesiumRatio().value()).isEqualByComparingTo("4.0");
+        assertThat(result.getBody().calciumMagnesiumRatio().interpretation()).isEqualTo("ADEQUATE");
+        assertThat(result.getBody().calciumMagnesiumRatio().interpretationDescription())
+                .isEqualTo("Dentro da faixa adequada");
+        assertThat(result.getBody().calciumMagnesiumRatio().adequateLowerBound()).isEqualByComparingTo("2");
+        assertThat(result.getBody().calciumMagnesiumRatio().adequateUpperBound()).isEqualByComparingTo("10");
+        assertThat(result.getBody().calciumPotassiumRatio().value()).isNull();
+        assertThat(result.getBody().calciumPotassiumRatio().interpretation()).isNull();
+        assertThat(result.getBody().calciumPotassiumRatio().reason()).contains("Potássio igual a zero");
+        assertThat(result.getBody().method().source()).contains("LOPES").contains("ANDA");
     }
 
     @Test
