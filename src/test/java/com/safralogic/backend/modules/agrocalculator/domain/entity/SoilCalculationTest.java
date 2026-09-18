@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 
@@ -28,6 +30,17 @@ class SoilCalculationTest {
         assertThat(calculation.getFormula()).isEqualTo(AgronomicMethod.LIMING_BASE_SATURATION.getFormula());
         assertThat(calculation.getSource()).contains("Circular Técnica, 33");
         assertThat(calculation.getCreatedBy()).isEqualTo("user-123");
+    }
+
+    /** Limites das colunas method_name/formula/source em SoilCalculationJpaEntity. */
+    @ParameterizedTest
+    @EnumSource(AgronomicMethod.class)
+    void of_everyMethod_cabeNasColunasDoHistorico(AgronomicMethod method) {
+        SoilCalculation calculation = SoilCalculation.of(7L, null, method, Map.of(), Map.of(), "user-123");
+
+        assertThat(calculation.getMethodName()).hasSizeLessThanOrEqualTo(200);
+        assertThat(calculation.getFormula()).hasSizeLessThanOrEqualTo(500);
+        assertThat(calculation.getSource()).hasSizeLessThanOrEqualTo(1000);
     }
 
     @Test

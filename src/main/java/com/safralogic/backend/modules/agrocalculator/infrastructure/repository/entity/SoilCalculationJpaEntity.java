@@ -11,6 +11,7 @@ import org.hibernate.type.SqlTypes;
 import jakarta.persistence.*;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.converter.AgronomicMethodConverter;
 
 import lombok.*;
 
@@ -45,7 +46,8 @@ public class SoilCalculationJpaEntity {
     @Column(name = "cycle_id", updatable = false)
     private Long cycleId;
 
-    @Enumerated(EnumType.STRING)
+    // Converter em vez de @Enumerated: evita o CHECK gerado pelo Hibernate (ver AgronomicMethodConverter).
+    @Convert(converter = AgronomicMethodConverter.class)
     @Column(name = "method", nullable = false, length = 60, updatable = false)
     private AgronomicMethod method;
 
