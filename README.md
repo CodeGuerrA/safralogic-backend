@@ -41,7 +41,7 @@ modules/<modulo>/
   `ProducerDeletedEvent → farm`, `FarmDeletedEvent → field`, `FieldDeletedEvent → operation`,
   `UserDeletedEvent → producer/agrilibrary`, `SoilAnalysisUploadedEvent → extração assíncrona`.
 - **Exclusão lógica:** flag `active` + `@SQLRestriction` nas entidades JPA (20 entidades).
-- **Mapeamento:** MapStruct (26 mappers, validados em compilação, sem reflection).
+- **Mapeamento:** MapStruct (28 mappers, validados em compilação, sem reflection).
 - **`shared/`:** segurança (`SecurityConfig`, `JwtAuthConverter`, `RateLimitingFilter`),
   handler global de exceções e utilitários.
 
