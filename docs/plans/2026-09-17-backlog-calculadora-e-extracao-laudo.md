@@ -134,14 +134,17 @@
 
 ## Lista 2 — Extração: qualidade da leitura
 
-### EXT-01 · Reconferir m% e CTC efetiva (hoje só SB, T e V%)
-**Por quê:** `declaredAluminumSaturation` é lido do laudo e ignorado na reconferência. Al errado passa despercebido — e Al é o que decide gesso.
+### EXT-01 · Reconferir m% por índice (hoje só SB, T e V%) — ✅ implementado em 2026-09-25
+**Por quê:** `declaredAluminumSaturation` era lido do laudo e ignorado na reconferência. Al errado passava despercebido — e Al é o que decide gesso.
 **Critérios de aceite**
-- [ ] Reconferência inclui m% (`100 × Al / t`) quando Al e m% declarado existem.
-- [ ] Persistir a divergência **por índice** (`sb`, `totalCec`, `baseSaturation`, `aluminumSaturation`), não só o máximo — o agrônomo precisa saber qual coluna está suspeita.
-- [ ] `maxDivergencePct` continua existindo (compatibilidade) e passa a ser derivado do detalhe.
-- [ ] Teste: laudo com Al trocado de coluna marca `DIVERGENT` só em m%.
-**Âncoras:** `ExtractSoilAnalysisService.reconferir()`, `SoilAnalysisLayer`, `SoilAnalysisLayerJpaEntity`.
+- [x] Reconferência inclui m% (`100 × Al / t`, Manual Embrapa 2017, cap. 7) quando Al e m% declarado existem.
+- [x] Divergência **por índice** (`SUM_OF_BASES`, `TOTAL_CEC`, `BASE_SATURATION`, `ALUMINUM_SATURATION`) numa coluna jsonb `index_checks`, com calculado, declarado, divergência e status.
+- [x] `maxDivergencePct` continua existindo e passa a ser derivado do detalhe.
+- [x] Teste: laudo com Al lido da coluna vizinha marca `DIVERGENT` só no m%.
+- [x] Tela: o seletor de laudo lista cada índice suspeito por camada, com recalculado × impresso e a coluna a reler.
+**Regra do m% (decisão registrada):** 5% relativo, como SB/T/V%, dava falso alarme em laudo real e correto (UNISC: Al impresso 0,1 → m% 0,58 contra 0,7, 17% relativo). A tolerância do m% é `max(5% do impresso, arredondamento propagado)`, com o limite `100·(SB·0,05 + Al·n·0,05)/t² + 0,5 pp` (primeira ordem, pior caso — JCGM 100:2008 §5). Separa, nos laudos reais do banco, leitura correta (≤ 0,12 pp) de Al trocado de coluna (≥ 2,7 pp).
+**Fora do escopo, de propósito:** o título falava em "CTC efetiva", mas o contrato da IA não captura t declarado (`ExtractedLayer` não tem o campo). Incluí-lo muda o schema da saída estruturada — é o EXT-07, que depende do EXT-04 para medir regressão. O m% já exercita `t = SB + Al` indiretamente.
+**Âncoras:** `domain/service/LayerReconciler.java`, `domain/model/IndexCheck.java`, `SoilAnalysisLayerJpaEntity.indexChecks`, `ExtractSoilAnalysisService`; no front, `SeletorAnaliseExtraida.tsx`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** extração, qualidade
 
 ### EXT-02 · Faixas de sanidade por atributo (pega erro de unidade e troca de coluna)

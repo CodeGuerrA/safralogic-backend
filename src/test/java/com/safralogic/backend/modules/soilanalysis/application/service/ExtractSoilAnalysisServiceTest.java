@@ -30,10 +30,13 @@ import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ClayReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ReconciledIndex;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
+import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
+import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
 
@@ -53,7 +56,8 @@ class ExtractSoilAnalysisServiceTest {
     void setUp() {
         service = new ExtractSoilAnalysisService(
                 extractionPort, layerRepository, findSoilAnalysisService, getPdfService,
-                savePort, new CationConcentrationConverter(), new ObjectMapper());
+                savePort, new CationConcentrationConverter(), new LayerReconciler(),
+                new ObjectMapper());
 
         given(findSoilAnalysisService.execute(1L))
                 .willReturn(SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").build());
@@ -148,6 +152,34 @@ class ExtractSoilAnalysisServiceTest {
 
         assertThat(camadasGravadas().get(0).getConsistencyStatus())
                 .isEqualTo(ConsistencyStatus.DIVERGENT);
+    }
+
+    /*
+     * Critério do EXT-01: Al lido com o valor da coluna vizinha (H+Al 6,0) e m%
+     * impresso 9,1. SB, T e V% não usam o Al e continuam batendo; a camada tem
+     * de gravar o detalhe apontando o m% como a coluna suspeita.
+     */
+    @Test
+    void execute_aluminumReadFromNeighbourColumn_gravaDivergenciaSoNoMPercent() {
+        given(extractionPort.extract(any())).willReturn(new ExtractedSoilReport(
+                "Lab X", "2026-08-01", "P-1",
+                List.of(new ExtractedLayer(null, 0, 20,
+                        cmolc("2.5"), cmolc("1.2"), cmolc("0.3"), null, cmolc("6.0"), cmolc("6.0"),
+                        new ExtractedClay(new BigDecimal("350"), ClayReportedUnit.G_KG),
+                        new BigDecimal("5.4"), null, null, null,
+                        new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0"),
+                        new BigDecimal("9.1")))));
+
+        service.execute(1L);
+
+        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.DIVERGENT);
+        assertThat(camada.getIndexChecks()).hasSize(4);
+        assertThat(camada.getIndexChecks())
+                .filteredOn(c -> c.status() == ConsistencyStatus.DIVERGENT)
+                .extracting(IndexCheck::index)
+                .containsExactly(ReconciledIndex.ALUMINUM_SATURATION);
+        assertThat(camada.getMaxDivergencePct()).isNotNull();
     }
 
     @Test

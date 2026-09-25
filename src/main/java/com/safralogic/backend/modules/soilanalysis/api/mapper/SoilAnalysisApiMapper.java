@@ -4,10 +4,12 @@ import java.util.List;
 
 import org.mapstruct.Mapper;
 
+import com.safralogic.backend.modules.soilanalysis.api.dto.response.IndexCheckResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisLayerResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisResponse;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
+import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 
 @Mapper(componentModel = "spring")
 public interface SoilAnalysisApiMapper {
@@ -17,4 +19,6 @@ public interface SoilAnalysisApiMapper {
     SoilAnalysisLayerResponse toLayerResponse(SoilAnalysisLayer layer);
 
     List<SoilAnalysisLayerResponse> toLayerResponses(List<SoilAnalysisLayer> layers);
+
+    IndexCheckResponse toIndexCheckResponse(IndexCheck check);
 }
