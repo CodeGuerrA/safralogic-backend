@@ -30,12 +30,15 @@ import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ClayReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.PlausibleRange;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReconciledIndex;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
+import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
+import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
@@ -57,7 +60,7 @@ class ExtractSoilAnalysisServiceTest {
         service = new ExtractSoilAnalysisService(
                 extractionPort, layerRepository, findSoilAnalysisService, getPdfService,
                 savePort, new CationConcentrationConverter(), new LayerReconciler(),
-                new ObjectMapper());
+                new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper());
 
         given(findSoilAnalysisService.execute(1L))
                 .willReturn(SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").build());
@@ -180,6 +183,38 @@ class ExtractSoilAnalysisServiceTest {
                 .extracting(IndexCheck::index)
                 .containsExactly(ReconciledIndex.ALUMINUM_SATURATION);
         assertThat(camada.getMaxDivergencePct()).isNotNull();
+    }
+
+    /*
+     * Critério do EXT-02: K 117 mg/dm3 lido como cmolc. Sem faixa, a camada só
+     * saía DIVERGENT (SB e T não batem). Com faixa, o status aponta o valor
+     * impossível — que explica a divergência — e grava o campo suspeito.
+     */
+    @Test
+    void execute_potassioForaDaFaixa_marcaOutOfRangeEGravaOCampo() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("117"),
+                new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0")));
+
+        service.execute(1L);
+
+        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.OUT_OF_RANGE);
+        assertThat(camada.getOutOfRangeValues())
+                .extracting(OutOfRangeValue::attribute)
+                .containsExactly(PlausibleRange.POTASSIUM);
+        assertThat(camada.getIndexChecks()).hasSize(4);
+    }
+
+    @Test
+    void execute_tudoNaFaixa_gravaListaVaziaEMantemStatusDaReconferencia() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"),
+                new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0")));
+
+        service.execute(1L);
+
+        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.OK);
+        assertThat(camada.getOutOfRangeValues()).isEmpty();
     }
 
     @Test

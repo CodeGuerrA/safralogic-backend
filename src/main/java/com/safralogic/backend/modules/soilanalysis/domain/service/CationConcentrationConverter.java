@@ -3,12 +3,13 @@ package com.safralogic.backend.modules.soilanalysis.domain.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ClayReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExchangeableCation;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 
 /**
  * Traz o teor da unidade que o laudo imprime para a unidade canônica do
- * sistema (cmolc/dm3).
+ * sistema (cmolc/dm3 para cátions e H+Al, % para argila).
  *
  * Mora na fronteira da extração de propósito: SoilSample, CationUnit e
  * ClayUnit continuam intocados, e os três cálculos já testados não mudam.
@@ -18,6 +19,7 @@ public class CationConcentrationConverter {
     private static final int SCALE = 4;
     private static final RoundingMode MODE = RoundingMode.HALF_EVEN;
     private static final BigDecimal MMOLC_TO_CMOLC = new BigDecimal("0.1");
+    private static final BigDecimal G_KG_TO_PERCENT = new BigDecimal("0.1");
 
     /**
      * Acidez potencial (H+Al) não é um cátion com peso equivalente: é resultado
@@ -34,6 +36,14 @@ public class CationConcentrationConverter {
             throw new IllegalArgumentException("Acidez potencial não pode ser negativa: " + value);
         }
         return unit == ReportedUnit.MMOLC_DM3 ? value.multiply(MMOLC_TO_CMOLC) : value;
+    }
+
+    /** Argila: 10 g/kg = 1 %. */
+    public BigDecimal clayToPercent(BigDecimal value, ClayReportedUnit unit) {
+        if (value == null) {
+            return null;
+        }
+        return unit == ClayReportedUnit.G_KG ? value.multiply(G_KG_TO_PERCENT) : value;
     }
 
     public BigDecimal toCmolcPerDm3(BigDecimal value, ExchangeableCation cation, ReportedUnit unit) {

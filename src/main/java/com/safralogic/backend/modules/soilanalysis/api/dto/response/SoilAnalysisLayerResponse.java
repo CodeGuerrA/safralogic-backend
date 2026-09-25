@@ -23,7 +23,8 @@ public record SoilAnalysisLayerResponse(
         @Schema(description = "Índice SMP (laudos do RS e de SC)", example = "5.7") BigDecimal smpIndex,
         @Schema(description = "Matéria orgânica") BigDecimal organicMatter,
         @Schema(description = "Fósforo") BigDecimal phosphorus,
-        @Schema(description = "Reconferência contra os índices declarados pelo laudo", example = "OK") String consistencyStatus,
+        @Schema(description = "Conferência da camada: OK, DIVERGENT, NOT_POSSIBLE ou OUT_OF_RANGE (vale o mais grave)", example = "OK") String consistencyStatus,
         @Schema(description = "Maior divergência relativa entre os índices conferidos, em %") BigDecimal maxDivergencePct,
-        @Schema(description = "Conferência por índice (SB, T, V% e m%); ausente nas camadas extraídas antes desta conferência") List<IndexCheckResponse> indexChecks
+        @Schema(description = "Conferência por índice (SB, T, V% e m%); ausente nas camadas extraídas antes desta conferência") List<IndexCheckResponse> indexChecks,
+        @Schema(description = "Valores fora da faixa plausível; lista vazia quando todos estão na faixa, ausente nas camadas extraídas antes desta conferência") List<OutOfRangeValueResponse> outOfRangeValues
 ) {}

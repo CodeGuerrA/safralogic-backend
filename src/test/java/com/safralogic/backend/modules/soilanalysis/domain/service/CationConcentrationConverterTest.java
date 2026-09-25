@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ClayReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExchangeableCation;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 
@@ -111,5 +112,23 @@ class CationConcentrationConverterTest {
         assertThatThrownBy(() -> converter.toCmolcPerDm3(
                 new BigDecimal("-1"), ExchangeableCation.POTASSIUM, ReportedUnit.MG_DM3))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** Argila em g/kg vira % dividindo por 10: 350 g/kg = 35%. */
+    @Test
+    void clayToPercent_gKg_divideePorDez() {
+        assertThat(converter.clayToPercent(new BigDecimal("350"), ClayReportedUnit.G_KG))
+                .isEqualByComparingTo(new BigDecimal("35.0"));
+    }
+
+    @Test
+    void clayToPercent_percent_devolveOMesmoValor() {
+        assertThat(converter.clayToPercent(new BigDecimal("28.4"), ClayReportedUnit.PERCENT))
+                .isEqualByComparingTo(new BigDecimal("28.4"));
+    }
+
+    @Test
+    void clayToPercent_nullValue_retornaNull() {
+        assertThat(converter.clayToPercent(null, ClayReportedUnit.G_KG)).isNull();
     }
 }

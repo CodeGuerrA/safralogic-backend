@@ -9,20 +9,21 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedClay;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedValue;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
-import com.safralogic.backend.modules.soilanalysis.domain.enums.ClayReportedUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExchangeableCation;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.model.DeclaredIndices;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReconciliation;
+import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
+import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
@@ -39,13 +40,16 @@ import lombok.extern.slf4j.Slf4j;
  * e m%) contra o recalculado a partir dos teores lidos — a regra mora no
  * LayerReconciler. Divergência não bloqueia a gravação: marca a camada e
  * aponta qual índice está suspeito, e quem decide é o agrônomo.
+ *
+ * Também confere cada valor contra a faixa plausível (LayerRangeChecker), que
+ * pega unidade trocada e vírgula perdida mesmo quando o laudo não imprime
+ * índice nenhum. Fora da faixa marca OUT_OF_RANGE e, do mesmo jeito, não
+ * bloqueia a gravação.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ExtractSoilAnalysisService {
-
-    private static final BigDecimal G_KG_TO_PERCENT = new BigDecimal("0.1");
 
     private final SoilReportExtractionPort extractionPort;
     private final SoilAnalysisLayerRepository layerRepository;
@@ -54,6 +58,7 @@ public class ExtractSoilAnalysisService {
     private final SoilAnalysisSavePort savePort;
     private final CationConcentrationConverter converter;
     private final LayerReconciler reconciler;
+    private final LayerRangeChecker rangeChecker;
     private final ObjectMapper objectMapper;
 
     @Value("${safralogic.ai.ocr-model:desconhecido}")
@@ -122,6 +127,7 @@ public class ExtractSoilAnalysisService {
                 new LayerContents(calcio, magnesio, potassio, sodio, aluminio, acidezPotencial),
                 new DeclaredIndices(camada.declaredSumOfBases(), camada.declaredTotalCec(),
                         camada.declaredBaseSaturation(), camada.declaredAluminumSaturation()));
+        List<OutOfRangeValue> foraDaFaixa = rangeChecker.check(camada);
 
         return SoilAnalysisLayerJpaEntity.builder()
                 .soilAnalysisId(analiseId)
@@ -135,28 +141,22 @@ public class ExtractSoilAnalysisService {
                 .sodium(sodio)
                 .aluminum(aluminio)
                 .potentialAcidity(acidezPotencial)
-                .clayPercent(emPercent(camada.clay()))
+                .clayPercent(camada.clay() == null ? null
+                        : converter.clayToPercent(camada.clay().value(), camada.clay().unit()))
                 .phWater(camada.phWater())
                 .smpIndex(camada.smpIndex())
                 .organicMatter(camada.organicMatter())
                 .phosphorus(camada.phosphorus())
-                .consistencyStatus(reconciliation.status())
+                // Valor impossível explica a divergência, então prevalece sobre ela.
+                .consistencyStatus(foraDaFaixa.isEmpty() ? reconciliation.status() : ConsistencyStatus.OUT_OF_RANGE)
                 .maxDivergencePct(reconciliation.maxDivergencePct())
                 .indexChecks(reconciliation.checks())
+                .outOfRangeValues(foraDaFaixa)
                 .build();
     }
 
     private BigDecimal emCmolc(ExtractedValue valor, ExchangeableCation cation) {
         return valor == null ? null : converter.toCmolcPerDm3(valor.value(), cation, valor.unit());
-    }
-
-    private BigDecimal emPercent(ExtractedClay argila) {
-        if (argila == null || argila.value() == null) {
-            return null;
-        }
-        return argila.unit() == ClayReportedUnit.G_KG
-                ? argila.value().multiply(G_KG_TO_PERCENT)
-                : argila.value();
     }
 
 }
