@@ -1,8 +1,13 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity;
 
 import java.math.BigDecimal;
+import java.util.List;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 
 import jakarta.persistence.*;
 
@@ -92,4 +97,14 @@ public class SoilAnalysisLayerJpaEntity {
 
     @Column(name = "max_divergence_pct", precision = 8, scale = 3)
     private BigDecimal maxDivergencePct;
+
+    /**
+     * Conferência por índice, com calculado × declarado. jsonb e não uma coluna
+     * por campo: são quatro índices com quatro atributos cada, lidos sempre
+     * juntos. Nula nas camadas extraídas antes desta conferência existir —
+     * reprocessar o laudo preenche.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "index_checks")
+    private List<IndexCheck> indexChecks;
 }

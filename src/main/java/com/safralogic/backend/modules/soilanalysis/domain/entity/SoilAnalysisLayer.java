@@ -1,8 +1,10 @@
 package com.safralogic.backend.modules.soilanalysis.domain.entity;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -38,4 +40,5 @@ public class SoilAnalysisLayer {
     private BigDecimal phosphorus;
     private ConsistencyStatus consistencyStatus;
     private BigDecimal maxDivergencePct;
+    private List<IndexCheck> indexChecks;
 }
