@@ -15,18 +15,23 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 /**
  * Necessidade de calcário pelo índice SMP — método oficial do RS e de SC.
  *
- * A dose não é fórmula: é tabelada. Os valores abaixo são a Tabela 6.2 do
- * Manual de Adubação e de Calagem para os Estados do RS e de SC (Comissão de
- * Química e Fertilidade do Solo — SBCS/NRS), transcrita na íntegra. Cada linha
- * traz a dose para pH em água 5,5, 6,0 e 6,5, sempre com PRNT 100%.
+ * A dose não é fórmula: é tabelada. Os valores abaixo são a Tabela 5.2 do
+ * Manual de Calagem e Adubação para os Estados do RS e de SC (CQFS-RS/SC,
+ * 11. ed., 2016, p. 70), transcrita na íntegra — os mesmos valores da Tabela
+ * 6.2 da 10. ed. (2004). Cada linha traz a dose para pH em água 5,5, 6,0 e
+ * 6,5, sempre com PRNT 100%.
+ *
+ * A primeira linha do manual é "≤ 4,4": vale para todo índice até 4,4. A
+ * última (7,1) já é zero nas três colunas, então acima dela não há calcário a
+ * indicar pelo método.
  */
 public class SmpLimingCalculator {
 
-    /** Tabela 6.2 do manual: índice SMP -> dose (t/ha, PRNT 100%) para pH 5,5 / 6,0 / 6,5. */
+    /** Tabela 5.2 do manual: índice SMP -> dose (t/ha, PRNT 100%) para pH 5,5 / 6,0 / 6,5. */
     private static final Map<String, BigDecimal[]> SMP_TABLE = buildTable();
 
     private static final BigDecimal SMP_MIN = new BigDecimal("4.4");
-    private static final BigDecimal SMP_MAX = new BigDecimal("6.9");
+    private static final BigDecimal SMP_MAX = new BigDecimal("7.1");
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private static final int SCALE = 2;
     private static final RoundingMode MODE = RoundingMode.HALF_EVEN;
@@ -59,18 +64,14 @@ public class SmpLimingCalculator {
     }
 
     private BigDecimal tabulatedDose(BigDecimal smp, TargetPh target) {
-        // Acima do último valor tabelado o solo não requer correção pelo método.
+        // A última linha (7,1) já é zero: acima dela o método não indica calcário.
         if (smp.compareTo(SMP_MAX) > 0) {
             return BigDecimal.ZERO;
         }
-        if (smp.compareTo(SMP_MIN) < 0) {
-            throw new AgroCalculationBusinessException(
-                    AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
-                    "Índice SMP " + smp + " está abaixo da faixa da tabela (mínimo 4,4). "
-                            + "Solo muito ácido: use o critério de matéria orgânica e alumínio.");
-        }
+        // A primeira linha do manual é "≤ 4,4", não um limite de validade.
+        BigDecimal indexInTable = smp.max(SMP_MIN);
 
-        String key = smp.setScale(1, MODE).toPlainString();
+        String key = indexInTable.setScale(1, MODE).toPlainString();
         BigDecimal[] row = SMP_TABLE.get(key);
         if (row == null) {
             throw new AgroCalculationBusinessException(
@@ -108,6 +109,8 @@ public class SmpLimingCalculator {
         addRow(t, "6.7", "0", "0.5", "1.2");
         addRow(t, "6.8", "0", "0.3", "0.8");
         addRow(t, "6.9", "0", "0.2", "0.5");
+        addRow(t, "7.0", "0", "0", "0.2");
+        addRow(t, "7.1", "0", "0", "0");
         return Map.copyOf(t);
     }
 

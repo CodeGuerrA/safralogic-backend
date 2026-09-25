@@ -95,7 +95,7 @@ public class AgroCalculationController {
             """)
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Dose de calcário calculada"),
-            @ApiResponse(responseCode = "400", description = "Índice SMP fora da faixa da tabela ou dados inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+            @ApiResponse(responseCode = "400", description = "Índice SMP fora da faixa possível (3,0 a 8,0) ou dados inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
     })
     public ResponseEntity<SmpLimingResponse> calculateSmpLiming(
             @RequestBody @Valid SmpLimingRequest request) {
