@@ -16,10 +16,10 @@ import lombok.Getter;
 @Getter
 public enum SoilRegion {
 
-    /** RS e SC: rede ROLAS, Manual de Adubação e de Calagem RS/SC. */
+    /** RS e SC: rede ROLAS, Manual de Calagem e Adubação RS/SC. */
     SOUTH(AgronomicMethod.LIMING_SMP_INDEX,
             "No RS e em SC a indicação oficial de calcário é pelo índice SMP "
-                    + "(Manual de Adubação e de Calagem RS/SC), não pela saturação por bases."),
+                    + "(Manual de Calagem e Adubação RS/SC), não pela saturação por bases."),
 
     /** Cerrado: saturação por bases, manuais da Embrapa Cerrados. */
     CERRADO(AgronomicMethod.LIMING_BASE_SATURATION, Warnings.BASE_SATURATION_REGION),

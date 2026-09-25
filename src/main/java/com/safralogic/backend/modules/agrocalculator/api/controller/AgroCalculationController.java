@@ -88,8 +88,8 @@ public class AgroCalculationController {
 
     @PostMapping("/liming-smp")
     @Operation(summary = "Necessidade de calagem pelo índice SMP (RS e SC)", description = """
-            Método oficial do Rio Grande do Sul e de Santa Catarina: a dose vem da Tabela 6.2
-            do Manual de Adubação e de Calagem RS/SC, indexada pelo índice SMP e pelo pH em
+            Método oficial do Rio Grande do Sul e de Santa Catarina: a dose vem da Tabela 5.2
+            do Manual de Calagem e Adubação RS/SC (11. ed., 2016), indexada pelo índice SMP e pelo pH em
             água desejado, e é corrigida pelo PRNT do calcário disponível.
             Informe a UF da propriedade para receber o aviso quando o método não for o da região.
             """)
