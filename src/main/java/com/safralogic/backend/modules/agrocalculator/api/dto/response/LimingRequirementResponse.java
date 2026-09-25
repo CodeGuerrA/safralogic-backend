@@ -19,7 +19,7 @@ public record LimingRequirementResponse(
         @Schema(description = "Aviso quando o método não é o usual da região da propriedade") String regionWarning,
         MethodReferenceResponse method) {
 
-    public static LimingRequirementResponse from(LimingRequirement requirement, SoilRegion regiao) {
+    public static LimingRequirementResponse from(LimingRequirement requirement, SoilRegion region) {
         return new LimingRequirementResponse(
                 requirement.currentBaseSaturation(),
                 requirement.targetBaseSaturation(),
@@ -27,7 +27,7 @@ public record LimingRequirementResponse(
                 requirement.correctionFactor(),
                 requirement.dosePerHectareTons(),
                 requirement.totalTons(),
-                regiao.avisoDeMetodo(requirement.method()),
+                region.methodWarning(requirement.method()),
                 MethodReferenceResponse.from(requirement.method()));
     }
 }

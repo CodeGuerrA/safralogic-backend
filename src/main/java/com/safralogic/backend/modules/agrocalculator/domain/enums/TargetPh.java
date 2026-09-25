@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * pH em água que se quer atingir. O manual do RS/SC tabela a dose para três
- * valores de referência, escolhidos conforme a cultura (Tabela 6.1).
+ * valores de referência, escolhidos conforme a cultura (Tabela 5.1 da 11. ed., 2016).
  */
 @Getter
 @RequiredArgsConstructor
@@ -16,6 +16,6 @@ public enum TargetPh {
     PH_6_5("6,5", 2);
 
     private final String label;
-    /** Coluna correspondente na Tabela 6.2. */
-    private final int coluna;
+    /** Coluna correspondente na Tabela 5.2. */
+    private final int column;
 }

@@ -31,6 +31,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.SodiumSaturationClass;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalance;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalanceIndicator;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
@@ -55,6 +56,7 @@ class AgroCalculationControllerTest {
         when(facade.calculateFertilityIndices(any())).thenReturn(new SoilFertilityIndices(
                 new BigDecimal("4.00"), new BigDecimal("4.40"), new BigDecimal("10.00"),
                 new BigDecimal("40.0"), new BigDecimal("9.1"), AluminumSaturationClass.LOW,
+                new BigDecimal("6.7"), SodiumSaturationClass.ATTENTION,
                 AgronomicMethod.SOIL_FERTILITY_INDICES));
 
         SoilSampleRequest request = new SoilSampleRequest(
@@ -67,6 +69,9 @@ class AgroCalculationControllerTest {
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(result.getBody().baseSaturation()).isEqualByComparingTo("40.0");
         assertThat(result.getBody().aluminumSaturationClass()).isEqualTo("LOW");
+        assertThat(result.getBody().sodiumSaturation()).isEqualByComparingTo("6.7");
+        assertThat(result.getBody().sodiumSaturationClass()).isEqualTo("ATTENTION");
+        assertThat(result.getBody().sodiumSaturationDescription()).contains("Atenção");
         assertThat(result.getBody().method().source()).contains("Manual de Métodos de Análise de Solo");
     }
 

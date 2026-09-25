@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * CTC efetiva, saturação por alumínio e sua classe vêm nulas quando o laudo
  * não traz o alumínio trocável separado - ausência de dado, não valor zero.
+ * O mesmo vale para a PST quando o sódio não é informado.
  */
 @Schema(description = "Índices do complexo sortivo, em cmolc/dm3 e %")
 public record SoilFertilityIndicesResponse(
@@ -19,6 +20,9 @@ public record SoilFertilityIndicesResponse(
         @Schema(description = "Saturação por alumínio (m%)", example = "9.1") BigDecimal aluminumSaturation,
         @Schema(description = "Interpretação do m%", example = "LOW") String aluminumSaturationClass,
         @Schema(description = "Interpretação do m% por extenso", example = "Baixo (pouco prejudicial)") String aluminumSaturationDescription,
+        @Schema(description = "Percentagem de sódio trocável (PST)", example = "6.7") BigDecimal sodiumSaturation,
+        @Schema(description = "Interpretação da PST", example = "ATTENTION") String sodiumSaturationClass,
+        @Schema(description = "Interpretação da PST por extenso", example = "Atenção: sódio elevado, acompanhar a área") String sodiumSaturationDescription,
         MethodReferenceResponse method) {
 
     public static SoilFertilityIndicesResponse from(SoilFertilityIndices indices) {
@@ -30,6 +34,9 @@ public record SoilFertilityIndicesResponse(
                 indices.aluminumSaturation(),
                 indices.aluminumSaturationClass() == null ? null : indices.aluminumSaturationClass().name(),
                 indices.aluminumSaturationClass() == null ? null : indices.aluminumSaturationClass().getDescription(),
+                indices.sodiumSaturation(),
+                indices.sodiumSaturationClass() == null ? null : indices.sodiumSaturationClass().name(),
+                indices.sodiumSaturationClass() == null ? null : indices.sodiumSaturationClass().getDescription(),
                 MethodReferenceResponse.from(indices.method()));
     }
 }

@@ -2,12 +2,12 @@ package com.safralogic.backend.modules.agrocalculator.domain.service;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
-import java.math.RoundingMode;
 
 import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 
@@ -37,10 +37,10 @@ public class LimingRequirementCalculator {
         BigDecimal dosePerHectare = dose(totalCec, currentBaseSaturation, target, correctionFactor);
 
         return new LimingRequirement(
-                currentBaseSaturation.setScale(PERCENTAGE_SCALE, RoundingMode.HALF_UP),
-                target.setScale(PERCENTAGE_SCALE, RoundingMode.HALF_UP),
-                totalCec.setScale(DOSE_SCALE, RoundingMode.HALF_UP),
-                correctionFactor.setScale(DOSE_SCALE, RoundingMode.HALF_UP),
+                currentBaseSaturation.setScale(PERCENTAGE_SCALE, AgronomicRounding.MODE),
+                target.setScale(PERCENTAGE_SCALE, AgronomicRounding.MODE),
+                totalCec.setScale(DOSE_SCALE, AgronomicRounding.MODE),
+                correctionFactor.setScale(DOSE_SCALE, AgronomicRounding.MODE),
                 dosePerHectare,
                 total(dosePerHectare, request.areaHectares()),
                 AgronomicMethod.LIMING_BASE_SATURATION);
@@ -56,14 +56,14 @@ public class LimingRequirementCalculator {
         return totalCec.multiply(gap)
                 .divide(ONE_HUNDRED, PRECISION)
                 .multiply(correctionFactor)
-                .setScale(DOSE_SCALE, RoundingMode.HALF_UP);
+                .setScale(DOSE_SCALE, AgronomicRounding.MODE);
     }
 
     /** O total parte da dose já arredondada, que é a que vai ser comprada e aplicada. */
     private static BigDecimal total(BigDecimal dosePerHectare, BigDecimal areaHectares) {
         return areaHectares == null
                 ? null
-                : dosePerHectare.multiply(areaHectares).setScale(DOSE_SCALE, RoundingMode.HALF_UP);
+                : dosePerHectare.multiply(areaHectares).setScale(DOSE_SCALE, AgronomicRounding.MODE);
     }
 
     private static SoilSample requireSample(LimingRequirementDomainRequest request) {

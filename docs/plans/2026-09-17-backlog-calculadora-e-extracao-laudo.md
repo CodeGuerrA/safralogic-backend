@@ -38,15 +38,17 @@
 **Âncoras:** `domain/service/CationBalanceCalculator.java`, `domain/enums/CationBalanceRange.java`, `domain/enums/AgronomicMethod.java`, `api/controller/AgroCalculationController.java`, `api/controller/SoilCalculationHistoryController.java`.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** calculadora, fórmula
 
-### CALC-02 · PST — saturação por sódio e alerta de sodicidade
-**Por quê:** `SoilSample` já recebe Na, mas nada é feito com ele. Em áreas irrigadas e no semiárido é a variável que decide gesso.
+### CALC-02 · PST — saturação por sódio e alerta de sodicidade — ✅ implementado em 2026-09-25
+**Por quê:** `SoilSample` já recebia Na, mas nada era feito com ele. Em áreas irrigadas e no semiárido é a variável que decide gesso.
 **Critérios de aceite**
-- [ ] `PST = 100 × Na / T`, arredondado a 1 casa, devolvido junto dos índices do complexo sortivo quando Na foi informado.
-- [ ] Classe: `NORMAL` (< 6 %), `ATTENTION` (6-15 %), `SODIC` (≥ 15 %) — faixas e fonte registradas no `AgronomicMethod`.
-- [ ] Sem Na → campo `null`, sem erro.
-- [ ] `SoilFertilityIndicesResponse` ganha `sodiumSaturation` e `sodiumSaturationClass` (aditivo, compatível).
-**Fonte:** Embrapa — Guia prático para interpretação de resultados de análises de solo (Doc. 206, 2015); Richards (USDA Handbook 60) para o limite de 15 %.
-**Âncoras:** `SoilSample.java`, `SoilFertilityIndices.java`, `SoilFertilityIndicesCalculator.java`, `AluminumSaturationClass.java` (copiar o padrão de classe derivada do valor arredondado).
+- [x] `PST = 100 × Na / T` (CTC potencial), arredondado a 1 casa, devolvido junto dos índices do complexo sortivo quando Na foi informado.
+- [x] Classe: `NORMAL` (< 6 %), `ATTENTION` (6 % a < 15 %), `SODIC` (≥ 15 %) — faixas e fonte registradas no `AgronomicMethod.SOIL_FERTILITY_INDICES`.
+- [x] Sem Na → campo `null`, sem erro (a tela mostra "exige o sódio no laudo").
+- [x] `SoilFertilityIndicesResponse` ganha `sodiumSaturation`, `sodiumSaturationClass` e `sodiumSaturationDescription` (aditivo, compatível).
+- [x] Frontend: item PST na aba Índices, com a interpretação por extenso.
+**Fonte:** EMBRAPA. Guia prático para interpretação de resultados de análises de solos. Aracaju: Embrapa Tabuleiros Costeiros, 2015 (Documentos, 206) — fórmula na p. 11, faixas na Tabela 4 e limite do solo sódico na Tabela 2. O critério de PST ≥ 15 remonta a RICHARDS (USDA Agriculture Handbook 60, 1954), citado pela Tabela 2.
+**Ressalva registrada nas premissas:** `SODIC` é **alerta**, não diagnóstico — a classificação de solo sódico exige também condutividade elétrica do extrato de saturação, RAS e pH, que a calculadora não recebe.
+**Âncoras:** `SoilSample.sodiumSaturation()`, `domain/enums/SodiumSaturationClass.java`, `SoilFertilityIndicesCalculator.java`, `SoilFertilityIndicesResponse.java`; no front, `AbaIndices.tsx`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
 
 ### CALC-03 · Calagem pelo método do alumínio e do Ca+Mg (Minas Gerais, 5ª Aproximação)
@@ -85,24 +87,48 @@
 **Âncoras:** `GypsumRequirementCalculator.java`, `GypsumRequirementDomainRequest.java`, `SoilRegion.AVISO_GESSO`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
 
-### CALC-06 · Auditoria das referências bibliográficas e das tabelas transcritas
-**Por quê:** o código cita o Manual RS/SC **2004 (10ª ed.)**, mas a vigente é a **11ª ed. (2016)**; SP está mapeado no Cerrado sem citar o **Boletim 100 ed. 2022** do IAC. Dose com manual desatualizado é dose que o agrônomo não consegue defender.
+### CALC-06 · Auditoria das referências bibliográficas e das tabelas transcritas — ✅ feita em 2026-09-25
+**Por quê:** o código citava o Manual RS/SC **2004 (10ª ed.)**, mas a vigente é a **11ª ed. (2016)**; SP estava mapeado no Cerrado. Dose com manual desatualizado é dose que o agrônomo não consegue defender.
 **Critérios de aceite**
-- [ ] Conferir a Tabela SMP transcrita em `SmpLimingCalculator` linha a linha contra a ed. 2016; registrar diferenças (se houver) e atualizar `AgronomicMethod.source`.
-- [ ] Decidir se SP vira `SoilRegion.SAO_PAULO` (Boletim 100: V% com V2 por cultura e pH CaCl2) ou continua em `CERRADO` — registrar a decisão no próprio enum.
-- [ ] Todas as fontes em `AgronomicMethod` com edição e ano vigentes.
-- [ ] Tabela de conferência anexada ao card (foto/print da página do manual ao lado dos valores do código).
-**Fonte:** Manual de calagem e adubação RS/SC, 11ª ed., SBCS-NRS, 2016; Boletim 100 — Recomendações de adubação e calagem para o Estado de SP, IAC, ed. 2022.
-**Âncoras:** `SmpLimingCalculator.java`, `AgronomicMethod.java`, `SoilRegion.java`.
-**Tamanho:** P (pesquisa) · **Depende de:** acesso aos PDFs dos manuais · **Etiquetas:** pesquisa, dívida técnica
+- [x] Tabela SMP conferida linha a linha contra o PDF oficial da ed. 2016 (Tabela 5.2, p. 70): **valores idênticos** aos da Tabela 6.2 de 2004. A conferência virou teste — as 28 linhas extraídas por `pdftotext` do PDF da SBCS-NRS, não digitadas do código.
+- [x] Diferenças achadas e corrigidas: faltavam as linhas **7,0 e 7,1** (SMP 7,0 com pH 6,5 dava 0 em vez de 0,2 t/ha); SMP **< 4,4 lançava erro** quando o manual usa a linha "≤ 4,4".
+- [x] SP virou `SoilRegion.SAO_PAULO`: calagem pela saturação por bases (como o Cerrado), mas recebe o aviso de gesso — o Boletim 100 usa outro critério e outra dose. Critério exato do Boletim 100 **não transcrito**: PDF primário inacessível e fontes secundárias divergentes (m% > 40 ou > 50%).
+- [x] Fontes em `AgronomicMethod`: SMP passa a citar a 11ª ed. (2016); premissas corrigidas (a regra "V > 80%" era da ed. 2004; "pH 5,5 em plantio direto" confundia gatilho com alvo); V2 "70% no Sul/Sudeste" sem fonte substituído pelo que a CT 33 e o manual 2016 dizem. CT 33 (1996), CT 32 (2005), BPD 8 (2010) e Manual Embrapa (2017) conferidos nos PDFs e mantidos.
+- [x] Achado extra: arredondamento inconsistente (HALF_UP em 4 calculadoras, HALF_EVEN na SMP) → regra única ABNT NBR 5891 (`AgronomicRounding`).
+**Fonte:** Manual de calagem e adubação RS/SC, 11ª ed., SBCS-NRS, 2016; Sousa & Lobato, CT 33, 1996; Sousa, Lobato & Rein, CT 32, 2005; Embrapa BPD 8, 2010; Manual de Métodos Embrapa, 2017; ABNT NBR 5891.
+**Âncoras:** `SmpLimingCalculator.java`, `AgronomicMethod.java`, `SoilRegion.java`, `AgronomicRounding.java`.
+**Tamanho:** P (pesquisa) · **Depende de:** — · **Etiquetas:** pesquisa, dívida técnica
 
-### CALC-07 · Identificadores em português na calculadora
-**Por quê:** `SmpLimingCalculator` e `SoilRegion` usam `TABELA_6_2`, `criarTabela`, `doseTabelada`, `metodoDeCalagem`, `avisoDeMetodo`, `SUL`, `NAO_DEFINIDA`. Viola o gate de inglês técnico do projeto e destoa do resto do módulo.
+### CALC-07 · Identificadores em português na calculadora — ✅ feito em 2026-09-25
+**Por quê:** `SmpLimingCalculator` e `SoilRegion` usavam `TABELA_6_2`, `criarTabela`, `doseTabelada`, `metodoDeCalagem`, `avisoDeMetodo`, `SUL`, `NAO_DEFINIDA`. Violava o gate de inglês técnico do projeto.
 **Critérios de aceite**
-- [ ] Renomear para inglês (`SMP_TABLE_6_2`, `buildTable`, `tabulatedDose`, `limingMethod`, `methodWarning`, `SOUTH`, `UNDEFINED`), preservando os valores expostos na API (se o enum sair no JSON, manter compatibilidade ou versionar).
-- [ ] Nenhum teste muda de resultado; só nomes.
-**Âncoras:** `SmpLimingCalculator.java`, `SoilRegion.java`, `TargetPh.coluna`, `SoilRegionTest.java`.
+- [x] Renomeados (`SMP_TABLE`, `buildTable`, `tabulatedDose`, `limingMethod`, `methodWarning`, `SOUTH`, `UNDEFINED`, `TargetPh.column`). `SoilRegion` não é serializado — a API expõe só o texto do aviso —, então sem quebra de contrato.
+- [x] Nenhum teste mudou de resultado (93 verdes); commit separado das correções de comportamento.
+**Âncoras:** `SmpLimingCalculator.java`, `SoilRegion.java`, `TargetPh.java`, `SoilRegionTest.java`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** dívida técnica
+
+### CALC-08 · Calagem por matéria orgânica e Al trocável em solos pouco tamponados (RS/SC)
+**Por quê:** o manual RS/SC 2016 (p. 71) diz que em solos arenosos e/ou pobres em MO, "geralmente com índice SMP maior que 6,3", a tabela SMP pode subestimar a dose, e manda usar equações próprias. Hoje o sistema só **avisa** (`lowBufferWarning`); não calcula.
+**Critérios de aceite**
+- [ ] `NC pH 5,5 = -0,653 + 0,480·MO + 1,937·Al`; `NC pH 6,0 = -0,516 + 0,805·MO + 2,435·Al`; `NC pH 6,5 = -0,122 + 1,193·MO + 2,713·Al` (t/ha, PRNT 100%, MO em %, Al em cmolc/dm³), corrigidas pelo PRNT.
+- [ ] Request da SMP ganha MO e Al opcionais; com SMP > 6,3 e os dois informados, a resposta traz as duas doses (tabela e equação) para o agrônomo decidir — o manual não manda substituir automaticamente sem saber a textura.
+- [ ] Resultado negativo vira zero.
+- [ ] Teste com exemplo numérico calculado à mão a partir das equações do manual.
+**Fonte:** CQFS-RS/SC. Manual de calagem e adubação para os Estados do RS e de SC. 11. ed., 2016, p. 71.
+**Âncoras:** `SmpLimingCalculator.java`, `SmpLimingDomainRequest.java`, `SmpLimingRequest.java`.
+**Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
+
+### CALC-09 · Alvo da calagem e ciclo do gesso preenchidos pela cultura do talhão
+**Por quê:** o talhão já tem a cultura cadastrada, mas a calculadora abre com V2 50%, pH 6,0 e "anual" fixos. O agrônomo redigita o que o sistema já sabe — e pode esquecer de trocar.
+**Cuidado (pedido do Carlos em 2026-09-25):** só o **alvo** vem da cultura. O **PRNT é do calcário** (PN × RE / 100, garantia do rótulo/nota) e nunca é preenchido automaticamente — desde a auditoria o campo nem tem valor padrão.
+**Critérios de aceite**
+- [ ] Tabela cultura → alvo **por região**, cada linha com fonte: RS/SC pelo pH de referência (Tabela 5.1, manual 2016 — conferida); Cerrado V2 50% para grãos de sequeiro (CT 33 — conferida); SP pelo Boletim 100 (**conferir no PDF antes**; não usar fonte secundária).
+- [ ] Cultura sem linha na tabela (ou região indefinida) → sem pré-preenchimento, com o motivo na tela. Nunca chutar.
+- [ ] Valor pré-preenchido é editável e mostra de onde veio ("pH 6,0 — soja, Tabela 5.1 do manual RS/SC").
+- [ ] Gesso: perene/anual pela cultura (café, citros, frutíferas = perene).
+- [ ] Teste com a tabela extraída do PDF como oráculo, como na SMP.
+**Âncoras:** `Field.currentCrop`, `CalculadoraAgronomicaDialog.tsx`, `AbaCalagem.tsx`, `AbaCalagemSmp.tsx`, `AbaGessagem.tsx`.
+**Tamanho:** M · **Depende de:** — · **Etiquetas:** calculadora, UX
 
 ---
 
@@ -125,6 +151,7 @@
 - [ ] Valor fora da faixa marca a camada com `ConsistencyStatus.OUT_OF_RANGE` (novo valor no enum) e lista os campos suspeitos.
 - [ ] Faixa **não bloqueia** a gravação — só marca; quem decide é o agrônomo (mesma filosofia da reconferência).
 - [ ] Heurística de unidade: K > 3 com unidade lida `CMOLC_DM3` sugere `MMOLC_DM3`/`MG_DM3` na mensagem.
+**Atenção (achado em 2026-09-25):** `soil_analysis_layers` tem `CHECK (consistency_status IN ('OK','DIVERGENT','NOT_POSSIBLE'))` gerado pelo Hibernate — o mesmo problema que o `soil_calculations` teve. Um valor novo no enum falha no insert: trocar `@Enumerated` por `AttributeConverter` (padrão do `AgronomicMethodConverter`) e rodar `ALTER TABLE soil_analysis_layers DROP CONSTRAINT soil_analysis_layers_consistency_status_check;` em cada banco.
 **Âncoras:** `ExtractSoilAnalysisService`, `ConsistencyStatus`, `CationConcentrationConverter`.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** extração, qualidade
 

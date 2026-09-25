@@ -73,6 +73,21 @@ public record SoilSample(
         return inCmolc(aluminum).multiply(ONE_HUNDRED).divide(effectiveCec, PRECISION);
     }
 
+    /**
+     * PST - percentagem de sódio trocável, sobre a CTC potencial. Nula quando o
+     * laudo não informa o sódio: ausência de dado, não sodicidade zero.
+     */
+    public BigDecimal sodiumSaturation() {
+        if (sodium == null) {
+            return null;
+        }
+        BigDecimal totalCec = totalCec();
+        if (totalCec.signum() == 0) {
+            return null;
+        }
+        return inCmolc(sodium).multiply(ONE_HUNDRED).divide(totalCec, PRECISION);
+    }
+
     private BigDecimal inCmolc(BigDecimal value) {
         return unit.toCmolcPerDm3(value);
     }

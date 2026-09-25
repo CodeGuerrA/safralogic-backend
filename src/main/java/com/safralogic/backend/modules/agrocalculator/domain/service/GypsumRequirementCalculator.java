@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.agrocalculator.domain.service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 
 import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
@@ -11,6 +10,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
+import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
 
 /**
@@ -45,7 +45,7 @@ public class GypsumRequirementCalculator {
 
         BigDecimal dosePerHectare = cropCycleType.getGypsumClayFactor()
                 .multiply(clayPercent)
-                .setScale(DOSE_SCALE, RoundingMode.HALF_UP);
+                .setScale(DOSE_SCALE, AgronomicRounding.MODE);
 
         return new GypsumRequirement(
                 dosePerHectare,
@@ -122,7 +122,7 @@ public class GypsumRequirementCalculator {
     private static BigDecimal total(BigDecimal dosePerHectare, BigDecimal areaHectares) {
         return areaHectares == null
                 ? null
-                : dosePerHectare.multiply(areaHectares).setScale(DOSE_SCALE, RoundingMode.HALF_UP);
+                : dosePerHectare.multiply(areaHectares).setScale(DOSE_SCALE, AgronomicRounding.MODE);
     }
 
     private static AgroCalculationBusinessException missing(String field) {

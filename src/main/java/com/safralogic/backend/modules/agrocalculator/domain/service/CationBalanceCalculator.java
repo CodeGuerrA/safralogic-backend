@@ -2,12 +2,12 @@ package com.safralogic.backend.modules.agrocalculator.domain.service;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
-import java.math.RoundingMode;
 
 import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationBalanceRange;
+import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalance;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalanceIndicator;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
@@ -16,7 +16,8 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
  * Relações entre bases e participação de cada cátion na CTC a pH 7,0, conforme
  * LOPES & GUILHERME (Boletim Técnico 2, ANDA, ed. rev. 2004).
  *
- * Mesma regra de arredondamento dos índices do complexo sortivo: uma casa na
+ * Mesma regra de arredondamento dos índices do complexo sortivo (ABNT NBR
+ * 5891, via AgronomicRounding): uma casa na
  * saída, e a classe é derivada do valor já arredondado para que número e
  * interpretação nunca divirjam. Divisor zero não é erro: Mg ou K iguais a zero
  * são uma leitura legítima do laudo, e a relação simplesmente não existe.
@@ -80,6 +81,6 @@ public class CationBalanceCalculator {
     }
 
     private static BigDecimal round(BigDecimal value) {
-        return value.setScale(SCALE, RoundingMode.HALF_UP);
+        return AgronomicRounding.round(value, SCALE);
     }
 }

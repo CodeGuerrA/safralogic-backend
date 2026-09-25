@@ -14,5 +14,7 @@ public record SmpLiming(
         BigDecimal correctionFactor,
         BigDecimal dosePerHectareTons,
         BigDecimal totalTons,
+        /** Aviso de solo pouco tamponado (SMP acima de 6,3); nulo quando não se aplica. */
+        String lowBufferWarning,
         AgronomicMethod method) {
 }
