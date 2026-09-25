@@ -17,13 +17,13 @@ public record GypsumRequirementResponse(
         @Schema(description = "Aviso quando o método não é o usual da região da propriedade") String regionWarning,
         MethodReferenceResponse method) {
 
-    public static GypsumRequirementResponse from(GypsumRequirement requirement, SoilRegion regiao) {
+    public static GypsumRequirementResponse from(GypsumRequirement requirement, SoilRegion region) {
         return new GypsumRequirementResponse(
                 requirement.dosePerHectareKg(),
                 requirement.totalKg(),
                 requirement.recommendation().name(),
                 requirement.recommendationReason(),
-                regiao.avisoDeMetodo(requirement.method()),
+                region.methodWarning(requirement.method()),
                 MethodReferenceResponse.from(requirement.method()));
     }
 }

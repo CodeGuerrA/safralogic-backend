@@ -23,20 +23,20 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 public class SmpLimingCalculator {
 
     /** Tabela 6.2 do manual: índice SMP -> dose (t/ha, PRNT 100%) para pH 5,5 / 6,0 / 6,5. */
-    private static final Map<String, BigDecimal[]> TABELA_6_2 = criarTabela();
+    private static final Map<String, BigDecimal[]> SMP_TABLE = buildTable();
 
-    private static final BigDecimal SMP_MINIMO = new BigDecimal("4.4");
-    private static final BigDecimal SMP_MAXIMO = new BigDecimal("6.9");
-    private static final BigDecimal CEM = new BigDecimal("100");
-    private static final int ESCALA = 2;
-    private static final RoundingMode MODO = RoundingMode.HALF_EVEN;
+    private static final BigDecimal SMP_MIN = new BigDecimal("4.4");
+    private static final BigDecimal SMP_MAX = new BigDecimal("6.9");
+    private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
+    private static final int SCALE = 2;
+    private static final RoundingMode MODE = RoundingMode.HALF_EVEN;
 
     public SmpLiming calculate(SmpLimingDomainRequest request) {
         BigDecimal smp = request.smpIndex();
-        TargetPh alvo = request.targetPh();
+        TargetPh target = request.targetPh();
         BigDecimal prnt = request.limestonePrnt();
 
-        if (smp == null || alvo == null) {
+        if (smp == null || target == null) {
             throw new AgroCalculationBusinessException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                     "Índice SMP e pH desejado são obrigatórios");
@@ -47,71 +47,71 @@ public class SmpLimingCalculator {
                     "O PRNT do calcário deve ser maior que zero");
         }
 
-        BigDecimal doseTabelada = doseTabelada(smp, alvo);
-        BigDecimal fator = CEM.divide(prnt, 4, MODO);
-        BigDecimal dose = doseTabelada.multiply(fator).setScale(ESCALA, MODO);
+        BigDecimal tabulatedDose = tabulatedDose(smp, target);
+        BigDecimal correctionFactor = ONE_HUNDRED.divide(prnt, 4, MODE);
+        BigDecimal dose = tabulatedDose.multiply(correctionFactor).setScale(SCALE, MODE);
 
         BigDecimal total = request.areaHectares() == null ? null
-                : dose.multiply(request.areaHectares()).setScale(ESCALA, MODO);
+                : dose.multiply(request.areaHectares()).setScale(SCALE, MODE);
 
-        return new SmpLiming(smp, alvo, doseTabelada, prnt, fator.setScale(ESCALA, MODO),
+        return new SmpLiming(smp, target, tabulatedDose, prnt, correctionFactor.setScale(SCALE, MODE),
                 dose, total, AgronomicMethod.LIMING_SMP_INDEX);
     }
 
-    private BigDecimal doseTabelada(BigDecimal smp, TargetPh alvo) {
+    private BigDecimal tabulatedDose(BigDecimal smp, TargetPh target) {
         // Acima do último valor tabelado o solo não requer correção pelo método.
-        if (smp.compareTo(SMP_MAXIMO) > 0) {
+        if (smp.compareTo(SMP_MAX) > 0) {
             return BigDecimal.ZERO;
         }
-        if (smp.compareTo(SMP_MINIMO) < 0) {
+        if (smp.compareTo(SMP_MIN) < 0) {
             throw new AgroCalculationBusinessException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
                     "Índice SMP " + smp + " está abaixo da faixa da tabela (mínimo 4,4). "
                             + "Solo muito ácido: use o critério de matéria orgânica e alumínio.");
         }
 
-        String chave = smp.setScale(1, MODO).toPlainString();
-        BigDecimal[] linha = TABELA_6_2.get(chave);
-        if (linha == null) {
+        String key = smp.setScale(1, MODE).toPlainString();
+        BigDecimal[] row = SMP_TABLE.get(key);
+        if (row == null) {
             throw new AgroCalculationBusinessException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
                     "Índice SMP fora da tabela: " + smp);
         }
-        return linha[alvo.getColuna()];
+        return row[target.getColumn()];
     }
 
-    private static Map<String, BigDecimal[]> criarTabela() {
+    private static Map<String, BigDecimal[]> buildTable() {
         Map<String, BigDecimal[]> t = new LinkedHashMap<>();
-        adicionar(t, "4.4", "15.0", "21.0", "29.0");
-        adicionar(t, "4.5", "12.5", "17.3", "24.0");
-        adicionar(t, "4.6", "10.9", "15.1", "20.0");
-        adicionar(t, "4.7", "9.6", "13.3", "17.5");
-        adicionar(t, "4.8", "8.5", "11.9", "15.7");
-        adicionar(t, "4.9", "7.7", "10.7", "14.2");
-        adicionar(t, "5.0", "6.6", "9.9", "13.3");
-        adicionar(t, "5.1", "6.0", "9.1", "12.3");
-        adicionar(t, "5.2", "5.3", "8.3", "11.3");
-        adicionar(t, "5.3", "4.8", "7.5", "10.4");
-        adicionar(t, "5.4", "4.2", "6.8", "9.5");
-        adicionar(t, "5.5", "3.7", "6.1", "8.6");
-        adicionar(t, "5.6", "3.2", "5.4", "7.8");
-        adicionar(t, "5.7", "2.8", "4.8", "7.0");
-        adicionar(t, "5.8", "2.3", "4.2", "6.3");
-        adicionar(t, "5.9", "2.0", "3.7", "5.6");
-        adicionar(t, "6.0", "1.6", "3.2", "4.9");
-        adicionar(t, "6.1", "1.3", "2.7", "4.3");
-        adicionar(t, "6.2", "1.0", "2.2", "3.7");
-        adicionar(t, "6.3", "0.8", "1.8", "3.1");
-        adicionar(t, "6.4", "0.6", "1.4", "2.6");
-        adicionar(t, "6.5", "0.4", "1.1", "2.1");
-        adicionar(t, "6.6", "0.2", "0.8", "1.6");
-        adicionar(t, "6.7", "0", "0.5", "1.2");
-        adicionar(t, "6.8", "0", "0.3", "0.8");
-        adicionar(t, "6.9", "0", "0.2", "0.5");
+        addRow(t, "4.4", "15.0", "21.0", "29.0");
+        addRow(t, "4.5", "12.5", "17.3", "24.0");
+        addRow(t, "4.6", "10.9", "15.1", "20.0");
+        addRow(t, "4.7", "9.6", "13.3", "17.5");
+        addRow(t, "4.8", "8.5", "11.9", "15.7");
+        addRow(t, "4.9", "7.7", "10.7", "14.2");
+        addRow(t, "5.0", "6.6", "9.9", "13.3");
+        addRow(t, "5.1", "6.0", "9.1", "12.3");
+        addRow(t, "5.2", "5.3", "8.3", "11.3");
+        addRow(t, "5.3", "4.8", "7.5", "10.4");
+        addRow(t, "5.4", "4.2", "6.8", "9.5");
+        addRow(t, "5.5", "3.7", "6.1", "8.6");
+        addRow(t, "5.6", "3.2", "5.4", "7.8");
+        addRow(t, "5.7", "2.8", "4.8", "7.0");
+        addRow(t, "5.8", "2.3", "4.2", "6.3");
+        addRow(t, "5.9", "2.0", "3.7", "5.6");
+        addRow(t, "6.0", "1.6", "3.2", "4.9");
+        addRow(t, "6.1", "1.3", "2.7", "4.3");
+        addRow(t, "6.2", "1.0", "2.2", "3.7");
+        addRow(t, "6.3", "0.8", "1.8", "3.1");
+        addRow(t, "6.4", "0.6", "1.4", "2.6");
+        addRow(t, "6.5", "0.4", "1.1", "2.1");
+        addRow(t, "6.6", "0.2", "0.8", "1.6");
+        addRow(t, "6.7", "0", "0.5", "1.2");
+        addRow(t, "6.8", "0", "0.3", "0.8");
+        addRow(t, "6.9", "0", "0.2", "0.5");
         return Map.copyOf(t);
     }
 
-    private static void adicionar(Map<String, BigDecimal[]> t, String smp,
+    private static void addRow(Map<String, BigDecimal[]> t, String smp,
             String ph55, String ph60, String ph65) {
         t.put(smp, new BigDecimal[] {
                 new BigDecimal(ph55), new BigDecimal(ph60), new BigDecimal(ph65) });

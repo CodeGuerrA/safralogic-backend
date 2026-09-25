@@ -17,7 +17,7 @@ import lombok.Getter;
 public enum SoilRegion {
 
     /** RS e SC: rede ROLAS, Manual de Adubação e de Calagem RS/SC. */
-    SUL(AgronomicMethod.LIMING_SMP_INDEX,
+    SOUTH(AgronomicMethod.LIMING_SMP_INDEX,
             "No RS e em SC a indicação oficial de calcário é pelo índice SMP "
                     + "(Manual de Adubação e de Calagem RS/SC), não pela saturação por bases."),
 
@@ -27,33 +27,33 @@ public enum SoilRegion {
                     + "não pelo índice SMP."),
 
     /** UF ausente ou fora das listas: não dá para afirmar nada. */
-    NAO_DEFINIDA(null, null);
+    UNDEFINED(null, null);
 
-    private static final Set<String> UFS_SUL = Set.of("RS", "SC");
-    private static final Set<String> UFS_CERRADO =
+    private static final Set<String> SOUTH_UFS = Set.of("RS", "SC");
+    private static final Set<String> CERRADO_UFS =
             Set.of("MG", "GO", "DF", "MT", "MS", "TO", "BA", "MA", "PI", "SP");
 
-    private static final String AVISO_GESSO =
+    private static final String GYPSUM_WARNING =
             "A dose de gesso segue calibração para os solos do Cerrado "
                     + "(Circular Técnica 32, Embrapa Cerrados) e pode não valer nesta região.";
 
-    private final AgronomicMethod metodoDeCalagem;
-    private final String avisoQuandoOMetodoNaoBate;
+    private final AgronomicMethod limingMethod;
+    private final String mismatchWarning;
 
-    SoilRegion(AgronomicMethod metodoDeCalagem, String avisoQuandoOMetodoNaoBate) {
-        this.metodoDeCalagem = metodoDeCalagem;
-        this.avisoQuandoOMetodoNaoBate = avisoQuandoOMetodoNaoBate;
+    SoilRegion(AgronomicMethod limingMethod, String mismatchWarning) {
+        this.limingMethod = limingMethod;
+        this.mismatchWarning = mismatchWarning;
     }
 
     public static SoilRegion ofUf(String uf) {
         if (uf == null || uf.isBlank()) {
-            return NAO_DEFINIDA;
+            return UNDEFINED;
         }
-        String normalizada = uf.trim().toUpperCase();
-        if (UFS_SUL.contains(normalizada)) {
-            return SUL;
+        String normalizedUf = uf.trim().toUpperCase();
+        if (SOUTH_UFS.contains(normalizedUf)) {
+            return SOUTH;
         }
-        return UFS_CERRADO.contains(normalizada) ? CERRADO : NAO_DEFINIDA;
+        return CERRADO_UFS.contains(normalizedUf) ? CERRADO : UNDEFINED;
     }
 
     /**
@@ -61,13 +61,13 @@ public enum SoilRegion {
      * da região. Nunca inventa aviso para região desconhecida: sem saber a UF,
      * afirmar que o método está errado seria pior que calar.
      */
-    public String avisoDeMetodo(AgronomicMethod metodoAplicado) {
-        if (this == NAO_DEFINIDA || metodoAplicado == null) {
+    public String methodWarning(AgronomicMethod appliedMethod) {
+        if (this == UNDEFINED || appliedMethod == null) {
             return null;
         }
-        if (metodoAplicado == AgronomicMethod.GYPSUM_CLAY_CONTENT) {
-            return this == CERRADO ? null : AVISO_GESSO;
+        if (appliedMethod == AgronomicMethod.GYPSUM_CLAY_CONTENT) {
+            return this == CERRADO ? null : GYPSUM_WARNING;
         }
-        return metodoAplicado == metodoDeCalagem ? null : avisoQuandoOMetodoNaoBate;
+        return appliedMethod == limingMethod ? null : mismatchWarning;
     }
 }

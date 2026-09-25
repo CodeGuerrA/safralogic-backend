@@ -20,7 +20,7 @@ public record SmpLimingResponse(
         @Schema(description = "Aviso quando o método não é o da região da propriedade") String regionWarning,
         @Schema(description = "Método, fórmula, fonte e premissas") MethodReferenceResponse method) {
 
-    public static SmpLimingResponse from(SmpLiming liming, SoilRegion regiao) {
+    public static SmpLimingResponse from(SmpLiming liming, SoilRegion region) {
         return new SmpLimingResponse(
                 liming.smpIndex(),
                 liming.targetPh().getLabel(),
@@ -29,7 +29,7 @@ public record SmpLimingResponse(
                 liming.correctionFactor(),
                 liming.dosePerHectareTons(),
                 liming.totalTons(),
-                regiao.avisoDeMetodo(liming.method()),
+                region.methodWarning(liming.method()),
                 MethodReferenceResponse.from(liming.method()));
     }
 }

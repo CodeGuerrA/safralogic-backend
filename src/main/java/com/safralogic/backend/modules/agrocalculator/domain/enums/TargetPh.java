@@ -17,5 +17,5 @@ public enum TargetPh {
 
     private final String label;
     /** Coluna correspondente na Tabela 6.2. */
-    private final int coluna;
+    private final int column;
 }
