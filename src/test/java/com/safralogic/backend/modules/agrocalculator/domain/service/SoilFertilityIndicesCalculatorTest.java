@@ -162,6 +162,19 @@ class SoilFertilityIndicesCalculatorTest {
         assertThat(calculator.calculate(inMmolc).sodiumSaturation()).isEqualByComparingTo("6.7");
     }
 
+    /*
+     * Empate exato na saída: SB 1,69 e T 4,00 dão V = 42,25%. A ABNT NBR 5891
+     * manda o 5 seguido de zeros para o par: 42,2 (e não 42,3).
+     */
+    @Test
+    void calculate_baseSaturationExactTie_arredondaParaOParConformeNbr5891() {
+        SoilSample tie = new SoilSample(
+                new BigDecimal("1.20"), new BigDecimal("0.40"), new BigDecimal("0.09"),
+                null, null, new BigDecimal("2.31"), CationUnit.CMOLC_DM3);
+
+        assertThat(calculator.calculate(tie).baseSaturation()).isEqualByComparingTo("42.2");
+    }
+
     @Test
     void calculate_zeroTotalCec_lancaBusinessException() {
         SoilSample emptySample = new SoilSample(

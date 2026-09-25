@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainR
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
+import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 
 /**
@@ -34,7 +35,7 @@ public class SmpLimingCalculator {
     private static final BigDecimal SMP_MAX = new BigDecimal("7.1");
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private static final int SCALE = 2;
-    private static final RoundingMode MODE = RoundingMode.HALF_EVEN;
+    private static final RoundingMode MODE = AgronomicRounding.MODE;
 
     public SmpLiming calculate(SmpLimingDomainRequest request) {
         BigDecimal smp = request.smpIndex();
