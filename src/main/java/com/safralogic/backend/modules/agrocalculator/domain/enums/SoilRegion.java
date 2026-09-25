@@ -21,17 +21,29 @@ public enum SoilRegion {
             "No RS e em SC a indicação oficial de calcário é pelo índice SMP "
                     + "(Manual de Adubação e de Calagem RS/SC), não pela saturação por bases."),
 
-    /** Cerrado e Sudeste: saturação por bases, manuais da Embrapa Cerrados. */
-    CERRADO(AgronomicMethod.LIMING_BASE_SATURATION,
-            "Nesta região a indicação usual de calcário é pela saturação por bases, "
-                    + "não pelo índice SMP."),
+    /** Cerrado: saturação por bases, manuais da Embrapa Cerrados. */
+    CERRADO(AgronomicMethod.LIMING_BASE_SATURATION, Warnings.BASE_SATURATION_REGION),
+
+    /**
+     * SP: Boletim 100 (IAC). Calagem pela saturação por bases, como no Cerrado,
+     * mas o gesso segue outro critério de indicação e outra dose — por isso não
+     * é CERRADO, e a dose da Circular Técnica 32 sai com aviso.
+     */
+    SAO_PAULO(AgronomicMethod.LIMING_BASE_SATURATION, Warnings.BASE_SATURATION_REGION),
 
     /** UF ausente ou fora das listas: não dá para afirmar nada. */
     UNDEFINED(null, null);
 
+    /** Classe aninhada: o texto é usado por duas constantes e é inicializado antes delas. */
+    private static final class Warnings {
+        static final String BASE_SATURATION_REGION =
+                "Nesta região a indicação usual de calcário é pela saturação por bases, "
+                        + "não pelo índice SMP.";
+    }
+
     private static final Set<String> SOUTH_UFS = Set.of("RS", "SC");
     private static final Set<String> CERRADO_UFS =
-            Set.of("MG", "GO", "DF", "MT", "MS", "TO", "BA", "MA", "PI", "SP");
+            Set.of("MG", "GO", "DF", "MT", "MS", "TO", "BA", "MA", "PI");
 
     private static final String GYPSUM_WARNING =
             "A dose de gesso segue calibração para os solos do Cerrado "
@@ -52,6 +64,9 @@ public enum SoilRegion {
         String normalizedUf = uf.trim().toUpperCase();
         if (SOUTH_UFS.contains(normalizedUf)) {
             return SOUTH;
+        }
+        if ("SP".equals(normalizedUf)) {
+            return SAO_PAULO;
         }
         return CERRADO_UFS.contains(normalizedUf) ? CERRADO : UNDEFINED;
     }

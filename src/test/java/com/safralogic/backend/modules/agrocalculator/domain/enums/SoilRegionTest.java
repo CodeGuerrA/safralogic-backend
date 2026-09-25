@@ -24,6 +24,30 @@ class SoilRegionTest {
         assertThat(SoilRegion.ofUf("MT")).isEqualTo(SoilRegion.CERRADO);
     }
 
+    /*
+     * SP segue o Boletim 100 (IAC): calagem pela saturação por bases, como o
+     * Cerrado, mas gesso com outro critério e outra dose. Tratá-lo como Cerrado
+     * fazia a dose da Circular Técnica 32 sair sem aviso em SP.
+     */
+    @Test
+    void ofUf_sp_ehRegiaoPropria() {
+        assertThat(SoilRegion.ofUf("SP")).isEqualTo(SoilRegion.SAO_PAULO);
+        assertThat(SoilRegion.SAO_PAULO.getLimingMethod())
+                .isEqualTo(AgronomicMethod.LIMING_BASE_SATURATION);
+    }
+
+    @Test
+    void avisoDeMetodo_gessagemEmSp_avisaQueACalibracaoEhDoCerrado() {
+        assertThat(SoilRegion.SAO_PAULO.methodWarning(AgronomicMethod.GYPSUM_CLAY_CONTENT))
+                .contains("Cerrado");
+    }
+
+    @Test
+    void avisoDeMetodo_saturacaoPorBasesEmSp_semAviso() {
+        assertThat(SoilRegion.SAO_PAULO.methodWarning(AgronomicMethod.LIMING_BASE_SATURATION))
+                .isNull();
+    }
+
     @Test
     void ofUf_minusculoOuComEspaco_normaliza() {
         assertThat(SoilRegion.ofUf(" rs ")).isEqualTo(SoilRegion.SOUTH);
