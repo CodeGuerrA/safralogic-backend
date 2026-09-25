@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AluminumSaturationClass;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.SodiumSaturationClass;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 
@@ -13,8 +14,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
  * (Embrapa Solos, 3a ed., 2017), Parte II, cap. 6.
  *
  * O arredondamento acontece só aqui, na saída: teores em duas casas e
- * percentuais em uma, como os laudos apresentam. A classe de m% é derivada do
- * percentual já arredondado para que número e interpretação nunca divirjam.
+ * percentuais em uma, como os laudos apresentam. As classes de m% e de PST
+ * são derivadas do percentual já arredondado para que número e interpretação
+ * nunca divirjam.
  */
 public class SoilFertilityIndicesCalculator {
 
@@ -24,6 +26,7 @@ public class SoilFertilityIndicesCalculator {
     public SoilFertilityIndices calculate(SoilSample sample) {
         BigDecimal baseSaturation = round(sample.baseSaturation(), PERCENTAGE_SCALE);
         BigDecimal aluminumSaturation = round(sample.aluminumSaturation(), PERCENTAGE_SCALE);
+        BigDecimal sodiumSaturation = round(sample.sodiumSaturation(), PERCENTAGE_SCALE);
 
         return new SoilFertilityIndices(
                 round(sample.sumOfBases(), CATION_SCALE),
@@ -32,6 +35,8 @@ public class SoilFertilityIndicesCalculator {
                 baseSaturation,
                 aluminumSaturation,
                 AluminumSaturationClass.of(aluminumSaturation),
+                sodiumSaturation,
+                SodiumSaturationClass.of(sodiumSaturation),
                 AgronomicMethod.SOIL_FERTILITY_INDICES);
     }
 

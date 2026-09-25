@@ -38,15 +38,17 @@
 **Âncoras:** `domain/service/CationBalanceCalculator.java`, `domain/enums/CationBalanceRange.java`, `domain/enums/AgronomicMethod.java`, `api/controller/AgroCalculationController.java`, `api/controller/SoilCalculationHistoryController.java`.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** calculadora, fórmula
 
-### CALC-02 · PST — saturação por sódio e alerta de sodicidade
-**Por quê:** `SoilSample` já recebe Na, mas nada é feito com ele. Em áreas irrigadas e no semiárido é a variável que decide gesso.
+### CALC-02 · PST — saturação por sódio e alerta de sodicidade — ✅ implementado em 2026-09-25
+**Por quê:** `SoilSample` já recebia Na, mas nada era feito com ele. Em áreas irrigadas e no semiárido é a variável que decide gesso.
 **Critérios de aceite**
-- [ ] `PST = 100 × Na / T`, arredondado a 1 casa, devolvido junto dos índices do complexo sortivo quando Na foi informado.
-- [ ] Classe: `NORMAL` (< 6 %), `ATTENTION` (6-15 %), `SODIC` (≥ 15 %) — faixas e fonte registradas no `AgronomicMethod`.
-- [ ] Sem Na → campo `null`, sem erro.
-- [ ] `SoilFertilityIndicesResponse` ganha `sodiumSaturation` e `sodiumSaturationClass` (aditivo, compatível).
-**Fonte:** Embrapa — Guia prático para interpretação de resultados de análises de solo (Doc. 206, 2015); Richards (USDA Handbook 60) para o limite de 15 %.
-**Âncoras:** `SoilSample.java`, `SoilFertilityIndices.java`, `SoilFertilityIndicesCalculator.java`, `AluminumSaturationClass.java` (copiar o padrão de classe derivada do valor arredondado).
+- [x] `PST = 100 × Na / T` (CTC potencial), arredondado a 1 casa, devolvido junto dos índices do complexo sortivo quando Na foi informado.
+- [x] Classe: `NORMAL` (< 6 %), `ATTENTION` (6 % a < 15 %), `SODIC` (≥ 15 %) — faixas e fonte registradas no `AgronomicMethod.SOIL_FERTILITY_INDICES`.
+- [x] Sem Na → campo `null`, sem erro (a tela mostra "exige o sódio no laudo").
+- [x] `SoilFertilityIndicesResponse` ganha `sodiumSaturation`, `sodiumSaturationClass` e `sodiumSaturationDescription` (aditivo, compatível).
+- [x] Frontend: item PST na aba Índices, com a interpretação por extenso.
+**Fonte:** EMBRAPA. Guia prático para interpretação de resultados de análises de solos. Aracaju: Embrapa Tabuleiros Costeiros, 2015 (Documentos, 206) — fórmula na p. 11, faixas na Tabela 4 e limite do solo sódico na Tabela 2. O critério de PST ≥ 15 remonta a RICHARDS (USDA Agriculture Handbook 60, 1954), citado pela Tabela 2.
+**Ressalva registrada nas premissas:** `SODIC` é **alerta**, não diagnóstico — a classificação de solo sódico exige também condutividade elétrica do extrato de saturação, RAS e pH, que a calculadora não recebe.
+**Âncoras:** `SoilSample.sodiumSaturation()`, `domain/enums/SodiumSaturationClass.java`, `SoilFertilityIndicesCalculator.java`, `SoilFertilityIndicesResponse.java`; no front, `AbaIndices.tsx`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
 
 ### CALC-03 · Calagem pelo método do alumínio e do Ca+Mg (Minas Gerais, 5ª Aproximação)

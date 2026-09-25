@@ -18,18 +18,26 @@ import lombok.RequiredArgsConstructor;
 public enum AgronomicMethod {
 
     SOIL_FERTILITY_INDICES(
-            "Índices do complexo sortivo (SB, CTC efetiva, CTC total, V% e m%)",
-            "SB = Ca + Mg + K + Na | t = SB + Al | T = SB + (H+Al) | V% = 100 x SB/T | m% = 100 x Al/t",
+            "Índices do complexo sortivo (SB, CTC efetiva, CTC total, V%, m% e PST)",
+            "SB = Ca + Mg + K + Na | t = SB + Al | T = SB + (H+Al) | V% = 100 x SB/T | m% = 100 x Al/t | PST = 100 x Na/T",
             "EMBRAPA SOLOS. Manual de Métodos de Análise de Solo. 3. ed. rev. ampl. Brasília, 2017. "
                     + "Parte II, cap. 6 - Complexo sortivo do solo. "
                     + "Classes de m%: EMBRAPA. Conceitos de fertilidade do solo e manejo adequado para as "
                     + "regiões tropicais. Boletim de Pesquisa e Desenvolvimento 8, 2010, Tabela 4 "
-                    + "(adaptada de Osaki, 1991).",
+                    + "(adaptada de Osaki, 1991). "
+                    + "PST e suas classes: EMBRAPA. Guia prático para interpretação de resultados "
+                    + "de análises de solos. Aracaju: Embrapa Tabuleiros Costeiros, 2015. "
+                    + "(Documentos, 206), Tabelas 2 e 4.",
             List.of(
                     "Teores trocáveis da camada arável informados pelo laudo, em cmolc/dm3 ou mmolc/dm3",
                     "Sódio é opcional e entra na soma de bases quando informado",
                     "Sem Al trocável no laudo (padrão IAC/SP, que determina H+Al em conjunto), "
-                            + "a CTC efetiva e o m% não são calculados")),
+                            + "a CTC efetiva e o m% não são calculados",
+                    "PST sobre a CTC potencial (T); sem sódio no laudo, não é calculada",
+                    "Classes de PST: NORMAL abaixo de 6%, ATTENTION de 6% a 15% e SODIC a "
+                            + "partir de 15%. SODIC é alerta, não diagnóstico: a classificação de "
+                            + "solo sódico exige também condutividade elétrica do extrato de "
+                            + "saturação, RAS e pH (Tabela 2 do Doc. 206)")),
 
     LIMING_BASE_SATURATION(
             "Necessidade de calagem pelo método da saturação por bases",
