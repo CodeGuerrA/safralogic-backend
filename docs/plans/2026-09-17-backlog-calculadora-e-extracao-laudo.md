@@ -118,6 +118,18 @@
 **Âncoras:** `SmpLimingCalculator.java`, `SmpLimingDomainRequest.java`, `SmpLimingRequest.java`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
 
+### CALC-09 · Alvo da calagem e ciclo do gesso preenchidos pela cultura do talhão
+**Por quê:** o talhão já tem a cultura cadastrada, mas a calculadora abre com V2 50%, pH 6,0 e "anual" fixos. O agrônomo redigita o que o sistema já sabe — e pode esquecer de trocar.
+**Cuidado (pedido do Carlos em 2026-09-25):** só o **alvo** vem da cultura. O **PRNT é do calcário** (PN × RE / 100, garantia do rótulo/nota) e nunca é preenchido automaticamente — desde a auditoria o campo nem tem valor padrão.
+**Critérios de aceite**
+- [ ] Tabela cultura → alvo **por região**, cada linha com fonte: RS/SC pelo pH de referência (Tabela 5.1, manual 2016 — conferida); Cerrado V2 50% para grãos de sequeiro (CT 33 — conferida); SP pelo Boletim 100 (**conferir no PDF antes**; não usar fonte secundária).
+- [ ] Cultura sem linha na tabela (ou região indefinida) → sem pré-preenchimento, com o motivo na tela. Nunca chutar.
+- [ ] Valor pré-preenchido é editável e mostra de onde veio ("pH 6,0 — soja, Tabela 5.1 do manual RS/SC").
+- [ ] Gesso: perene/anual pela cultura (café, citros, frutíferas = perene).
+- [ ] Teste com a tabela extraída do PDF como oráculo, como na SMP.
+**Âncoras:** `Field.currentCrop`, `CalculadoraAgronomicaDialog.tsx`, `AbaCalagem.tsx`, `AbaCalagemSmp.tsx`, `AbaGessagem.tsx`.
+**Tamanho:** M · **Depende de:** — · **Etiquetas:** calculadora, UX
+
 ---
 
 ## Lista 2 — Extração: qualidade da leitura
