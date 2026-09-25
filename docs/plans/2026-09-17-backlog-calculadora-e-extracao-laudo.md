@@ -147,15 +147,31 @@
 **Âncoras:** `domain/service/LayerReconciler.java`, `domain/model/IndexCheck.java`, `SoilAnalysisLayerJpaEntity.indexChecks`, `ExtractSoilAnalysisService`; no front, `SeletorAnaliseExtraida.tsx`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** extração, qualidade
 
-### EXT-02 · Faixas de sanidade por atributo (pega erro de unidade e troca de coluna)
-**Por quê:** a reconferência só funciona quando o laudo imprime SB/T/V%. Sem eles, um K lido em mg/dm³ como cmolc (100× maior) entra sem alarme.
+### EXT-02 · Faixas de sanidade por atributo (pega erro de unidade e troca de coluna) — ✅ implementado em 2026-09-25
+**Por quê:** a reconferência só funciona quando o laudo imprime SB/T/V%. Sem eles, um K lido em mg/dm³ como cmolc (391× maior) entra sem alarme.
 **Critérios de aceite**
-- [ ] Tabela de faixas plausíveis por atributo na unidade canônica (ex.: pH 3,0-9,0; V% 0-100; argila 0-100 %; Ca 0-30; Mg 0-15; K 0-3; Al 0-10; H+Al 0-30 cmolc/dm³; MO 0-150 g/dm³) — valores como constantes de domínio, com fonte.
-- [ ] Valor fora da faixa marca a camada com `ConsistencyStatus.OUT_OF_RANGE` (novo valor no enum) e lista os campos suspeitos.
-- [ ] Faixa **não bloqueia** a gravação — só marca; quem decide é o agrônomo (mesma filosofia da reconferência).
-- [ ] Heurística de unidade: K > 3 com unidade lida `CMOLC_DM3` sugere `MMOLC_DM3`/`MG_DM3` na mensagem.
-**Atenção (achado em 2026-09-25):** `soil_analysis_layers` tem `CHECK (consistency_status IN ('OK','DIVERGENT','NOT_POSSIBLE'))` gerado pelo Hibernate — o mesmo problema que o `soil_calculations` teve. Um valor novo no enum falha no insert: trocar `@Enumerated` por `AttributeConverter` (padrão do `AgronomicMethodConverter`) e rodar `ALTER TABLE soil_analysis_layers DROP CONSTRAINT soil_analysis_layers_consistency_status_check;` em cada banco.
-**Âncoras:** `ExtractSoilAnalysisService`, `ConsistencyStatus`, `CationConcentrationConverter`.
+- [x] Tabela de faixas plausíveis por atributo na unidade canônica, como constantes de domínio com fonte (`PlausibleRange`).
+- [x] Valor fora da faixa marca a camada com `ConsistencyStatus.OUT_OF_RANGE` e lista os campos suspeitos (coluna jsonb `out_of_range_values`). Na camada vale o mais grave: OUT_OF_RANGE > DIVERGENT > OK > NOT_POSSIBLE.
+- [x] Faixa **não bloqueia** a gravação — só marca; quem decide é o agrônomo.
+- [x] Heurística de unidade generalizada: acima do máximo, relê o número impresso nas unidades menores (cmolc → mmolc → mg; % → g/kg) e sugere as que o trazem para a faixa. K 117 lido em cmolc sugere só mg/dm³; K 4,5 sugere mmolc/dm³ ou mg/dm³.
+- [x] Tela: o seletor de laudo lista cada valor fora da faixa por camada, com o limite e a unidade provável, antes da divergência de índices e no mesmo aviso.
+**Faixas finais (mudaram em relação à sugestão do card, pela pesquisa):** o limite fica além dos maiores valores publicados de solos brasileiros reais, porque a faixa serve para pegar erro de leitura, não para classificar fertilidade.
+| Atributo | Faixa | Evidência |
+|---|---|---|
+| pH água | 3,0–10,0 (card: 9,0) | Soil Survey Manual (USDA): classe "very strongly alkaline" > 9,0 existe em solo sódico |
+| SMP | 3,0–7,5 | Solução tampão SMP a pH 7,5 (Manual RS/SC 2016, cap. 5) |
+| Ca | ≤ 40 (card: 30) | Organossolos até 32,7 (Galvão e Vahl, 1996, em Ebeling et al., RBCS 2011) |
+| Mg | ≤ 20 (card: 15) | Máximos de 9,2 (Ebeling et al., 2011) e 8,5 (Várzeas de Sousa, RBCS) |
+| K | ≤ 3 | Card; maiores publicados 1,3 e 0,95 |
+| Na | ≤ 20 (card: sem faixa) | Várzeas de Sousa (PB): Na 15,8 e PST 75 |
+| Al | ≤ 15 (card: 10) | Solos do Acre: até 13,7 no horizonte B |
+| H+Al | ≤ 30 | Card; Organossolos (57,5) ficam marcados como atípicos, de propósito |
+| Argila | 0–100 % | Definição |
+| MO | ≤ 138 g/dm³ (card: 150) | SiBCS: C ≥ 80 g/kg é material orgânico; 80 × 1,724 ≈ 138 |
+| V% e m% impressos | 0–100 | Definição |
+**Limite conhecido:** erro de 10× (mmolc lido como cmolc) só é pego quando o valor verdadeiro já é alto (Ca > 4, Mg > 2, K > 0,3); abaixo disso a faixa não enxerga e fica para a reconferência do EXT-01, quando o laudo imprime os índices. MO não tem unidade no contrato da extração (EXT-07).
+**Banco:** `consistency_status` passou a usar `ConsistencyStatusConverter` (sem CHECK). Constraint derrubada no dev local em 2026-09-25; em cada outro banco rodar `ALTER TABLE soil_analysis_layers DROP CONSTRAINT soil_analysis_layers_consistency_status_check;` antes do deploy.
+**Âncoras:** `domain/enums/PlausibleRange.java`, `domain/service/LayerRangeChecker.java`, `domain/model/OutOfRangeValue.java`, `ConsistencyStatusConverter`, `ExtractSoilAnalysisService`; no front, `SeletorAnaliseExtraida.tsx`.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** extração, qualidade
 
 ### EXT-03 · Validação de schema com retry na chamada ao modelo
@@ -305,6 +321,7 @@
 - PST e sodicidade: [Embrapa — Guia prático para interpretação de análises de solo (Doc. 206, 2015)](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1042994/1/Doc206.pdf) · [Gismonti — Recuperação de solos salinos e sódicos](https://agronomiacomgismonti.blogspot.com/2012/10/recuperacao-de-solos-salinos-e-sodicos.html)
 - Gesso (Raij e alternativas): [Aegro — Cálculo de gessagem](https://aegro.com.br/blog/calculo-de-gessagem/) · [Embrapa — Uso de gesso na agricultura (2020)](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1127247/1/LV-RecomendacaoSolo-2020-135-147.pdf) · [CultiBras — Calculadora Raij et al.](https://www.cultibras.com.br/calculadora-raij-et-al/)
 - Edições vigentes: [IAC — Boletim 100 edição 2022](https://www.iac.sp.gov.br/publicacoes/boletim100.php) · [Manual de Calagem e Adubação RS/SC 2016 (AnyFlip)](https://anyflip.com/kdazb/nqeu/basic/51-100) · [Manual RS/SC 2004 (versão internet)](https://www.agrolink.com.br/downloads/manual_de_adubacao_2004_versao_internet.pdf)
+- Faixas plausíveis (EXT-02): [NRCS — Soil pH, classes de reação](https://www.nrcs.usda.gov/sites/default/files/2022-10/soil_ph.pdf) · [RBCS — Atributos de solos das Várzeas de Sousa (PB)](http://www.scielo.br/j/rbcs/a/YFN5HnDnp9MMT48XKgPsX6D/?lang=pt) · [RBCS — Organossolos háplicos de várias regiões do Brasil (Ebeling et al., 2011)](https://www.scielo.br/j/rbcs/a/HZCPXJTFVwHs5WwLDtRytCr/?lang=pt) · [Embrapa — Solos com argila de atividade alta do Acre](https://www.embrapa.br/en/busca-de-publicacoes/-/publicacao/402373/caracterizacao-e-formacao-de-solos-com-argila-de-atividade-alta-do-estado-do-acre) · [CBCS 2015 — Chernossolos de rochas calcárias no Oeste potiguar](https://eventossolos.org.br/cbcs2015/arearestrita/arquivos/515.pdf)
 - Campos padrão do laudo: [Agriconline — Como interpretar a análise de solo](https://agriconline.com.br/portal/artigo/como-interpretar-a-analise-de-solo/) · [Incaper — Guia de interpretação de análise de solo e foliar](https://biblioteca.incaper.es.gov.br/digital/bitstream/item/40/1/Guia-interpretacao-analise-solo.pdf) · [IAC — Raij et al. 2001, Análise química para avaliação da fertilidade](https://lab.iac.sp.gov.br/Publicacao/Raij_et_al_2001_Metod_Anal_IAC.pdf)
 - Extração com LLM (práticas 2026): [Unstract — LLMs for structured data extraction from PDFs](https://unstract.com/blog/comparing-approaches-for-using-llms-for-structured-data-extraction-from-pdfs/) · [arXiv — Real-time trustworthiness scoring for LLM structured outputs](https://arxiv.org/pdf/2603.18014) · [LlamaIndex — Best AI for PDF table extraction](https://www.llamaindex.ai/insights/best-ai-for-pdf-table-extraction)
 - Spring AI (Context7, docs oficiais): [Anthropic Chat — PDF e Citations](https://docs.spring.io/spring-ai/reference/api/chat/anthropic-chat.html) · [ChatClient — Schema validation with retry](https://docs.spring.io/spring-ai/reference/api/chatclient.html) · [StructuredOutputValidationAdvisor](https://docs.spring.io/spring-ai/reference/api/advisors-recursive.html)
