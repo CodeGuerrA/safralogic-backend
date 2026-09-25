@@ -33,6 +33,16 @@ public class SmpLimingCalculator {
 
     private static final BigDecimal SMP_MIN = new BigDecimal("4.4");
     private static final BigDecimal SMP_MAX = new BigDecimal("7.1");
+    /**
+     * Manual 2016, p. 71: solos com baixo poder tampão (arenosos e/ou pobres em
+     * matéria orgânica), "geralmente com índice SMP maior que 6,3", podem ter a
+     * dose subestimada pela tabela.
+     */
+    private static final BigDecimal LOW_BUFFER_SMP_THRESHOLD = new BigDecimal("6.3");
+    private static final String LOW_BUFFER_WARNING =
+            "Índice SMP acima de 6,3: se o solo for arenoso ou pobre em matéria orgânica, a "
+                    + "tabela pode subestimar a dose. Nesses solos o manual indica calcular pela "
+                    + "matéria orgânica e pelo Al trocável.";
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private static final int SCALE = 2;
     private static final RoundingMode MODE = AgronomicRounding.MODE;
@@ -61,7 +71,11 @@ public class SmpLimingCalculator {
                 : dose.multiply(request.areaHectares()).setScale(SCALE, MODE);
 
         return new SmpLiming(smp, target, tabulatedDose, prnt, correctionFactor.setScale(SCALE, MODE),
-                dose, total, AgronomicMethod.LIMING_SMP_INDEX);
+                dose, total, lowBufferWarning(smp), AgronomicMethod.LIMING_SMP_INDEX);
+    }
+
+    private static String lowBufferWarning(BigDecimal smp) {
+        return smp.compareTo(LOW_BUFFER_SMP_THRESHOLD) > 0 ? LOW_BUFFER_WARNING : null;
     }
 
     private BigDecimal tabulatedDose(BigDecimal smp, TargetPh target) {

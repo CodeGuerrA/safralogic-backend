@@ -18,6 +18,7 @@ public record SmpLimingResponse(
         @Schema(description = "Dose corrigida, em t/ha", example = "5.65") BigDecimal dosePerHectareTons,
         @Schema(description = "Total para a área, em toneladas") BigDecimal totalTons,
         @Schema(description = "Aviso quando o método não é o da região da propriedade") String regionWarning,
+        @Schema(description = "Aviso de solo pouco tamponado (SMP acima de 6,3), quando se aplica") String lowBufferWarning,
         @Schema(description = "Método, fórmula, fonte e premissas") MethodReferenceResponse method) {
 
     public static SmpLimingResponse from(SmpLiming liming, SoilRegion region) {
@@ -30,6 +31,7 @@ public record SmpLimingResponse(
                 liming.dosePerHectareTons(),
                 liming.totalTons(),
                 region.methodWarning(liming.method()),
+                liming.lowBufferWarning(),
                 MethodReferenceResponse.from(liming.method()));
     }
 }

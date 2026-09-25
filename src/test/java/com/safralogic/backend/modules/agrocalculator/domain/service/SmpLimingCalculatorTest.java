@@ -131,6 +131,25 @@ class SmpLimingCalculatorTest {
                 .isEqualByComparingTo(ph65);
     }
 
+    /*
+     * Manual 2016, p. 71: em solos pouco tamponados (arenosos ou pobres em MO,
+     * "geralmente com índice SMP maior que 6,3") o SMP pode subestimar a dose.
+     * A dose tabelada continua saindo, com o aviso.
+     */
+    @Test
+    void calculate_smpAbove63_avisaQueADosePodeSerInsuficiente() {
+        SmpLiming r = calculator.calculate(request("6.5", TargetPh.PH_6_0, "100"));
+
+        assertThat(r.dosePerHectareTons()).isEqualByComparingTo("1.1");
+        assertThat(r.lowBufferWarning()).contains("6,3").containsIgnoringCase("matéria orgânica");
+    }
+
+    @Test
+    void calculate_smpAt63OrBelow_semAvisoDeTamponamento() {
+        assertThat(calculator.calculate(request("6.3", TargetPh.PH_6_0, "100")).lowBufferWarning()).isNull();
+        assertThat(calculator.calculate(request("5.7", TargetPh.PH_6_0, "100")).lowBufferWarning()).isNull();
+    }
+
     @Test
     void calculate_prntZero_lanca() {
         assertThatThrownBy(() -> calculator.calculate(request("5.7", TargetPh.PH_6_0, "0")))
