@@ -21,7 +21,8 @@ public enum AgronomicMethod {
             "Índices do complexo sortivo (SB, CTC efetiva, CTC total, V%, m% e PST)",
             "SB = Ca + Mg + K + Na | t = SB + Al | T = SB + (H+Al) | V% = 100 x SB/T | m% = 100 x Al/t | PST = 100 x Na/T",
             "EMBRAPA SOLOS. Manual de Métodos de Análise de Solo. 3. ed. rev. ampl. Brasília, 2017. "
-                    + "Parte II, cap. 6 - Complexo sortivo do solo. "
+                    + "Parte II, cap. 6 - Complexo sortivo do solo e cap. 7 - Percentagem de saturação "
+                    + "por alumínio. "
                     + "Classes de m%: EMBRAPA. Conceitos de fertilidade do solo e manejo adequado para as "
                     + "regiões tropicais. Boletim de Pesquisa e Desenvolvimento 8, 2010, Tabela 4 "
                     + "(adaptada de Osaki, 1991). "
@@ -47,8 +48,12 @@ public enum AgronomicMethod {
                     + "Mesmo método em EMBRAPA, Boletim de Pesquisa e Desenvolvimento 8, 2010.",
             List.of(
                     "Calcário incorporado na camada de 0-20 cm, em área total",
-                    "V2 é definido pelo agrônomo conforme a cultura: 50% é o usual no Cerrado e "
-                            + "70% no Sul/Sudeste",
+                    "V2 é definido pelo agrônomo conforme a cultura e o manual da região: no Cerrado, "
+                            + "50% atende a maioria das culturas de sequeiro (Circular Técnica 33); "
+                            + "no RS e em SC, o manual de 2016 associa os pH de referência 5,5, 6,0 e "
+                            + "6,5 a V2 de 65, 75 e 85%",
+                    "Na soja do Cerrado, V acima de 60% tende a reduzir a produção por deficiência "
+                            + "induzida de Zn, Cu e Mn (Circular Técnica 33)",
                     "Dose zero quando a saturação atual já alcança a desejada")),
 
     GYPSUM_CLAY_CONTENT(
@@ -64,16 +69,25 @@ public enum AgronomicMethod {
 
     LIMING_SMP_INDEX(
             "Necessidade de calagem pelo índice SMP (método oficial do RS e de SC)",
-            "Dose tabelada pelo índice SMP e pelo pH em água desejado (Tabela 6.2), corrigida por 100 / PRNT",
-            "COMISSÃO DE QUÍMICA E FERTILIDADE DO SOLO - RS/SC. Manual de adubação e de calagem "
-                    + "para os Estados do Rio Grande do Sul e de Santa Catarina. 10. ed. "
-                    + "Porto Alegre: SBCS - Núcleo Regional Sul, 2004. Tabela 6.2.",
+            "Dose tabelada pelo índice SMP e pelo pH em água desejado (Tabela 5.2), corrigida por 100 / PRNT",
+            "COMISSÃO DE QUÍMICA E FERTILIDADE DO SOLO - RS/SC. Manual de calagem e adubação "
+                    + "para os Estados do Rio Grande do Sul e de Santa Catarina. 11. ed. "
+                    + "Porto Alegre: SBCS - Núcleo Regional Sul, 2016. Tabela 5.2 (mesmos valores "
+                    + "da Tabela 6.2 da 10. ed., 2004).",
             List.of(
-                    "Índice SMP determinado pela solução tampão a pH 7,5 (Shoemaker et al., 1961)",
-                    "Dose tabelada para calcário com PRNT 100%, corrigida pelo PRNT informado",
-                    "pH de referência conforme a cultura (Tabela 6.1 do manual): 6,0 para a maioria "
-                            + "dos grãos; 5,5 em plantio direto consolidado",
-                    "O manual desaconselha calagem quando a saturação por bases já supera 80%",
+                    "Índice SMP pela solução tampão SMP (Shoemaker et al., 1961) ou pelo Tampão "
+                            + "Santa Maria, que o manual considera equivalentes para a tabela",
+                    "Dose tabelada para a camada de 0-20 cm com calcário de PRNT 100%, corrigida "
+                            + "pelo PRNT informado",
+                    "pH de referência conforme a cultura (Tabela 5.1): 6,0 para soja, milho, trigo, "
+                            + "feijão e a maioria dos grãos; 5,5 ou 6,5 para outras culturas",
+                    "Grãos (Tabela 5.3): calagem indicada com pH em água abaixo de 5,5. Em plantio "
+                            + "direto consolidado, dose de 1/4 da indicada para pH 6,0, em superfície e "
+                            + "limitada a 5 t/ha; não aplicar com V acima de 65% e m% abaixo de 10% na "
+                            + "camada de 0-10 cm",
+                    "Em solos pouco tamponados (arenosos ou pobres em matéria orgânica, em geral SMP "
+                            + "acima de 6,3) o índice SMP pode subestimar a dose; o manual indica "
+                            + "equações por matéria orgânica e Al trocável, que esta calculadora não aplica",
                     "Calibrado para os solos do RS e de SC")),
 
     CATION_BALANCE(
