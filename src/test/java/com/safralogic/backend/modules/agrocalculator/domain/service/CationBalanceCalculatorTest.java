@@ -12,6 +12,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculatio
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationBalanceClass;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalance;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalanceIndicator;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
@@ -200,5 +201,44 @@ class CationBalanceCalculatorTest {
         assertThat(indicator.interpretation()).isNull();
         assertThat(indicator.reason()).containsIgnoringCase(zeroCation).containsIgnoringCase("zero");
         assertThat(indicator.adequateLowerBound()).isNotNull();
+    }
+
+    /*
+     * Fita do balanço sobre o exercício do próprio Boletim Técnico 2 (T = 5,75):
+     * relações exatas (0,4/0,1 = 4) e participações com o exato antes do
+     * arredondamento (100 × 0,4 / 5,75 = 6,9565… → 7,0).
+     */
+    @Test
+    void calculate_passoAPasso_exercicioDoBoletim() {
+        CationBalance balance = calculator.calculate(manualSample());
+
+        assertThat(balance.steps()).extracting(CalculationStep::label).containsExactly(
+                "Soma de bases (SB)", "CTC a pH 7,0 (T)", "Relação Ca/Mg", "Relação Ca/K", "Relação Mg/K",
+                "Relação (Ca+Mg)/K", "Participação do Ca na CTC", "Participação do Mg na CTC",
+                "Participação do K na CTC");
+        assertThat(balance.steps()).extracting(CalculationStep::substitution).containsExactly(
+                "0,4 + 0,1 + 0,05 = 0,55",
+                "0,55 + 5,2 = 5,75",
+                "0,4 / 0,1 = 4,0",
+                "0,4 / 0,05 = 8,0",
+                "0,1 / 0,05 = 2,0",
+                "(0,4 + 0,1) / 0,05 = 10,0",
+                "100 × 0,4 / 5,75 = 6,9565 → 7,0",
+                "100 × 0,1 / 5,75 = 1,7391 → 1,7",
+                "100 × 0,05 / 5,75 = 0,8696 → 0,9");
+        assertThat(balance.steps().get(2).reference()).isEqualTo("ANDA, Boletim Técnico 2 (2004), Tabela 5A");
+        assertThat(balance.steps().get(6).reference())
+                .isEqualTo("ANDA, Boletim Técnico 2 (2004), balanço teórico ideal");
+    }
+
+    @Test
+    void calculate_passoAPasso_potassioZero_explicaARelacaoIndefinida() {
+        SoilSample withoutPotassium = new SoilSample(new BigDecimal("2.5"), new BigDecimal("1.2"),
+                BigDecimal.ZERO, null, null, new BigDecimal("6.0"), CationUnit.CMOLC_DM3);
+
+        CalculationStep caK = calculator.calculate(withoutPotassium).steps().get(3);
+
+        assertThat(caK.substitution()).isEqualTo("K = 0: relação Ca/K indefinida");
+        assertThat(caK.result()).isNull();
     }
 }

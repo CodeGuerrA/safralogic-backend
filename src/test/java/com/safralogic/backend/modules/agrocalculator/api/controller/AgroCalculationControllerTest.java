@@ -90,6 +90,7 @@ class AgroCalculationControllerTest {
                 CationBalanceIndicator.of(new BigDecimal("7.0"), CationBalanceRange.CALCIUM_SATURATION),
                 CationBalanceIndicator.of(new BigDecimal("1.7"), CationBalanceRange.MAGNESIUM_SATURATION),
                 CationBalanceIndicator.of(new BigDecimal("0.0"), CationBalanceRange.POTASSIUM_SATURATION),
+                List.of(),
                 AgronomicMethod.CATION_BALANCE));
 
         SoilSampleRequest request = new SoilSampleRequest(

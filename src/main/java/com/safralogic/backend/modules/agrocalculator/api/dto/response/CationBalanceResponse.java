@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.api.dto.response;
 
+import java.util.List;
+
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalance;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -13,6 +15,7 @@ public record CationBalanceResponse(
         @Schema(description = "Participação do Ca na CTC a pH 7,0 (%)") CationBalanceIndicatorResponse calciumSaturation,
         @Schema(description = "Participação do Mg na CTC a pH 7,0 (%)") CationBalanceIndicatorResponse magnesiumSaturation,
         @Schema(description = "Participação do K na CTC a pH 7,0 (%)") CationBalanceIndicatorResponse potassiumSaturation,
+        @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         MethodReferenceResponse method) {
 
     public static CationBalanceResponse from(CationBalance balance) {
@@ -24,6 +27,7 @@ public record CationBalanceResponse(
                 CationBalanceIndicatorResponse.from(balance.calciumSaturation()),
                 CationBalanceIndicatorResponse.from(balance.magnesiumSaturation()),
                 CationBalanceIndicatorResponse.from(balance.potassiumSaturation()),
+                CalculationStepResponse.from(balance.steps()),
                 MethodReferenceResponse.from(balance.method()));
     }
 }

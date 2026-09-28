@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.domain.model;
 
+import java.util.List;
+
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 
 /**
@@ -14,5 +16,7 @@ public record CationBalance(
         CationBalanceIndicator calciumSaturation,
         CationBalanceIndicator magnesiumSaturation,
         CationBalanceIndicator potassiumSaturation,
+        /** Fita do balanço: SB, T, relações e participações. */
+        List<CalculationStep> steps,
         AgronomicMethod method) {
 }
