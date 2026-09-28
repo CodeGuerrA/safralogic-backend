@@ -52,9 +52,11 @@ public class SmpLimingCalculator {
      * essa regra, então quem reduz a profundidade no SMP é avisado.
      */
     private static final String NO_TILL_WARNING =
-            "Profundidade menor que 20 cm: no plantio direto consolidado o manual RS/SC indica "
-                    + "¼ da dose do SMP para pH em água 6,0, aplicada em superfície e limitada a "
-                    + "5 t/ha com PRNT 100% (Tabela 5.3), e não a proporção da profundidade.";
+            "Profundidade menor que 20 cm: no plantio direto consolidado, sem restrição na "
+                    + "camada de 10-20 cm, o manual RS/SC indica ¼ da dose do SMP para pH em água 6,0, "
+                    + "aplicada em superfície e limitada a 5 t/ha (PRNT 100%), e não a proporção da "
+                    + "profundidade (Tabela 5.3). Não aplicar quando V for 65% ou mais e a saturação "
+                    + "por Al menor que 10%.";
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private static final MathContext PRECISION = MathContext.DECIMAL64;
     private static final int SCALE = 2;

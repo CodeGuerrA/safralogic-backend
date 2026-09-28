@@ -90,9 +90,11 @@ public enum AgronomicMethod {
                     "pH de referência conforme a cultura (Tabela 5.1): 6,0 para soja, milho, trigo, "
                             + "feijão e a maioria dos grãos; 5,5 ou 6,5 para outras culturas",
                     "Grãos (Tabela 5.3): calagem indicada com pH em água abaixo de 5,5. Em plantio "
-                            + "direto consolidado, dose de 1/4 da indicada para pH 6,0, em superfície e "
-                            + "limitada a 5 t/ha com PRNT 100%; não aplicar com V acima de 65% e m% abaixo de 10% na "
-                            + "camada de 0-10 cm",
+                            + "direto consolidado sem restrição na camada de 10-20 cm (amostra de 0-10 cm), "
+                            + "1/4 da dose indicada para pH 6,0, em superfície e limitada a 5 t/ha (PRNT "
+                            + "100%); não aplicar quando V for 65% ou mais e a saturação por Al menor que 10%. "
+                            + "Com restrição na camada de 10-20 cm (pH abaixo de 5,5 e Al de 30% ou mais), "
+                            + "dose cheia para pH 6,0 incorporada, pelo SMP médio das camadas 0-10 e 10-20 cm",
                     "Em solos pouco tamponados (arenosos ou pobres em matéria orgânica, em geral SMP "
                             + "acima de 6,3) o índice SMP pode subestimar a dose; o manual indica "
                             + "equações por matéria orgânica e Al trocável, que esta calculadora não aplica",
