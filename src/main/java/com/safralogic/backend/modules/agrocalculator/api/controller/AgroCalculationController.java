@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +21,7 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequ
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.MethodReferenceResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertilityIndicesResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilRegionResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SmpLimingRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SmpLimingResponse;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
@@ -143,6 +145,17 @@ public class AgroCalculationController {
                 GypsumRequirementResponse.from(
                         facade.calculateGypsumRequirement(request.toDomain()),
                         SoilRegion.ofUf(request.stateUf())));
+    }
+
+    @GetMapping("/regions/{uf}")
+    @Operation(summary = "Região de manual da UF", description = """
+            Diz a qual região de manual a UF pertence e qual método de calagem o manual dela
+            indica (SMP no RS e em SC; saturação por bases no Cerrado e em SP). A tela usa para
+            sugerir o método; a regra fica só no backend.
+            """)
+    @ApiResponse(responseCode = "200", description = "Região da UF; UNDEFINED quando fora das listas")
+    public ResponseEntity<SoilRegionResponse> regionOf(@PathVariable String uf) {
+        return ResponseEntity.ok(SoilRegionResponse.from(SoilRegion.ofUf(uf)));
     }
 
     @GetMapping("/methods")

@@ -24,6 +24,7 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequ
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.MethodReferenceResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertilityIndicesResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilRegionResponse;
 import com.safralogic.backend.modules.agrocalculator.application.facade.AgroCalculatorModuleFacade;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AluminumSaturationClass;
@@ -174,5 +175,24 @@ class AgroCalculationControllerTest {
             assertThat(method.source()).isNotBlank();
             assertThat(method.assumptions()).isNotEmpty();
         });
+    }
+
+    /*
+     * A tela sugere a tecla de calagem pelo manual da região; a regra UF → método
+     * fica só aqui (SoilRegion), o frontend consulta em vez de copiá-la.
+     */
+    @Test
+    void regionOf_ufConhecida_devolveARegiaoEOMetodoDeCalagem() {
+        assertThat(controller.regionOf("go").getBody())
+                .isEqualTo(new SoilRegionResponse("CERRADO", "LIMING_BASE_SATURATION"));
+        assertThat(controller.regionOf("RS").getBody())
+                .isEqualTo(new SoilRegionResponse("SOUTH", "LIMING_SMP_INDEX"));
+        assertThat(controller.regionOf("SP").getBody())
+                .isEqualTo(new SoilRegionResponse("SAO_PAULO", "LIMING_BASE_SATURATION"));
+    }
+
+    @Test
+    void regionOf_ufForaDasListas_regiaoIndefinidaSemMetodo() {
+        assertThat(controller.regionOf("AM").getBody()).isEqualTo(new SoilRegionResponse("UNDEFINED", null));
     }
 }
