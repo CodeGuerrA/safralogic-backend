@@ -147,6 +147,7 @@ class AgroCalculationControllerTest {
         when(facade.calculateGypsumRequirement(any())).thenReturn(new GypsumRequirement(
                 new BigDecimal("1750"), null, GypsumRecommendation.RECOMMENDED,
                 "Saturação por alumínio de 25% na subsuperfície, acima do limite de 20%.",
+                List.of(),
                 AgronomicMethod.GYPSUM_CLAY_CONTENT));
 
         GypsumRequirementRequest request = new GypsumRequirementRequest(

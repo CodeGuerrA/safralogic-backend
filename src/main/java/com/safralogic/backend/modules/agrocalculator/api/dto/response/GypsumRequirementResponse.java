@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.api.dto.response;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
 
@@ -15,6 +16,7 @@ public record GypsumRequirementResponse(
         @Schema(description = "RECOMMENDED, NOT_RECOMMENDED ou UNDETERMINED", example = "RECOMMENDED") String recommendation,
         @Schema(description = "Justificativa da indicação", example = "Saturação por alumínio de 25% na subsuperfície, acima do limite de 20%.") String recommendationReason,
         @Schema(description = "Aviso quando o método não é o usual da região da propriedade") String regionWarning,
+        @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         MethodReferenceResponse method) {
 
     public static GypsumRequirementResponse from(GypsumRequirement requirement, SoilRegion region) {
@@ -24,6 +26,7 @@ public record GypsumRequirementResponse(
                 requirement.recommendation().name(),
                 requirement.recommendationReason(),
                 region.methodWarning(requirement.method()),
+                CalculationStepResponse.from(requirement.steps()),
                 MethodReferenceResponse.from(requirement.method()));
     }
 }

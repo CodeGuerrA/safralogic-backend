@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
 
 /**
@@ -105,5 +106,56 @@ class GypsumRequirementCalculatorTest {
                 request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, null, null, "10"));
 
         assertThat(result.totalKg()).isEqualByComparingTo("17500");
+    }
+
+    /*
+     * Fita do gesso (Circular Técnica 32): argila de g/kg para % (350 ÷ 10 = 35), a
+     * indicação pela subsuperfície (m% 25 > 20), a dose 50 × 35 = 1.750 kg/ha e o
+     * total 1.750 × 12,5 = 21.875 kg.
+     */
+    @Test
+    void calculate_passoAPasso_argilaEmGKgEIndicacaoPeloAluminio() {
+        GypsumRequirement result = calculator.calculate(
+                request("350", ClayUnit.G_KG, CropCycleType.ANNUAL, "25", null, "12.5"));
+
+        assertThat(result.steps()).extracting(CalculationStep::label).containsExactly(
+                "Argila em %", "Indicação do gesso", "Dose de gesso (DG)", "Total para a área");
+        assertThat(result.steps()).extracting(CalculationStep::substitution).containsExactly(
+                "350 ÷ 10 = 35,0",
+                "m% 25 > 20: indicado",
+                "50 × 35 = 1.750",
+                "1.750 × 12,5 = 21.875");
+        assertThat(result.steps().get(2).reference()).isEqualTo("Circular Técnica 32 (Embrapa Cerrados)");
+        assertThat(result.steps().get(2).unit()).isEqualTo("kg/ha");
+    }
+
+    /* Perene, argila em %: 75 × 35,33 = 2.649,75 → 2.650 (NBR 5891); indicação pelo cálcio. */
+    @Test
+    void calculate_passoAPasso_perenePelaIndicacaoDoCalcio() {
+        GypsumRequirement result = calculator.calculate(
+                request("35.33", ClayUnit.PERCENT, CropCycleType.PERENNIAL, "10", "0.3", null));
+
+        assertThat(result.steps()).extracting(CalculationStep::substitution).containsExactly(
+                "Ca 0,3 < 0,5 cmolc/dm³: indicado",
+                "75 × 35,33 = 2.649,75 → 2.650");
+        assertThat(result.dosePerHectareKg()).isEqualByComparingTo("2650");
+    }
+
+    @Test
+    void calculate_passoAPasso_subsuperficieSemImpedimento_explicaANaoIndicacao() {
+        GypsumRequirement result = calculator.calculate(
+                request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, "10", "1.2", null));
+
+        assertThat(result.steps().get(0).substitution())
+                .isEqualTo("m% 10 ≤ 20 e Ca 1,2 ≥ 0,5 cmolc/dm³: não indicado");
+    }
+
+    @Test
+    void calculate_passoAPasso_semDadosDaSubsuperficie_indicacaoIndeterminada() {
+        GypsumRequirement result = calculator.calculate(
+                request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, null, null, null));
+
+        assertThat(result.steps().get(0).substitution())
+                .isEqualTo("sem m% nem Ca da camada de 20-40 cm: indicação indeterminada");
     }
 }

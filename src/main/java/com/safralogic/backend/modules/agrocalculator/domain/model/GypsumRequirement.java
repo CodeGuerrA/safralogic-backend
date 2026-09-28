@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.domain.model;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
@@ -14,5 +15,7 @@ public record GypsumRequirement(
         BigDecimal totalKg,
         GypsumRecommendation recommendation,
         String recommendationReason,
+        /** Fita do gesso: argila em %, indicação, dose e total. */
+        List<CalculationStep> steps,
         AgronomicMethod method) {
 }
