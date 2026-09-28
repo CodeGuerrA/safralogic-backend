@@ -16,6 +16,8 @@ public record CationBalance(
         CationBalanceIndicator calciumSaturation,
         CationBalanceIndicator magnesiumSaturation,
         CationBalanceIndicator potassiumSaturation,
+        /** Participação do K pela Tabela 5A (Cerrado), além do balanço teórico ideal. */
+        CationBalanceIndicator potassiumSaturationCerrado,
         /** Fita do balanço: SB, T, relações e participações. */
         List<CalculationStep> steps,
         AgronomicMethod method) {

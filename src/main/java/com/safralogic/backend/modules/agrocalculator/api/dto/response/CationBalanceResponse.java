@@ -15,6 +15,7 @@ public record CationBalanceResponse(
         @Schema(description = "Participação do Ca na CTC a pH 7,0 (%)") CationBalanceIndicatorResponse calciumSaturation,
         @Schema(description = "Participação do Mg na CTC a pH 7,0 (%)") CationBalanceIndicatorResponse magnesiumSaturation,
         @Schema(description = "Participação do K na CTC a pH 7,0 (%)") CationBalanceIndicatorResponse potassiumSaturation,
+        @Schema(description = "Participação do K na CTC pela Tabela 5A (Cerrado: adequado 2 a 3%)") CationBalanceIndicatorResponse potassiumSaturationCerrado,
         @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         MethodReferenceResponse method) {
 
@@ -27,6 +28,7 @@ public record CationBalanceResponse(
                 CationBalanceIndicatorResponse.from(balance.calciumSaturation()),
                 CationBalanceIndicatorResponse.from(balance.magnesiumSaturation()),
                 CationBalanceIndicatorResponse.from(balance.potassiumSaturation()),
+                CationBalanceIndicatorResponse.from(balance.potassiumSaturationCerrado()),
                 CalculationStepResponse.from(balance.steps()),
                 MethodReferenceResponse.from(balance.method()));
     }

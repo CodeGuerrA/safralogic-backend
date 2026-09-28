@@ -34,9 +34,6 @@ public class CationBalanceCalculator {
     private static final MathContext PRECISION = MathContext.DECIMAL64;
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private static final int SCALE = 1;
-    private static final String RATIO_REFERENCE = "ANDA, Boletim Técnico 2 (2004), Tabela 5A";
-    private static final String PARTICIPATION_REFERENCE =
-            "ANDA, Boletim Técnico 2 (2004), balanço teórico ideal";
 
     private static final String REASON_ZERO_MAGNESIUM =
             "Magnésio igual a zero na amostra: relação %s indefinida.";
@@ -62,6 +59,7 @@ public class CationBalanceCalculator {
                 saturation(calcium, totalCec, CationBalanceRange.CALCIUM_SATURATION),
                 saturation(magnesium, totalCec, CationBalanceRange.MAGNESIUM_SATURATION),
                 saturation(potassium, totalCec, CationBalanceRange.POTASSIUM_SATURATION),
+                saturation(potassium, totalCec, CationBalanceRange.POTASSIUM_SATURATION_CERRADO),
                 steps(sample, calcium, magnesium, potassium, totalCec),
                 AgronomicMethod.CATION_BALANCE);
     }
@@ -76,35 +74,39 @@ public class CationBalanceCalculator {
         List<CalculationStep> steps = new ArrayList<>(SoilSampleSteps.conversion(sample));
         steps.add(SoilSampleSteps.sumOfBases(sample));
         steps.add(SoilSampleSteps.totalCec(sample));
-        steps.add(ratioStep("Ca/Mg", operand(calcium), calcium, magnesium, "Mg"));
-        steps.add(ratioStep("Ca/K", operand(calcium), calcium, potassium, "K"));
-        steps.add(ratioStep("Mg/K", operand(magnesium), magnesium, potassium, "K"));
+        steps.add(ratioStep("Ca/Mg", operand(calcium), calcium, magnesium, "Mg",
+                CationBalanceRange.CALCIUM_MAGNESIUM_RATIO));
+        steps.add(ratioStep("Ca/K", operand(calcium), calcium, potassium, "K",
+                CationBalanceRange.CALCIUM_POTASSIUM_RATIO));
+        steps.add(ratioStep("Mg/K", operand(magnesium), magnesium, potassium, "K",
+                CationBalanceRange.MAGNESIUM_POTASSIUM_RATIO));
         steps.add(ratioStep("(Ca+Mg)/K", "(" + operand(calcium) + " + " + operand(magnesium) + ")",
-                calcium.add(magnesium), potassium, "K"));
-        steps.add(participationStep("Ca", calcium, totalCec));
-        steps.add(participationStep("Mg", magnesium, totalCec));
-        steps.add(participationStep("K", potassium, totalCec));
+                calcium.add(magnesium), potassium, "K", CationBalanceRange.CALCIUM_PLUS_MAGNESIUM_POTASSIUM_RATIO));
+        steps.add(participationStep("Ca", calcium, totalCec, CationBalanceRange.CALCIUM_SATURATION));
+        steps.add(participationStep("Mg", magnesium, totalCec, CationBalanceRange.MAGNESIUM_SATURATION));
+        steps.add(participationStep("K", potassium, totalCec, CationBalanceRange.POTASSIUM_SATURATION));
         return List.copyOf(steps);
     }
 
     private static CalculationStep ratioStep(String ratio, String numeratorText, BigDecimal numerator,
-            BigDecimal divisor, String divisorSymbol) {
+            BigDecimal divisor, String divisorSymbol, CationBalanceRange range) {
         String label = "Relação " + ratio;
         if (divisor.signum() == 0) {
             return new CalculationStep(label, ratio, divisorSymbol + " = 0: relação " + ratio + " indefinida",
-                    null, null, RATIO_REFERENCE);
+                    null, null, range.getReference());
         }
         BigDecimal exact = numerator.divide(divisor, PRECISION);
         return new CalculationStep(label, ratio,
                 numeratorText + " / " + operand(divisor) + " = " + rounded(exact, SCALE),
-                round(exact), null, RATIO_REFERENCE);
+                round(exact), null, range.getReference());
     }
 
-    private static CalculationStep participationStep(String cation, BigDecimal value, BigDecimal totalCec) {
+    private static CalculationStep participationStep(String cation, BigDecimal value, BigDecimal totalCec,
+            CationBalanceRange range) {
         BigDecimal exact = value.multiply(ONE_HUNDRED).divide(totalCec, PRECISION);
         return new CalculationStep("Participação do " + cation + " na CTC", cation + "% = 100 × " + cation + " / T",
                 "100 × " + operand(value) + " / " + operand(totalCec) + " = " + rounded(exact, SCALE),
-                round(exact), "%", PARTICIPATION_REFERENCE);
+                round(exact), "%", range.getReference());
     }
 
     private static CationBalanceIndicator ratio(BigDecimal numerator, BigDecimal divisor,

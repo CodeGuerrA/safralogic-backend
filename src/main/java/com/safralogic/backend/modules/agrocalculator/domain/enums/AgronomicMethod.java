@@ -112,7 +112,8 @@ public enum AgronomicMethod {
                     + "Participações: balanço teórico ideal de saturação de cátions da CTC a pH 7,0 "
                     + "(Ca 60-70%, Mg 10-20%, K 2-5%). Relações: Tabela 5A do anexo, coluna "
                     + "\"Adequado\" (adaptada de SOUSA & LOBATO, 2002): Ca/Mg 2-10, Ca/K 15-25, "
-                    + "Mg/K 5-15, (Ca+Mg)/K 20-30.",
+                    + "Mg/K 5-15, (Ca+Mg)/K 20-30. Participação do K também pela Tabela 5A: "
+                    + "\"Adequado\" 2 a 3% (\"Alto\" acima de 3%).",
             List.of(
                     "Teores trocáveis da camada arável em cmolc/dm3 ou mmolc/dm3; as relações "
                             + "independem da unidade e as participações usam a CTC a pH 7,0 (T)",
@@ -121,6 +122,8 @@ public enum AgronomicMethod {
                             + "\"Alto\" (ABOVE_RANGE)",
                     "Relação com divisor zero (Mg ou K ausentes na amostra) vem nula, com o "
                             + "motivo, em vez de erro",
+                    "Participação do K classificada pelas duas faixas do boletim, cada uma com a "
+                            + "sua fonte: balanço teórico ideal (2-5%) e Tabela 5A do Cerrado (2-3%)",
                     "A fonte ressalva que a relação Ca:Mg deve ficar entre 1:1 e 10:1, "
                             + "respeitando-se sempre o teor mínimo de 0,5 cmolc/dm3"));
 

@@ -17,7 +17,8 @@ public record CationBalanceIndicatorResponse(
         @Schema(description = "Interpretação por extenso", example = "Dentro da faixa adequada") String interpretationDescription,
         @Schema(description = "Limite inferior da faixa adequada (inclusivo)", example = "2") BigDecimal adequateLowerBound,
         @Schema(description = "Limite superior da faixa adequada (inclusivo)", example = "10") BigDecimal adequateUpperBound,
-        @Schema(description = "Motivo quando a relação não pode ser calculada", example = "Potássio igual a zero na amostra: relação Ca/K indefinida.") String reason) {
+        @Schema(description = "Motivo quando a relação não pode ser calculada", example = "Potássio igual a zero na amostra: relação Ca/K indefinida.") String reason,
+        @Schema(description = "Fonte da faixa adequada", example = "ANDA, Boletim Técnico 2 (2004), Tabela 5A") String reference) {
 
     public static CationBalanceIndicatorResponse from(CationBalanceIndicator indicator) {
         return new CationBalanceIndicatorResponse(
@@ -26,6 +27,7 @@ public record CationBalanceIndicatorResponse(
                 indicator.interpretation() == null ? null : indicator.interpretation().getDescription(),
                 indicator.adequateLowerBound(),
                 indicator.adequateUpperBound(),
-                indicator.reason());
+                indicator.reason(),
+                indicator.reference());
     }
 }

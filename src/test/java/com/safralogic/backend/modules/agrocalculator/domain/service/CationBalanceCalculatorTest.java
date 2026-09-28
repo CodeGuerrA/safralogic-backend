@@ -241,4 +241,28 @@ class CationBalanceCalculatorTest {
         assertThat(caK.substitution()).isEqualTo("K = 0: relação Ca/K indefinida");
         assertThat(caK.result()).isNull();
     }
+
+    /*
+     * O Boletim Técnico 2 traz duas faixas para a participação do K na CTC: o
+     * balanço teórico ideal (2-5%) e a Tabela 5A do Cerrado (Adequado 2 a 3; Alto
+     * > 3). K 0,4 em T 10 = 4%: adequado por uma, acima pela outra — a tela mostra
+     * as duas, cada uma com a sua fonte.
+     */
+    @Test
+    void calculate_participacaoDoK_classificaPelasDuasReferenciasDoBoletim() {
+        SoilSample sample = new SoilSample(new BigDecimal("2.5"), new BigDecimal("1.2"),
+                new BigDecimal("0.4"), null, null, new BigDecimal("5.9"), CationUnit.CMOLC_DM3);
+
+        CationBalance balance = calculator.calculate(sample);
+
+        assertThat(balance.potassiumSaturation().value()).isEqualByComparingTo("4.0");
+        assertThat(balance.potassiumSaturation().interpretation()).isEqualTo(CationBalanceClass.ADEQUATE);
+        assertThat(balance.potassiumSaturation().reference())
+                .isEqualTo("ANDA, Boletim Técnico 2 (2004), balanço teórico ideal");
+        assertThat(balance.potassiumSaturationCerrado().value()).isEqualByComparingTo("4.0");
+        assertThat(balance.potassiumSaturationCerrado().interpretation()).isEqualTo(CationBalanceClass.ABOVE_RANGE);
+        assertThat(balance.potassiumSaturationCerrado().adequateUpperBound()).isEqualByComparingTo("3");
+        assertThat(balance.potassiumSaturationCerrado().reference())
+                .isEqualTo("ANDA, Boletim Técnico 2 (2004), Tabela 5A");
+    }
 }
