@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Uma profundidade de amostragem do laudo, com os teores já normalizados")
 public record SoilAnalysisLayerResponse(
 
+        @Schema(description = "ID da camada, usado para revisar os valores", example = "10") Long id,
         @Schema(description = "Ordem da linha no laudo", example = "0") Integer rowIndex,
         @Schema(description = "Identificação da amostra, quando o laudo usa amostras", example = "122913/19") String sampleLabel,
         @Schema(description = "Profundidade inicial, em cm (nulo quando o laudo não informa)", example = "0") Integer depthFromCm,
@@ -26,5 +27,6 @@ public record SoilAnalysisLayerResponse(
         @Schema(description = "Conferência da camada: OK, DIVERGENT, NOT_POSSIBLE ou OUT_OF_RANGE (vale o mais grave)", example = "OK") String consistencyStatus,
         @Schema(description = "Maior divergência relativa entre os índices conferidos, em %") BigDecimal maxDivergencePct,
         @Schema(description = "Conferência por índice (SB, T, V% e m%); ausente nas camadas extraídas antes desta conferência") List<IndexCheckResponse> indexChecks,
-        @Schema(description = "Valores fora da faixa plausível; lista vazia quando todos estão na faixa, ausente nas camadas extraídas antes desta conferência") List<OutOfRangeValueResponse> outOfRangeValues
+        @Schema(description = "Valores fora da faixa plausível; lista vazia quando todos estão na faixa, ausente nas camadas extraídas antes desta conferência") List<OutOfRangeValueResponse> outOfRangeValues,
+        @Schema(description = "Campos corrigidos na revisão, com o valor lido originalmente; vazio se nada foi corrigido") List<EditedFieldResponse> editedFields
 ) {}

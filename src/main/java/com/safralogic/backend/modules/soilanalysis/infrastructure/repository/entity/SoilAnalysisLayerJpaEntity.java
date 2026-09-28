@@ -2,11 +2,13 @@ package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.en
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.ConsistencyStatusConverter;
@@ -118,4 +120,12 @@ public class SoilAnalysisLayerJpaEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "out_of_range_values")
     private List<OutOfRangeValue> outOfRangeValues;
+
+    /**
+     * Campos corrigidos na revisão (EXT-08), com o valor que a leitura gravou: a
+     * leitura original não se perde. Nula nas camadas nunca revisadas.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "edited_fields")
+    private Map<EditableLayerField, BigDecimal> editedFields;
 }

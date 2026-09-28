@@ -8,6 +8,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequir
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
+import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReviewer;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
@@ -71,5 +72,10 @@ public class DomainServiceConfig {
     @Bean
     public LayerRangeChecker layerRangeChecker(CationConcentrationConverter converter) {
         return new LayerRangeChecker(converter);
+    }
+
+    @Bean
+    public LayerReviewer layerReviewer(LayerReconciler reconciler, LayerRangeChecker rangeChecker) {
+        return new LayerReviewer(reconciler, rangeChecker);
     }
 }

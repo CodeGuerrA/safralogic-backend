@@ -11,7 +11,10 @@ public enum SoilAnalysisErrorCode {
     SOIL_ANALYSIS_INVALID_FILE_TYPE("soil-analysis.invalid-file-type"),
     SOIL_ANALYSIS_UPLOAD_FAILED("soil-analysis.upload-failed"),
     SOIL_ANALYSIS_READ_FAILED("soil-analysis.read-failed"),
-    SOIL_ANALYSIS_DELETE_FAILED("soil-analysis.delete-failed");
+    SOIL_ANALYSIS_DELETE_FAILED("soil-analysis.delete-failed"),
+    SOIL_ANALYSIS_LAYER_NOT_FOUND("soil-analysis.layer-not-found"),
+    SOIL_ANALYSIS_ALREADY_REVIEWED("soil-analysis.already-reviewed"),
+    SOIL_ANALYSIS_INVALID_REVIEW_VALUE("soil-analysis.invalid-review-value");
 
     private final String messageKey;
 }

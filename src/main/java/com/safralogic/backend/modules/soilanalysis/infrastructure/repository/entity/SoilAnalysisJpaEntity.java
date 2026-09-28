@@ -61,6 +61,13 @@ public class SoilAnalysisJpaEntity {
     @Column(name = "raw_extraction", columnDefinition = "jsonb")
     private String rawExtraction;
 
+    /** Quem revisou os valores lidos (sub do token do Keycloak) e quando. */
+    @Column(name = "reviewed_by", length = 64)
+    private String reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

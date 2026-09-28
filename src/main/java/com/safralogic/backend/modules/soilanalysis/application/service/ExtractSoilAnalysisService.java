@@ -89,6 +89,9 @@ public class ExtractSoilAnalysisService {
                     .extractionStatus(ExtractionStatus.EXTRACTED)
                     .extractionModel(ocrModel)
                     .extractedAt(BrazilDateTime.nowDateTime())
+                    // Leitura nova: a revisão anterior (se houve) foi apagada junto com as camadas.
+                    .reviewedBy(null)
+                    .reviewedAt(null)
                     .build());
 
             log.info("Laudo extraído: analiseId={}, camadas={}", soilAnalysisId, camadas.size());
@@ -147,8 +150,7 @@ public class ExtractSoilAnalysisService {
                 .smpIndex(camada.smpIndex())
                 .organicMatter(camada.organicMatter())
                 .phosphorus(camada.phosphorus())
-                // Valor impossível explica a divergência, então prevalece sobre ela.
-                .consistencyStatus(foraDaFaixa.isEmpty() ? reconciliation.status() : ConsistencyStatus.OUT_OF_RANGE)
+                .consistencyStatus(ConsistencyStatus.ofLayer(reconciliation.status(), !foraDaFaixa.isEmpty()))
                 .maxDivergencePct(reconciliation.maxDivergencePct())
                 .indexChecks(reconciliation.checks())
                 .outOfRangeValues(foraDaFaixa)

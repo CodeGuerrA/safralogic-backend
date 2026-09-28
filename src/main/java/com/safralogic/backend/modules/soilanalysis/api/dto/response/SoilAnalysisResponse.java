@@ -13,5 +13,6 @@ public record SoilAnalysisResponse(
         @Schema(description = "Chave do objeto no MinIO") String objectKey,
         @Schema(description = "Estado da leitura automática do laudo", example = "EXTRACTED") String extractionStatus,
         @Schema(description = "Laboratório emissor, quando o laudo informa") String labName,
+        @Schema(description = "Quando um agrônomo revisou os valores lidos; ausente se não houve revisão") LocalDateTime reviewedAt,
         @Schema(description = "Data e hora de criação") LocalDateTime createdAt
 ) {}

@@ -25,6 +25,9 @@ public class SoilAnalysis {
     private String extractionModel;
     private String labName;
     private String rawExtraction;
+    /** Quem revisou os valores lidos (sub do token) e quando; nulos até a primeira revisão. */
+    private String reviewedBy;
+    private LocalDateTime reviewedAt;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

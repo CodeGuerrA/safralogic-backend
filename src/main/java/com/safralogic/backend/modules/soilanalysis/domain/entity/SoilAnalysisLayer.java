@@ -2,8 +2,10 @@ package com.safralogic.backend.modules.soilanalysis.domain.entity;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 
@@ -43,4 +45,10 @@ public class SoilAnalysisLayer {
     private BigDecimal maxDivergencePct;
     private List<IndexCheck> indexChecks;
     private List<OutOfRangeValue> outOfRangeValues;
+    /**
+     * Campos corrigidos na revisão, com o valor que a leitura tinha gravado (null
+     * quando o laudo não trazia). Vazio enquanto ninguém corrigiu nada.
+     */
+    @Builder.Default
+    private Map<EditableLayerField, BigDecimal> editedFields = Map.of();
 }

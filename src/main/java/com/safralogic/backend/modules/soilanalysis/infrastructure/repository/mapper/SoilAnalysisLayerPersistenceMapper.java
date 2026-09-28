@@ -9,4 +9,6 @@ import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.ent
 public interface SoilAnalysisLayerPersistenceMapper {
 
     SoilAnalysisLayer toDomainEntity(SoilAnalysisLayerJpaEntity jpaEntity);
+
+    SoilAnalysisLayerJpaEntity toJpaEntity(SoilAnalysisLayer layer);
 }

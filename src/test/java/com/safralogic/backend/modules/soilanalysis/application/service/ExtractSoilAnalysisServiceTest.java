@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -85,6 +86,23 @@ class ExtractSoilAnalysisServiceTest {
         ArgumentCaptor<List<SoilAnalysisLayerJpaEntity>> captor = ArgumentCaptor.forClass(List.class);
         verify(layerRepository).saveAll(captor.capture());
         return captor.getValue();
+    }
+
+    /* Reprocessar com force apaga as camadas revisadas: o laudo não pode continuar dizendo quem revisou. */
+    @Test
+    void execute_laudoRevisado_voltaAExtraidoSemAutorDaRevisao() {
+        given(findSoilAnalysisService.execute(1L)).willReturn(SoilAnalysis.builder().id(1L).fieldId(9L)
+                .objectKey("k").extractionStatus(ExtractionStatus.REVIEWED).reviewedBy("agronomo-1")
+                .reviewedAt(LocalDateTime.of(2026, 9, 28, 10, 0)).build());
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
+
+        service.execute(1L);
+
+        ArgumentCaptor<SoilAnalysis> salvo = ArgumentCaptor.forClass(SoilAnalysis.class);
+        verify(savePort).save(salvo.capture());
+        assertThat(salvo.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.EXTRACTED);
+        assertThat(salvo.getValue().getReviewedBy()).isNull();
+        assertThat(salvo.getValue().getReviewedAt()).isNull();
     }
 
     @Test

@@ -10,9 +10,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.multipart.MultipartFile;
 
 
+import com.safralogic.backend.modules.soilanalysis.api.dto.request.SoilAnalysisLayerReviewRequest;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.PlausibleRangeResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisLayerResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisResponse;
@@ -29,6 +32,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -160,16 +164,36 @@ public class SoilAnalysisController {
     }
 
     @PostMapping("/soil-analyses/{id}/extract")
-    @Operation(summary = "Reprocessar a leitura do laudo", description = "Relê o PDF e regrava os valores por profundidade. Usado quando a extração automática falhou ou o laudo foi substituído.")
+    @Operation(summary = "Reprocessar a leitura do laudo", description = "Relê o PDF e regrava os valores por profundidade. Usado quando a extração automática falhou ou o laudo foi substituído. Num laudo revisado, apagaria as correções: exige force=true.")
     @ApiResponses({
             @ApiResponse(responseCode = "202", description = "Reprocessamento aceito"),
-            @ApiResponse(responseCode = "404", description = "Análise não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Análise não encontrada ou de talhão de outro usuário", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "Laudo revisado: confirme com force=true", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
     })
     public ResponseEntity<Void> reextract(
-            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id) {
+            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id,
+            @Parameter(description = "Reprocessa mesmo um laudo revisado, apagando as correções") @RequestParam(defaultValue = "false") boolean force,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        log.info("Reprocessando extração da análise: id={}", id);
-        facade.reextract(id);
+        log.info("Reprocessando extração da análise: id={}, force={}", id, force);
+        facade.reextract(id, force, jwt.getSubject());
         return ResponseEntity.accepted().build();
+    }
+
+    @PatchMapping("/soil-analyses/{id}/layers/{layerId}")
+    @Operation(summary = "Revisar os valores lidos de uma camada", description = "Corrige os teores lidos do laudo. Reconfere os índices impressos e as faixas plausíveis, guarda o valor original de cada campo corrigido e marca o laudo como revisado.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Camada revisada, já reconferida"),
+            @ApiResponse(responseCode = "400", description = "Valor negativo, com mais casas decimais que o campo guarda ou campo desconhecido", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Análise, camada ou talhão não encontrado (ou de outro usuário)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<SoilAnalysisLayerResponse> reviewLayer(
+            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id,
+            @Parameter(description = "ID da camada", required = true) @PathVariable Long layerId,
+            @Valid @RequestBody SoilAnalysisLayerReviewRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        return ResponseEntity.ok(mapper.toLayerResponse(
+                facade.reviewLayer(id, layerId, request.values(), jwt.getSubject())));
     }
 }
