@@ -130,7 +130,37 @@
 - [ ] Gesso: perene/anual pela cultura (café, citros, frutíferas = perene).
 - [ ] Teste com a tabela extraída do PDF como oráculo, como na SMP.
 **Âncoras:** `Field.currentCrop`, `CalculadoraAgronomicaDialog.tsx`, `AbaCalagem.tsx`, `AbaCalagemSmp.tsx`, `AbaGessagem.tsx`.
+**Referência de mercado (2026-09-28):** o SoilTune oferece "alvo rápido por cultura" como lista opcional ao lado do pH-alvo. Superar: aqui o alvo vem da cultura já cadastrada no talhão, com a fonte e a tabela visíveis, e nunca toca no PRNT.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** calculadora, UX
+
+### CALC-10 · Custo da correção: preço do produto → custo por hectare e do talhão
+**Por quê:** o agrônomo entrega ao produtor quanto comprar **e quanto vai custar**. Referência de mercado (SoilTune, 2026-09-28) já mostra o custo; aqui ele sai do mesmo cálculo auditável.
+**Critérios de aceite**
+- [ ] Entrada opcional: preço do calcário (R$/t) e do gesso (R$/t), frete opcional (R$/t); nunca pré-preenchidos (preço é do fornecedor, como o PRNT é do calcário).
+- [ ] Saída: custo por hectare e do talhão, a partir da dose **aplicada** já arredondada (a que se compra), com o passo na fita ("5,62 t/ha × R$ 180,00/t = R$ 1.011,60/ha").
+- [ ] Dinheiro em `BigDecimal` com 2 casas e NBR 5891, igual às doses; moeda formatada em pt-BR no frontend.
+- [ ] Sem preço informado, o cálculo continua igual e o passo de custo não aparece.
+**Âncoras:** `LimingSteps`, `LimingRequirementCalculator`, `SmpLimingCalculator`, `GypsumRequirementCalculator`; tela Instrumento.
+**Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, recomendação
+
+### CALC-11 · Exportar a recomendação com a fita de cálculo (PDF para o produtor, CSV para planilha)
+**Por quê:** o resultado vira recomendação assinada entregue ao produtor (PRODUCT.md). Referência de mercado (SoilTune exporta CSV) não leva a fonte junto; aqui a fita vai no documento.
+**Critérios de aceite**
+- [ ] PDF com cabeçalho do talhão/fazenda/laudo de origem, entradas, resultado, **fita completa** (fórmula, substituição, fonte por passo), premissas do método e campo de assinatura/CREA do agrônomo.
+- [ ] CSV com as entradas e os resultados de cada cálculo salvo no histórico do talhão.
+- [ ] Gerado a partir do snapshot do histórico (o que foi calculado naquele dia), nunca recalculado na exportação.
+- [ ] Reaproveitar a geração de relatórios que o sistema já tem (módulo de relatórios).
+**Âncoras:** `SoilCalculation` (snapshot), módulo de relatórios; tela Instrumento.
+**Tamanho:** M · **Depende de:** — · **Etiquetas:** calculadora, relatório
+
+### CALC-12 · Salvar o cálculo pelo índice SMP no histórico do talhão
+**Por quê:** o histórico grava índices, balanço, calagem por V% e gesso, mas **não o SMP** (sem endpoint em `SoilCalculationHistoryController`, sem método no `SaveSoilCalculationService`). No RS e em SC, que é justamente onde o SMP é o método oficial, o agrônomo não consegue guardar a recomendação. Achado em 2026-09-28, na construção da tela Instrumento.
+**Critérios de aceite**
+- [ ] `POST /fields/{fieldId}/agro-calculations/liming-smp`, recalculando no servidor a partir da entrada (o cliente nunca envia o resultado), com a posse do talhão validada como nos demais.
+- [ ] Snapshot com a fita, a aplicação e os avisos (pouco tamponado, plantio direto).
+- [ ] Frontend: "Salvar no histórico" habilitado também na tecla SMP.
+**Âncoras:** `SaveSoilCalculationService`, `SoilCalculationHistoryController`, `AgronomicMethod.LIMING_SMP_INDEX`.
+**Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, histórico, bug
 
 ---
 
@@ -300,6 +330,7 @@
 - [ ] Entrada: classe de P e K (INT-01), produtividade esperada, sistema (plantio direto/convencional).
 - [ ] Saída: kg/ha de P₂O₅ e K₂O com fonte e premissas; conversão para produto comercial fica para o frontend.
 - [ ] N para soja = 0 (FBN) com premissa explícita; N para milho pela tabela do manual, sem estimar N pela MO.
+**Referência de mercado (2026-09-28):** o AdubaTec (Embrapa Mandioca e Fruticultura, 2021) recomenda NPK a partir da análise, sistema de cultivo e produtividade esperada, para mandioca e fruteiras. Superar: fita de cálculo com a tabela do manual em cada passo e o laudo lido automaticamente, como no resto da calculadora.
 **Tamanho:** G · **Depende de:** INT-01 · **Etiquetas:** calculadora, fórmula, backlog
 
 ---
