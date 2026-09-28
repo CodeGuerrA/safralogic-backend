@@ -5,6 +5,7 @@ import jakarta.persistence.EntityNotFoundException;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -43,6 +44,13 @@ public class AdvancedGlobalExceptionHandler {
             IllegalArgumentException ex, WebRequest request) {
         log.debug("Delegando para ValidationHandler (IllegalArgument): {}", ex.getMessage());
         return validationHandler.handleIllegalArgument(ex, request);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, WebRequest request) {
+        log.debug("Delegando para ValidationHandler (corpo ilegível): {}", ex.getMessage());
+        return validationHandler.handleUnreadableBody(ex, request);
     }
 
     @ExceptionHandler(BusinessException.class)
