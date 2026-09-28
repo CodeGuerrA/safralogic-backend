@@ -21,6 +21,20 @@
 
 ---
 
+## Lista 0 — Segurança (antes de qualquer card novo)
+
+### SEC-01 · Posse do talhão nos endpoints de laudo (IDOR)
+**Por quê:** encontrado na EXT-08 (2026-09-28). Sete endpoints de `SoilAnalysisController` não conferem se o talhão do laudo é do usuário do token: listar por talhão, listar por ciclo, buscar por id, listar camadas, baixar o PDF (por `objectKey`), excluir e enviar. Qualquer usuário logado que saiba ou adivinhe um id vê, baixa e **exclui** o laudo de outro produtor. Revisar camada e reprocessar (EXT-08) já conferem.
+**Critérios de aceite**
+- [ ] Todos os endpoints de laudo conferem a posse pelo `FieldModuleFacade.findFieldById(fieldId, userId)` (o padrão dos cálculos do talhão); outro usuário recebe 404, sem revelar que o laudo existe.
+- [ ] O PDF deixa de ser baixado só pela `objectKey`: a rota passa pelo id do laudo (posse conferida) ou a chave é validada contra um laudo do usuário.
+- [ ] Teste por endpoint: dono acessa; outro usuário recebe 404 e nada é alterado (em especial no excluir).
+- [ ] Varredura dos demais módulos por endpoints com id e sem `userId` (mesmo padrão).
+**Âncoras:** `SoilAnalysisController`, `FindSoilAnalysisService`, `ListSoilAnalysesService`, `ListSoilAnalysesByCycleService`, `ListSoilAnalysisLayersService`, `GetSoilAnalysisPdfService`, `DeleteSoilAnalysisService`, `UploadSoilAnalysisService`; padrão em `SaveSoilCalculationService` e `ReviewSoilAnalysisLayerService`.
+**Tamanho:** M · **Depende de:** — · **Etiquetas:** segurança, extração, API
+
+---
+
 ## Lista 1 — Calculadora: fórmulas novas
 
 ### CALC-01 · Relações entre bases e participação de cada cátion na CTC — ✅ implementado em 2026-09-18
