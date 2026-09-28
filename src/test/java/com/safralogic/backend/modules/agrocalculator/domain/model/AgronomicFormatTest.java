@@ -32,4 +32,21 @@ class AgronomicFormatTest {
     void result_escalaFixaPelaNbr5891(String value, int scale, String expected) {
         assertThat(AgronomicFormat.result(new BigDecimal(value), scale)).isEqualTo(expected);
     }
+
+    /*
+     * Com arredondamento, a fita mostra o exato e a seta. O falso empate (0,3749996)
+     * ganha casas: mostrado como "0,375" contradiria a NBR 5891, que levaria a 0,38.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "3.75          | 2 | 3,75",
+            "3.5294117647  | 2 | 3,5294 → 3,53",
+            "0.375         | 2 | 0,375 → 0,38",
+            "0.125         | 2 | 0,125 → 0,12",
+            "0.3749996     | 2 | 0,3749996 → 0,37",
+            "40            | 1 | 40,0",
+            "36.0810810810 | 1 | 36,0811 → 36,1" })
+    void rounded_mostraOExatoQuandoArredonda(String value, int scale, String expected) {
+        assertThat(AgronomicFormat.rounded(new BigDecimal(value), scale)).isEqualTo(expected);
+    }
 }

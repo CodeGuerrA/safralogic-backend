@@ -61,9 +61,16 @@ public record LimeApplication(BigDecimal incorporationDepthCm, BigDecimal covere
         return coveredSurfacePercent.divide(FULL_AREA_PERCENT, PRECISION);
     }
 
-    /** NC de referência (0-20 cm, área total) → quantidade a aplicar, sem arredondar. */
-    public BigDecimal apply(BigDecimal referenceDose) {
-        return referenceDose.multiply(surfaceFactor(), PRECISION).multiply(depthFactor(), PRECISION);
+    /**
+     * Quantidade a aplicar a partir da NC escrita como fração (numerador /
+     * denominador), em uma divisão só: (numerador × SC × PF) / (denominador × 100 × 20).
+     * Multiplicar a NC já dividida pelos fatores passava por dízimas (100/PRNT,
+     * SC/100) cortadas em 16 dígitos, e num empate exato o corte decidia o lado do
+     * arredondamento no lugar da NBR 5891 (3,125 saía 3,13 em vez de 3,12).
+     */
+    public BigDecimal apply(BigDecimal doseNumerator, BigDecimal doseDenominator) {
+        return doseNumerator.multiply(coveredSurfacePercent).multiply(incorporationDepthCm)
+                .divide(doseDenominator.multiply(FULL_AREA_PERCENT).multiply(REFERENCE_DEPTH_CM), PRECISION);
     }
 
     /** 0-20 cm em área total: a dose aplicada é a própria NC, sem passo de ajuste. */

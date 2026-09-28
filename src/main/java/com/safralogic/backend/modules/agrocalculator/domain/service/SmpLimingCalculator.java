@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.agrocalculator.domain.service;
 
 import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.operand;
 import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.result;
+import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.rounded;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -90,14 +91,17 @@ public class SmpLimingCalculator {
         }
 
         BigDecimal tabulatedDose = tabulatedDose(smp, target);
-        // Precisão plena até o fim: arredondar o fator antes da conta deslocava a dose
-        // (6,3 t/ha com PRNT 138 dava 4,56 em vez de 4,57).
+        // A dose é tabela × 100 / PRNT em uma divisão só. Arredondar o fator antes da
+        // conta (6,3 t/ha com PRNT 138 dava 4,56) ou multiplicar pelo fator periódico
+        // (5,4 × 1,041666… com PRNT 96 dava 5,63) deslocava o empate da NBR 5891.
         BigDecimal correctionFactor = ONE_HUNDRED.divide(prnt, PRECISION);
-        BigDecimal referenceDose = tabulatedDose.multiply(correctionFactor, PRECISION);
+        BigDecimal doseNumerator = tabulatedDose.multiply(ONE_HUNDRED);
+        BigDecimal referenceDose = doseNumerator.divide(prnt, PRECISION);
         LimeApplication application = request.application() == null
                 ? LimeApplication.standard()
                 : request.application();
-        BigDecimal dose = application.apply(referenceDose).setScale(SCALE, MODE);
+        BigDecimal exactDose = application.apply(doseNumerator, prnt);
+        BigDecimal dose = exactDose.setScale(SCALE, MODE);
 
         BigDecimal total = request.areaHectares() == null ? null
                 : dose.multiply(request.areaHectares()).setScale(SCALE, MODE);
@@ -105,8 +109,8 @@ public class SmpLimingCalculator {
         return new SmpLiming(smp, target, tabulatedDose, prnt, correctionFactor.setScale(SCALE, MODE),
                 referenceDose.setScale(SCALE, MODE), application, dose, total, lowBufferWarning(smp),
                 noTillWarning(application),
-                steps(smp, target, tabulatedDose, prnt, correctionFactor, referenceDose, application, dose,
-                        request.areaHectares(), total),
+                steps(smp, target, tabulatedDose, prnt, correctionFactor, referenceDose, application,
+                        exactDose, dose, request.areaHectares()),
                 AgronomicMethod.LIMING_SMP_INDEX);
     }
 
@@ -117,7 +121,7 @@ public class SmpLimingCalculator {
      */
     private static List<CalculationStep> steps(BigDecimal smp, TargetPh target, BigDecimal tabulatedDose,
             BigDecimal prnt, BigDecimal correctionFactor, BigDecimal referenceDose, LimeApplication application,
-            BigDecimal dose, BigDecimal areaHectares, BigDecimal total) {
+            BigDecimal exactDose, BigDecimal dose, BigDecimal areaHectares) {
         List<CalculationStep> steps = new ArrayList<>();
         steps.add(new CalculationStep("Dose da Tabela 5.2", "dose tabelada (índice SMP, pH em água desejado)",
                 tableSubstitution(smp, target, tabulatedDose), tabulatedDose, "t/ha (PRNT 100%)",
@@ -127,10 +131,10 @@ public class SmpLimingCalculator {
                 AgronomicRounding.round(correctionFactor, FACTOR_SCALE), null, MANUAL_REFERENCE));
         steps.add(new CalculationStep("Dose para o PRNT informado", "NC = dose tabelada × f",
                 result(tabulatedDose, TABLE_SCALE) + " × " + operand(correctionFactor) + " = "
-                        + result(referenceDose, SCALE),
+                        + rounded(referenceDose, SCALE),
                 AgronomicRounding.round(referenceDose, SCALE), "t/ha", MANUAL_REFERENCE));
-        steps.addAll(LimingSteps.adjustment(referenceDose, application, dose));
-        steps.addAll(LimingSteps.areaTotal(dose, areaHectares, total));
+        steps.addAll(LimingSteps.adjustment(referenceDose, application, exactDose));
+        steps.addAll(LimingSteps.areaTotal(dose, areaHectares));
         return List.copyOf(steps);
     }
 

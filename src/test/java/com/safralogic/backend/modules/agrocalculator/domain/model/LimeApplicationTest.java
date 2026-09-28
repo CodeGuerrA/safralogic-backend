@@ -26,7 +26,7 @@ class LimeApplicationTest {
 
         assertThat(standard.incorporationDepthCm()).isEqualByComparingTo("20");
         assertThat(standard.coveredSurfacePercent()).isEqualByComparingTo("100");
-        assertThat(standard.apply(new BigDecimal("3.75"))).isEqualByComparingTo("3.75");
+        assertThat(standard.apply(new BigDecimal("3.75"), BigDecimal.ONE)).isEqualByComparingTo("3.75");
     }
 
     /* Manual RS/SC 2016, cap. 3: corrigir 0-30 cm com 1,5 vez a dose de 0-20 cm. */
@@ -35,7 +35,7 @@ class LimeApplicationTest {
         LimeApplication thirtyCm = LimeApplication.of(new BigDecimal("30"), null);
 
         assertThat(thirtyCm.depthFactor()).isEqualByComparingTo("1.5");
-        assertThat(thirtyCm.apply(new BigDecimal("3"))).isEqualByComparingTo("4.5");
+        assertThat(thirtyCm.apply(new BigDecimal("3"), BigDecimal.ONE)).isEqualByComparingTo("4.5");
     }
 
     /* Aplicação em faixa (75 %) e em superfície (5 cm), exemplo do café da 5ª Aproximação. */
@@ -45,7 +45,7 @@ class LimeApplicationTest {
 
         assertThat(band.surfaceFactor()).isEqualByComparingTo("0.75");
         assertThat(band.depthFactor()).isEqualByComparingTo("0.25");
-        assertThat(band.apply(new BigDecimal("4"))).isEqualByComparingTo("0.75");
+        assertThat(band.apply(new BigDecimal("4"), BigDecimal.ONE)).isEqualByComparingTo("0.75");
     }
 
     @ParameterizedTest

@@ -176,6 +176,16 @@ class SmpLimingCalculatorTest {
                 .isEqualByComparingTo("4.57");
     }
 
+    /*
+     * Tabela 5.2, SMP 5,6 e pH 6,0 → 5,4 t/ha. Com PRNT 96: 5,4 × 100/96 = 5,625
+     * exato → 5,62 pela NBR 5891; multiplicar pelo fator 1,041666… cortado dava 5,63.
+     */
+    @Test
+    void calculate_empateExatoComFatorPeriodico_arredondaPelaNorma() {
+        assertThat(calculator.calculate(request("5.6", TargetPh.PH_6_0, "96")).dosePerHectareTons())
+                .isEqualByComparingTo("5.62");
+    }
+
     private static SmpLimingDomainRequest withApplication(String depth, String surface) {
         return new SmpLimingDomainRequest(new BigDecimal("5.7"), TargetPh.PH_6_0, new BigDecimal("100"),
                 new BigDecimal("10"), LimeApplication.of(

@@ -148,7 +148,7 @@ class LimingRequirementCalculatorTest {
                 "100 × 4 / 10 = 40,0",
                 "100 / 80 = 1,25",
                 "10 × (70 − 40) / 100 × 1,25 = 3,75",
-                "3,75 × 100/100 × 30/20 = 5,62",
+                "3,75 × 100/100 × 30/20 = 5,625 → 5,62",
                 "5,62 × 10 = 56,20");
         assertThat(result.steps().get(3).reference()).isEqualTo("Circular Técnica 33 (Embrapa Cerrados)");
         assertThat(result.steps().get(4).reference()).isEqualTo("Embrapa (2021), cap. 9; 5ª Aproximação (1999)");
@@ -156,7 +156,7 @@ class LimingRequirementCalculatorTest {
         assertThat(result.steps().get(4).unit()).isEqualTo("t/ha");
     }
 
-    /* PRNT 85: f = 1,1765 na fita, e 10 × 30 / 100 × 1,1765 = 3,5295 → 3,53, igual ao visor. */
+    /* PRNT 85: a fita mostra o exato (3,5294…) e a seta para o 3,53 do visor. */
     @Test
     void calculate_passoAPasso_fatorComQuatroCasasBateComADose() {
         LimingRequirement result = calculator.calculate(request("70", "85", null));
@@ -165,7 +165,7 @@ class LimingRequirementCalculatorTest {
                 "4 + 6 = 10,00",
                 "100 × 4 / 10 = 40,0",
                 "100 / 85 = 1,1765",
-                "10 × (70 − 40) / 100 × 1,1765 = 3,53");
+                "10 × (70 − 40) / 100 × 1,1765 = 3,5294 → 3,53");
     }
 
     @Test
@@ -175,6 +175,30 @@ class LimingRequirementCalculatorTest {
         CalculationStep nc = result.steps().get(3);
         assertThat(nc.substitution()).isEqualTo("V1 (40) já alcança V2 (35): sem calagem");
         assertThat(nc.result()).isEqualByComparingTo("0");
+    }
+
+    /*
+     * Empate exato e NBR 5891. NC = T × (V2 − V1)/100 × 100/PRNT é algebricamente
+     * (T × V2 − 100 × SB)/PRNT. Com SB 2,8 e H+Al 3,4 (T 6,2), V2 50 e PRNT 80:
+     * (6,2 × 50 − 280)/80 = 30/80 = 0,375 → 0,38 (7 é ímpar, vai para o par 8).
+     * Pela conta com V1 = 45,1612903… cortado em 16 dígitos dava 0,37.
+     */
+    @Test
+    void calculate_empateExatoNaSegundaCasa_arredondaPelaNormaNaoPelaDizima() {
+        SoilSample sample = new SoilSample(new BigDecimal("1.5"), new BigDecimal("1.0"),
+                new BigDecimal("0.3"), null, null, new BigDecimal("3.4"), CationUnit.CMOLC_DM3);
+
+        LimingRequirement result = calculator.calculate(new LimingRequirementDomainRequest(
+                sample, new BigDecimal("50"), new BigDecimal("80"), null));
+
+        assertThat(result.dosePerHectareTons()).isEqualByComparingTo("0.38");
+    }
+
+    /* (10 × 55 − 400) × 75 × 30 / (54 × 2000) = 3,125 → 3,12; a conta em cadeia dava 3,13. */
+    @Test
+    void calculate_empateExatoNoAjuste_arredondaPelaNorma() {
+        assertThat(calculator.calculate(withApplication("55", "54", "30", "75", null)).dosePerHectareTons())
+                .isEqualByComparingTo("3.12");
     }
 
     @Test

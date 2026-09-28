@@ -1,7 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.domain.service;
 
 import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.operand;
-import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.result;
+import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.rounded;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -51,10 +51,12 @@ public class LimingRequirementCalculator {
         LimeApplication application = request.application() == null
                 ? LimeApplication.standard()
                 : request.application();
-        BigDecimal referenceDose = referenceDose(totalCec, currentBaseSaturation, target, correctionFactor);
-        // Um arredondamento só, no fim: a dose ajustada parte da NC em precisão plena.
-        BigDecimal dosePerHectare = application.apply(referenceDose)
-                .setScale(DOSE_SCALE, AgronomicRounding.MODE);
+        BigDecimal prnt = request.limestonePrnt();
+        BigDecimal doseNumerator = doseNumerator(totalCec, sample.sumOfBases(), target);
+        BigDecimal referenceDose = doseNumerator.divide(prnt, PRECISION);
+        // Uma divisão só até a dose: sem dízima no meio, o empate exato fica exato.
+        BigDecimal exactDose = application.apply(doseNumerator, prnt);
+        BigDecimal dosePerHectare = exactDose.setScale(DOSE_SCALE, AgronomicRounding.MODE);
 
         BigDecimal totalTons = total(dosePerHectare, request.areaHectares());
 
@@ -67,8 +69,8 @@ public class LimingRequirementCalculator {
                 application,
                 dosePerHectare,
                 totalTons,
-                steps(sample, target, request.limestonePrnt(), correctionFactor, referenceDose,
-                        application, dosePerHectare, request.areaHectares(), totalTons),
+                steps(sample, target, prnt, correctionFactor, referenceDose, application, exactDose,
+                        dosePerHectare, request.areaHectares()),
                 AgronomicMethod.LIMING_BASE_SATURATION);
     }
 
@@ -79,7 +81,7 @@ public class LimingRequirementCalculator {
      */
     private static List<CalculationStep> steps(SoilSample sample, BigDecimal target, BigDecimal prnt,
             BigDecimal correctionFactor, BigDecimal referenceDose, LimeApplication application,
-            BigDecimal dosePerHectare, BigDecimal areaHectares, BigDecimal totalTons) {
+            BigDecimal exactDose, BigDecimal dosePerHectare, BigDecimal areaHectares) {
         BigDecimal sumOfBases = sample.sumOfBases();
         BigDecimal totalCec = sample.totalCec();
         BigDecimal current = sample.baseSaturation();
@@ -87,11 +89,11 @@ public class LimingRequirementCalculator {
 
         steps.add(new CalculationStep("CTC a pH 7,0 (T)", "T = SB + (H+Al)",
                 operand(sumOfBases) + " + " + operand(sample.potentialAcidityInCmolc()) + " = "
-                        + result(totalCec, DOSE_SCALE),
+                        + rounded(totalCec, DOSE_SCALE),
                 AgronomicRounding.round(totalCec, DOSE_SCALE), "cmolc/dm³", SoilSample.SOURCE_REFERENCE));
         steps.add(new CalculationStep("Saturação por bases atual (V1)", "V1 = 100 × SB / T",
                 "100 × " + operand(sumOfBases) + " / " + operand(totalCec) + " = "
-                        + result(current, PERCENTAGE_SCALE),
+                        + rounded(current, PERCENTAGE_SCALE),
                 AgronomicRounding.round(current, PERCENTAGE_SCALE), "%", SoilSample.SOURCE_REFERENCE));
         steps.add(new CalculationStep("Fator do PRNT (f)", "f = 100 / PRNT",
                 "100 / " + operand(prnt) + " = " + operand(correctionFactor),
@@ -101,26 +103,22 @@ public class LimingRequirementCalculator {
                         ? "V1 (" + operand(current) + ") já alcança V2 (" + operand(target) + "): sem calagem"
                         : operand(totalCec) + " × (" + operand(target) + " − " + operand(current)
                                 + ") / 100 × " + operand(correctionFactor) + " = "
-                                + result(referenceDose, DOSE_SCALE),
+                                + rounded(referenceDose, DOSE_SCALE),
                 AgronomicRounding.round(referenceDose, DOSE_SCALE), "t/ha", METHOD_REFERENCE));
-        steps.addAll(LimingSteps.adjustment(referenceDose, application, dosePerHectare));
-        steps.addAll(LimingSteps.areaTotal(dosePerHectare, areaHectares, totalTons));
+        steps.addAll(LimingSteps.adjustment(referenceDose, application, exactDose));
+        steps.addAll(LimingSteps.areaTotal(dosePerHectare, areaHectares));
         return List.copyOf(steps);
     }
 
     /**
-     * NC em precisão plena. Saturação atual já no alvo não vira dose negativa:
-     * não há calagem a fazer.
+     * Numerador exato da NC. T × (V2 − V1)/100 × 100/PRNT é algebricamente
+     * (T × V2 − 100 × SB)/PRNT: com V1 = 100 × SB/T, o V1 (quase sempre dízima)
+     * some da conta, e a única divisão fica no fim. Saturação atual já no alvo
+     * não vira dose negativa: não há calagem a fazer.
      */
-    private static BigDecimal referenceDose(BigDecimal totalCec, BigDecimal current, BigDecimal target,
-            BigDecimal correctionFactor) {
-        BigDecimal gap = target.subtract(current);
-        if (gap.signum() <= 0) {
-            return BigDecimal.ZERO;
-        }
-        return totalCec.multiply(gap)
-                .divide(ONE_HUNDRED, PRECISION)
-                .multiply(correctionFactor, PRECISION);
+    private static BigDecimal doseNumerator(BigDecimal totalCec, BigDecimal sumOfBases, BigDecimal target) {
+        BigDecimal numerator = totalCec.multiply(target).subtract(ONE_HUNDRED.multiply(sumOfBases));
+        return numerator.signum() <= 0 ? BigDecimal.ZERO : numerator;
     }
 
     /** O total parte da dose já arredondada, que é a que vai ser comprada e aplicada. */
