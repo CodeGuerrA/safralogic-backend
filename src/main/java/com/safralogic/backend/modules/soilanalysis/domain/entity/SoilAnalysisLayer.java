@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
+import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -41,4 +42,5 @@ public class SoilAnalysisLayer {
     private ConsistencyStatus consistencyStatus;
     private BigDecimal maxDivergencePct;
     private List<IndexCheck> indexChecks;
+    private List<OutOfRangeValue> outOfRangeValues;
 }

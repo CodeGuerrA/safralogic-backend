@@ -5,11 +5,13 @@ import java.util.List;
 import org.mapstruct.Mapper;
 
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.IndexCheckResponse;
+import com.safralogic.backend.modules.soilanalysis.api.dto.response.OutOfRangeValueResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisLayerResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisResponse;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
+import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 
 @Mapper(componentModel = "spring")
 public interface SoilAnalysisApiMapper {
@@ -21,4 +23,6 @@ public interface SoilAnalysisApiMapper {
     List<SoilAnalysisLayerResponse> toLayerResponses(List<SoilAnalysisLayer> layers);
 
     IndexCheckResponse toIndexCheckResponse(IndexCheck check);
+
+    OutOfRangeValueResponse toOutOfRangeValueResponse(OutOfRangeValue value);
 }

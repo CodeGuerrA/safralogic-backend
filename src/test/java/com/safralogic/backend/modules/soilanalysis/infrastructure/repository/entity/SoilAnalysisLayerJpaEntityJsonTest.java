@@ -16,8 +16,10 @@ import org.hibernate.type.format.jackson.JacksonJsonFormatMapper;
 import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.PlausibleRange;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReconciledIndex;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
+import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 
 /**
  * A coluna index_checks guarda List<IndexCheck> em jsonb. Se o Hibernate
@@ -63,6 +65,46 @@ class SoilAnalysisLayerJpaEntityJsonTest {
             assertThat(read.get(0).index()).isEqualTo(ReconciledIndex.ALUMINUM_SATURATION);
             assertThat(read.get(0).calculated()).isEqualByComparingTo("90.43");
             assertThat(read.get(0).status()).isEqualTo(ConsistencyStatus.DIVERGENT);
+        } finally {
+            StandardServiceRegistryBuilder.destroy(registry);
+        }
+    }
+
+    /** Mesma garantia para out_of_range_values, incluindo a lista aninhada de unidades. */
+    @Test
+    void outOfRangeValues_roundTripPeloFormatMapperDoHibernate_voltaComoOutOfRangeValue() {
+        StandardServiceRegistry registry = new StandardServiceRegistryBuilder()
+                .applySetting("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect")
+                .applySetting("hibernate.boot.allow_jdbc_metadata_access", "false")
+                .build();
+        try {
+            Metadata metadata = new MetadataSources(registry)
+                    .addAnnotatedClass(SoilAnalysisLayerJpaEntity.class)
+                    .buildMetadata();
+            BasicType<?> type = (BasicType<?>) metadata
+                    .getEntityBinding(SoilAnalysisLayerJpaEntity.class.getName())
+                    .getProperty("outOfRangeValues")
+                    .getType();
+            @SuppressWarnings("unchecked")
+            JavaType<List<OutOfRangeValue>> javaType =
+                    (JavaType<List<OutOfRangeValue>>) type.getJavaTypeDescriptor();
+            assertThat(((ParameterizedType) javaType.getJavaType()).getActualTypeArguments())
+                    .containsExactly(OutOfRangeValue.class);
+
+            JacksonJsonFormatMapper mapper = new JacksonJsonFormatMapper();
+
+            List<OutOfRangeValue> original = List.of(new OutOfRangeValue(
+                    PlausibleRange.POTASSIUM, new BigDecimal("117"), new BigDecimal("0"),
+                    new BigDecimal("3"), List.of("MG_DM3")));
+
+            List<OutOfRangeValue> read = mapper.fromString(
+                    mapper.toString(original, javaType, null), javaType, null);
+
+            assertThat(read).singleElement().isInstanceOf(OutOfRangeValue.class).satisfies(v -> {
+                assertThat(v.attribute()).isEqualTo(PlausibleRange.POTASSIUM);
+                assertThat(v.value()).isEqualByComparingTo("117");
+                assertThat(v.suspectedUnits()).containsExactly("MG_DM3");
+            });
         } finally {
             StandardServiceRegistryBuilder.destroy(registry);
         }

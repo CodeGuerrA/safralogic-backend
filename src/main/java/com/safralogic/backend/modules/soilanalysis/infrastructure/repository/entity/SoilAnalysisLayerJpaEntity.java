@@ -8,6 +8,8 @@ import org.hibernate.type.SqlTypes;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
+import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.ConsistencyStatusConverter;
 
 import jakarta.persistence.*;
 
@@ -91,7 +93,7 @@ public class SoilAnalysisLayerJpaEntity {
     @Column(name = "phosphorus", precision = 10, scale = 3)
     private BigDecimal phosphorus;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = ConsistencyStatusConverter.class)
     @Column(name = "consistency_status", length = 20)
     private ConsistencyStatus consistencyStatus;
 
@@ -107,4 +109,13 @@ public class SoilAnalysisLayerJpaEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "index_checks")
     private List<IndexCheck> indexChecks;
+
+    /**
+     * Valores fora da faixa plausível, com a unidade que os explicaria. Lista
+     * vazia quando tudo está na faixa; nula nas camadas extraídas antes desta
+     * conferência existir — reprocessar o laudo preenche.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "out_of_range_values")
+    private List<OutOfRangeValue> outOfRangeValues;
 }
