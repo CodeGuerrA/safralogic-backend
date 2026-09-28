@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 
 /**
@@ -172,5 +173,46 @@ class SmpLimingCalculatorTest {
     void calculate_prntCalcinado_naoArredondaOFatorAntesDaConta() {
         assertThat(calculator.calculate(request("5.8", TargetPh.PH_6_5, "138")).dosePerHectareTons())
                 .isEqualByComparingTo("4.57");
+    }
+
+    private static SmpLimingDomainRequest withApplication(String depth, String surface) {
+        return new SmpLimingDomainRequest(new BigDecimal("5.7"), TargetPh.PH_6_0, new BigDecimal("100"),
+                new BigDecimal("10"), LimeApplication.of(
+                        depth == null ? null : new BigDecimal(depth),
+                        surface == null ? null : new BigDecimal(surface)));
+    }
+
+    /* Manual RS/SC 2016, cap. 3: 0-30 cm recebe 1,5 × a dose de 0-20 cm → 4,8 × 1,5 = 7,2. */
+    @Test
+    void calculate_incorporacaoA30Cm_devolveReferenciaEDoseAjustada() {
+        SmpLiming r = calculator.calculate(withApplication("30", null));
+
+        assertThat(r.referenceDosePerHectareTons()).isEqualByComparingTo("4.80");
+        assertThat(r.dosePerHectareTons()).isEqualByComparingTo("7.20");
+        assertThat(r.application().depthFactor()).isEqualByComparingTo("1.5");
+        assertThat(r.totalTons()).isEqualByComparingTo("72.00");
+        assertThat(r.noTillWarning()).isNull();
+    }
+
+    /*
+     * No plantio direto consolidado a Tabela 5.3 manda ¼ da dose para pH 6,0 em
+     * superfície (até 5 t/ha, PRNT 100%), não a proporção da profundidade. Quem
+     * reduz a profundidade no SMP é avisado da regra do manual.
+     */
+    @Test
+    void calculate_profundidadeMenorQue20_avisaARegraDoPlantioDireto() {
+        SmpLiming r = calculator.calculate(withApplication("10", null));
+
+        assertThat(r.dosePerHectareTons()).isEqualByComparingTo("2.40");
+        assertThat(r.noTillWarning()).contains("Tabela 5.3").contains("¼");
+    }
+
+    @Test
+    void calculate_semAplicacaoInformada_usaZeroAVinteEmAreaTotal() {
+        SmpLiming r = calculator.calculate(request("5.7", TargetPh.PH_6_0, "100"));
+
+        assertThat(r.referenceDosePerHectareTons()).isEqualByComparingTo(r.dosePerHectareTons());
+        assertThat(r.application().incorporationDepthCm()).isEqualByComparingTo("20");
+        assertThat(r.application().coveredSurfacePercent()).isEqualByComparingTo("100");
     }
 }

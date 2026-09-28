@@ -6,6 +6,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainR
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -21,9 +22,12 @@ public record SmpLimingRequest(
 
         @Schema(description = "Área a corrigir, em hectares (opcional)", example = "50", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @DecimalMin(value = "0.0", inclusive = false, message = "A área deve ser maior que zero") BigDecimal areaHectares,
 
+        @Schema(description = "Modo de aplicação (opcional): profundidade e superfície coberta", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid LimeApplicationRequest application,
+
         @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "RS", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf) {
 
     public SmpLimingDomainRequest toDomain() {
-        return new SmpLimingDomainRequest(smpIndex, targetPh, limestonePrnt, areaHectares);
+        return new SmpLimingDomainRequest(smpIndex, targetPh, limestonePrnt, areaHectares,
+                LimeApplicationRequest.toDomain(application));
     }
 }

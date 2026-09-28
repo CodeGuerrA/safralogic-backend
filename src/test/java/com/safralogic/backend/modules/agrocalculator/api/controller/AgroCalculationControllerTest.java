@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.GypsumRequirementRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimeApplicationRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.CationBalanceResponse;
@@ -35,6 +36,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.SodiumSaturati
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalance;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalanceIndicator;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
 
@@ -111,18 +113,23 @@ class AgroCalculationControllerTest {
     void calculateLimingRequirement_validRequest_retornaOkComDose() {
         when(facade.calculateLimingRequirement(any())).thenReturn(new LimingRequirement(
                 new BigDecimal("40.0"), new BigDecimal("70.0"), new BigDecimal("10.00"),
-                new BigDecimal("1.18"), new BigDecimal("3.53"), null,
+                new BigDecimal("1.18"), new BigDecimal("3.53"),
+                LimeApplication.of(new BigDecimal("30"), null), new BigDecimal("5.30"), null,
                 AgronomicMethod.LIMING_BASE_SATURATION));
 
         LimingRequirementRequest request = new LimingRequirementRequest(
                 new SoilSampleRequest(new BigDecimal("2.5"), new BigDecimal("1.2"), new BigDecimal("0.3"),
                         null, new BigDecimal("0.4"), new BigDecimal("6.0"), CationUnit.CMOLC_DM3),
-                new BigDecimal("70"), new BigDecimal("85"), null, null);
+                new BigDecimal("70"), new BigDecimal("85"), null,
+                new LimeApplicationRequest(new BigDecimal("30"), null), null);
 
         ResponseEntity<LimingRequirementResponse> result = controller.calculateLimingRequirement(request);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(result.getBody().dosePerHectareTons()).isEqualByComparingTo("3.53");
+        assertThat(result.getBody().referenceDosePerHectareTons()).isEqualByComparingTo("3.53");
+        assertThat(result.getBody().dosePerHectareTons()).isEqualByComparingTo("5.30");
+        assertThat(result.getBody().application().depthFactor()).isEqualByComparingTo("1.5");
+        assertThat(result.getBody().application().coveredSurfacePercent()).isEqualByComparingTo("100");
         assertThat(result.getBody().method().source()).contains("Circular Técnica, 33");
     }
 

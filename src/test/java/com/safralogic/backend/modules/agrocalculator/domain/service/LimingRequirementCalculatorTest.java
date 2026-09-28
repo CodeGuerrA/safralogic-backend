@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.agrocalculator.application.exception.AgroC
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 
@@ -90,6 +91,60 @@ class LimingRequirementCalculatorTest {
                 .isInstanceOf(AgroCalculationBusinessException.class)
                 .extracting("agroCalculationErrorCode")
                 .isEqualTo(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE);
+    }
+
+    private static LimingRequirementDomainRequest withApplication(String target, String prnt,
+            String depth, String surface, String area) {
+        return new LimingRequirementDomainRequest(
+                sampleWithFortyPercentBaseSaturation(), new BigDecimal(target), new BigDecimal(prnt),
+                area == null ? null : new BigDecimal(area),
+                LimeApplication.of(new BigDecimal(depth), new BigDecimal(surface)));
+    }
+
+    /*
+     * Exemplo resolvido da 5ª Aproximação (CFSEMG 1999, cap. 8): NC 3 t/ha (PRNT 100),
+     * área total, camada de 30 cm, PRNT 80 → QC = 3 × 100/100 × 30/20 × 100/80 = 5,625.
+     * Com T = 10 e V1 = 40, V2 = 70 dá exatamente NC 3 t/ha a PRNT 100.
+     */
+    @Test
+    void calculate_exemploDaQuintaAproximacao_trintaCmPrnt80() {
+        LimingRequirement result = calculator.calculate(withApplication("70", "80", "30", "100", null));
+
+        assertThat(result.referenceDosePerHectareTons()).isEqualByComparingTo("3.75");
+        assertThat(result.application().depthFactor()).isEqualByComparingTo("1.5");
+        // 5,625 → 5,62 pela NBR 5891 (5 seguido de zeros vai para o par).
+        assertThat(result.dosePerHectareTons()).isEqualByComparingTo("5.62");
+    }
+
+    /*
+     * Café formado da 5ª Aproximação: NC 4 t/ha, faixa de 75 %, 5 cm, PRNT 85 →
+     * 4 × 0,75 × 5/20 × 100/85 = 0,88235… → 0,88. Fontes secundárias imprimem 0,885
+     * porque arredondam 100/85 para 1,18 antes de multiplicar.
+     */
+    @Test
+    void calculate_exemploDoCafeEmFaixa_precisaoPlenaAteOFim() {
+        LimingRequirement result = calculator.calculate(withApplication("80", "85", "5", "75", "2"));
+
+        assertThat(result.dosePerHectareTons()).isEqualByComparingTo("0.88");
+        // O total parte da dose aplicada já arredondada, que é a que se compra.
+        assertThat(result.totalTons()).isEqualByComparingTo("1.76");
+    }
+
+    @Test
+    void calculate_semAplicacaoInformada_doseIgualAReferencia() {
+        LimingRequirement result = calculator.calculate(request("70", "85", null));
+
+        assertThat(result.referenceDosePerHectareTons()).isEqualByComparingTo("3.53");
+        assertThat(result.dosePerHectareTons()).isEqualByComparingTo("3.53");
+        assertThat(result.application().incorporationDepthCm()).isEqualByComparingTo("20");
+    }
+
+    @Test
+    void calculate_saturacaoAcimaDoAlvo_zeroMesmoComAjuste() {
+        LimingRequirement result = calculator.calculate(withApplication("35", "80", "30", "100", null));
+
+        assertThat(result.referenceDosePerHectareTons()).isEqualByComparingTo("0");
+        assertThat(result.dosePerHectareTons()).isEqualByComparingTo("0");
     }
 
     @Test

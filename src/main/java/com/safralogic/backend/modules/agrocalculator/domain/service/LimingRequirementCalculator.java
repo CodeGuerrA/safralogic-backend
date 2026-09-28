@@ -8,6 +8,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequiremen
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 
@@ -15,6 +16,10 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
  * Necessidade de calagem pelo método da saturação por bases:
  * NC (t/ha) = T x (V2 - V1) / 100 x f, com f = 100 / PRNT.
  * Fonte: SOUSA & LOBATO, Circular Técnica 33, EMBRAPA-CPAC, 1996.
+ *
+ * A NC vale para 0-20 cm em área total; a quantidade a aplicar se ajusta pela
+ * profundidade de incorporação e pela superfície coberta (LimeApplication,
+ * 5ª Aproximação, CFSEMG 1999).
  *
  * O fator de correção entra na conta em precisão plena e só é arredondado para
  * exibição: arredondar antes de multiplicar deslocaria a dose (com PRNT 85 a
@@ -34,29 +39,39 @@ public class LimingRequirementCalculator {
 
         BigDecimal currentBaseSaturation = sample.baseSaturation();
         BigDecimal totalCec = sample.totalCec();
-        BigDecimal dosePerHectare = dose(totalCec, currentBaseSaturation, target, correctionFactor);
+        LimeApplication application = request.application() == null
+                ? LimeApplication.standard()
+                : request.application();
+        BigDecimal referenceDose = referenceDose(totalCec, currentBaseSaturation, target, correctionFactor);
+        // Um arredondamento só, no fim: a dose ajustada parte da NC em precisão plena.
+        BigDecimal dosePerHectare = application.apply(referenceDose)
+                .setScale(DOSE_SCALE, AgronomicRounding.MODE);
 
         return new LimingRequirement(
                 currentBaseSaturation.setScale(PERCENTAGE_SCALE, AgronomicRounding.MODE),
                 target.setScale(PERCENTAGE_SCALE, AgronomicRounding.MODE),
                 totalCec.setScale(DOSE_SCALE, AgronomicRounding.MODE),
                 correctionFactor.setScale(DOSE_SCALE, AgronomicRounding.MODE),
+                referenceDose.setScale(DOSE_SCALE, AgronomicRounding.MODE),
+                application,
                 dosePerHectare,
                 total(dosePerHectare, request.areaHectares()),
                 AgronomicMethod.LIMING_BASE_SATURATION);
     }
 
-    /** Saturação atual já no alvo não vira dose negativa: não há calagem a fazer. */
-    private static BigDecimal dose(BigDecimal totalCec, BigDecimal current, BigDecimal target,
+    /**
+     * NC em precisão plena. Saturação atual já no alvo não vira dose negativa:
+     * não há calagem a fazer.
+     */
+    private static BigDecimal referenceDose(BigDecimal totalCec, BigDecimal current, BigDecimal target,
             BigDecimal correctionFactor) {
         BigDecimal gap = target.subtract(current);
         if (gap.signum() <= 0) {
-            return BigDecimal.ZERO.setScale(DOSE_SCALE);
+            return BigDecimal.ZERO;
         }
         return totalCec.multiply(gap)
                 .divide(ONE_HUNDRED, PRECISION)
-                .multiply(correctionFactor)
-                .setScale(DOSE_SCALE, AgronomicRounding.MODE);
+                .multiply(correctionFactor, PRECISION);
     }
 
     /** O total parte da dose já arredondada, que é a que vai ser comprada e aplicada. */

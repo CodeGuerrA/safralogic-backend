@@ -12,9 +12,15 @@ public record SmpLiming(
         BigDecimal tabulatedDoseTons,
         BigDecimal limestonePrnt,
         BigDecimal correctionFactor,
+        /** Dose tabelada corrigida pelo PRNT: 0-20 cm, área total. */
+        BigDecimal referenceDosePerHectareTons,
+        LimeApplication application,
+        /** Quantidade a aplicar, depois do ajuste de profundidade e superfície. */
         BigDecimal dosePerHectareTons,
         BigDecimal totalTons,
         /** Aviso de solo pouco tamponado (SMP acima de 6,3); nulo quando não se aplica. */
         String lowBufferWarning,
+        /** Lembra a regra do plantio direto (Tabela 5.3) quando a profundidade é menor que 20 cm. */
+        String noTillWarning,
         AgronomicMethod method) {
 }

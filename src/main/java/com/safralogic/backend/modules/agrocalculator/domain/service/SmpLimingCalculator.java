@@ -12,6 +12,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculatio
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 
 /**
@@ -44,6 +45,16 @@ public class SmpLimingCalculator {
             "Índice SMP acima de 6,3: se o solo for arenoso ou pobre em matéria orgânica, a "
                     + "tabela pode subestimar a dose. Nesses solos o manual indica calcular pela "
                     + "matéria orgânica e pelo Al trocável.";
+    /**
+     * Tabela 5.3 do manual: no plantio direto consolidado, sem restrição na camada
+     * de 10-20 cm, a dose é ¼ da indicada pelo SMP para pH 6,0, em superfície e
+     * limitada a 5 t/ha (PRNT 100%). A proporção da profundidade não substitui
+     * essa regra, então quem reduz a profundidade no SMP é avisado.
+     */
+    private static final String NO_TILL_WARNING =
+            "Profundidade menor que 20 cm: no plantio direto consolidado o manual RS/SC indica "
+                    + "¼ da dose do SMP para pH em água 6,0, aplicada em superfície e limitada a "
+                    + "5 t/ha com PRNT 100% (Tabela 5.3), e não a proporção da profundidade.";
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private static final MathContext PRECISION = MathContext.DECIMAL64;
     private static final int SCALE = 2;
@@ -69,13 +80,22 @@ public class SmpLimingCalculator {
         // Precisão plena até o fim: arredondar o fator antes da conta deslocava a dose
         // (6,3 t/ha com PRNT 138 dava 4,56 em vez de 4,57).
         BigDecimal correctionFactor = ONE_HUNDRED.divide(prnt, PRECISION);
-        BigDecimal dose = tabulatedDose.multiply(correctionFactor, PRECISION).setScale(SCALE, MODE);
+        BigDecimal referenceDose = tabulatedDose.multiply(correctionFactor, PRECISION);
+        LimeApplication application = request.application() == null
+                ? LimeApplication.standard()
+                : request.application();
+        BigDecimal dose = application.apply(referenceDose).setScale(SCALE, MODE);
 
         BigDecimal total = request.areaHectares() == null ? null
                 : dose.multiply(request.areaHectares()).setScale(SCALE, MODE);
 
         return new SmpLiming(smp, target, tabulatedDose, prnt, correctionFactor.setScale(SCALE, MODE),
-                dose, total, lowBufferWarning(smp), AgronomicMethod.LIMING_SMP_INDEX);
+                referenceDose.setScale(SCALE, MODE), application, dose, total, lowBufferWarning(smp),
+                noTillWarning(application), AgronomicMethod.LIMING_SMP_INDEX);
+    }
+
+    private static String noTillWarning(LimeApplication application) {
+        return application.shallowerThanReference() ? NO_TILL_WARNING : null;
     }
 
     private static String lowBufferWarning(BigDecimal smp) {

@@ -42,12 +42,17 @@ public enum AgronomicMethod {
 
     LIMING_BASE_SATURATION(
             "Necessidade de calagem pelo método da saturação por bases",
-            "NC (t/ha) = T x (V2 - V1) / 100 x f, onde f = 100 / PRNT",
+            "NC (t/ha) = T x (V2 - V1) / 100 x f, onde f = 100 / PRNT; quantidade aplicada "
+                    + "QC = NC x SC/100 x PF/20",
             "SOUSA, D. M. G. de; LOBATO, E. Correção do solo e adubação da cultura da soja. "
                     + "Planaltina: EMBRAPA-CPAC, 1996. (Circular Técnica, 33). "
-                    + "Mesmo método em EMBRAPA, Boletim de Pesquisa e Desenvolvimento 8, 2010.",
+                    + "Mesmo método em EMBRAPA, Boletim de Pesquisa e Desenvolvimento 8, 2010. "
+                    + "Ajuste de profundidade e superfície: CFSEMG. Recomendações para o uso de "
+                    + "corretivos e fertilizantes em Minas Gerais: 5ª Aproximação. Viçosa, 1999, cap. 8.",
             List.of(
-                    "Calcário incorporado na camada de 0-20 cm, em área total",
+                    "A NC vale para a camada de 0-20 cm em área total; a quantidade aplicada se "
+                            + "ajusta pela profundidade de incorporação (PF/20) e pela superfície coberta "
+                            + "(SC/100), conforme a 5ª Aproximação (CFSEMG, 1999, cap. 8)",
                     "V2 é definido pelo agrônomo conforme a cultura e o manual da região: no Cerrado, "
                             + "50% atende a maioria das culturas de sequeiro (Circular Técnica 33); "
                             + "no RS e em SC, o manual de 2016 associa os pH de referência 5,5, 6,0 e "
@@ -69,21 +74,24 @@ public enum AgronomicMethod {
 
     LIMING_SMP_INDEX(
             "Necessidade de calagem pelo índice SMP (método oficial do RS e de SC)",
-            "Dose tabelada pelo índice SMP e pelo pH em água desejado (Tabela 5.2), corrigida por 100 / PRNT",
+            "Dose tabelada pelo índice SMP e pelo pH em água desejado (Tabela 5.2), corrigida por "
+                    + "100 / PRNT; quantidade aplicada QC = dose x SC/100 x PF/20",
             "COMISSÃO DE QUÍMICA E FERTILIDADE DO SOLO - RS/SC. Manual de calagem e adubação "
                     + "para os Estados do Rio Grande do Sul e de Santa Catarina. 11. ed. "
                     + "Porto Alegre: SBCS - Núcleo Regional Sul, 2016. Tabela 5.2 (mesmos valores "
-                    + "da Tabela 6.2 da 10. ed., 2004).",
+                    + "da Tabela 6.2 da 10. ed., 2004). Proporção da profundidade: mesmo manual, cap. 3 "
+                    + "(0-30 cm = 1,5 × a dose de 0-20 cm).",
             List.of(
                     "Índice SMP pela solução tampão SMP (Shoemaker et al., 1961) ou pelo Tampão "
                             + "Santa Maria, que o manual considera equivalentes para a tabela",
                     "Dose tabelada para a camada de 0-20 cm com calcário de PRNT 100%, corrigida "
-                            + "pelo PRNT informado",
+                            + "pelo PRNT informado; para outra profundidade ou aplicação em faixa, ajustada "
+                            + "por PF/20 e SC/100 (o manual usa 1,5 × a dose para corrigir 0-30 cm, cap. 3)",
                     "pH de referência conforme a cultura (Tabela 5.1): 6,0 para soja, milho, trigo, "
                             + "feijão e a maioria dos grãos; 5,5 ou 6,5 para outras culturas",
                     "Grãos (Tabela 5.3): calagem indicada com pH em água abaixo de 5,5. Em plantio "
                             + "direto consolidado, dose de 1/4 da indicada para pH 6,0, em superfície e "
-                            + "limitada a 5 t/ha; não aplicar com V acima de 65% e m% abaixo de 10% na "
+                            + "limitada a 5 t/ha com PRNT 100%; não aplicar com V acima de 65% e m% abaixo de 10% na "
                             + "camada de 0-10 cm",
                     "Em solos pouco tamponados (arenosos ou pobres em matéria orgânica, em geral SMP "
                             + "acima de 6,3) o índice SMP pode subestimar a dose; o manual indica "

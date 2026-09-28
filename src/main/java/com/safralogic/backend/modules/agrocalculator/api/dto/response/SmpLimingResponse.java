@@ -15,10 +15,13 @@ public record SmpLimingResponse(
         @Schema(description = "Dose da tabela, para calcário PRNT 100%", example = "4.8") BigDecimal tabulatedDoseTons,
         @Schema(description = "PRNT informado", example = "85") BigDecimal limestonePrnt,
         @Schema(description = "Fator de correção 100/PRNT", example = "1.18") BigDecimal correctionFactor,
-        @Schema(description = "Dose corrigida, em t/ha", example = "5.65") BigDecimal dosePerHectareTons,
+        @Schema(description = "Dose tabelada corrigida pelo PRNT (0-20 cm, área total), em t/ha", example = "5.65") BigDecimal referenceDosePerHectareTons,
+        @Schema(description = "Modo de aplicação e fatores de ajuste") LimeApplicationResponse application,
+        @Schema(description = "Quantidade a aplicar, ajustada pela profundidade e pela superfície, em t/ha", example = "5.65") BigDecimal dosePerHectareTons,
         @Schema(description = "Total para a área, em toneladas") BigDecimal totalTons,
         @Schema(description = "Aviso quando o método não é o da região da propriedade") String regionWarning,
         @Schema(description = "Aviso de solo pouco tamponado (SMP acima de 6,3), quando se aplica") String lowBufferWarning,
+        @Schema(description = "Regra do plantio direto (Tabela 5.3) quando a profundidade é menor que 20 cm") String noTillWarning,
         @Schema(description = "Método, fórmula, fonte e premissas") MethodReferenceResponse method) {
 
     public static SmpLimingResponse from(SmpLiming liming, SoilRegion region) {
@@ -28,10 +31,13 @@ public record SmpLimingResponse(
                 liming.tabulatedDoseTons(),
                 liming.limestonePrnt(),
                 liming.correctionFactor(),
+                liming.referenceDosePerHectareTons(),
+                LimeApplicationResponse.from(liming.application()),
                 liming.dosePerHectareTons(),
                 liming.totalTons(),
                 region.methodWarning(liming.method()),
                 liming.lowBufferWarning(),
+                liming.noTillWarning(),
                 MethodReferenceResponse.from(liming.method()));
     }
 }
