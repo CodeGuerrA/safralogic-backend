@@ -174,15 +174,19 @@
 **Âncoras:** `domain/enums/PlausibleRange.java`, `domain/service/LayerRangeChecker.java`, `domain/model/OutOfRangeValue.java`, `ConsistencyStatusConverter`, `ExtractSoilAnalysisService`; no front, `SeletorAnaliseExtraida.tsx`.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** extração, qualidade
 
-### EXT-03 · Validação de schema com retry na chamada ao modelo
-**Por quê:** hoje JSON malformado ou campo fora do contrato cai no `catch` genérico e vira `FAILED`. O Spring AI tem `StructuredOutputValidationAdvisor` (`.entity(X.class, spec -> spec.validateSchema())`): valida contra o schema e reenvia o erro ao modelo até N vezes.
+### EXT-03 · Validação de schema com retry na chamada ao modelo — ✅ implementado em 2026-09-28
+**Por quê:** JSON malformado ou campo fora do contrato caía no `catch` do adapter, ia direto ao fallback de imagens (uma leitura inteira nova) e depois virava `FAILED`.
 **Critérios de aceite**
-- [ ] Confirmar se o advisor existe no 1.1.3 do classpath; se só na 1.1.x posterior/2.0, abrir card de upgrade e registrar.
-- [ ] Ativar validação com `maxRepeatAttempts = 2` no adapter (PDF e imagens).
-- [ ] Log estruturado com número de tentativas e motivo da falha de schema.
-- [ ] Teste do adapter com resposta inválida simulada → segunda tentativa → sucesso.
-**Fonte:** docs Spring AI — ChatClient › Schema Validation with Retry; Advisors › StructuredOutputValidationAdvisor.
-**Âncoras:** `SpringAiSoilReportExtractionAdapter.java`, `AiConfig.ocrAgent`.
+- [x] O advisor existe no 1.1.3 (`spring-ai-client-chat`), mas só com `builder().outputType(...)`; o atalho `.entity(X.class, spec -> spec.validateSchema())` da documentação atual **não existe** na 1.1.3.
+- [x] Retentativa com o limite do card (2, ou seja, até 3 chamadas) no adapter, nos caminhos de PDF e de imagens — **com advisor próprio** (`SoilReportOutputValidationAdvisor`), ver decisão abaixo.
+- [x] Log com tentativa atual/total e motivo (`tentativa=2/3 motivo=...`), e aviso quando esgota.
+- [x] Teste do adapter: resposta inválida → segunda tentativa no próprio PDF → sucesso, sem gerar imagens. Os testes usam `ChatClient` real sobre um modelo roteirizado (`ScriptedChatModel`), sem mock da API fluente.
+**Decisão (com evidência):** o `StructuredOutputValidationAdvisor` da biblioteca foi descartado. Uma sonda com `ChatClient` real mostrou que (1) o schema gerado pelo `JsonSchemaGenerator` trata campo anulável como obrigatório e não-nulo ("null encontrado, number esperado") e (2) a validação faz `readTree` no texto cru, sem tirar o bloco ```` ```json ````. Um laudo **correto** com Na, SMP ou índices nulos custava 3 chamadas com o PDF inteiro, e o builder da 1.1.3 não aceita schema próprio. O advisor próprio usa o mesmo laço, mas valida com o `BeanOutputConverter` que o `.entity()` usa: inválido é exatamente o que faria a leitura falhar (JSON malformado, tipo errado, unidade fora do enum), mais `layers` ausente. Erro da API continua indo direto ao fallback de imagens, sem retentativa.
+**Custo no pior caso:** 3 chamadas no PDF + 3 nas imagens. No caminho feliz, nada muda (1 chamada).
+**Alternativa registrada:** o structured output nativo da Anthropic (`AnthropicChatOptions.outputSchema` / `ENABLE_NATIVE_STRUCTURED_OUTPUT`, presente na 1.1.3) restringe a geração ao schema e dispensaria a retentativa, mas muda o contrato da chamada (schema estrito, `additionalProperties: false` em cada objeto). Avaliar junto do EXT-07, que já vai mexer no contrato, medindo com o dataset do EXT-04.
+**Tela:** sem parte visível. A falha que sobra continua aparecendo como hoje (`FAILED`, com a opção de reprocessar).
+**Fonte:** código-fonte do Spring AI 1.1.3 (`StructuredOutputValidationAdvisor`, `BeanOutputConverter`, `UserMessage.mutate`) e docs via Context7 — ChatClient › Structured output; Advisors › StructuredOutputValidationAdvisor.
+**Âncoras:** `infrastructure/extraction/SoilReportOutputValidationAdvisor.java`, `SpringAiSoilReportExtractionAdapter.java`; `AiConfig.ocrAgent` fica intocado (compartilhado com o `OcrWorker`).
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** extração, qualidade, spring-ai
 
 ### EXT-04 · Dataset-ouro de laudos e teste de acurácia campo a campo
