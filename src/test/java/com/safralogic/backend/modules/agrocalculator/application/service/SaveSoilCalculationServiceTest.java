@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -101,6 +102,32 @@ class SaveSoilCalculationServiceTest {
         assertThat(saved.getInput()).containsKey("targetBaseSaturation");
         assertThat(saved.getResult().get("dosePerHectareTons").toString()).isEqualTo("3.00");
         assertThat(saved.getResult()).doesNotContainKey("method");
+    }
+
+    /*
+     * O histórico é o registro de auditoria da recomendação: guarda a fita (cada passo
+     * com a substituição) e a aplicação só com o que o agrônomo informou — nenhum
+     * campo derivado de método do record (matchesReference, fatores) vaza no JSON.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void saveLiming_gravaAFitaEAAplicacaoSemCamposDerivados() {
+        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
+        when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.saveLiming(7L, limingRequest(), "user-1");
+
+        ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
+        verify(savePort).save(captor.capture());
+        Map<String, Object> result = captor.getValue().getResult();
+
+        assertThat((Map<String, Object>) result.get("application"))
+                .containsOnlyKeys("incorporationDepthCm", "coveredSurfacePercent");
+        List<Map<String, Object>> steps = (List<Map<String, Object>>) result.get("steps");
+        assertThat(steps).isNotEmpty();
+        assertThat(steps.get(0)).containsKeys("label", "formula", "substitution", "result", "unit", "reference");
+        assertThat(steps).extracting(step -> step.get("label")).contains("Necessidade de calagem (NC)");
     }
 
     @Test
