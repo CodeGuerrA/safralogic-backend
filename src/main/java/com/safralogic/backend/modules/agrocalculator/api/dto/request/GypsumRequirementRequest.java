@@ -16,7 +16,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Dados para o cálculo da necessidade de gesso agrícola")
 public record GypsumRequirementRequest(
 
-        @Schema(description = "Teor de argila da camada arável", example = "35") @NotNull(message = "O teor de argila é obrigatório") @DecimalMin(value = "0.0", message = "O teor de argila não pode ser negativo") BigDecimal clayContent,
+        @Schema(description = "Teor de argila das amostras de subsuperfície (a CT 32 pede a argila junto das de 20-40 cm)", example = "35") @NotNull(message = "O teor de argila é obrigatório") @DecimalMin(value = "0.0", message = "O teor de argila não pode ser negativo") BigDecimal clayContent,
 
         @Schema(description = "Unidade do teor de argila", example = "PERCENT") @NotNull(message = "A unidade do teor de argila é obrigatória") ClayUnit clayUnit,
 
