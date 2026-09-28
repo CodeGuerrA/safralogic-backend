@@ -163,4 +163,14 @@ class SmpLimingCalculatorTest {
 
         assertThat(r.totalTons()).isEqualByComparingTo(new BigDecimal("144.0"));
     }
+
+    /*
+     * 6,3 t/ha × 100/138 = 4,5652… → 4,57. Arredondar o fator para 1,4493 antes de
+     * multiplicar dava 4,56: a conta corre em precisão plena (AgronomicRounding).
+     */
+    @Test
+    void calculate_prntCalcinado_naoArredondaOFatorAntesDaConta() {
+        assertThat(calculator.calculate(request("5.8", TargetPh.PH_6_5, "138")).dosePerHectareTons())
+                .isEqualByComparingTo("4.57");
+    }
 }

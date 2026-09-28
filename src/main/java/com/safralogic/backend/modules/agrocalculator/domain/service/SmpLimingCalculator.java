@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.domain.service;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -44,6 +45,7 @@ public class SmpLimingCalculator {
                     + "tabela pode subestimar a dose. Nesses solos o manual indica calcular pela "
                     + "matéria orgânica e pelo Al trocável.";
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
+    private static final MathContext PRECISION = MathContext.DECIMAL64;
     private static final int SCALE = 2;
     private static final RoundingMode MODE = AgronomicRounding.MODE;
 
@@ -64,8 +66,10 @@ public class SmpLimingCalculator {
         }
 
         BigDecimal tabulatedDose = tabulatedDose(smp, target);
-        BigDecimal correctionFactor = ONE_HUNDRED.divide(prnt, 4, MODE);
-        BigDecimal dose = tabulatedDose.multiply(correctionFactor).setScale(SCALE, MODE);
+        // Precisão plena até o fim: arredondar o fator antes da conta deslocava a dose
+        // (6,3 t/ha com PRNT 138 dava 4,56 em vez de 4,57).
+        BigDecimal correctionFactor = ONE_HUNDRED.divide(prnt, PRECISION);
+        BigDecimal dose = tabulatedDose.multiply(correctionFactor, PRECISION).setScale(SCALE, MODE);
 
         BigDecimal total = request.areaHectares() == null ? null
                 : dose.multiply(request.areaHectares()).setScale(SCALE, MODE);
