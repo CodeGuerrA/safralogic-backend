@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.agrocalculator.application.exception.AgroC
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
@@ -128,6 +129,52 @@ class LimingRequirementCalculatorTest {
         assertThat(result.dosePerHectareTons()).isEqualByComparingTo("0.88");
         // O total parte da dose aplicada já arredondada, que é a que se compra.
         assertThat(result.totalTons()).isEqualByComparingTo("1.76");
+    }
+
+    /*
+     * A fita de cálculo: cada passo com a fórmula, os números do laudo substituídos
+     * e a fonte. Os intermediários levam até 4 casas para a conta à mão fechar com
+     * o resultado; só o resultado de cada passo segue a NBR 5891.
+     */
+    @Test
+    void calculate_passoAPassoDaQuintaAproximacao_fechaAContaAMao() {
+        LimingRequirement result = calculator.calculate(withApplication("70", "80", "30", "100", "10"));
+
+        assertThat(result.steps()).extracting(CalculationStep::label).containsExactly(
+                "CTC a pH 7,0 (T)", "Saturação por bases atual (V1)", "Fator do PRNT (f)",
+                "Necessidade de calagem (NC)", "Quantidade a aplicar (QC)", "Total para a área");
+        assertThat(result.steps()).extracting(CalculationStep::substitution).containsExactly(
+                "4 + 6 = 10,00",
+                "100 × 4 / 10 = 40,0",
+                "100 / 80 = 1,25",
+                "10 × (70 − 40) / 100 × 1,25 = 3,75",
+                "3,75 × 100/100 × 30/20 = 5,62",
+                "5,62 × 10 = 56,20");
+        assertThat(result.steps().get(3).reference()).isEqualTo("Circular Técnica 33 (Embrapa Cerrados)");
+        assertThat(result.steps().get(4).reference()).isEqualTo("Embrapa (2021), cap. 9; 5ª Aproximação (1999)");
+        assertThat(result.steps().get(4).result()).isEqualByComparingTo("5.62");
+        assertThat(result.steps().get(4).unit()).isEqualTo("t/ha");
+    }
+
+    /* PRNT 85: f = 1,1765 na fita, e 10 × 30 / 100 × 1,1765 = 3,5295 → 3,53, igual ao visor. */
+    @Test
+    void calculate_passoAPasso_fatorComQuatroCasasBateComADose() {
+        LimingRequirement result = calculator.calculate(request("70", "85", null));
+
+        assertThat(result.steps()).extracting(CalculationStep::substitution).containsExactly(
+                "4 + 6 = 10,00",
+                "100 × 4 / 10 = 40,0",
+                "100 / 85 = 1,1765",
+                "10 × (70 − 40) / 100 × 1,1765 = 3,53");
+    }
+
+    @Test
+    void calculate_passoAPasso_saturacaoJaNoAlvo_explicaADoseZero() {
+        LimingRequirement result = calculator.calculate(request("35", "100", null));
+
+        CalculationStep nc = result.steps().get(3);
+        assertThat(nc.substitution()).isEqualTo("V1 (40) já alcança V2 (35): sem calagem");
+        assertThat(nc.result()).isEqualByComparingTo("0");
     }
 
     @Test

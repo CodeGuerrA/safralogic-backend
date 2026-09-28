@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.domain.model;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
@@ -22,5 +23,7 @@ public record SmpLiming(
         String lowBufferWarning,
         /** Lembra a regra do plantio direto (Tabela 5.3) quando a profundidade é menor que 20 cm. */
         String noTillWarning,
+        /** Fita de cálculo: linha da tabela, fator do PRNT, dose, ajuste e total. */
+        List<CalculationStep> steps,
         AgronomicMethod method) {
 }

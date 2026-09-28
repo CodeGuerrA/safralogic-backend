@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.api.dto.response;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 
@@ -19,6 +20,7 @@ public record LimingRequirementResponse(
         @Schema(description = "Quantidade a aplicar, ajustada pela profundidade e pela superfície, em t/ha", example = "3.53") BigDecimal dosePerHectareTons,
         @Schema(description = "Total para a área informada, em toneladas", example = "425.37") BigDecimal totalTons,
         @Schema(description = "Aviso quando o método não é o usual da região da propriedade") String regionWarning,
+        @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         MethodReferenceResponse method) {
 
     public static LimingRequirementResponse from(LimingRequirement requirement, SoilRegion region) {
@@ -32,6 +34,7 @@ public record LimingRequirementResponse(
                 requirement.dosePerHectareTons(),
                 requirement.totalTons(),
                 region.methodWarning(requirement.method()),
+                CalculationStepResponse.from(requirement.steps()),
                 MethodReferenceResponse.from(requirement.method()));
     }
 }

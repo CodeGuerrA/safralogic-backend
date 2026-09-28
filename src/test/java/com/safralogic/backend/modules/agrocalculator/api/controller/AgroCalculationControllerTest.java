@@ -36,6 +36,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.SodiumSaturati
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalance;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalanceIndicator;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
@@ -115,6 +116,9 @@ class AgroCalculationControllerTest {
                 new BigDecimal("40.0"), new BigDecimal("70.0"), new BigDecimal("10.00"),
                 new BigDecimal("1.18"), new BigDecimal("3.53"),
                 LimeApplication.of(new BigDecimal("30"), null), new BigDecimal("5.30"), null,
+                List.of(new CalculationStep("Necessidade de calagem (NC)", "NC = T × (V2 − V1) / 100 × f",
+                        "10 × (70 − 40) / 100 × 1,1765 = 3,53", new BigDecimal("3.53"), "t/ha",
+                        "Circular Técnica 33 (Embrapa Cerrados)")),
                 AgronomicMethod.LIMING_BASE_SATURATION));
 
         LimingRequirementRequest request = new LimingRequirementRequest(
@@ -130,6 +134,10 @@ class AgroCalculationControllerTest {
         assertThat(result.getBody().dosePerHectareTons()).isEqualByComparingTo("5.30");
         assertThat(result.getBody().application().depthFactor()).isEqualByComparingTo("1.5");
         assertThat(result.getBody().application().coveredSurfacePercent()).isEqualByComparingTo("100");
+        assertThat(result.getBody().steps()).singleElement().satisfies(step -> {
+            assertThat(step.substitution()).isEqualTo("10 × (70 − 40) / 100 × 1,1765 = 3,53");
+            assertThat(step.reference()).isEqualTo("Circular Técnica 33 (Embrapa Cerrados)");
+        });
         assertThat(result.getBody().method().source()).contains("Circular Técnica, 33");
     }
 

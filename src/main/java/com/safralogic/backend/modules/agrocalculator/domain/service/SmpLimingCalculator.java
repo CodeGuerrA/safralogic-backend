@@ -1,7 +1,12 @@
 package com.safralogic.backend.modules.agrocalculator.domain.service;
 
+import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.operand;
+import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.result;
+
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.util.ArrayList;
+import java.util.List;
 import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -12,7 +17,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculatio
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LimingSteps;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 
 /**
@@ -59,6 +66,10 @@ public class SmpLimingCalculator {
                     + "por Al menor que 10%.";
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private static final MathContext PRECISION = MathContext.DECIMAL64;
+    private static final int FACTOR_SCALE = 4;
+    private static final int TABLE_SCALE = 1;
+    private static final String TABLE_REFERENCE = "Tabela 5.2 (Manual RS/SC, 2016)";
+    private static final String MANUAL_REFERENCE = "Manual RS/SC, 2016";
     private static final int SCALE = 2;
     private static final RoundingMode MODE = AgronomicRounding.MODE;
 
@@ -93,7 +104,45 @@ public class SmpLimingCalculator {
 
         return new SmpLiming(smp, target, tabulatedDose, prnt, correctionFactor.setScale(SCALE, MODE),
                 referenceDose.setScale(SCALE, MODE), application, dose, total, lowBufferWarning(smp),
-                noTillWarning(application), AgronomicMethod.LIMING_SMP_INDEX);
+                noTillWarning(application),
+                steps(smp, target, tabulatedDose, prnt, correctionFactor, referenceDose, application, dose,
+                        request.areaHectares(), total),
+                AgronomicMethod.LIMING_SMP_INDEX);
+    }
+
+    /**
+     * Fita do SMP. O primeiro passo mostra a linha da Tabela 5.2 que foi usada — a
+     * mesma escolhida por tableRow para a dose —, inclusive os extremos (≤ 4,4 e
+     * acima de 7,1). Os passos de ajuste e total são os mesmos da calagem por V%.
+     */
+    private static List<CalculationStep> steps(BigDecimal smp, TargetPh target, BigDecimal tabulatedDose,
+            BigDecimal prnt, BigDecimal correctionFactor, BigDecimal referenceDose, LimeApplication application,
+            BigDecimal dose, BigDecimal areaHectares, BigDecimal total) {
+        List<CalculationStep> steps = new ArrayList<>();
+        steps.add(new CalculationStep("Dose da Tabela 5.2", "dose tabelada (índice SMP, pH em água desejado)",
+                tableSubstitution(smp, target, tabulatedDose), tabulatedDose, "t/ha (PRNT 100%)",
+                TABLE_REFERENCE));
+        steps.add(new CalculationStep("Fator do PRNT (f)", "f = 100 / PRNT",
+                "100 / " + operand(prnt) + " = " + operand(correctionFactor),
+                AgronomicRounding.round(correctionFactor, FACTOR_SCALE), null, MANUAL_REFERENCE));
+        steps.add(new CalculationStep("Dose para o PRNT informado", "NC = dose tabelada × f",
+                result(tabulatedDose, TABLE_SCALE) + " × " + operand(correctionFactor) + " = "
+                        + result(referenceDose, SCALE),
+                AgronomicRounding.round(referenceDose, SCALE), "t/ha", MANUAL_REFERENCE));
+        steps.addAll(LimingSteps.adjustment(referenceDose, application, dose));
+        steps.addAll(LimingSteps.areaTotal(dose, areaHectares, total));
+        return List.copyOf(steps);
+    }
+
+    private static String tableSubstitution(BigDecimal smp, TargetPh target, BigDecimal tabulatedDose) {
+        String printedSmp = result(smp, Math.max(1, smp.stripTrailingZeros().scale()));
+        BigDecimal row = tableRow(smp);
+        if (row == null) {
+            return "SMP " + printedSmp + " acima da última linha (" + result(SMP_MAX, 1) + "): sem calcário";
+        }
+        String rowLabel = row.compareTo(SMP_MIN) == 0 ? "≤ " + result(SMP_MIN, 1) : result(row, 1);
+        return "SMP " + printedSmp + " → linha " + rowLabel + "; pH em água " + target.getLabel() + " → "
+                + result(tabulatedDose, TABLE_SCALE);
     }
 
     private static String noTillWarning(LimeApplication application) {
@@ -104,15 +153,24 @@ public class SmpLimingCalculator {
         return smp.compareTo(LOW_BUFFER_SMP_THRESHOLD) > 0 ? LOW_BUFFER_WARNING : null;
     }
 
-    private BigDecimal tabulatedDose(BigDecimal smp, TargetPh target) {
-        // A última linha (7,1) já é zero: acima dela o método não indica calcário.
+    /**
+     * Linha da Tabela 5.2 para o índice: a décima mais próxima (NBR 5891). A
+     * primeira linha do manual é "≤ 4,4", não um limite de validade; acima da
+     * última (7,1, já zero) o método não indica calcário e a linha é nula.
+     */
+    private static BigDecimal tableRow(BigDecimal smp) {
         if (smp.compareTo(SMP_MAX) > 0) {
+            return null;
+        }
+        return smp.max(SMP_MIN).setScale(1, MODE);
+    }
+
+    private BigDecimal tabulatedDose(BigDecimal smp, TargetPh target) {
+        BigDecimal tableRow = tableRow(smp);
+        if (tableRow == null) {
             return BigDecimal.ZERO;
         }
-        // A primeira linha do manual é "≤ 4,4", não um limite de validade.
-        BigDecimal indexInTable = smp.max(SMP_MIN);
-
-        String key = indexInTable.setScale(1, MODE).toPlainString();
+        String key = tableRow.toPlainString();
         BigDecimal[] row = SMP_TABLE.get(key);
         if (row == null) {
             throw new AgroCalculationBusinessException(

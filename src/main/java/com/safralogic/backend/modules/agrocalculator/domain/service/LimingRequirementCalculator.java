@@ -1,15 +1,22 @@
 package com.safralogic.backend.modules.agrocalculator.domain.service;
 
+import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.operand;
+import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.result;
+
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LimingSteps;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 
 /**
@@ -31,6 +38,8 @@ public class LimingRequirementCalculator {
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private static final int DOSE_SCALE = 2;
     private static final int PERCENTAGE_SCALE = 1;
+    private static final int FACTOR_SCALE = 4;
+    private static final String METHOD_REFERENCE = "Circular Técnica 33 (Embrapa Cerrados)";
 
     public LimingRequirement calculate(LimingRequirementDomainRequest request) {
         SoilSample sample = requireSample(request);
@@ -47,6 +56,8 @@ public class LimingRequirementCalculator {
         BigDecimal dosePerHectare = application.apply(referenceDose)
                 .setScale(DOSE_SCALE, AgronomicRounding.MODE);
 
+        BigDecimal totalTons = total(dosePerHectare, request.areaHectares());
+
         return new LimingRequirement(
                 currentBaseSaturation.setScale(PERCENTAGE_SCALE, AgronomicRounding.MODE),
                 target.setScale(PERCENTAGE_SCALE, AgronomicRounding.MODE),
@@ -55,8 +66,46 @@ public class LimingRequirementCalculator {
                 referenceDose.setScale(DOSE_SCALE, AgronomicRounding.MODE),
                 application,
                 dosePerHectare,
-                total(dosePerHectare, request.areaHectares()),
+                totalTons,
+                steps(sample, target, request.limestonePrnt(), correctionFactor, referenceDose,
+                        application, dosePerHectare, request.areaHectares(), totalTons),
                 AgronomicMethod.LIMING_BASE_SATURATION);
+    }
+
+    /**
+     * Fita de cálculo, na ordem da conta. Operandos em precisão plena (até 4 casas
+     * na formatação) para a conta à mão fechar; resultados na escala do visor. O
+     * passo do ajuste só aparece quando a aplicação não é a de referência.
+     */
+    private static List<CalculationStep> steps(SoilSample sample, BigDecimal target, BigDecimal prnt,
+            BigDecimal correctionFactor, BigDecimal referenceDose, LimeApplication application,
+            BigDecimal dosePerHectare, BigDecimal areaHectares, BigDecimal totalTons) {
+        BigDecimal sumOfBases = sample.sumOfBases();
+        BigDecimal totalCec = sample.totalCec();
+        BigDecimal current = sample.baseSaturation();
+        List<CalculationStep> steps = new ArrayList<>();
+
+        steps.add(new CalculationStep("CTC a pH 7,0 (T)", "T = SB + (H+Al)",
+                operand(sumOfBases) + " + " + operand(sample.potentialAcidityInCmolc()) + " = "
+                        + result(totalCec, DOSE_SCALE),
+                AgronomicRounding.round(totalCec, DOSE_SCALE), "cmolc/dm³", SoilSample.SOURCE_REFERENCE));
+        steps.add(new CalculationStep("Saturação por bases atual (V1)", "V1 = 100 × SB / T",
+                "100 × " + operand(sumOfBases) + " / " + operand(totalCec) + " = "
+                        + result(current, PERCENTAGE_SCALE),
+                AgronomicRounding.round(current, PERCENTAGE_SCALE), "%", SoilSample.SOURCE_REFERENCE));
+        steps.add(new CalculationStep("Fator do PRNT (f)", "f = 100 / PRNT",
+                "100 / " + operand(prnt) + " = " + operand(correctionFactor),
+                AgronomicRounding.round(correctionFactor, FACTOR_SCALE), null, METHOD_REFERENCE));
+        steps.add(new CalculationStep("Necessidade de calagem (NC)", "NC = T × (V2 − V1) / 100 × f",
+                referenceDose.signum() == 0
+                        ? "V1 (" + operand(current) + ") já alcança V2 (" + operand(target) + "): sem calagem"
+                        : operand(totalCec) + " × (" + operand(target) + " − " + operand(current)
+                                + ") / 100 × " + operand(correctionFactor) + " = "
+                                + result(referenceDose, DOSE_SCALE),
+                AgronomicRounding.round(referenceDose, DOSE_SCALE), "t/ha", METHOD_REFERENCE));
+        steps.addAll(LimingSteps.adjustment(referenceDose, application, dosePerHectare));
+        steps.addAll(LimingSteps.areaTotal(dosePerHectare, areaHectares, totalTons));
+        return List.copyOf(steps);
     }
 
     /**

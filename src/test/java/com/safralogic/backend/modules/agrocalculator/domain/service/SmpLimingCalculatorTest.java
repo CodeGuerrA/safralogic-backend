@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 
@@ -205,6 +206,41 @@ class SmpLimingCalculatorTest {
 
         assertThat(r.dosePerHectareTons()).isEqualByComparingTo("2.40");
         assertThat(r.noTillWarning()).contains("Tabela 5.3").contains("¼");
+    }
+
+    /*
+     * Fita do SMP: a linha da Tabela 5.2 que foi usada (5,74 cai na 5,7), o fator do
+     * PRNT com 4 casas e a dose. 4,8 × 1,3333 = 6,39984 → 6,40, igual ao exato 6,4.
+     */
+    @Test
+    void calculate_passoAPasso_mostraALinhaDaTabelaUsada() {
+        SmpLiming r = calculator.calculate(new SmpLimingDomainRequest(new BigDecimal("5.74"),
+                TargetPh.PH_6_0, new BigDecimal("75"), new BigDecimal("10"),
+                LimeApplication.of(new BigDecimal("30"), null)));
+
+        assertThat(r.steps()).extracting(CalculationStep::label).containsExactly(
+                "Dose da Tabela 5.2", "Fator do PRNT (f)", "Dose para o PRNT informado",
+                "Quantidade a aplicar (QC)", "Total para a área");
+        assertThat(r.steps()).extracting(CalculationStep::substitution).containsExactly(
+                "SMP 5,74 → linha 5,7; pH em água 6,0 → 4,8",
+                "100 / 75 = 1,3333",
+                "4,8 × 1,3333 = 6,40",
+                "6,4 × 100/100 × 30/20 = 9,60",
+                "9,60 × 10 = 96,00");
+        assertThat(r.steps().get(0).reference()).isEqualTo("Tabela 5.2 (Manual RS/SC, 2016)");
+        assertThat(r.steps().get(0).unit()).isEqualTo("t/ha (PRNT 100%)");
+    }
+
+    @Test
+    void calculate_passoAPasso_smpAbaixoDe44_citaALinhaMenorOuIgual() {
+        assertThat(calculator.calculate(request("4.0", TargetPh.PH_6_0, "100")).steps().get(0).substitution())
+                .isEqualTo("SMP 4,0 → linha ≤ 4,4; pH em água 6,0 → 21,0");
+    }
+
+    @Test
+    void calculate_passoAPasso_smpAcimaDaTabela_explicaADoseZero() {
+        assertThat(calculator.calculate(request("7.2", TargetPh.PH_6_0, "100")).steps().get(0).substitution())
+                .isEqualTo("SMP 7,2 acima da última linha (7,1): sem calcário");
     }
 
     @Test

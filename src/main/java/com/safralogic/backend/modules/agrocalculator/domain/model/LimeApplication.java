@@ -28,6 +28,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculatio
  */
 public record LimeApplication(BigDecimal incorporationDepthCm, BigDecimal coveredSurfacePercent) {
 
+    /** Ponteiro curto da fonte do ajuste, usado na fita de cálculo. */
+    public static final String SOURCE_REFERENCE = "Embrapa (2021), cap. 9; 5ª Aproximação (1999)";
+
     private static final MathContext PRECISION = MathContext.DECIMAL64;
     private static final BigDecimal REFERENCE_DEPTH_CM = new BigDecimal("20");
     private static final BigDecimal FULL_AREA_PERCENT = new BigDecimal("100");
@@ -61,6 +64,12 @@ public record LimeApplication(BigDecimal incorporationDepthCm, BigDecimal covere
     /** NC de referência (0-20 cm, área total) → quantidade a aplicar, sem arredondar. */
     public BigDecimal apply(BigDecimal referenceDose) {
         return referenceDose.multiply(surfaceFactor(), PRECISION).multiply(depthFactor(), PRECISION);
+    }
+
+    /** 0-20 cm em área total: a dose aplicada é a própria NC, sem passo de ajuste. */
+    public boolean matchesReference() {
+        return incorporationDepthCm.compareTo(REFERENCE_DEPTH_CM) == 0
+                && coveredSurfacePercent.compareTo(FULL_AREA_PERCENT) == 0;
     }
 
     public boolean shallowerThanReference() {

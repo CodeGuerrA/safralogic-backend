@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.domain.model;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 
@@ -22,5 +23,7 @@ public record LimingRequirement(
         LimeApplication application,
         BigDecimal dosePerHectareTons,
         BigDecimal totalTons,
+        /** Fita de cálculo: cada passo com fórmula, números substituídos e fonte. */
+        List<CalculationStep> steps,
         AgronomicMethod method) {
 }

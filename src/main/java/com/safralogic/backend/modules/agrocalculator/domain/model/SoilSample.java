@@ -25,6 +25,9 @@ public record SoilSample(
         BigDecimal potentialAcidity,
         CationUnit unit) {
 
+    /** Ponteiro curto da fonte das fórmulas do complexo sortivo, usado na fita de cálculo. */
+    public static final String SOURCE_REFERENCE = "Manual de Métodos de Análise de Solo (Embrapa, 2017)";
+
     private static final MathContext PRECISION = MathContext.DECIMAL64;
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
 
@@ -50,9 +53,14 @@ public record SoilSample(
         return aluminum == null ? null : sumOfBases().add(inCmolc(aluminum));
     }
 
+    /** Acidez potencial (H+Al) em cmolc/dm3, a unidade das contas. */
+    public BigDecimal potentialAcidityInCmolc() {
+        return inCmolc(potentialAcidity);
+    }
+
     /** CTC total a pH 7,0 (T). */
     public BigDecimal totalCec() {
-        return sumOfBases().add(inCmolc(potentialAcidity));
+        return sumOfBases().add(potentialAcidityInCmolc());
     }
 
     public BigDecimal baseSaturation() {

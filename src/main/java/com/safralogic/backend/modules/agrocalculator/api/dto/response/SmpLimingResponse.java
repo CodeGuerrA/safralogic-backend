@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.api.dto.response;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
@@ -22,6 +23,7 @@ public record SmpLimingResponse(
         @Schema(description = "Aviso quando o método não é o da região da propriedade") String regionWarning,
         @Schema(description = "Aviso de solo pouco tamponado (SMP acima de 6,3), quando se aplica") String lowBufferWarning,
         @Schema(description = "Regra do plantio direto (Tabela 5.3) quando a profundidade é menor que 20 cm") String noTillWarning,
+        @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         @Schema(description = "Método, fórmula, fonte e premissas") MethodReferenceResponse method) {
 
     public static SmpLimingResponse from(SmpLiming liming, SoilRegion region) {
@@ -38,6 +40,7 @@ public record SmpLimingResponse(
                 region.methodWarning(liming.method()),
                 liming.lowBufferWarning(),
                 liming.noTillWarning(),
+                CalculationStepResponse.from(liming.steps()),
                 MethodReferenceResponse.from(liming.method()));
     }
 }
