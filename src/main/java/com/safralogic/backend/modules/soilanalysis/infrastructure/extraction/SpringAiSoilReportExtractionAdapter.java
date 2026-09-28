@@ -29,6 +29,13 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
     private static final MimeType PDF = MimeType.valueOf("application/pdf");
     private static final MimeType PNG = MimeType.valueOf("image/png");
 
+    /**
+     * Retentativas quando a resposta não vira um laudo legível (EXT-03). Cada uma
+     * reenvia o laudo inteiro; 2 corrige o deslize ocasional sem multiplicar o
+     * custo de um laudo que o modelo não consegue ler.
+     */
+    private static final int MAX_SCHEMA_RETRIES = 2;
+
     private static final String PROMPT = """
             You read Brazilian soil analysis lab reports and return their values.
 
@@ -53,6 +60,9 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
     private final ChatClient ocrAgent;
     private final PdfNormalizer normalizer;
     private final PdfPageRenderer pageRenderer;
+    // Só nesta chamada: o bean ocrAgent é compartilhado com o OcrWorker.
+    private final SoilReportOutputValidationAdvisor outputValidation =
+            new SoilReportOutputValidationAdvisor(MAX_SCHEMA_RETRIES);
 
     public SpringAiSoilReportExtractionAdapter(@Qualifier("ocrAgent") ChatClient ocrAgent,
             PdfNormalizer normalizer, PdfPageRenderer pageRenderer) {
@@ -74,10 +84,11 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
         try {
             return lerComoPdf(normalizado);
         } catch (RuntimeException falhaNoPdf) {
-            // Retentar a MESMA chamada não adianta: se a API recusou o arquivo,
-            // recusa de novo. A segunda tentativa tem de ir por outro caminho —
-            // cada página como imagem, que é o que funciona quando a estrutura do
-            // PDF não é aceita nem depois de normalizada.
+            // Se a API recusou o arquivo, retentar a MESMA chamada não adianta: a
+            // segunda tentativa vai por outro caminho — cada página como imagem, que
+            // é o que funciona quando a estrutura do PDF não é aceita nem depois de
+            // normalizada. Resposta fora do contrato já foi retentada no próprio PDF
+            // pelo SoilReportOutputValidationAdvisor; chega aqui só se não corrigiu.
             log.warn("Leitura como PDF falhou ({}); caindo para imagem por página",
                     falhaNoPdf.getMessage());
             return lerComoImagens(normalizado);
@@ -87,6 +98,7 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
     private ExtractedSoilReport lerComoPdf(byte[] pdfBytes) {
         return ocrAgent.prompt()
                 .system(PROMPT)
+                .advisors(outputValidation)
                 .user(u -> u
                         .text("Extract every sampling depth from this soil analysis report.")
                         .media(new Media(PDF, new ByteArrayResource(pdfBytes))))
@@ -100,6 +112,7 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
 
         return ocrAgent.prompt()
                 .system(PROMPT)
+                .advisors(outputValidation)
                 .user(u -> {
                     u.text("Extract every sampling depth from this soil analysis report. "
                             + "Each image is one page of the same report.");
