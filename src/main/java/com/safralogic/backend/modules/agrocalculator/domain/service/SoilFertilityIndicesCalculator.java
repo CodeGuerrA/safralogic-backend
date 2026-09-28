@@ -1,13 +1,17 @@
 package com.safralogic.backend.modules.agrocalculator.domain.service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AluminumSaturationClass;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SodiumSaturationClass;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSampleSteps;
 
 /**
  * Índices do complexo sortivo conforme o Manual de Métodos de Análise de Solo
@@ -38,7 +42,20 @@ public class SoilFertilityIndicesCalculator {
                 AluminumSaturationClass.of(aluminumSaturation),
                 sodiumSaturation,
                 SodiumSaturationClass.of(sodiumSaturation),
+                steps(sample),
                 AgronomicMethod.SOIL_FERTILITY_INDICES);
+    }
+
+    /** Fita na ordem da conta: conversão (se mmolc), SB, t, T, V%, m% e PST. */
+    private static List<CalculationStep> steps(SoilSample sample) {
+        List<CalculationStep> steps = new ArrayList<>(SoilSampleSteps.conversion(sample));
+        steps.add(SoilSampleSteps.sumOfBases(sample));
+        steps.addAll(SoilSampleSteps.effectiveCec(sample));
+        steps.add(SoilSampleSteps.totalCec(sample));
+        steps.add(SoilSampleSteps.baseSaturation(sample, "Saturação por bases (V%)", "V%"));
+        steps.addAll(SoilSampleSteps.aluminumSaturation(sample));
+        steps.addAll(SoilSampleSteps.sodiumSaturation(sample));
+        return List.copyOf(steps);
     }
 
     private static BigDecimal round(BigDecimal value, int scale) {

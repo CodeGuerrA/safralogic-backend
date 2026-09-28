@@ -25,9 +25,6 @@ public record SoilSample(
         BigDecimal potentialAcidity,
         CationUnit unit) {
 
-    /** Ponteiro curto da fonte das fórmulas do complexo sortivo, usado na fita de cálculo. */
-    public static final String SOURCE_REFERENCE = "Manual de Métodos de Análise de Solo (Embrapa, 2017)";
-
     private static final MathContext PRECISION = MathContext.DECIMAL64;
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
 

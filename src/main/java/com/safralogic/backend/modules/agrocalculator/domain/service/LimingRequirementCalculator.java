@@ -18,6 +18,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplicatio
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingSteps;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSampleSteps;
 
 /**
  * Necessidade de calagem pelo método da saturação por bases:
@@ -82,19 +83,11 @@ public class LimingRequirementCalculator {
     private static List<CalculationStep> steps(SoilSample sample, BigDecimal target, BigDecimal prnt,
             BigDecimal correctionFactor, BigDecimal referenceDose, LimeApplication application,
             BigDecimal exactDose, BigDecimal dosePerHectare, BigDecimal areaHectares) {
-        BigDecimal sumOfBases = sample.sumOfBases();
         BigDecimal totalCec = sample.totalCec();
         BigDecimal current = sample.baseSaturation();
-        List<CalculationStep> steps = new ArrayList<>();
-
-        steps.add(new CalculationStep("CTC a pH 7,0 (T)", "T = SB + (H+Al)",
-                operand(sumOfBases) + " + " + operand(sample.potentialAcidityInCmolc()) + " = "
-                        + rounded(totalCec, DOSE_SCALE),
-                AgronomicRounding.round(totalCec, DOSE_SCALE), "cmolc/dm³", SoilSample.SOURCE_REFERENCE));
-        steps.add(new CalculationStep("Saturação por bases atual (V1)", "V1 = 100 × SB / T",
-                "100 × " + operand(sumOfBases) + " / " + operand(totalCec) + " = "
-                        + rounded(current, PERCENTAGE_SCALE),
-                AgronomicRounding.round(current, PERCENTAGE_SCALE), "%", SoilSample.SOURCE_REFERENCE));
+        List<CalculationStep> steps = new ArrayList<>(SoilSampleSteps.conversion(sample));
+        steps.add(SoilSampleSteps.totalCec(sample));
+        steps.add(SoilSampleSteps.baseSaturation(sample, "Saturação por bases atual (V1)", "V1"));
         steps.add(new CalculationStep("Fator do PRNT (f)", "f = 100 / PRNT",
                 "100 / " + operand(prnt) + " = " + operand(correctionFactor),
                 AgronomicRounding.round(correctionFactor, FACTOR_SCALE), null, METHOD_REFERENCE));

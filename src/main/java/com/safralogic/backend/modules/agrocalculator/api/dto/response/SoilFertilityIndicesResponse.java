@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.api.dto.response;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
 
@@ -23,6 +24,7 @@ public record SoilFertilityIndicesResponse(
         @Schema(description = "Percentagem de sódio trocável (PST)", example = "6.7") BigDecimal sodiumSaturation,
         @Schema(description = "Interpretação da PST", example = "ATTENTION") String sodiumSaturationClass,
         @Schema(description = "Interpretação da PST por extenso", example = "Atenção: sódio elevado, acompanhar a área") String sodiumSaturationDescription,
+        @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         MethodReferenceResponse method) {
 
     public static SoilFertilityIndicesResponse from(SoilFertilityIndices indices) {
@@ -37,6 +39,7 @@ public record SoilFertilityIndicesResponse(
                 indices.sodiumSaturation(),
                 indices.sodiumSaturationClass() == null ? null : indices.sodiumSaturationClass().name(),
                 indices.sodiumSaturationClass() == null ? null : indices.sodiumSaturationClass().getDescription(),
+                CalculationStepResponse.from(indices.steps()),
                 MethodReferenceResponse.from(indices.method()));
     }
 }

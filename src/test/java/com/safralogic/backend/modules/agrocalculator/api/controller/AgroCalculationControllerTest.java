@@ -60,6 +60,7 @@ class AgroCalculationControllerTest {
                 new BigDecimal("4.00"), new BigDecimal("4.40"), new BigDecimal("10.00"),
                 new BigDecimal("40.0"), new BigDecimal("9.1"), AluminumSaturationClass.LOW,
                 new BigDecimal("6.7"), SodiumSaturationClass.ATTENTION,
+                List.of(),
                 AgronomicMethod.SOIL_FERTILITY_INDICES));
 
         SoilSampleRequest request = new SoilSampleRequest(
