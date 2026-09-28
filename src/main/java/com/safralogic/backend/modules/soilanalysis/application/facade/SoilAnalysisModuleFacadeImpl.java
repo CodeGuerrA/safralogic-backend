@@ -10,7 +10,15 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.safralogic.backend.modules.soilanalysis.application.service.*;
+import com.safralogic.backend.modules.soilanalysis.application.service.DeleteSoilAnalysisService;
+import com.safralogic.backend.modules.soilanalysis.application.service.GetSoilAnalysisPdfService;
+import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesByCycleService;
+import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesService;
+import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysisLayersService;
+import com.safralogic.backend.modules.soilanalysis.application.service.ReextractSoilAnalysisService;
+import com.safralogic.backend.modules.soilanalysis.application.service.ReviewSoilAnalysisLayerService;
+import com.safralogic.backend.modules.soilanalysis.application.service.SoilAnalysisAccessGuard;
+import com.safralogic.backend.modules.soilanalysis.application.service.UploadSoilAnalysisService;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
@@ -21,14 +29,19 @@ import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChec
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Entrada do módulo de laudos. A posse (SEC-01) é conferida aqui, pelo guarda,
+ * antes de qualquer serviço: outro usuário recebe "não encontrado" e nada é
+ * lido, gravado ou excluído.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
 
+    private final SoilAnalysisAccessGuard guard;
     private final UploadSoilAnalysisService uploadService;
     private final ListSoilAnalysesByCycleService listSoilAnalysesByCycleService;
-    private final FindSoilAnalysisService findService;
     private final ListSoilAnalysesService listService;
     private final DeleteSoilAnalysisService deleteService;
     private final GetSoilAnalysisPdfService getPdfService;
@@ -38,38 +51,43 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     private final LayerRangeChecker layerRangeChecker;
 
     @Override
-    public SoilAnalysis upload(Long fieldId, MultipartFile file) {
+    public SoilAnalysis upload(Long fieldId, MultipartFile file, String userId) {
         log.info("Facade: upload de análise de solo. fieldId={}", fieldId);
+        guard.requireOwnedField(fieldId, userId);
         return uploadService.execute(fieldId, file);
     }
 
     @Override
-    public SoilAnalysis findById(Long id) {
+    public SoilAnalysis findById(Long id, String userId) {
         log.debug("Facade: buscando análise de solo. id={}", id);
-        return findService.execute(id);
+        return guard.requireOwned(id, userId);
     }
 
     @Override
-    public Page<SoilAnalysis> listByField(Long fieldId, Pageable pageable) {
+    public Page<SoilAnalysis> listByField(Long fieldId, Pageable pageable, String userId) {
         log.debug("Facade: listando análises de solo. fieldId={}", fieldId);
+        guard.requireOwnedField(fieldId, userId);
         return listService.execute(fieldId, pageable);
     }
 
     @Override
-    public void delete(Long id) {
+    public void delete(Long id, String userId) {
         log.info("Facade: excluindo análise de solo. id={}", id);
+        guard.requireOwned(id, userId);
         deleteService.execute(id);
     }
 
     @Override
-    public InputStream getPdf(String objectKey) {
+    public InputStream getPdf(String objectKey, String userId) {
         log.debug("Facade: buscando PDF. objectKey={}", objectKey);
+        guard.requireOwnedByObjectKey(objectKey, userId);
         return getPdfService.execute(objectKey);
     }
 
     @Override
-    public Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable) {
+    public Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable, String userId) {
         log.debug("Facade: listando análises do ciclo. cycleId={}", cycleId);
+        guard.requireOwnedCycle(cycleId, userId);
         return listSoilAnalysesByCycleService.execute(cycleId, pageable);
     }
 
@@ -85,7 +103,8 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     }
 
     @Override
-    public List<SoilAnalysisLayer> listLayers(Long id) {
+    public List<SoilAnalysisLayer> listLayers(Long id, String userId) {
+        guard.requireOwned(id, userId);
         return listLayersService.execute(id);
     }
 

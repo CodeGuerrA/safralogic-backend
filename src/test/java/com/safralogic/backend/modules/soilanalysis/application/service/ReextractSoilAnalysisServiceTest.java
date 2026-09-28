@@ -14,7 +14,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
@@ -26,19 +25,18 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus
 @ExtendWith(MockitoExtension.class)
 class ReextractSoilAnalysisServiceTest {
 
-    @Mock private FindSoilAnalysisService findSoilAnalysisService;
-    @Mock private FieldModuleFacade fieldModuleFacade;
+    @Mock private SoilAnalysisAccessGuard guard;
     @Mock private ExtractSoilAnalysisService extractService;
 
     private ReextractSoilAnalysisService service;
 
     @BeforeEach
     void setUp() {
-        service = new ReextractSoilAnalysisService(findSoilAnalysisService, fieldModuleFacade, extractService);
+        service = new ReextractSoilAnalysisService(guard, extractService);
     }
 
     private void reportWithStatus(ExtractionStatus status) {
-        when(findSoilAnalysisService.execute(1L))
+        when(guard.requireOwned(1L, "agronomo-1"))
                 .thenReturn(SoilAnalysis.builder().id(1L).fieldId(7L).extractionStatus(status).build());
     }
 
@@ -58,7 +56,7 @@ class ReextractSoilAnalysisServiceTest {
 
         service.execute(1L, true, "agronomo-1");
 
-        verify(fieldModuleFacade).findFieldById(7L, "agronomo-1");
+        verify(guard).requireOwned(1L, "agronomo-1");
         verify(extractService).execute(1L);
     }
 

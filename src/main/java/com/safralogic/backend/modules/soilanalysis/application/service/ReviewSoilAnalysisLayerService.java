@@ -6,7 +6,6 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
@@ -23,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Revisão humana de uma camada do laudo (EXT-08). A posse do talhão é conferida
- * como nos demais cálculos do talhão (FieldModuleFacade): talhão de outro usuário
+ * pelo SoilAnalysisAccessGuard, como em todo o módulo: talhão de outro usuário
  * responde "não encontrado", sem revelar que existe. A camada precisa ser do
  * laudo informado. O laudo passa a REVIEWED, com quem revisou e quando.
  */
@@ -32,8 +31,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ReviewSoilAnalysisLayerService {
 
-    private final FindSoilAnalysisService findSoilAnalysisService;
-    private final FieldModuleFacade fieldModuleFacade;
+    private final SoilAnalysisAccessGuard guard;
     private final SoilAnalysisLayerReviewPort layerPort;
     private final SoilAnalysisSavePort savePort;
     private final LayerReviewer reviewer;
@@ -41,8 +39,7 @@ public class ReviewSoilAnalysisLayerService {
     @Transactional
     public SoilAnalysisLayer execute(Long soilAnalysisId, Long layerId,
             Map<EditableLayerField, BigDecimal> edits, String userId) {
-        SoilAnalysis analysis = findSoilAnalysisService.execute(soilAnalysisId);
-        fieldModuleFacade.findFieldById(analysis.getFieldId(), userId);
+        SoilAnalysis analysis = guard.requireOwned(soilAnalysisId, userId);
 
         SoilAnalysisLayer layer = layerPort.findById(layerId)
                 .filter(found -> soilAnalysisId.equals(found.getSoilAnalysisId()))

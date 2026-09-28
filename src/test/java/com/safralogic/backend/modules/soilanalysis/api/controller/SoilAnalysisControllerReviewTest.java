@@ -3,11 +3,13 @@ package com.safralogic.backend.modules.soilanalysis.api.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -27,6 +29,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.soilanalysis.api.mapper.SoilAnalysisApiMapperImpl;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
@@ -122,5 +126,18 @@ class SoilAnalysisControllerReviewTest {
                 .andExpect(status().isAccepted());
 
         verify(facade).reextract(1L, true, "agronomo-1");
+    }
+
+    /* SEC-01: excluir laudo de talhão de outro usuário responde 404 e o id vai com o dono do token. */
+    @Test
+    void delete_ofAnotherUsersReport_isNotFound() throws Exception {
+        doThrow(new FarmNotFoundException(
+                FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 3L))
+                .when(facade).delete(1L, "outro");
+
+        mockMvc.perform(delete("/api/v1/soil-analyses/1")
+                .with(csrf())
+                .with(jwt().jwt(builder -> builder.subject("outro"))))
+                .andExpect(status().isNotFound());
     }
 }

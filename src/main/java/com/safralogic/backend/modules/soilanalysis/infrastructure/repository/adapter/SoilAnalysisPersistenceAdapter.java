@@ -43,6 +43,17 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
+    public Optional<SoilAnalysis> findByObjectKey(String objectKey) {
+        try {
+            return repository.findFirstByObjectKey(objectKey).map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro ao buscar análise de solo pela chave do PDF", e);
+            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
+                    "Erro ao buscar análise de solo pela chave do PDF", e);
+        }
+    }
+
+    @Override
     public Optional<SoilAnalysis> findById(Long id) {
         log.debug("Buscando análise de solo: id={}", id);
         try {

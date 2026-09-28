@@ -55,10 +55,11 @@ public class SoilAnalysisController {
     })
     public ResponseEntity<SoilAnalysisResponse> upload(
             @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
-            @RequestParam("file") MultipartFile file) {
+            @RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal Jwt jwt) {
 
         log.info("Upload de análise de solo: fieldId={}, fileName={}", fieldId, file.getOriginalFilename());
-        SoilAnalysis saved = facade.upload(fieldId, file);
+        SoilAnalysis saved = facade.upload(fieldId, file, jwt.getSubject());
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(saved));
     }
 
@@ -67,10 +68,11 @@ public class SoilAnalysisController {
     @ApiResponse(responseCode = "200", description = "Lista retornada")
     public ResponseEntity<Page<SoilAnalysisResponse>> listByCycle(
             @Parameter(description = "ID do ciclo", required = true) @PathVariable Long cycleId,
-            @Parameter(hidden = true) Pageable pageable) {
+            @Parameter(hidden = true) Pageable pageable,
+            @AuthenticationPrincipal Jwt jwt) {
 
         log.debug("Listando análises de solo do ciclo: cycleId={}", cycleId);
-        Page<SoilAnalysisResponse> response = facade.listByCycle(cycleId, pageable).map(mapper::toResponse);
+        Page<SoilAnalysisResponse> response = facade.listByCycle(cycleId, pageable, jwt.getSubject()).map(mapper::toResponse);
         return ResponseEntity.ok(response);
     }
 
@@ -79,10 +81,11 @@ public class SoilAnalysisController {
     @ApiResponse(responseCode = "200", description = "Lista retornada")
     public ResponseEntity<Page<SoilAnalysisResponse>> listByField(
             @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
-            @Parameter(hidden = true) Pageable pageable) {
+            @Parameter(hidden = true) Pageable pageable,
+            @AuthenticationPrincipal Jwt jwt) {
 
         log.debug("Listando análises de solo: fieldId={}", fieldId);
-        Page<SoilAnalysisResponse> response = facade.listByField(fieldId, pageable).map(mapper::toResponse);
+        Page<SoilAnalysisResponse> response = facade.listByField(fieldId, pageable, jwt.getSubject()).map(mapper::toResponse);
         return ResponseEntity.ok(response);
     }
 
@@ -93,10 +96,11 @@ public class SoilAnalysisController {
             @ApiResponse(responseCode = "404", description = "Análise não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
     })
     public ResponseEntity<SoilAnalysisResponse> findById(
-            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id) {
+            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
 
         log.debug("Buscando análise de solo: id={}", id);
-        return ResponseEntity.ok(mapper.toResponse(facade.findById(id)));
+        return ResponseEntity.ok(mapper.toResponse(facade.findById(id, jwt.getSubject())));
     }
 
     @GetMapping("/soil-analyses/pdf/{objectKey:.+}")
@@ -106,11 +110,12 @@ public class SoilAnalysisController {
             @ApiResponse(responseCode = "404", description = "Arquivo não encontrado")
     })
     public ResponseEntity<InputStreamResource> getPdf(
-            @Parameter(description = "Chave do objeto no MinIO") @PathVariable String objectKey) {
+            @Parameter(description = "Chave do objeto no MinIO") @PathVariable String objectKey,
+            @AuthenticationPrincipal Jwt jwt) {
 
         log.debug("Download de PDF: objectKey={}", objectKey);
         try {
-            InputStream stream = facade.getPdf(objectKey);
+            InputStream stream = facade.getPdf(objectKey, jwt.getSubject());
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_PDF)
                     .body(new InputStreamResource(stream));
@@ -127,10 +132,11 @@ public class SoilAnalysisController {
             @ApiResponse(responseCode = "404", description = "Análise não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
     })
     public ResponseEntity<Void> delete(
-            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id) {
+            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
 
         log.info("Excluindo análise de solo: id={}", id);
-        facade.delete(id);
+        facade.delete(id, jwt.getSubject());
         return ResponseEntity.noContent().build();
     }
 
@@ -158,9 +164,10 @@ public class SoilAnalysisController {
             @ApiResponse(responseCode = "404", description = "Análise não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
     })
     public ResponseEntity<List<SoilAnalysisLayerResponse>> listLayers(
-            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id) {
+            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        return ResponseEntity.ok(mapper.toLayerResponses(facade.listLayers(id)));
+        return ResponseEntity.ok(mapper.toLayerResponses(facade.listLayers(id, jwt.getSubject())));
     }
 
     @PostMapping("/soil-analyses/{id}/extract")

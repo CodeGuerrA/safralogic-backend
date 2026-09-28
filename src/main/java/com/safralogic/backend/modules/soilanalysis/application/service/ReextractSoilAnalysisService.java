@@ -2,7 +2,6 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
@@ -18,13 +17,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ReextractSoilAnalysisService {
 
-    private final FindSoilAnalysisService findSoilAnalysisService;
-    private final FieldModuleFacade fieldModuleFacade;
+    private final SoilAnalysisAccessGuard guard;
     private final ExtractSoilAnalysisService extractService;
 
     public void execute(Long soilAnalysisId, boolean force, String userId) {
-        SoilAnalysis analysis = findSoilAnalysisService.execute(soilAnalysisId);
-        fieldModuleFacade.findFieldById(analysis.getFieldId(), userId);
+        SoilAnalysis analysis = guard.requireOwned(soilAnalysisId, userId);
 
         if (analysis.getExtractionStatus() == ExtractionStatus.REVIEWED && !force) {
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_ALREADY_REVIEWED,

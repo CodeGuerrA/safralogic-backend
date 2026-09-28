@@ -15,24 +15,30 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerFie
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.model.ReportedRange;
 
+/**
+ * Entrada do módulo de laudos. Tudo o que recebe um id recebe também o usuário do
+ * token e confere a posse do talhão antes de agir (SEC-01).
+ */
 public interface SoilAnalysisModuleFacade {
 
-    SoilAnalysis upload(Long fieldId, MultipartFile file);
+    SoilAnalysis upload(Long fieldId, MultipartFile file, String userId);
 
-    SoilAnalysis findById(Long id);
+    SoilAnalysis findById(Long id, String userId);
 
-    Page<SoilAnalysis> listByField(Long fieldId, Pageable pageable);
-    Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable);
+    Page<SoilAnalysis> listByField(Long fieldId, Pageable pageable, String userId);
 
-    void delete(Long id);
+    Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable, String userId);
 
-    InputStream getPdf(String objectKey);
+    void delete(Long id, String userId);
+
+    InputStream getPdf(String objectKey, String userId);
 
     void reextract(Long id, boolean force, String userId);
 
     SoilAnalysisLayer reviewLayer(Long id, Long layerId, Map<EditableLayerField, BigDecimal> edits, String userId);
 
-    List<SoilAnalysisLayer> listLayers(Long id);
+    List<SoilAnalysisLayer> listLayers(Long id, String userId);
 
+    /** Tabela de referência, sem dado de ninguém: não há posse a conferir. */
     List<ReportedRange> plausibleRanges(ReportedUnit unit);
 }
