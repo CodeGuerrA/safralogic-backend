@@ -65,14 +65,16 @@
 **Âncoras:** `LimingRequirementCalculator.java` (padrão a copiar), `SoilRegion.java`, `AgronomicMethod.java`, `LimingRequirementDomainRequest.java`.
 **Tamanho:** M · **Depende de:** CALC-06 (auditoria define se SP vira lista própria) · **Etiquetas:** calculadora, fórmula
 
-### CALC-04 · Quantidade de calcário a aplicar: profundidade de incorporação e superfície coberta
+### CALC-04 · Quantidade de calcário a aplicar: profundidade de incorporação e superfície coberta — ✅ backend implementado em 2026-09-28 (tela na calculadora Instrumento)
 **Por quê:** a NC dos manuais é para 0-20 cm em área total. Quem incorpora a 0-10 cm (plantio direto) ou aplica em faixa (perenes) precisa do ajuste, e hoje o sistema só multiplica por área.
 **Critérios de aceite**
-- [ ] `QC = NC × (SC / 100) × (PF / 20) × (100 / PRNT)`, com `incorporationDepthCm` (padrão 20) e `coveredSurfacePercent` (padrão 100) opcionais nos dois métodos de calagem (V% e SMP) e no de MG.
-- [ ] Resposta mostra a NC de referência **e** a quantidade ajustada, com os fatores aplicados, para o agrônomo auditar.
-- [ ] Premissas atualizadas no `AgronomicMethod` de cada método.
-- [ ] Validação: profundidade entre 5 e 40 cm; superfície entre 1 e 100 %.
-**Fonte:** Raij et al., Boletim 100 (IAC) — fórmula geral de quantidade de calcário; Manual RS/SC 2016 para SPD.
+- [x] `QC = NC × (SC / 100) × (PF / 20)` — **sem** o `× 100/PRNT` que este card pedia: a NC daqui já vem corrigida pelo PRNT, e repeti-lo dava 25% a mais com PRNT 80. Confirmado na fonte oficial (Embrapa 2021, cap. 9, p. 170, onde a NC já vem dividida pelo PRNT). Nos dois métodos de calagem (V% e SMP); o de MG fica para o CALC-03.
+- [x] Resposta mostra a NC de referência **e** a quantidade ajustada, com os fatores, e a fita traz o passo "QC = …".
+- [x] Premissas atualizadas no `AgronomicMethod` de cada método.
+- [x] Validação: profundidade entre 5 e 40 cm; superfície entre 1 e 100 %. O mínimo de 5 cm tem fonte (Embrapa 2021: calcário em superfície atinge 5-10 cm); o máximo e a faixa da superfície são guarda do sistema.
+- [x] No SMP, profundidade menor que 20 cm avisa que o plantio direto consolidado segue a Tabela 5.3 (¼ da dose de pH 6,0, em superfície, até 5 t/ha), não a proporção.
+**Achados da pesquisa:** (1) o fator do PRNT no SMP era arredondado antes da conta (6,3 t/ha com PRNT 138 dava 4,56 em vez de 4,57); (2) empates exatos da NBR 5891 saíam pelo lado errado em 0,24% das doses de calagem por dízima intermediária — ambos corrigidos, com teste de propriedade sobre ~168 mil combinações.
+**Fonte:** Embrapa. Recomendações de calagem e adubação para abacaxi, acerola, banana, citros, mamão, mandioca, manga e maracujá. 2021, cap. 9, p. 170 (QC = NC × SC/100 × PF/20); mesma regra da 5ª Aproximação (CFSEMG 1999, cap. 8, PDF não acessível sem login); Manual RS/SC 2016, cap. 3 (0-30 cm = 1,5 × a dose) e Tabela 5.3 (plantio direto).
 **Âncoras:** `LimingRequirementCalculator.java`, `SmpLimingCalculator.java`, DTOs de request em `api/dto/request/`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
 
