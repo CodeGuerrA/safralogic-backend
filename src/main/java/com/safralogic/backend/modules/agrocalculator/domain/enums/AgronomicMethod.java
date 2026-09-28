@@ -47,12 +47,15 @@ public enum AgronomicMethod {
             "SOUSA, D. M. G. de; LOBATO, E. Correção do solo e adubação da cultura da soja. "
                     + "Planaltina: EMBRAPA-CPAC, 1996. (Circular Técnica, 33). "
                     + "Mesmo método em EMBRAPA, Boletim de Pesquisa e Desenvolvimento 8, 2010. "
-                    + "Ajuste de profundidade e superfície: CFSEMG. Recomendações para o uso de "
-                    + "corretivos e fertilizantes em Minas Gerais: 5ª Aproximação. Viçosa, 1999, cap. 8.",
+                    + "Ajuste de profundidade e superfície (QC = NC x SC/100 x PF/20, NC para 0-20 cm): "
+                    + "BORGES, A. L.; GIRARDI, E. A.; SOUZA, L. da S. Calagem e adubação para os citros. In: "
+                    + "BORGES, A. L. (ed.). Recomendações de calagem e adubação para abacaxi, acerola, banana, "
+                    + "citros, mamão, mandioca, manga e maracujá. Brasília, DF: Embrapa, 2021. Cap. 9, p. 170; "
+                    + "mesma regra da 5ª Aproximação (CFSEMG, 1999, cap. 8).",
             List.of(
                     "A NC vale para a camada de 0-20 cm em área total; a quantidade aplicada se "
                             + "ajusta pela profundidade de incorporação (PF/20) e pela superfície coberta "
-                            + "(SC/100), conforme a 5ª Aproximação (CFSEMG, 1999, cap. 8)",
+                            + "(SC/100), conforme Embrapa (2021, cap. 9, p. 170) e a 5ª Aproximação (CFSEMG, 1999)",
                     "V2 é definido pelo agrônomo conforme a cultura e o manual da região: no Cerrado, "
                             + "50% atende a maioria das culturas de sequeiro (Circular Técnica 33); "
                             + "no RS e em SC, o manual de 2016 associa os pH de referência 5,5, 6,0 e "

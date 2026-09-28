@@ -11,15 +11,20 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculatio
  * e que fração da superfície recebe o produto (SC, %).
  *
  * A necessidade de calagem (NC) dos manuais vale para a camada de 0-20 cm em
- * área total. A quantidade a aplicar se ajusta pela regra da 5ª Aproximação
- * (CFSEMG, 1999, cap. 8): QC = NC × SC/100 × PF/20 × 100/PRNT. Aqui entram só
- * SC e PF: o PRNT já corrige a NC nas calculadoras, e aplicá-lo de novo contaria
- * o fator duas vezes. O manual RS/SC 2016 (cap. 3) usa a mesma proporção para
+ * área total. A quantidade a aplicar se ajusta por QC = NC × SC/100 × PF/20
+ * (Embrapa, Recomendações de calagem e adubação para abacaxi, acerola, banana,
+ * citros, mamão, mandioca, manga e maracujá, 2021, cap. 9, p. 170 — onde a NC já
+ * vem dividida pelo PRNT; mesma regra da 5ª Aproximação, CFSEMG, 1999, cap. 8,
+ * que escreve × 100/PRNT porque lá a NC é para PRNT 100%). Aqui entram só SC e
+ * PF: o PRNT já corrige a NC nas calculadoras, e aplicá-lo de novo contaria o
+ * fator duas vezes. O manual RS/SC 2016 (cap. 3) usa a mesma proporção para
  * 0-30 cm (1,5 × a dose de 0-20 cm).
  *
- * Os limites (5 a 40 cm; 1 a 100 %) são guarda do sistema, não norma: cobrem a
- * aplicação superficial (5 cm) e a incorporação profunda de perenes, e barram
- * erro de digitação. Os fatores ficam em precisão plena; arredonda-se só a dose.
+ * Limites: o mínimo de 5 cm é o que o calcário em superfície atinge sem
+ * incorporação (Embrapa, 2021, cap. 9, p. 170: "normalmente, de 5 cm a 10 cm");
+ * o máximo de 40 cm cobre a incorporação profunda de perenes (0-30 cm no manual
+ * RS/SC) com folga e é guarda do sistema, não norma, como a faixa de 1 a 100 %
+ * da superfície. Os fatores ficam em precisão plena; arredonda-se só a dose.
  */
 public record LimeApplication(BigDecimal incorporationDepthCm, BigDecimal coveredSurfacePercent) {
 

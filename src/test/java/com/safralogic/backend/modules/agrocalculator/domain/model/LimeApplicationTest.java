@@ -12,7 +12,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 
 /**
- * QC = NC × SC/100 × PF/20 (5ª Aproximação, CFSEMG 1999, cap. 8). A NC dos
+ * QC = NC × SC/100 × PF/20 (Embrapa, 2021, cap. 9, p. 170; mesma regra da 5ª
+ * Aproximação, CFSEMG 1999, cap. 8). A NC dos
  * manuais vale para 0-20 cm em área total; a quantidade aplicada se ajusta à
  * profundidade de incorporação e à fração da superfície que recebe o calcário.
  * O manual RS/SC 2016 (cap. 3) usa a mesma proporção: 0-30 cm = 1,5 × a dose.
