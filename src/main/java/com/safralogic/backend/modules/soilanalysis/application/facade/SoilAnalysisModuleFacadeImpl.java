@@ -11,6 +11,9 @@ import org.springframework.web.multipart.MultipartFile;
 import com.safralogic.backend.modules.soilanalysis.application.service.*;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.model.ReportedRange;
+import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +31,7 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     private final GetSoilAnalysisPdfService getPdfService;
     private final ExtractSoilAnalysisService extractService;
     private final ListSoilAnalysisLayersService listLayersService;
+    private final LayerRangeChecker layerRangeChecker;
 
     @Override
     public SoilAnalysis upload(Long fieldId, MultipartFile file) {
@@ -73,5 +77,10 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     @Override
     public List<SoilAnalysisLayer> listLayers(Long id) {
         return listLayersService.execute(id);
+    }
+
+    @Override
+    public List<ReportedRange> plausibleRanges(ReportedUnit unit) {
+        return layerRangeChecker.rangesIn(unit);
     }
 }

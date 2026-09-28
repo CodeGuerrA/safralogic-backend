@@ -13,11 +13,13 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 
+import com.safralogic.backend.modules.soilanalysis.api.dto.response.PlausibleRangeResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisLayerResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisResponse;
 import com.safralogic.backend.modules.soilanalysis.api.mapper.SoilAnalysisApiMapper;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -126,6 +128,23 @@ public class SoilAnalysisController {
         log.info("Excluindo análise de solo: id={}", id);
         facade.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/soil-analyses/plausible-ranges")
+    @Operation(summary = "Faixas plausíveis dos atributos do laudo", description = """
+            Os mesmos limites que a leitura do laudo confere (PlausibleRange), para a calculadora
+            mostrar ao lado de cada campo. Cátions e H+Al vêm na unidade pedida (cmolc/dm³ ou
+            mmolc/dm³); os demais atributos, na unidade canônica. Valor fora da faixa é atípico e
+            merece conferência, não é erro garantido.
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Faixas na ordem da tabela"),
+            @ApiResponse(responseCode = "400", description = "Unidade sem conversão (mg/dm³ depende do cátion)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<List<PlausibleRangeResponse>> plausibleRanges(
+            @Parameter(description = "Unidade dos teores de carga", example = "CMOLC_DM3") @RequestParam(defaultValue = "CMOLC_DM3") ReportedUnit unit) {
+
+        return ResponseEntity.ok(facade.plausibleRanges(unit).stream().map(PlausibleRangeResponse::from).toList());
     }
 
     @GetMapping("/soil-analyses/{id}/layers")

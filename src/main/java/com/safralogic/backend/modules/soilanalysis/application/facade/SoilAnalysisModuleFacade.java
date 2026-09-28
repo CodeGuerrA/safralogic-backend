@@ -9,6 +9,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.model.ReportedRange;
 
 public interface SoilAnalysisModuleFacade {
 
@@ -26,4 +28,6 @@ public interface SoilAnalysisModuleFacade {
     void reextract(Long id);
 
     List<SoilAnalysisLayer> listLayers(Long id);
+
+    List<ReportedRange> plausibleRanges(ReportedUnit unit);
 }

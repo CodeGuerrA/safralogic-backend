@@ -131,4 +131,25 @@ class CationConcentrationConverterTest {
     void clayToPercent_nullValue_retornaNull() {
         assertThat(converter.clayToPercent(null, ClayReportedUnit.G_KG)).isNull();
     }
+
+    // Inverso, para mostrar a faixa plausível na unidade que o agrônomo escolheu.
+    @Test
+    void fromCmolcPerDm3_toMmolc_multipliesByTen() {
+        assertThat(converter.fromCmolcPerDm3(new BigDecimal("40"), ReportedUnit.MMOLC_DM3).toPlainString())
+                .isEqualTo("400");
+        assertThat(converter.fromCmolcPerDm3(new BigDecimal("0"), ReportedUnit.MMOLC_DM3).toPlainString())
+                .isEqualTo("0");
+    }
+
+    @Test
+    void fromCmolcPerDm3_toCmolc_keepsTheValue() {
+        assertThat(converter.fromCmolcPerDm3(new BigDecimal("3"), ReportedUnit.CMOLC_DM3)).isEqualByComparingTo("3");
+    }
+
+    // mg/dm3 depende do peso equivalente de cada cátion: sem ele não há conversão honesta.
+    @Test
+    void fromCmolcPerDm3_toMilligrams_isRefused() {
+        assertThatThrownBy(() -> converter.fromCmolcPerDm3(BigDecimal.ONE, ReportedUnit.MG_DM3))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

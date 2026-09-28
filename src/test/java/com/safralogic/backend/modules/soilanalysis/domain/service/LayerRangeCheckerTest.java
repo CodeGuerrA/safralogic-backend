@@ -13,6 +13,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedValue;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ClayReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.PlausibleRange;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.model.ReportedRange;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 
 /**
@@ -219,5 +220,32 @@ class LayerRangeCheckerTest {
                     new BigDecimal("4.0"), new BigDecimal("10.0"), declaredBaseSaturation,
                     declaredAluminumSaturation);
         }
+    }
+
+    // A faixa que a calculadora mostra ao lado de cada teor, na unidade escolhida.
+    @Test
+    void rangesIn_mmolc_convertsOnlyTheChargeBasedAttributes() {
+        List<ReportedRange> ranges = checker.rangesIn(ReportedUnit.MMOLC_DM3);
+
+        assertThat(ranges).extracting(ReportedRange::attribute).containsExactly(PlausibleRange.values());
+        assertThat(maximumOf(ranges, PlausibleRange.CALCIUM)).isEqualTo("400");
+        assertThat(maximumOf(ranges, PlausibleRange.POTASSIUM)).isEqualTo("30");
+        assertThat(maximumOf(ranges, PlausibleRange.POTENTIAL_ACIDITY)).isEqualTo("300");
+        assertThat(maximumOf(ranges, PlausibleRange.SMP_INDEX)).isEqualTo("7.5");
+        assertThat(maximumOf(ranges, PlausibleRange.CLAY)).isEqualTo("100");
+    }
+
+    @Test
+    void rangesIn_cmolc_isTheCanonicalTable() {
+        List<ReportedRange> ranges = checker.rangesIn(ReportedUnit.CMOLC_DM3);
+
+        for (PlausibleRange range : PlausibleRange.values()) {
+            assertThat(maximumOf(ranges, range)).isEqualTo(range.getMaximum().toPlainString());
+        }
+    }
+
+    private static String maximumOf(List<ReportedRange> ranges, PlausibleRange attribute) {
+        return ranges.stream().filter(r -> r.attribute() == attribute).findFirst().orElseThrow()
+                .maximum().toPlainString();
     }
 }
