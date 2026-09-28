@@ -23,7 +23,7 @@
 
 ## Lista 0 — Segurança (antes de qualquer card novo)
 
-### SEC-01 · Posse do talhão nos endpoints de laudo (IDOR)
+### SEC-01 · Posse do talhão nos endpoints de laudo (IDOR) — ✅ corrigido em 2026-09-28
 **Por quê:** encontrado na EXT-08 (2026-09-28). Sete endpoints de `SoilAnalysisController` não conferem se o talhão do laudo é do usuário do token: listar por talhão, listar por ciclo, buscar por id, listar camadas, baixar o PDF (por `objectKey`), excluir e enviar. Qualquer usuário logado que saiba ou adivinhe um id vê, baixa e **exclui** o laudo de outro produtor. Revisar camada e reprocessar (EXT-08) já conferem.
 **Critérios de aceite**
 - [ ] Todos os endpoints de laudo conferem a posse pelo `FieldModuleFacade.findFieldById(fieldId, userId)` (o padrão dos cálculos do talhão); outro usuário recebe 404, sem revelar que o laudo existe.
@@ -32,6 +32,26 @@
 - [ ] Varredura dos demais módulos por endpoints com id e sem `userId` (mesmo padrão).
 **Âncoras:** `SoilAnalysisController`, `FindSoilAnalysisService`, `ListSoilAnalysesService`, `ListSoilAnalysesByCycleService`, `ListSoilAnalysisLayersService`, `GetSoilAnalysisPdfService`, `DeleteSoilAnalysisService`, `UploadSoilAnalysisService`; padrão em `SaveSoilCalculationService` e `ReviewSoilAnalysisLayerService`.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** segurança, extração, API
+
+---
+
+### SEC-02 · Posse do talhão em visitas e ciclos (IDOR, mesmo padrão da SEC-01)
+**Por quê:** varredura da SEC-01 (2026-09-28). Sem conferir o dono do talhão: `VisitController` — listar por ciclo e por talhão, buscar, finalizar, excluir, enviar foto e **baixar foto pela objectKey**; `CycleController` — criar ciclo no talhão, finalizar, buscar e listar por talhão.
+**Critérios de aceite**
+- [ ] Mesmo desenho da SEC-01: facade como porta única e um guarda por módulo, com a regra do `FieldModuleFacade.findFieldById(fieldId, userId)`; outro usuário recebe 404.
+- [ ] Foto de visita baixada só se a chave for de uma visita do usuário.
+- [ ] Teste por endpoint: dono acessa; outro usuário recebe 404 e nada é alterado.
+**Âncoras:** `VisitController`, `CycleController`, `SoilAnalysisAccessGuard` (modelo).
+**Tamanho:** M · **Depende de:** — · **Etiquetas:** segurança, API
+
+### SEC-03 · Usuários: definir senha sem login e rotas administrativas sem papel (CRÍTICO)
+**Por quê:** varredura da SEC-01 (2026-09-28). (1) `PUT /users/{id}/set-password` é `permitAll` e só confere se o usuário existe: quem souber o id (sub do Keycloak) define a senha de qualquer conta — tomada de conta. A rota é pública porque o primeiro acesso (login responde 428) chama ela antes de haver token. (2) Em `UserController`, o `@PreAuthorize("hasRole('DEV')")` está comentado ("removido temporariamente para testes"): qualquer usuário logado exclui usuário, reativa, troca e-mail e **concede papéis**.
+**Critérios de aceite**
+- [ ] Definir senha do primeiro acesso exige prova: a senha temporária atual, ou um token de uso único e curto emitido junto do 428 do login (decidir com o Carlos).
+- [ ] Rotas administrativas de usuário exigem o papel de administrador (reativar o `@PreAuthorize` com o papel certo) ou o próprio usuário, conforme a rota.
+- [ ] Testes: sem prova → recusa; outro usuário/sem papel → 403; o fluxo do primeiro acesso continua funcionando ponta a ponta (tela `DefinirSenhaPage`).
+**Âncoras:** `SecurityConfig` (permitAll de set-password), `UserController`, `UserPermanentPasswordService`, `AuthFacadeImpl`; no front, `src/api/auth.ts` (`definirSenhaPermanente`) e `src/api/config.ts` (`PUBLIC_PATTERNS`).
+**Tamanho:** M · **Depende de:** decisão do fluxo de primeiro acesso · **Etiquetas:** segurança, autenticação
 
 ---
 
