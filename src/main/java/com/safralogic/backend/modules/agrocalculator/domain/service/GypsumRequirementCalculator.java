@@ -7,7 +7,6 @@ import static com.safralogic.backend.modules.agrocalculator.domain.model.Agronom
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.StringJoiner;
 
 import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
@@ -16,10 +15,11 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMetho
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
-import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SubsoilGypsumCriterion.Indication;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SubsoilGypsumCriterion;
 
 /**
  * Dose de gesso agrícola em função do teor de argila e critério de indicação
@@ -33,27 +33,14 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirem
  */
 public class GypsumRequirementCalculator {
 
-    private static final BigDecimal ALUMINUM_SATURATION_THRESHOLD = new BigDecimal("20");
-    private static final BigDecimal CALCIUM_THRESHOLD_CMOLC = new BigDecimal("0.5");
+    /** "se a saturação de alumínio for maior que 20% ou o teor de cálcio for menor que 0,5 cmolc/dm³". */
+    private static final SubsoilGypsumCriterion CRITERION = new SubsoilGypsumCriterion(
+            new BigDecimal("20"), new BigDecimal("0.5"), CationUnit.CMOLC_DM3,
+            "Sem dados da camada subsuperficial. Amostre 20-40 cm e 40-60 cm (mais 60-80 cm em "
+                    + "culturas perenes) e informe saturação por alumínio ou cálcio.");
     private static final int DOSE_SCALE = 0;
     private static final int CLAY_SCALE = 1;
     private static final String SOURCE = "Circular Técnica 32 (Embrapa Cerrados)";
-
-    private static final String REASON_ALUMINUM =
-            "Saturação por alumínio de %s%% na subsuperfície, acima do limite de 20%%.";
-    private static final String REASON_CALCIUM =
-            "Cálcio de %s cmolc/dm3 na subsuperfície, abaixo do limite de 0,5 cmolc/dm3.";
-    /** Sem placeholder: esta constante é devolvida direto, sem passar por formatted(). */
-    private static final String REASON_HEALTHY_SUBSOIL =
-            "Subsuperfície sem impedimento químico: alumínio até 20% e cálcio a partir de "
-                    + "0,5 cmolc/dm3.";
-    private static final String REASON_UNDETERMINED =
-            "Sem dados da camada subsuperficial. Amostre 20-40 cm e 40-60 cm (mais 60-80 cm em "
-                    + "culturas perenes) e informe saturação por alumínio ou cálcio.";
-
-    /** Uma decisão só, de onde saem o status, a justificativa e o passo da fita. */
-    private record Indication(GypsumRecommendation recommendation, String reason, String stepText) {
-    }
 
     public GypsumRequirement calculate(GypsumRequirementDomainRequest request) {
         BigDecimal clayPercent = clayPercent(request);
@@ -62,7 +49,8 @@ public class GypsumRequirementCalculator {
         BigDecimal exactDose = cropCycleType.getGypsumClayFactor().multiply(clayPercent);
         BigDecimal dosePerHectare = exactDose.setScale(DOSE_SCALE, AgronomicRounding.MODE);
         BigDecimal totalKg = total(dosePerHectare, request.areaHectares());
-        Indication indication = indication(request);
+        Indication indication = CRITERION.evaluate(request.subsurfaceAluminumSaturation(),
+                request.subsurfaceCalcium(), request.calciumUnit());
 
         return new GypsumRequirement(
                 dosePerHectare,
@@ -82,8 +70,7 @@ public class GypsumRequirementCalculator {
                     operand(request.clayContent()) + " ÷ 10 = " + result(clayPercent, CLAY_SCALE),
                     AgronomicRounding.round(clayPercent, CLAY_SCALE), "%", null));
         }
-        steps.add(new CalculationStep("Indicação do gesso",
-                "m% > 20 ou Ca < 0,5 cmolc/dm³ na camada de 20-40 cm", indication.stepText(), null, null,
+        steps.add(new CalculationStep("Indicação do gesso", CRITERION.formula(), indication.stepText(), null, null,
                 SOURCE));
         BigDecimal factor = cropCycleType.getGypsumClayFactor();
         steps.add(new CalculationStep("Dose de gesso (DG)", "DG = " + operand(factor) + " × argila (%)",
@@ -97,45 +84,6 @@ public class GypsumRequirementCalculator {
                     AgronomicRounding.round(exactTotal, DOSE_SCALE), "kg", null));
         }
         return List.copyOf(steps);
-    }
-
-    private static Indication indication(GypsumRequirementDomainRequest request) {
-        BigDecimal aluminumSaturation = request.subsurfaceAluminumSaturation();
-        BigDecimal calcium = calciumInCmolc(request);
-
-        if (aluminumSaturation == null && calcium == null) {
-            return new Indication(GypsumRecommendation.UNDETERMINED, REASON_UNDETERMINED,
-                    "sem m% nem Ca da camada de 20-40 cm: indicação indeterminada");
-        }
-        if (aluminumSaturation != null && aluminumSaturation.compareTo(ALUMINUM_SATURATION_THRESHOLD) > 0) {
-            return new Indication(GypsumRecommendation.RECOMMENDED,
-                    REASON_ALUMINUM.formatted(inBrazilianFormat(aluminumSaturation)),
-                    "m% " + operand(aluminumSaturation) + " > 20: indicado");
-        }
-        if (calcium != null && calcium.compareTo(CALCIUM_THRESHOLD_CMOLC) < 0) {
-            return new Indication(GypsumRecommendation.RECOMMENDED,
-                    REASON_CALCIUM.formatted(inBrazilianFormat(calcium)),
-                    "Ca " + operand(calcium) + " < 0,5 cmolc/dm³: indicado");
-        }
-        StringJoiner healthy = new StringJoiner(" e ");
-        if (aluminumSaturation != null) {
-            healthy.add("m% " + operand(aluminumSaturation) + " ≤ 20");
-        }
-        if (calcium != null) {
-            healthy.add("Ca " + operand(calcium) + " ≥ 0,5 cmolc/dm³");
-        }
-        return new Indication(GypsumRecommendation.NOT_RECOMMENDED, REASON_HEALTHY_SUBSOIL,
-                healthy + ": não indicado");
-    }
-
-    /** A justificativa é lida pelo agrônomo: decimal com vírgula, como no laudo. */
-    private static String inBrazilianFormat(BigDecimal value) {
-        return value.stripTrailingZeros().toPlainString().replace('.', ',');
-    }
-
-    private static BigDecimal calciumInCmolc(GypsumRequirementDomainRequest request) {
-        CationUnit unit = request.calciumUnit() == null ? CationUnit.CMOLC_DM3 : request.calciumUnit();
-        return unit.toCmolcPerDm3(request.subsurfaceCalcium());
     }
 
     private static BigDecimal clayPercent(GypsumRequirementDomainRequest request) {
