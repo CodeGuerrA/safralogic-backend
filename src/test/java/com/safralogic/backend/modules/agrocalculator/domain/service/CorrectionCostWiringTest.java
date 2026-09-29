@@ -54,6 +54,9 @@ class CorrectionCostWiringTest {
         assertThat(result.cost().totalCost()).isEqualByComparingTo("9200.00");
         assertThat(labels(result.steps())).endsWith("Custo da tonelada efetiva", "Custo por hectare",
                 "Custo do talhão");
+        // A dose como no visor (4,60), não 4,6: é a que se compra.
+        assertThat(result.steps().get(result.steps().size() - 2).substitution()).isEqualTo("4,60 × 200 = 920,00");
+        assertThat(result.steps().get(result.steps().size() - 1).substitution()).isEqualTo("46,00 × 200 = 9.200,00");
     }
 
     /* Tabela 5.2: SMP 5,7 e pH 6,0 → 4,8 t/ha → 4,80 × 200 = 960,00. */

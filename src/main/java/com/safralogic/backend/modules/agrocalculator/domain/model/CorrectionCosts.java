@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.domain.model;
 
 import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.operand;
+import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.result;
 import static com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicFormat.rounded;
 
 import java.math.BigDecimal;
@@ -16,6 +17,8 @@ import java.util.List;
 public final class CorrectionCosts {
 
     private static final int MONEY_SCALE = 2;
+    /** A dose e o total de calcário aparecem como no visor e no passo do total: 4,60, não 4,6. */
+    private static final int LIME_SCALE = 2;
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private static final BigDecimal KG_PER_TON = new BigDecimal("1000");
     private static final Priced NONE = new Priced(null, List.of());
@@ -46,7 +49,7 @@ public final class CorrectionCosts {
 
         BigDecimal exactPerHectare = dosePerHectareTons.multiply(delivered);
         steps.add(new CalculationStep("Custo por hectare", "dose aplicada × preço posto",
-                operand(dosePerHectareTons) + " × " + operand(delivered) + " = "
+                result(dosePerHectareTons, LIME_SCALE) + " × " + operand(delivered) + " = "
                         + rounded(exactPerHectare, MONEY_SCALE),
                 money(exactPerHectare), "R$/ha", null));
 
@@ -55,7 +58,8 @@ public final class CorrectionCosts {
             BigDecimal exactTotal = totalTons.multiply(delivered);
             totalCost = money(exactTotal);
             steps.add(new CalculationStep("Custo do talhão", "total × preço posto",
-                    operand(totalTons) + " × " + operand(delivered) + " = " + rounded(exactTotal, MONEY_SCALE),
+                    result(totalTons, LIME_SCALE) + " × " + operand(delivered) + " = "
+                            + rounded(exactTotal, MONEY_SCALE),
                     totalCost, "R$", null));
         }
         return new Priced(new CorrectionCost(price.pricePerTon(), price.freightPerTon(), money(delivered),
