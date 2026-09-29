@@ -23,6 +23,8 @@ public record LimingRequirement(
         LimeApplication application,
         BigDecimal dosePerHectareTons,
         BigDecimal totalTons,
+        /** Custo pela dose aplicada e o preço informado; nulo sem preço. */
+        CorrectionCost cost,
         /** Fita de cálculo: cada passo com fórmula, números substituídos e fonte. */
         List<CalculationStep> steps,
         AgronomicMethod method) {

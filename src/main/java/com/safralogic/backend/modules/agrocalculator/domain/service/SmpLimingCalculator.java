@@ -20,6 +20,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CorrectionCosts;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingSteps;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LowBufferLiming;
@@ -125,11 +126,15 @@ public class SmpLimingCalculator {
 
         List<CalculationStep> steps = new ArrayList<>(steps(smp, target, tabulatedDose, prnt, correctionFactor,
                 referenceDose, application, exactDose, dose, request.areaHectares()));
+        // O custo é o da dose da tabela e vem logo depois dela; a da equação segue no fim da fita.
+        CorrectionCosts.Priced priced = CorrectionCosts.lime(request.price(), prnt, dose, total);
+        steps.addAll(priced.steps());
         LowBufferLiming lowBuffer = lowBuffer(request, smp, target, prnt, correctionFactor, application, steps);
 
         return new SmpLiming(smp, target, tabulatedDose, prnt, correctionFactor.setScale(SCALE, MODE),
                 referenceDose.setScale(SCALE, MODE), application, dose, total, lowBufferWarning(smp),
-                noTillWarning(application), lowBuffer, List.copyOf(steps), AgronomicMethod.LIMING_SMP_INDEX);
+                noTillWarning(application), lowBuffer, priced.cost(), List.copyOf(steps),
+                AgronomicMethod.LIMING_SMP_INDEX);
     }
 
     /**

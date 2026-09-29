@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.agrocalculator.domain.dto;
 import java.math.BigDecimal;
 
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
+import com.safralogic.backend.modules.agrocalculator.domain.model.ProductPrice;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 
 /**
@@ -15,7 +16,14 @@ public record LimingRequirementDomainRequest(
         BigDecimal targetBaseSaturation,
         BigDecimal limestonePrnt,
         BigDecimal areaHectares,
-        LimeApplication application) {
+        LimeApplication application,
+        /** Preço do calcário para o custo da correção; nulo sem preço. */
+        ProductPrice price) {
+
+    public LimingRequirementDomainRequest(SoilSample sample, BigDecimal targetBaseSaturation,
+            BigDecimal limestonePrnt, BigDecimal areaHectares, LimeApplication application) {
+        this(sample, targetBaseSaturation, limestonePrnt, areaHectares, application, null);
+    }
 
     public LimingRequirementDomainRequest(SoilSample sample, BigDecimal targetBaseSaturation,
             BigDecimal limestonePrnt, BigDecimal areaHectares) {

@@ -33,6 +33,8 @@ public record AluminumCalciumMagnesiumLiming(
         LimingCrop crop,
         /** Observação do manual e limite de dose por aplicação excedido; vazio quando não há. */
         List<String> cropWarnings,
+        /** Custo pela dose aplicada e o preço informado; nulo sem preço. */
+        CorrectionCost cost,
         List<CalculationStep> steps,
         AgronomicMethod method) {
 }

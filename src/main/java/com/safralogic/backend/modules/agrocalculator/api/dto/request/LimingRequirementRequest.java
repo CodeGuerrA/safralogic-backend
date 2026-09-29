@@ -24,11 +24,13 @@ public record LimingRequirementRequest(
 
         @Schema(description = "Modo de aplicação (opcional): profundidade e superfície coberta", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid LimeApplicationRequest application,
 
-        @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "GO", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf) {
+        @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "GO", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf,
+
+        @Schema(description = "Preço do calcário para o custo da correção (opcional)", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid ProductPriceRequest price) {
 
     public LimingRequirementDomainRequest toDomain() {
         return new LimingRequirementDomainRequest(
                 sample.toDomain(), targetBaseSaturation, limestonePrnt, areaHectares,
-                LimeApplicationRequest.toDomain(application));
+                LimeApplicationRequest.toDomain(application), ProductPriceRequest.toDomain(price));
     }
 }

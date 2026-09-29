@@ -87,7 +87,7 @@ class SoilCalculationHistoryControllerTest {
                 new SoilSampleRequest(new BigDecimal("0.1"), new BigDecimal("0.1"), new BigDecimal("0.01"),
                         null, new BigDecimal("0.8"), new BigDecimal("7.8"), CationUnit.CMOLC_DM3),
                 new BigDecimal("60"), null, null, new BigDecimal("25"), new BigDecimal("3.5"), new BigDecimal("100"),
-                null, null, null, "MG");
+                null, null, null, "MG", null);
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
 
         ResponseEntity<SoilCalculationResponse> result =
@@ -110,7 +110,7 @@ class SoilCalculationHistoryControllerTest {
 
         Boletim100GypsumRequest request = new Boletim100GypsumRequest(new BigDecimal("600"), ClayUnit.G_KG,
                 Boletim100GypsumCrop.COFFEE, new BigDecimal("45"), new BigDecimal("3"), CationUnit.MMOLC_DM3,
-                null, "SP");
+                null, "SP", null);
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
 
         ResponseEntity<SoilCalculationResponse> result = controller.saveBoletim100Gypsum(7L, request, jwt);
@@ -131,7 +131,7 @@ class SoilCalculationHistoryControllerTest {
         when(saveService.saveSmpLiming(eq(7L), any(), eq("user-1"))).thenReturn(saved);
 
         SmpLimingRequest request = new SmpLimingRequest(new BigDecimal("6.5"), TargetPh.PH_6_0,
-                new BigDecimal("100"), null, null, "RS", null, null, null);
+                new BigDecimal("100"), null, null, "RS", null, null, null, null);
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
 
         ResponseEntity<SoilCalculationResponse> result = controller.saveSmpLiming(7L, request, jwt);

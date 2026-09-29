@@ -119,7 +119,7 @@ class AgroCalculationControllerTest {
         when(facade.calculateLimingRequirement(any())).thenReturn(new LimingRequirement(
                 new BigDecimal("40.0"), new BigDecimal("70.0"), new BigDecimal("10.00"),
                 new BigDecimal("1.18"), new BigDecimal("3.53"),
-                LimeApplication.of(new BigDecimal("30"), null), new BigDecimal("5.30"), null,
+                LimeApplication.of(new BigDecimal("30"), null), new BigDecimal("5.30"), null, null,
                 List.of(new CalculationStep("Necessidade de calagem (NC)", "NC = T × (V2 − V1) / 100 × f",
                         "10 × (70 − 40) / 100 × 1,1765 = 3,53", new BigDecimal("3.53"), "t/ha",
                         "Circular Técnica 33 (Embrapa Cerrados)")),
@@ -129,7 +129,7 @@ class AgroCalculationControllerTest {
                 new SoilSampleRequest(new BigDecimal("2.5"), new BigDecimal("1.2"), new BigDecimal("0.3"),
                         null, new BigDecimal("0.4"), new BigDecimal("6.0"), CationUnit.CMOLC_DM3),
                 new BigDecimal("70"), new BigDecimal("85"), null,
-                new LimeApplicationRequest(new BigDecimal("30"), null), null);
+                new LimeApplicationRequest(new BigDecimal("30"), null), null, null);
 
         ResponseEntity<LimingRequirementResponse> result = controller.calculateLimingRequirement(request);
 
@@ -150,12 +150,13 @@ class AgroCalculationControllerTest {
         when(facade.calculateGypsumRequirement(any())).thenReturn(new GypsumRequirement(
                 new BigDecimal("1750"), null, GypsumRecommendation.RECOMMENDED,
                 "Saturação por alumínio de 25% na subsuperfície, acima do limite de 20%.",
+                null,
                 List.of(),
                 AgronomicMethod.GYPSUM_CLAY_CONTENT));
 
         GypsumRequirementRequest request = new GypsumRequirementRequest(
                 new BigDecimal("35"), ClayUnit.PERCENT, CropCycleType.ANNUAL,
-                new BigDecimal("25"), null, null, null, null);
+                new BigDecimal("25"), null, null, null, null, null);
 
         ResponseEntity<GypsumRequirementResponse> result = controller.calculateGypsumRequirement(request);
 

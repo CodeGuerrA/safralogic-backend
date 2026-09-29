@@ -18,6 +18,7 @@ public record GypsumRequirementResponse(
         @Schema(description = "RECOMMENDED, NOT_RECOMMENDED ou UNDETERMINED", example = "RECOMMENDED") String recommendation,
         @Schema(description = "Justificativa da indicação", example = "Saturação por alumínio de 25% na subsuperfície, acima do limite de 20%.") String recommendationReason,
         @Schema(description = "Aviso quando o método não é o usual da região da propriedade") String regionWarning,
+        @Schema(description = "Custo pela dose aplicada e o preço informado; ausente sem preço") CorrectionCostResponse cost,
         @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         MethodReferenceResponse method) {
 
@@ -28,6 +29,7 @@ public record GypsumRequirementResponse(
                 requirement.recommendation().name(),
                 requirement.recommendationReason(),
                 region.methodWarning(requirement.method()),
+                CorrectionCostResponse.from(requirement.cost()),
                 CalculationStepResponse.from(requirement.steps()),
                 MethodReferenceResponse.from(requirement.method()));
     }

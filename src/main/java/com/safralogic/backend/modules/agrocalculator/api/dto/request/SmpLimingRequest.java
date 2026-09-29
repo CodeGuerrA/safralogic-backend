@@ -31,10 +31,13 @@ public record SmpLimingRequest(
 
         @Schema(description = "Al trocável na unidade do laudo (opcional)", example = "0.4", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @DecimalMin(value = "0.0", message = "O Al trocável não pode ser negativo") BigDecimal aluminum,
 
-        @Schema(description = "Unidade do Al; ausente vale cmolc/dm3", example = "CMOLC_DM3", requiredMode = Schema.RequiredMode.NOT_REQUIRED) CationUnit aluminumUnit) {
+        @Schema(description = "Unidade do Al; ausente vale cmolc/dm3", example = "CMOLC_DM3", requiredMode = Schema.RequiredMode.NOT_REQUIRED) CationUnit aluminumUnit,
+
+        @Schema(description = "Preço do calcário para o custo da correção (opcional)", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid ProductPriceRequest price) {
 
     public SmpLimingDomainRequest toDomain() {
         return new SmpLimingDomainRequest(smpIndex, targetPh, limestonePrnt, areaHectares,
-                LimeApplicationRequest.toDomain(application), organicMatterPercent, aluminum, aluminumUnit);
+                LimeApplicationRequest.toDomain(application), organicMatterPercent, aluminum, aluminumUnit,
+                ProductPriceRequest.toDomain(price));
     }
 }

@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculatio
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CorrectionCosts;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingSteps;
@@ -60,6 +61,10 @@ public class LimingRequirementCalculator {
         BigDecimal dosePerHectare = exactDose.setScale(DOSE_SCALE, AgronomicRounding.MODE);
 
         BigDecimal totalTons = total(dosePerHectare, request.areaHectares());
+        CorrectionCosts.Priced priced = CorrectionCosts.lime(request.price(), prnt, dosePerHectare, totalTons);
+        List<CalculationStep> steps = new ArrayList<>(steps(sample, target, prnt, correctionFactor, referenceDose,
+                application, exactDose, dosePerHectare, request.areaHectares()));
+        steps.addAll(priced.steps());
 
         return new LimingRequirement(
                 currentBaseSaturation.setScale(PERCENTAGE_SCALE, AgronomicRounding.MODE),
@@ -70,8 +75,8 @@ public class LimingRequirementCalculator {
                 application,
                 dosePerHectare,
                 totalTons,
-                steps(sample, target, prnt, correctionFactor, referenceDose, application, exactDose,
-                        dosePerHectare, request.areaHectares()),
+                priced.cost(),
+                List.copyOf(steps),
                 AgronomicMethod.LIMING_BASE_SATURATION);
     }
 

@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.model.ProductPrice;
 
 /**
  * Entrada do gesso pelo Boletim 100 (SP). Argila, saturação por alumínio e cálcio
@@ -19,5 +20,14 @@ public record Boletim100GypsumDomainRequest(
         BigDecimal subsurfaceAluminumSaturation,
         BigDecimal subsurfaceCalcium,
         CationUnit calciumUnit,
-        BigDecimal areaHectares) {
+        BigDecimal areaHectares,
+        /** Preço do gesso para o custo; nulo sem preço. */
+        ProductPrice price) {
+
+    public Boletim100GypsumDomainRequest(BigDecimal clayContent, ClayUnit clayUnit, Boletim100GypsumCrop crop,
+            BigDecimal subsurfaceAluminumSaturation, BigDecimal subsurfaceCalcium, CationUnit calciumUnit,
+            BigDecimal areaHectares) {
+        this(clayContent, clayUnit, crop, subsurfaceAluminumSaturation, subsurfaceCalcium, calciumUnit,
+                areaHectares, null);
+    }
 }

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
+import com.safralogic.backend.modules.agrocalculator.domain.model.ProductPrice;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 
 /**
@@ -23,5 +24,14 @@ public record AluminumCalciumMagnesiumLimingDomainRequest(
         BigDecimal limestonePrnt,
         BigDecimal areaHectares,
         LimeApplication application,
-        LimingCrop crop) {
+        LimingCrop crop,
+        /** Preço do calcário para o custo da correção; nulo sem preço. */
+        ProductPrice price) {
+
+    public AluminumCalciumMagnesiumLimingDomainRequest(SoilSample sample, BigDecimal clayPercent,
+            BigDecimal remainingPhosphorus, BigDecimal maxAluminumSaturation, BigDecimal requiredCalciumMagnesium,
+            BigDecimal limestonePrnt, BigDecimal areaHectares, LimeApplication application, LimingCrop crop) {
+        this(sample, clayPercent, remainingPhosphorus, maxAluminumSaturation, requiredCalciumMagnesium,
+                limestonePrnt, areaHectares, application, crop, null);
+    }
 }

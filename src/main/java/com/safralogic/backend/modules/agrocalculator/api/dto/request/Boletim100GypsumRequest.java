@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.agrocalculator.api.dto.request;
 
 import java.math.BigDecimal;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -30,10 +31,12 @@ public record Boletim100GypsumRequest(
 
         @Schema(description = "Área a corrigir, em hectares (opcional)", example = "120.5", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @DecimalMin(value = "0.0", inclusive = false, message = "A área deve ser maior que zero") BigDecimal areaHectares,
 
-        @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "SP", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf) {
+        @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "SP", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf,
+
+        @Schema(description = "Preço do gesso para o custo da correção (opcional)", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid ProductPriceRequest price) {
 
     public Boletim100GypsumDomainRequest toDomain() {
         return new Boletim100GypsumDomainRequest(clayContent, clayUnit, crop, subsurfaceAluminumSaturation,
-                subsurfaceCalcium, calciumUnit, areaHectares);
+                subsurfaceCalcium, calciumUnit, areaHectares, ProductPriceRequest.toDomain(price));
     }
 }

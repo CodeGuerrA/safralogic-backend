@@ -17,6 +17,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CorrectionCosts;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SubsoilGypsumCriterion.Indication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SubsoilGypsumCriterion;
@@ -52,12 +53,18 @@ public class GypsumRequirementCalculator {
         Indication indication = CRITERION.evaluate(request.subsurfaceAluminumSaturation(),
                 request.subsurfaceCalcium(), request.calciumUnit());
 
+        CorrectionCosts.Priced priced = CorrectionCosts.gypsum(request.price(), dosePerHectare, totalKg);
+        List<CalculationStep> steps = new ArrayList<>(
+                steps(request, clayPercent, cropCycleType, indication, exactDose, dosePerHectare));
+        steps.addAll(priced.steps());
+
         return new GypsumRequirement(
                 dosePerHectare,
                 totalKg,
                 indication.recommendation(),
                 indication.reason(),
-                steps(request, clayPercent, cropCycleType, indication, exactDose, dosePerHectare),
+                priced.cost(),
+                List.copyOf(steps),
                 AgronomicMethod.GYPSUM_CLAY_CONTENT);
     }
 

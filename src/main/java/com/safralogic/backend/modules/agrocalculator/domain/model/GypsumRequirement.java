@@ -15,6 +15,8 @@ public record GypsumRequirement(
         BigDecimal totalKg,
         GypsumRecommendation recommendation,
         String recommendationReason,
+        /** Custo pela dose e o preço informado; nulo sem preço. */
+        CorrectionCost cost,
         /** Fita do gesso: argila em %, indicação, dose e total. */
         List<CalculationStep> steps,
         AgronomicMethod method) {

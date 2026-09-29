@@ -36,9 +36,14 @@ class CalculationResponseScaleJsonTest {
                 new BigDecimal("1.18"), new BigDecimal("3.00"),
                 new LimeApplicationResponse(new BigDecimal("20"), new BigDecimal("100"),
                         new BigDecimal("1"), new BigDecimal("1")),
-                new BigDecimal("3.00"), null, null, null, null);
+                new BigDecimal("3.00"), null, null,
+                new CorrectionCostResponse(new BigDecimal("180"), new BigDecimal("20"), new BigDecimal("200.00"),
+                        new BigDecimal("250.00"), new BigDecimal("600.00"), null),
+                null, null);
 
         assertThat(json(response))
+                .contains("\"costPerHectare\":\"600.00\"")
+                .contains("\"effectiveTonCost\":\"250.00\"")
                 .contains("\"currentBaseSaturation\":\"40.0\"")
                 .contains("\"totalCec\":\"10.00\"")
                 .contains("\"referenceDosePerHectareTons\":\"3.00\"")
@@ -54,7 +59,7 @@ class CalculationResponseScaleJsonTest {
                 new BigDecimal("5.00"), new BigDecimal("50.00"), null, null, null,
                 new SmpLimingResponse.LowBufferResponse(new BigDecimal("1.5"), new BigDecimal("0.40"),
                         new BigDecimal("1.67"), new BigDecimal("2.08"), new BigDecimal("2.08"), null),
-                null, null);
+                null, null, null);
 
         assertThat(json(response))
                 .contains("\"smpIndex\":\"5.7\"")
@@ -69,7 +74,7 @@ class CalculationResponseScaleJsonTest {
     void gypsum_keepsTheScaleOfEveryNumber() throws JsonProcessingException {
         GypsumRequirementResponse response = new GypsumRequirementResponse(
                 new BigDecimal("1750.00"), new BigDecimal("14000.00"), "RECOMMENDED", "motivo",
-                null, null, null);
+                null, null, null, null);
 
         assertThat(json(response))
                 .contains("\"dosePerHectareKg\":\"1750.00\"")

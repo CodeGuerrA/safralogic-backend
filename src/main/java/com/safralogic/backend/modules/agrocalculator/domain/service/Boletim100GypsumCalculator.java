@@ -17,6 +17,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CorrectionCosts;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SubsoilGypsumCriterion;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SubsoilGypsumCriterion.Indication;
@@ -59,9 +60,13 @@ public class Boletim100GypsumCalculator {
         Indication indication = criterion.evaluate(request.subsurfaceAluminumSaturation(),
                 request.subsurfaceCalcium(), request.calciumUnit());
 
+        CorrectionCosts.Priced priced = CorrectionCosts.gypsum(request.price(), dosePerHectare, totalKg);
+        List<CalculationStep> steps = new ArrayList<>(
+                steps(request, clayGramsPerKg, criterion, indication, exactDose, dosePerHectare));
+        steps.addAll(priced.steps());
+
         return new GypsumRequirement(dosePerHectare, totalKg, indication.recommendation(), indication.reason(),
-                steps(request, clayGramsPerKg, criterion, indication, exactDose, dosePerHectare),
-                AgronomicMethod.GYPSUM_BOLETIM_100);
+                priced.cost(), List.copyOf(steps), AgronomicMethod.GYPSUM_BOLETIM_100);
     }
 
     /** Fita na ordem do Boletim 100: argila em g/kg (se veio em %), indicação, NG e total. */

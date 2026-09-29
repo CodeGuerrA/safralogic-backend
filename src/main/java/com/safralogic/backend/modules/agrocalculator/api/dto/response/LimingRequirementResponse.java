@@ -22,6 +22,7 @@ public record LimingRequirementResponse(
         @Schema(description = "Quantidade a aplicar, ajustada pela profundidade e pela superfície, em t/ha", example = "3.53") @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal dosePerHectareTons,
         @Schema(description = "Total para a área informada, em toneladas", example = "425.37") @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal totalTons,
         @Schema(description = "Aviso quando o método não é o usual da região da propriedade") String regionWarning,
+        @Schema(description = "Custo pela dose aplicada e o preço informado; ausente sem preço") CorrectionCostResponse cost,
         @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         MethodReferenceResponse method) {
 
@@ -36,6 +37,7 @@ public record LimingRequirementResponse(
                 requirement.dosePerHectareTons(),
                 requirement.totalTons(),
                 region.methodWarning(requirement.method()),
+                CorrectionCostResponse.from(requirement.cost()),
                 CalculationStepResponse.from(requirement.steps()),
                 MethodReferenceResponse.from(requirement.method()));
     }

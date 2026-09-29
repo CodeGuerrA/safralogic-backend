@@ -29,6 +29,7 @@ public record AluminumCalciumMagnesiumLimingResponse(
         @Schema(description = "Cultura do Quadro 8.1, quando escolhida; ausente caso contrário") LimingCropResponse crop,
         @Schema(description = "Observação do manual para a cultura e aviso de dose acima do limite por aplicação; vazio quando não há") List<String> cropWarnings,
         @Schema(description = "Aviso quando o método não é um dos indicados para a região da propriedade") String regionWarning,
+        @Schema(description = "Custo pela dose aplicada e o preço informado; ausente sem preço") CorrectionCostResponse cost,
         @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         @Schema(description = "Método, fórmula, fonte e premissas") MethodReferenceResponse method) {
 
@@ -52,6 +53,7 @@ public record AluminumCalciumMagnesiumLimingResponse(
                 liming.crop() == null ? null : LimingCropResponse.from(liming.crop()),
                 liming.cropWarnings(),
                 region.methodWarning(liming.method()),
+                CorrectionCostResponse.from(liming.cost()),
                 CalculationStepResponse.from(liming.steps()),
                 MethodReferenceResponse.from(liming.method()));
     }

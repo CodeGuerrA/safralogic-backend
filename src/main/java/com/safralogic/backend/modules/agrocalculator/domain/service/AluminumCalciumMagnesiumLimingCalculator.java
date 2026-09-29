@@ -17,6 +17,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AluminumCalciumMagnesiumLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CorrectionCosts;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingSteps;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
@@ -124,6 +125,8 @@ public class AluminumCalciumMagnesiumLimingCalculator {
                 AgronomicRounding.round(referenceDose, DOSE_SCALE), TONS, REFERENCE));
         steps.addAll(LimingSteps.adjustment(referenceDose, application, exactDose));
         steps.addAll(LimingSteps.areaTotal(dose, request.areaHectares()));
+        CorrectionCosts.Priced priced = CorrectionCosts.lime(request.price(), prnt, dose, total);
+        steps.addAll(priced.steps());
 
         return new AluminumCalciumMagnesiumLiming(
                 AgronomicRounding.round(y.value(), DOSE_SCALE), y.source(),
@@ -133,7 +136,7 @@ public class AluminumCalciumMagnesiumLimingCalculator {
                 AgronomicRounding.round(requirement, DOSE_SCALE), prnt,
                 AgronomicRounding.round(correctionFactor, DOSE_SCALE),
                 AgronomicRounding.round(referenceDose, DOSE_SCALE),
-                application, dose, total, crop, cropWarnings(crop, dose), List.copyOf(steps),
+                application, dose, total, crop, cropWarnings(crop, dose), priced.cost(), List.copyOf(steps),
                 AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM);
     }
 

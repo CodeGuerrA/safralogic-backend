@@ -35,12 +35,14 @@ public record AluminumCalciumMagnesiumLimingRequest(
 
         @Schema(description = "Cultura do Quadro 8.1 (opcional): preenche o mt e o X não informados e traz o limite de dose e a observação do manual. Códigos em GET /liming-crops", example = "COFFEE", requiredMode = Schema.RequiredMode.NOT_REQUIRED) LimingCrop crop,
 
-        @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "MG", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf) {
+        @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "MG", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf,
+
+        @Schema(description = "Preço do calcário para o custo da correção (opcional)", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid ProductPriceRequest price) {
 
     public AluminumCalciumMagnesiumLimingDomainRequest toDomain() {
         return new AluminumCalciumMagnesiumLimingDomainRequest(
                 sample.toDomain(), (clayUnit == null ? ClayUnit.PERCENT : clayUnit).toPercent(clayContent), remainingPhosphorus, maxAluminumSaturation,
                 requiredCalciumMagnesium, limestonePrnt, areaHectares,
-                LimeApplicationRequest.toDomain(application), crop);
+                LimeApplicationRequest.toDomain(application), crop, ProductPriceRequest.toDomain(price));
     }
 }

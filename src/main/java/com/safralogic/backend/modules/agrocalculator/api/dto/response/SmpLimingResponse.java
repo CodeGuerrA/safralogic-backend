@@ -27,6 +27,7 @@ public record SmpLimingResponse(
         @Schema(description = "Aviso de solo pouco tamponado (SMP acima de 6,3), quando se aplica") String lowBufferWarning,
         @Schema(description = "Regra do plantio direto (Tabela 5.3) quando a profundidade é menor que 20 cm") String noTillWarning,
         @Schema(description = "Dose pelas equações de MO e Al (solo pouco tamponado); ausente sem SMP acima de 6,3 ou sem MO e Al") LowBufferResponse lowBuffer,
+        @Schema(description = "Custo pela dose aplicada e o preço informado; ausente sem preço") CorrectionCostResponse cost,
         @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         @Schema(description = "Método, fórmula, fonte e premissas") MethodReferenceResponse method) {
 
@@ -62,6 +63,7 @@ public record SmpLimingResponse(
                 liming.lowBufferWarning(),
                 liming.noTillWarning(),
                 LowBufferResponse.from(liming.lowBuffer()),
+                CorrectionCostResponse.from(liming.cost()),
                 CalculationStepResponse.from(liming.steps()),
                 MethodReferenceResponse.from(liming.method()));
     }

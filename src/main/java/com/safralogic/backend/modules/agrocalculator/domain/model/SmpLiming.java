@@ -28,6 +28,8 @@ public record SmpLiming(
          * tabela para o agrônomo decidir; nula sem SMP acima de 6,3 ou sem MO e Al.
          */
         LowBufferLiming lowBuffer,
+        /** Custo da dose da tabela pelo preço informado; nulo sem preço. */
+        CorrectionCost cost,
         /** Fita de cálculo: linha da tabela, fator do PRNT, dose, ajuste e total. */
         List<CalculationStep> steps,
         AgronomicMethod method) {
