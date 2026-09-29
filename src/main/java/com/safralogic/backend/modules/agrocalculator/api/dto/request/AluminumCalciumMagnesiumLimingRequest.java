@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.agrocalculator.api.dto.request;
 import java.math.BigDecimal;
 
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -16,7 +17,9 @@ public record AluminumCalciumMagnesiumLimingRequest(
 
         @Schema(description = "Teores da análise de solo; o alumínio trocável é obrigatório neste método") @NotNull(message = "Os dados da análise de solo são obrigatórios") @Valid SoilSampleRequest sample,
 
-        @Schema(description = "Argila, em % — estima o Y quando o P-remanescente não é informado", example = "60", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @DecimalMin(value = "0.0", message = "A argila deve estar entre 0 e 100 %") @DecimalMax(value = "100.0", message = "A argila deve estar entre 0 e 100 %") BigDecimal clayPercent,
+        @Schema(description = "Teor de argila na unidade do laudo — estima o Y quando o P-remanescente não é informado", example = "60", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @DecimalMin(value = "0.0", message = "O teor de argila não pode ser negativo") BigDecimal clayContent,
+
+        @Schema(description = "Unidade do teor de argila (PERCENT ou G_KG); sem ela, %", example = "PERCENT", requiredMode = Schema.RequiredMode.NOT_REQUIRED) ClayUnit clayUnit,
 
         @Schema(description = "P-remanescente, em mg/L — estima o Y e tem preferência sobre a argila", example = "9.4", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @DecimalMin(value = "0.0", message = "O P-remanescente deve estar entre 0 e 60 mg/L") @DecimalMax(value = "60.0", message = "O P-remanescente deve estar entre 0 e 60 mg/L") BigDecimal remainingPhosphorus,
 
@@ -36,7 +39,7 @@ public record AluminumCalciumMagnesiumLimingRequest(
 
     public AluminumCalciumMagnesiumLimingDomainRequest toDomain() {
         return new AluminumCalciumMagnesiumLimingDomainRequest(
-                sample.toDomain(), clayPercent, remainingPhosphorus, maxAluminumSaturation,
+                sample.toDomain(), (clayUnit == null ? ClayUnit.PERCENT : clayUnit).toPercent(clayContent), remainingPhosphorus, maxAluminumSaturation,
                 requiredCalciumMagnesium, limestonePrnt, areaHectares,
                 LimeApplicationRequest.toDomain(application), crop);
     }

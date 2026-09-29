@@ -73,7 +73,7 @@ class SoilCalculationHistoryControllerTest {
     void saveAluminumCalciumMagnesiumLiming_validRequest_retorna201EDelegaAoServiceComOSubjectDoJwt() {
         SoilCalculation saved = SoilCalculation.of(
                 7L, null, AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM,
-                Map.of("clayPercent", new BigDecimal("60")),
+                Map.of("clayContent", new BigDecimal("60")),
                 Map.of("requirementTons", new BigDecimal("4.94")),
                 "user-1").toBuilder().id(43L).build();
         when(saveService.saveAluminumCalciumMagnesiumLiming(eq(7L), any(), eq("user-1"))).thenReturn(saved);
@@ -81,7 +81,7 @@ class SoilCalculationHistoryControllerTest {
         AluminumCalciumMagnesiumLimingRequest request = new AluminumCalciumMagnesiumLimingRequest(
                 new SoilSampleRequest(new BigDecimal("0.1"), new BigDecimal("0.1"), new BigDecimal("0.01"),
                         null, new BigDecimal("0.8"), new BigDecimal("7.8"), CationUnit.CMOLC_DM3),
-                new BigDecimal("60"), null, new BigDecimal("25"), new BigDecimal("3.5"), new BigDecimal("100"),
+                new BigDecimal("60"), null, null, new BigDecimal("25"), new BigDecimal("3.5"), new BigDecimal("100"),
                 null, null, null, "MG");
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
 

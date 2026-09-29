@@ -40,7 +40,7 @@ class AgroCalculationControllerAluminumCalciumMagnesiumTest {
     private static final String MANUAL_EXAMPLE = """
             {"sample": {"calcium": 0.1, "magnesium": 0.1, "potassium": 0.01, "aluminum": 0.8,
                         "potentialAcidity": 7.8, "unit": "CMOLC_DM3"},
-             "clayPercent": 60, "maxAluminumSaturation": 25, "requiredCalciumMagnesium": 3.5,
+             "clayContent": 60, "maxAluminumSaturation": 25, "requiredCalciumMagnesium": 3.5,
              "limestonePrnt": 100, "stateUf": "MG"%s}
             """;
 
@@ -69,7 +69,7 @@ class AgroCalculationControllerAluminumCalciumMagnesiumTest {
         String withoutMtAndX = """
                 {"sample": {"calcium": 0.1, "magnesium": 0.1, "potassium": 0.01, "aluminum": 0.8,
                             "potentialAcidity": 7.8, "unit": "CMOLC_DM3"},
-                 "clayPercent": 60, "limestonePrnt": 100, "crop": "COFFEE"}
+                 "clayContent": 60, "limestonePrnt": 100, "crop": "COFFEE"}
                 """;
 
         mockMvc.perform(post(LIMING_URL)
@@ -105,13 +105,27 @@ class AgroCalculationControllerAluminumCalciumMagnesiumTest {
                 .andExpect(status().isBadRequest());
     }
 
+    /* Argila em g/kg (padrão Embrapa de laudo): o backend converte, 600 g/kg = 60% → mesma NC do manual. */
+    @Test
+    void calculate_clayInGramsPerKilogram_isConvertedByTheBackend() throws Exception {
+        mockMvc.perform(post(LIMING_URL)
+                .with(csrf())
+                .with(jwt())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(MANUAL_EXAMPLE.formatted(", \"clayUnit\": \"G_KG\"").replace("\"clayContent\": 60,",
+                        "\"clayContent\": 600,")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bufferCapacity").value("3.00"))
+                .andExpect(jsonPath("$.requirementTons").value("4.94"));
+    }
+
     @Test
     void calculate_withoutClayAndRemainingPhosphorus_isABadRequest() throws Exception {
         mockMvc.perform(post(LIMING_URL)
                 .with(csrf())
                 .with(jwt())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(MANUAL_EXAMPLE.formatted("").replace("\"clayPercent\": 60,", "")))
+                .content(MANUAL_EXAMPLE.formatted("").replace("\"clayContent\": 60,", "")))
                 .andExpect(status().isBadRequest());
     }
 
