@@ -307,14 +307,20 @@
 **Âncoras:** `ExtractedLayer.java`, `ExtractedValue.java`, `SoilAnalysisLayer.java`, `SoilAnalysisLayerJpaEntity.java`, `ExtractSoilAnalysisService.converterCamada()`, `SoilAnalysisApiMapper`.
 **Tamanho:** G · **Depende de:** EXT-04 (para medir regressão) · **Etiquetas:** extração, contrato
 
-### EXT-08 · Revisão humana das camadas (produzir o estado `REVIEWED`)
+### EXT-08 · Revisão humana das camadas (produzir o estado `REVIEWED`) — ✅ implementado em 2026-09-29
 **Por quê:** o enum `ExtractionStatus.REVIEWED` existe, a reconferência marca `DIVERGENT`, mas não há como o agrônomo corrigir um valor. A leitura automática sem correção é só um rascunho.
 **Critérios de aceite**
-- [ ] `PATCH /api/v1/soil-analyses/{id}/layers/{layerId}` aceita os teores editáveis; validação de posse do talhão (multi-tenant) igual aos demais endpoints.
-- [ ] Ao salvar, recalcular a reconferência e as faixas de sanidade da camada; `soil_analyses.extraction_status = REVIEWED`, `reviewed_by`, `reviewed_at`.
-- [ ] Original preservado: `raw_extraction` não muda; `soil_analysis_layers` ganha `edited_fields` (JSONB com campo → valor original).
-- [ ] Reprocessar (`POST /extract`) sobre laudo `REVIEWED` exige confirmação explícita (`?force=true`) para não apagar a revisão.
-- [ ] Testes de serviço: edição válida, edição em talhão de outro usuário (403), reprocessamento sem force (409).
+- [x] `PATCH /api/v1/soil-analyses/{id}/layers/{layerId}` aceita os teores editáveis; validação de posse do talhão (multi-tenant) igual aos demais endpoints.
+- [x] Ao salvar, recalcular a reconferência e as faixas de sanidade da camada; `soil_analyses.extraction_status = REVIEWED`, `reviewed_by`, `reviewed_at`.
+- [x] Original preservado: `raw_extraction` não muda; `soil_analysis_layers` ganha `edited_fields` (JSONB com campo → valor original).
+- [x] Reprocessar (`POST /extract`) sobre laudo `REVIEWED` exige confirmação explícita (`?force=true`) para não apagar a revisão.
+- [x] Testes de serviço: edição válida, edição em talhão de outro usuário (403), reprocessamento sem force (409).
+**Como ficou:**
+- Posse: outro usuário recebe **404**, não 403 — o mesmo padrão da SEC-01, sem revelar que o laudo existe.
+- Unidade do laudo (decisão do Carlos, 2026-09-28): a camada guarda `readings` (cada teor como impresso: número e unidade) e `original_readings` (o que a IA leu nos campos corrigidos). O PATCH aceita `units`; a conversão é do backend (`LayerReadingConverter` → `CationConcentrationConverter`), sem reconverter para exibir.
+- Tela `/talhoes/:id/laudos/:laudoId/revisar`: PDF ao lado no desktop, "Ver o PDF" e seletor de amostra no celular; coluna Leitura na lista do talhão; a calculadora aceita laudo `REVIEWED`.
+- Achado no teste real: reprocessar um laudo já lido sempre falhava (remove sem transação e, com ela, colisão na chave (laudo, linha) pela ordem de flush). Corrigido com o `SoilAnalysisExtractionWriter` (transação só na gravação, flush após o delete).
+- Fora do escopo: botão "Ler de novo com a IA" na tela (reprocessamento é assíncrono; fica para quando houver acompanhamento do estado).
 **Âncoras:** `SoilAnalysisController`, `ExtractSoilAnalysisService`, `SoilAnalysisLayerPersistenceAdapter`, `ExtractionStatus`.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** extração, fluxo, API
 
