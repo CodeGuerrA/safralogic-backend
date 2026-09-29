@@ -228,4 +228,20 @@ class LimingRequirementCalculatorTest {
                 .extracting("agroCalculationErrorCode")
                 .isEqualTo(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE);
     }
+
+    /*
+     * Exemplo resolvido da 5ª Aproximação (CFSEMG 1999, cap. 8, p. 51), cafeeiro
+     * (Ve 60 do Quadro 8.1): SB 0,21, T 8,01, V 2,6 → NC = 8,01 (60 − 2,6)/100 = 4,6 t/ha.
+     */
+    @Test
+    void quintaAproximacao_exemploDoCafeeiro_batecomOManual() {
+        SoilSample sample = new SoilSample(new BigDecimal("0.1"), new BigDecimal("0.1"), new BigDecimal("0.01"),
+                null, new BigDecimal("0.8"), new BigDecimal("7.8"), CationUnit.CMOLC_DM3);
+
+        LimingRequirement result = calculator.calculate(new LimingRequirementDomainRequest(
+                sample, new BigDecimal("60"), new BigDecimal("100"), null));
+
+        // T × V2 − 100 × SB = 480,6 − 21 = 459,6 → 4,596 → 4,60
+        assertThat(result.dosePerHectareTons()).isEqualByComparingTo("4.60");
+    }
 }
