@@ -363,12 +363,13 @@
 **Âncoras:** `UploadSoilAnalysisService`, `SoilAnalysisLayer.sampleLabel`, `ListSoilAnalysesService`.
 **Tamanho:** G · **Depende de:** EXT-08 · **Etiquetas:** extração, fluxo, backlog
 
-### EXT-10 · Métricas de qualidade da extração por laboratório e por modelo
+### EXT-10 · Métricas de qualidade da extração por laboratório e por modelo — ✅ concluída em 2026-09-29 (backend; sem tela, por decisão)
 **Por quê:** para saber se um laboratório específico quebra a leitura (layout novo) antes do usuário reclamar.
 **Critérios de aceite**
-- [ ] Micrometer: contador de extrações por `status` × `labName` × `extractionModel`; histograma de latência; taxa de `DIVERGENT`/`OUT_OF_RANGE`.
-- [ ] Tokens de entrada/saída por extração no log (custo).
-- [ ] Alerta simples (log WARN) quando a taxa de divergência de um laboratório passa de 20 % em 20 extrações.
+- [x] Micrometer: contador de extrações por `status` × `labName` × `extractionModel`; histograma de latência; taxa de `DIVERGENT`/`OUT_OF_RANGE`.
+- [x] Tokens de entrada/saída por extração no log (custo).
+- [x] Alerta simples (log WARN) quando a taxa de divergência de um laboratório passa de 20 % em 20 extrações.
+**Como ficou:** `soil.extraction {status, lab, model}`, `soil.extraction.duration {status, model}` e `soil.extraction.layers {lab, model, consistency}`; tokens por leitura no log (a métrica `gen_ai.client.token.usage` do Spring AI já cobre retentativas). Alerta pela `LabDivergenceWindow` (domínio): > 20% das últimas 20 extrações com alguma camada DIVERGENT ou OUT_OF_RANGE, janela consultada no banco (sobrevive a reinício). Tag `lab` normalizada e travada em 50 valores (o nome vem do laudo, lido pela IA — risco de cardinalidade, doc do Micrometer). `/actuator/metrics` exposto com login. Limitação: a janela compara o nome do laboratório exato; grafias diferentes do mesmo laboratório ficam separadas até a normalização do cabeçalho (EXT-06). Verificado na stack real reprocessando um laudo.
 **Âncoras:** `ExtractSoilAnalysisService`, `SpringAiSoilReportExtractionAdapter`.
 **Tamanho:** P · **Depende de:** EXT-01, EXT-02 · **Etiquetas:** extração, observabilidade
 
