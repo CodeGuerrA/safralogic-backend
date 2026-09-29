@@ -23,6 +23,11 @@ public record SmpLiming(
         String lowBufferWarning,
         /** Lembra a regra do plantio direto (Tabela 5.3) quando a profundidade é menor que 20 cm. */
         String noTillWarning,
+        /**
+         * Dose pelas equações de MO e Al do manual (solo pouco tamponado), ao lado da
+         * tabela para o agrônomo decidir; nula sem SMP acima de 6,3 ou sem MO e Al.
+         */
+        LowBufferLiming lowBuffer,
         /** Fita de cálculo: linha da tabela, fator do PRNT, dose, ajuste e total. */
         List<CalculationStep> steps,
         AgronomicMethod method) {

@@ -78,7 +78,8 @@ public enum AgronomicMethod {
     LIMING_SMP_INDEX(
             "Necessidade de calagem pelo índice SMP (método oficial do RS e de SC)",
             "Dose tabelada pelo índice SMP e pelo pH em água desejado (Tabela 5.2), corrigida por "
-                    + "100 / PRNT; quantidade aplicada QC = dose x SC/100 x PF/20",
+                    + "100 / PRNT; quantidade aplicada QC = dose x SC/100 x PF/20 | solo pouco tamponado "
+                    + "(SMP > 6,3): NC = a + b x MO + c x Al, lado a lado com a tabela",
             "COMISSÃO DE QUÍMICA E FERTILIDADE DO SOLO - RS/SC. Manual de calagem e adubação "
                     + "para os Estados do Rio Grande do Sul e de Santa Catarina. 11. ed. "
                     + "Porto Alegre: SBCS - Núcleo Regional Sul, 2016. Tabela 5.2 (mesmos valores "
@@ -99,8 +100,12 @@ public enum AgronomicMethod {
                             + "Com restrição na camada de 10-20 cm (pH abaixo de 5,5 e Al de 30% ou mais), "
                             + "dose cheia para pH 6,0 incorporada, pelo SMP médio das camadas 0-10 e 10-20 cm",
                     "Em solos pouco tamponados (arenosos ou pobres em matéria orgânica, em geral SMP "
-                            + "acima de 6,3) o índice SMP pode subestimar a dose; o manual indica "
-                            + "equações por matéria orgânica e Al trocável, que esta calculadora não aplica",
+                            + "acima de 6,3) o índice SMP pode subestimar a dose; com MO (%) e Al (cmolc/dm3) "
+                            + "informados, a dose sai também pelas equações do item 5.2.1 (pH 5,5: -0,653 + "
+                            + "0,480 MO + 1,937 Al; pH 6,0: -0,516 + 0,805 MO + 2,435 Al; pH 6,5: -0,122 + "
+                            + "1,193 MO + 2,713 Al), com os mesmos ajustes de PRNT e aplicação. As duas doses "
+                            + "saem lado a lado: a textura, que decide, quem confere é o agrônomo; resultado "
+                            + "negativo vale zero",
                     "Calibrado para os solos do RS e de SC")),
 
     LIMING_ALUMINUM_CALCIUM_MAGNESIUM(

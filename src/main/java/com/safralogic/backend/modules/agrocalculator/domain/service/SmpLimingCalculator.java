@@ -16,11 +16,13 @@ import com.safralogic.backend.modules.agrocalculator.application.exception.AgroC
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingSteps;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LowBufferLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 
 /**
@@ -53,6 +55,21 @@ public class SmpLimingCalculator {
             "Índice SMP acima de 6,3: se o solo for arenoso ou pobre em matéria orgânica, a "
                     + "tabela pode subestimar a dose. Nesses solos o manual indica calcular pela "
                     + "matéria orgânica e pelo Al trocável.";
+    /**
+     * Manual 2016, item 5.2.1 (p. 72), para esses solos: NC (t/ha, PRNT 100%, 0-20 cm)
+     * = a + b × MO (%) + c × Al (cmolc/dm3), um trio por pH de referência.
+     */
+    private static final Map<TargetPh, LowBufferEquation> LOW_BUFFER_EQUATIONS = Map.of(
+            TargetPh.PH_5_5, new LowBufferEquation("-0.653", "0.480", "1.937"),
+            TargetPh.PH_6_0, new LowBufferEquation("-0.516", "0.805", "2.435"),
+            TargetPh.PH_6_5, new LowBufferEquation("-0.122", "1.193", "2.713"));
+    private static final String LOW_BUFFER_REFERENCE = "Manual RS/SC, 2016, item 5.2.1";
+
+    private record LowBufferEquation(BigDecimal intercept, BigDecimal organicMatter, BigDecimal aluminum) {
+        LowBufferEquation(String intercept, String organicMatter, String aluminum) {
+            this(new BigDecimal(intercept), new BigDecimal(organicMatter), new BigDecimal(aluminum));
+        }
+    }
     /**
      * Tabela 5.3 do manual: no plantio direto consolidado, sem restrição na camada
      * de 10-20 cm, a dose é ¼ da indicada pelo SMP para pH 6,0, em superfície e
@@ -106,12 +123,70 @@ public class SmpLimingCalculator {
         BigDecimal total = request.areaHectares() == null ? null
                 : dose.multiply(request.areaHectares()).setScale(SCALE, MODE);
 
+        List<CalculationStep> steps = new ArrayList<>(steps(smp, target, tabulatedDose, prnt, correctionFactor,
+                referenceDose, application, exactDose, dose, request.areaHectares()));
+        LowBufferLiming lowBuffer = lowBuffer(request, smp, target, prnt, correctionFactor, application, steps);
+
         return new SmpLiming(smp, target, tabulatedDose, prnt, correctionFactor.setScale(SCALE, MODE),
                 referenceDose.setScale(SCALE, MODE), application, dose, total, lowBufferWarning(smp),
-                noTillWarning(application),
-                steps(smp, target, tabulatedDose, prnt, correctionFactor, referenceDose, application,
-                        exactDose, dose, request.areaHectares()),
-                AgronomicMethod.LIMING_SMP_INDEX);
+                noTillWarning(application), lowBuffer, List.copyOf(steps), AgronomicMethod.LIMING_SMP_INDEX);
+    }
+
+    /**
+     * A dose pelas equações de MO e Al, só onde o manual as liga aos solos pouco
+     * tamponados (SMP acima de 6,3) e com os dois dados informados. Sai ao lado da
+     * tabela, não no lugar dela: o manual fala de solos arenosos ou pobres em MO,
+     * e a textura quem confere é o agrônomo. Os passos entram no fim da fita.
+     */
+    private static LowBufferLiming lowBuffer(SmpLimingDomainRequest request, BigDecimal smp, TargetPh target,
+            BigDecimal prnt, BigDecimal correctionFactor, LimeApplication application, List<CalculationStep> steps) {
+        BigDecimal organicMatter = request.organicMatterPercent();
+        CationUnit unit = request.aluminumUnit() == null ? CationUnit.CMOLC_DM3 : request.aluminumUnit();
+        BigDecimal aluminum = unit.toCmolcPerDm3(request.aluminum());
+        requireNotNegative(organicMatter, "A matéria orgânica não pode ser negativa: ");
+        requireNotNegative(aluminum, "O Al trocável não pode ser negativo: ");
+        if (smp.compareTo(LOW_BUFFER_SMP_THRESHOLD) <= 0 || organicMatter == null || aluminum == null) {
+            return null;
+        }
+
+        LowBufferEquation equation = LOW_BUFFER_EQUATIONS.get(target);
+        BigDecimal exactRequirement = equation.intercept()
+                .add(equation.organicMatter().multiply(organicMatter))
+                .add(equation.aluminum().multiply(aluminum));
+        // Calcário negativo não existe: o solo já está no pH de referência.
+        BigDecimal requirement = exactRequirement.max(BigDecimal.ZERO);
+        BigDecimal doseNumerator = requirement.multiply(ONE_HUNDRED);
+        BigDecimal referenceDose = doseNumerator.divide(prnt, PRECISION);
+        BigDecimal exactDose = application.apply(doseNumerator, prnt);
+        BigDecimal dose = exactDose.setScale(SCALE, MODE);
+        BigDecimal total = request.areaHectares() == null ? null
+                : dose.multiply(request.areaHectares()).setScale(SCALE, MODE);
+
+        String equationSubstitution = operand(equation.intercept()) + " + " + operand(equation.organicMatter())
+                + " × " + operand(organicMatter) + " + " + operand(equation.aluminum()) + " × " + operand(aluminum)
+                + " = " + (exactRequirement.signum() < 0
+                        ? operand(exactRequirement) + " → negativo vale 0"
+                        : rounded(exactRequirement, SCALE));
+        steps.add(new CalculationStep("NC pela MO e pelo Al (solo pouco tamponado)",
+                "NC = " + operand(equation.intercept()) + " + " + operand(equation.organicMatter()) + " × MO + "
+                        + operand(equation.aluminum()) + " × Al (pH " + target.getLabel() + ")",
+                equationSubstitution, requirement.setScale(SCALE, MODE), "t/ha (PRNT 100%)", LOW_BUFFER_REFERENCE));
+        steps.add(new CalculationStep("Dose pela MO e pelo Al para o PRNT", "NC × f",
+                result(requirement, SCALE) + " × " + operand(correctionFactor) + " = " + rounded(referenceDose, SCALE),
+                referenceDose.setScale(SCALE, MODE), "t/ha", LOW_BUFFER_REFERENCE));
+        steps.addAll(LimingSteps.adjustment("Quantidade pela MO e pelo Al a aplicar", referenceDose, application,
+                exactDose));
+        steps.addAll(LimingSteps.areaTotal("Total pela MO e pelo Al", dose, request.areaHectares()));
+
+        return new LowBufferLiming(organicMatter, aluminum, requirement.setScale(SCALE, MODE),
+                referenceDose.setScale(SCALE, MODE), dose, total);
+    }
+
+    private static void requireNotNegative(BigDecimal value, String message) {
+        if (value != null && value.signum() < 0) {
+            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
+                    message + value);
+        }
     }
 
     /**

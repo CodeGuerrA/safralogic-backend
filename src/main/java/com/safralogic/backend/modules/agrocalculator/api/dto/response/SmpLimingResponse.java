@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LowBufferLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,8 +26,26 @@ public record SmpLimingResponse(
         @Schema(description = "Aviso quando o método não é o da região da propriedade") String regionWarning,
         @Schema(description = "Aviso de solo pouco tamponado (SMP acima de 6,3), quando se aplica") String lowBufferWarning,
         @Schema(description = "Regra do plantio direto (Tabela 5.3) quando a profundidade é menor que 20 cm") String noTillWarning,
+        @Schema(description = "Dose pelas equações de MO e Al (solo pouco tamponado); ausente sem SMP acima de 6,3 ou sem MO e Al") LowBufferResponse lowBuffer,
         @Schema(description = "Fita de cálculo, na ordem da conta") List<CalculationStepResponse> steps,
         @Schema(description = "Método, fórmula, fonte e premissas") MethodReferenceResponse method) {
+
+    @Schema(description = "Calagem de solo pouco tamponado pelas equações do manual RS/SC (item 5.2.1)")
+    public record LowBufferResponse(
+            @Schema(description = "MO usada, em %", example = "1.5") @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal organicMatterPercent,
+            @Schema(description = "Al usado, em cmolc/dm3", example = "0.4") @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal aluminumCmolc,
+            @Schema(description = "NC da equação (PRNT 100%, 0-20 cm), em t/ha; zero quando a conta dá negativa", example = "1.67") @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal requirementTons,
+            @Schema(description = "NC corrigida pelo PRNT, em t/ha", example = "1.67") @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal referenceDosePerHectareTons,
+            @Schema(description = "Quantidade a aplicar pela equação, em t/ha", example = "1.67") @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal dosePerHectareTons,
+            @Schema(description = "Total para a área pela equação, em toneladas") @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal totalTons) {
+
+        static LowBufferResponse from(LowBufferLiming lowBuffer) {
+            return lowBuffer == null ? null
+                    : new LowBufferResponse(lowBuffer.organicMatterPercent(), lowBuffer.aluminumCmolc(),
+                            lowBuffer.requirementTons(), lowBuffer.referenceDosePerHectareTons(),
+                            lowBuffer.dosePerHectareTons(), lowBuffer.totalTons());
+        }
+    }
 
     public static SmpLimingResponse from(SmpLiming liming, SoilRegion region) {
         return new SmpLimingResponse(
@@ -42,6 +61,7 @@ public record SmpLimingResponse(
                 region.methodWarning(liming.method()),
                 liming.lowBufferWarning(),
                 liming.noTillWarning(),
+                LowBufferResponse.from(liming.lowBuffer()),
                 CalculationStepResponse.from(liming.steps()),
                 MethodReferenceResponse.from(liming.method()));
     }

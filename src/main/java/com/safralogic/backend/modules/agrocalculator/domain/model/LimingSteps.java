@@ -25,10 +25,16 @@ public final class LimingSteps {
      */
     public static List<CalculationStep> adjustment(BigDecimal referenceDose, LimeApplication application,
             BigDecimal exactDose) {
+        return adjustment("Quantidade a aplicar (QC)", referenceDose, application, exactDose);
+    }
+
+    /** O mesmo ajuste com outro rótulo, para uma segunda dose na mesma fita (SMP e equação). */
+    public static List<CalculationStep> adjustment(String label, BigDecimal referenceDose,
+            LimeApplication application, BigDecimal exactDose) {
         if (application.matchesReference()) {
             return List.of();
         }
-        return List.of(new CalculationStep("Quantidade a aplicar (QC)", "QC = NC × SC/100 × PF/20",
+        return List.of(new CalculationStep(label, "QC = NC × SC/100 × PF/20",
                 operand(referenceDose) + " × " + operand(application.coveredSurfacePercent()) + "/100 × "
                         + operand(application.incorporationDepthCm()) + "/20 = "
                         + rounded(exactDose, DOSE_SCALE),
@@ -40,11 +46,16 @@ public final class LimingSteps {
      * mesma conta que as calculadoras usam para totalTons; vazio sem área.
      */
     public static List<CalculationStep> areaTotal(BigDecimal dosePerHectare, BigDecimal areaHectares) {
+        return areaTotal("Total para a área", dosePerHectare, areaHectares);
+    }
+
+    /** O mesmo total com outro rótulo, para uma segunda dose na mesma fita. */
+    public static List<CalculationStep> areaTotal(String label, BigDecimal dosePerHectare, BigDecimal areaHectares) {
         if (areaHectares == null) {
             return List.of();
         }
         BigDecimal exactTotal = dosePerHectare.multiply(areaHectares);
-        return List.of(new CalculationStep("Total para a área", "Total = dose aplicada × área",
+        return List.of(new CalculationStep(label, "Total = dose aplicada × área",
                 result(dosePerHectare, DOSE_SCALE) + " × " + operand(areaHectares) + " = "
                         + rounded(exactTotal, DOSE_SCALE),
                 AgronomicRounding.round(exactTotal, DOSE_SCALE), "t", null));

@@ -131,7 +131,7 @@ class SoilCalculationHistoryControllerTest {
         when(saveService.saveSmpLiming(eq(7L), any(), eq("user-1"))).thenReturn(saved);
 
         SmpLimingRequest request = new SmpLimingRequest(new BigDecimal("6.5"), TargetPh.PH_6_0,
-                new BigDecimal("100"), null, null, "RS");
+                new BigDecimal("100"), null, null, "RS", null, null, null);
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
 
         ResponseEntity<SoilCalculationResponse> result = controller.saveSmpLiming(7L, request, jwt);

@@ -51,13 +51,18 @@ class CalculationResponseScaleJsonTest {
         SmpLimingResponse response = new SmpLimingResponse(
                 new BigDecimal("5.7"), "6,0", new BigDecimal("4.0"), new BigDecimal("80"),
                 new BigDecimal("1.25"), new BigDecimal("5.00"), null,
-                new BigDecimal("5.00"), new BigDecimal("50.00"), null, null, null, null, null);
+                new BigDecimal("5.00"), new BigDecimal("50.00"), null, null, null,
+                new SmpLimingResponse.LowBufferResponse(new BigDecimal("1.5"), new BigDecimal("0.40"),
+                        new BigDecimal("1.67"), new BigDecimal("2.08"), new BigDecimal("2.08"), null),
+                null, null);
 
         assertThat(json(response))
                 .contains("\"smpIndex\":\"5.7\"")
                 .contains("\"tabulatedDoseTons\":\"4.0\"")
                 .contains("\"dosePerHectareTons\":\"5.00\"")
-                .contains("\"totalTons\":\"50.00\"");
+                .contains("\"totalTons\":\"50.00\"")
+                .contains("\"requirementTons\":\"1.67\"")
+                .contains("\"aluminumCmolc\":\"0.40\"");
     }
 
     @Test
