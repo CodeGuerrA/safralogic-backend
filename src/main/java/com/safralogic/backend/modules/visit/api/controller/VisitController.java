@@ -75,10 +75,11 @@ public class VisitController {
         @ApiResponse(responseCode = "200", description = "Lista retornada")
         public ResponseEntity<Page<VisitResponse>> listVisitsByCycle(
                         @Parameter(description = "ID do ciclo", required = true) @PathVariable Long cycleId,
-                        @Parameter(hidden = true) Pageable pageable) {
+                        @Parameter(hidden = true) Pageable pageable,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.debug("Listando visitas do ciclo: cycleId={}", cycleId);
-                Page<VisitResponse> response = facade.listByCycle(cycleId, pageable).map(mapper::toResponse);
+                Page<VisitResponse> response = facade.listByCycle(cycleId, pageable, jwt.getSubject()).map(mapper::toResponse);
                 return ResponseEntity.ok(response);
         }
 
@@ -87,10 +88,11 @@ public class VisitController {
         @ApiResponse(responseCode = "200", description = "Lista retornada")
         public ResponseEntity<Page<VisitResponse>> listVisitsByField(
                         @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
-                        @Parameter(hidden = true) Pageable pageable) {
+                        @Parameter(hidden = true) Pageable pageable,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.debug("Listando visitas: fieldId={}", fieldId);
-                Page<VisitResponse> response = facade.listByField(fieldId, pageable).map(mapper::toResponse);
+                Page<VisitResponse> response = facade.listByField(fieldId, pageable, jwt.getSubject()).map(mapper::toResponse);
                 return ResponseEntity.ok(response);
         }
 
@@ -101,10 +103,11 @@ public class VisitController {
                         @ApiResponse(responseCode = "404", description = "Visita não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<VisitResponse> findById(
-                        @Parameter(description = "ID da visita", required = true) @PathVariable Long id) {
+                        @Parameter(description = "ID da visita", required = true) @PathVariable Long id,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.debug("Buscando visita: id={}", id);
-                return ResponseEntity.ok(mapper.toResponse(facade.findById(id)));
+                return ResponseEntity.ok(mapper.toResponse(facade.findById(id, jwt.getSubject())));
         }
 
         @PutMapping("/visits/{id}/finalize")
@@ -115,10 +118,11 @@ public class VisitController {
                         @ApiResponse(responseCode = "409", description = "Visita já finalizada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<VisitResponse> finalizeVisit(
-                        @Parameter(description = "ID da visita", required = true) @PathVariable Long id) {
+                        @Parameter(description = "ID da visita", required = true) @PathVariable Long id,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Finalizando visita: id={}", id);
-                Visit finalized = facade.finalizeVisit(new FinalizeVisitDomainRequest(id));
+                Visit finalized = facade.finalizeVisit(new FinalizeVisitDomainRequest(id), jwt.getSubject());
                 log.info("Visita finalizada: id={}, horaFim={}", id, finalized.getHoraFim());
                 return ResponseEntity.ok(mapper.toResponse(finalized));
         }
@@ -154,10 +158,11 @@ public class VisitController {
                         @ApiResponse(responseCode = "404", description = "Visita não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<Void> deleteVisit(
-                        @Parameter(description = "ID da visita", required = true) @PathVariable Long id) {
+                        @Parameter(description = "ID da visita", required = true) @PathVariable Long id,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Excluindo visita: id={}", id);
-                facade.deleteVisit(id);
+                facade.deleteVisit(id, jwt.getSubject());
                 return ResponseEntity.noContent().build();
         }
 
@@ -169,28 +174,30 @@ public class VisitController {
         })
         public ResponseEntity<VisitResponse> uploadPhoto(
                         @Parameter(description = "ID da visita", required = true) @PathVariable Long id,
-                        @RequestParam("file") MultipartFile file) {
+                        @RequestParam("file") MultipartFile file,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Upload de foto: visitId={}, fileName={}", id, file.getOriginalFilename());
-                Visit updated = facade.uploadPhoto(id, file);
+                Visit updated = facade.uploadPhoto(id, file, jwt.getSubject());
                 return ResponseEntity.ok(mapper.toResponse(updated));
         }
 
         @GetMapping("/visits/photos/{objectKey:.+}")
-        @Operation(summary = "Proxy de foto", description = "Serve a foto da visita armazenada no MinIO. Endpoint público (sem autenticação).")
+        @Operation(summary = "Proxy de foto", description = "Serve a foto da visita armazenada no MinIO, só para o dono do talhão da visita (SEC-02).")
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Foto retornada"),
                         @ApiResponse(responseCode = "404", description = "Foto não encontrada")
         })
         public ResponseEntity<InputStreamResource> getPhoto(
-                        @Parameter(description = "Chave do objeto no MinIO") @PathVariable String objectKey) {
+                        @Parameter(description = "Chave do objeto no MinIO") @PathVariable String objectKey,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.debug("Proxy de foto: objectKey={}", objectKey);
                 try {
                         MediaType mediaType = MediaType.parseMediaType(MediaTypeUtils.fromFilename(objectKey));
                         return ResponseEntity.ok()
                                         .contentType(mediaType)
-                                        .body(new InputStreamResource(facade.getPhoto(objectKey)));
+                                        .body(new InputStreamResource(facade.getPhoto(objectKey, jwt.getSubject())));
                 } catch (Exception e) {
                         log.warn("Foto não encontrada: {}", objectKey);
                         return ResponseEntity.notFound().build();

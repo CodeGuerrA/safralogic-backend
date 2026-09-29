@@ -19,6 +19,7 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.Vis
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import java.util.List;
 
 @Slf4j
 @Component
@@ -52,6 +53,13 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
             throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
                     "Erro ao listar visitas do ciclo", e);
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Visit> findAllWithPhoto(String objectKey) {
+        // Aspa de fechamento: a chave termina um item da lista JSON (sozinha ou no fim da URL antiga).
+        return repository.findAllByFotosContaining(objectKey + "\"").stream().map(mapper::toDomainEntity).toList();
     }
 
     @Override

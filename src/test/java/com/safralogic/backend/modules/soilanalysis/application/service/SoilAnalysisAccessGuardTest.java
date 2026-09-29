@@ -82,11 +82,10 @@ class SoilAnalysisAccessGuardTest {
                 .isInstanceOf(SoilAnalysisNotFoundException.class);
     }
 
-    /* Ciclo não guarda dono: vai do ciclo ao talhão e confere o talhão. */
+    /* Ciclo não guarda dono: a posse, conferida pelo módulo de ciclos, é a do talhão dele. */
     @Test
-    void cycle_isCheckedThroughItsField() {
-        when(cycleModuleFacade.findById(5L)).thenReturn(Cycle.builder().id(5L).fieldId(7L).build());
-        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
+    void cycle_isCheckedByTheCycleModule() {
+        when(cycleModuleFacade.findById(5L, "outro")).thenThrow(notTheOwner());
 
         assertThatThrownBy(() -> guard.requireOwnedCycle(5L, "outro")).isInstanceOf(FarmNotFoundException.class);
     }

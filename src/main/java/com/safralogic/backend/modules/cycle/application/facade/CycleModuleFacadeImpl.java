@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.cycle.application.service.CompleteCycleService;
 import com.safralogic.backend.modules.cycle.application.service.CreateCycleService;
-import com.safralogic.backend.modules.cycle.application.service.FindCycleByIdService;
+import com.safralogic.backend.modules.cycle.application.service.CycleAccessGuard;
 import com.safralogic.backend.modules.cycle.application.service.ListCyclesService;
 import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
@@ -23,29 +23,32 @@ public class CycleModuleFacadeImpl implements CycleModuleFacade {
     private final CreateCycleService createCycleService;
     private final CompleteCycleService completeCycleService;
     private final ListCyclesService listCyclesService;
-    private final FindCycleByIdService findCycleByIdService;
+    private final CycleAccessGuard guard;
 
     @Override
-    public Cycle createCycle(CreateCycleDomainRequest request) {
+    public Cycle createCycle(CreateCycleDomainRequest request, String userId) {
+        guard.requireOwnedField(request.fieldId(), userId);
         log.info("Facade: criando ciclo. fieldId={}", request.fieldId());
         return createCycleService.execute(request);
     }
 
     @Override
-    public Cycle completeCycle(CompleteCycleDomainRequest request) {
+    public Cycle completeCycle(CompleteCycleDomainRequest request, String userId) {
+        guard.requireOwned(request.cycleId(), userId);
         log.info("Facade: finalizando ciclo. id={}", request.cycleId());
         return completeCycleService.execute(request);
     }
 
     @Override
-    public List<Cycle> listCyclesByField(Long fieldId) {
+    public List<Cycle> listCyclesByField(Long fieldId, String userId) {
+        guard.requireOwnedField(fieldId, userId);
         log.debug("Facade: listando ciclos do talhao. fieldId={}", fieldId);
         return listCyclesService.execute(fieldId);
     }
 
     @Override
-    public Cycle findById(Long cycleId) {
+    public Cycle findById(Long cycleId, String userId) {
         log.debug("Facade: buscando ciclo por id. cycleId={}", cycleId);
-        return findCycleByIdService.execute(cycleId);
+        return guard.requireOwned(cycleId, userId);
     }
 }

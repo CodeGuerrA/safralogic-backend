@@ -41,7 +41,7 @@ public class ReportTools {
             @ToolParam(description = "ID do usuário autenticado") String userId) {
 
         Farm farm = farmFacade.findFarmById(farmId, userId);
-        Cycle cycle = cycleFacade.findById(cycleId);
+        Cycle cycle = cycleFacade.findById(cycleId, userId);
         List<Field> fields = fieldIds.stream()
                 .map(id -> fieldFacade.findFieldById(id, userId))
                 .collect(Collectors.toList());
@@ -64,7 +64,9 @@ public class ReportTools {
 
     @Tool(description = "Busca o histórico de visitas técnicas (diagnósticos e fotos) realizadas no ciclo atual.")
     public List<Visit> getVisitLogs(
-            @ToolParam(description = "ID do ciclo/safra") Long cycleId) {
-        return visitFacade.listByCycle(cycleId, PageRequest.of(0, 50)).getContent();
+            @ToolParam(description = "ID do ciclo/safra") Long cycleId,
+            @ToolParam(description = "ID do usuário autenticado") String userId) {
+        // SEC-02: a posse do ciclo é conferida. O userId ainda vem do modelo (SEC-04).
+        return visitFacade.listByCycle(cycleId, PageRequest.of(0, 50), userId).getContent();
     }
 }

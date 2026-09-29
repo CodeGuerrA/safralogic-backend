@@ -36,9 +36,9 @@ public class SoilAnalysisAccessGuard {
         fieldModuleFacade.findFieldById(fieldId, userId);
     }
 
-    /** O ciclo não guarda dono: a posse é a do talhão do ciclo. */
+    /** O ciclo não guarda dono: a posse, conferida pelo módulo de ciclos, é a do talhão dele. */
     public void requireOwnedCycle(Long cycleId, String userId) {
-        requireOwnedField(cycleModuleFacade.findById(cycleId).getFieldId(), userId);
+        cycleModuleFacade.findById(cycleId, userId);
     }
 
     /** O PDF é pedido pela chave do objeto: ela precisa ser de um laudo do usuário. */

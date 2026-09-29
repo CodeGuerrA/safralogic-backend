@@ -199,9 +199,9 @@ public class GerarPdf {
         // usuário para imprimir as visitas dele no PDF.
         Set<Long> ownedFieldIds = fields.stream().map(Field::getId).collect(Collectors.toSet());
 
-        Cycle cycle = loadOwnedCycle(request.getCycleId(), ownedFieldIds);
+        Cycle cycle = loadOwnedCycle(request.getCycleId(), userId, ownedFieldIds);
 
-        List<Visit> visits = loadVisits(request, ownedFieldIds).stream()
+        List<Visit> visits = loadVisits(request, userId, ownedFieldIds).stream()
                 .filter(visit -> ownedFieldIds.contains(visit.getFieldId()))
                 .filter(visit -> withinPeriod(visit.getDate(), request))
                 .sorted(Comparator.comparing(Visit::getDate, Comparator.nullsLast(Comparator.reverseOrder())))
@@ -222,11 +222,11 @@ public class GerarPdf {
      * em silêncio, porque só um request forjado informa ciclo de outro dono — e
      * mesmo o nome e a cultura dele já seriam vazamento.
      */
-    private Cycle loadOwnedCycle(Long cycleId, Set<Long> ownedFieldIds) {
+    private Cycle loadOwnedCycle(Long cycleId, String userId, Set<Long> ownedFieldIds) {
         if (cycleId == null) {
             return null;
         }
-        Cycle cycle = cycleFacade.findById(cycleId);
+        Cycle cycle = cycleFacade.findById(cycleId, userId);
         if (cycle == null || !ownedFieldIds.contains(cycle.getFieldId())) {
             throw new IllegalArgumentException("Ciclo informado não pertence aos talhões selecionados.");
         }
@@ -238,13 +238,14 @@ public class GerarPdf {
      * talhões do usuário. Sem safra, busca pelos talhões CONFIRMADOS como dele,
      * não pelos ids que vieram no request.
      */
-    private List<Visit> loadVisits(ReportRequestDTO request, Set<Long> ownedFieldIds) {
+    private List<Visit> loadVisits(ReportRequestDTO request, String userId, Set<Long> ownedFieldIds) {
         if (request.getCycleId() != null) {
-            return fetchAllPages(pageable -> visitFacade.listByCycle(request.getCycleId(), pageable), "visitas");
+            return fetchAllPages(pageable -> visitFacade.listByCycle(request.getCycleId(), pageable, userId),
+                    "visitas");
         }
         List<Visit> visits = new ArrayList<>();
         for (Long fieldId : ownedFieldIds) {
-            visits.addAll(fetchAllPages(pageable -> visitFacade.listByField(fieldId, pageable), "visitas"));
+            visits.addAll(fetchAllPages(pageable -> visitFacade.listByField(fieldId, pageable, userId), "visitas"));
         }
         return visits;
     }
@@ -575,7 +576,8 @@ public class GerarPdf {
     public byte[] gerarPdfRelatorioAi(ReportRequestDTO request, AiReportResponseDTO aiData, String userId)
             throws IOException {
         Farm farm = farmFacade.findFarmById(request.getFarmId(), userId);
-        Cycle cycle = cycleFacade.findById(request.getCycleId());
+        // O ciclo passa pela posse (SEC-02): nome e cultura de ciclo alheio também são vazamento.
+        Cycle cycle = cycleFacade.findById(request.getCycleId(), userId);
         List<Field> fields = request.getFieldIds().stream()
                 .map(id -> fieldFacade.findFieldById(id, userId))
                 .toList();

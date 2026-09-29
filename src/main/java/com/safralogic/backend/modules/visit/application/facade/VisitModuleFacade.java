@@ -11,14 +11,18 @@ import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainReques
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
+/**
+ * Entrada do módulo de visitas. Toda operação confere a posse do talhão (SEC-02):
+ * outro usuário recebe "não encontrado" e nada é lido, alterado ou excluído.
+ */
 public interface VisitModuleFacade {
     Visit createVisit(CreateVisitDomainRequest request);
-    Visit finalizeVisit(FinalizeVisitDomainRequest request);
-    Visit findById(Long id);
-    Page<Visit> listByField(Long fieldId, Pageable pageable);
-    Page<Visit> listByCycle(Long cycleId, Pageable pageable);
+    Visit finalizeVisit(FinalizeVisitDomainRequest request, String userId);
+    Visit findById(Long id, String userId);
+    Page<Visit> listByField(Long fieldId, Pageable pageable, String userId);
+    Page<Visit> listByCycle(Long cycleId, Pageable pageable, String userId);
     Visit updateVisit(UpdateVisitDomainRequest request, String usuarioId);
-    void deleteVisit(Long id);
-    Visit uploadPhoto(Long visitId, MultipartFile file);
-    InputStream getPhoto(String objectKey);
+    void deleteVisit(Long id, String userId);
+    Visit uploadPhoto(Long visitId, MultipartFile file, String userId);
+    InputStream getPhoto(String objectKey, String userId);
 }

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
+import java.util.List;
 
 @Repository
 public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long> {
@@ -17,4 +18,7 @@ public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long> {
     Page<VisitJpaEntity> findAllByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
 
     boolean existsByCycleIdAndStatus(Long cycleId, VisitStatus status);
+
+    /** Containing escapa os curingas do LIKE: a chave é procurada como texto literal. */
+    List<VisitJpaEntity> findAllByFotosContaining(String text);
 }

@@ -1,0 +1,83 @@
+package com.safralogic.backend.modules.cycle.application.facade;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.safralogic.backend.modules.cycle.application.service.CompleteCycleService;
+import com.safralogic.backend.modules.cycle.application.service.CreateCycleService;
+import com.safralogic.backend.modules.cycle.application.service.CycleAccessGuard;
+import com.safralogic.backend.modules.cycle.application.service.ListCyclesService;
+import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
+import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
+import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+
+/**
+ * SEC-02: cada entrada do módulo de ciclos confere a posse antes de agir. Outro
+ * usuário recebe a recusa do guarda e nenhum serviço é chamado.
+ */
+@ExtendWith(MockitoExtension.class)
+class CycleModuleFacadeAccessTest {
+
+    @Mock private CycleAccessGuard guard;
+    @Mock private CreateCycleService createCycleService;
+    @Mock private CompleteCycleService completeCycleService;
+    @Mock private ListCyclesService listCyclesService;
+
+    @InjectMocks private CycleModuleFacadeImpl facade;
+
+    private static FarmNotFoundException notTheOwner() {
+        return new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 3L);
+    }
+
+    @Test
+    void create_inAnotherUsersField_createsNothing() {
+        doThrow(notTheOwner()).when(guard).requireOwnedField(7L, "outro");
+
+        assertThatThrownBy(() -> facade.createCycle(new CreateCycleDomainRequest(7L), "outro"))
+                .isInstanceOf(FarmNotFoundException.class);
+        verifyNoInteractions(createCycleService);
+    }
+
+    @Test
+    void complete_anotherUsersCycle_completesNothing() {
+        when(guard.requireOwned(5L, "outro")).thenThrow(notTheOwner());
+
+        assertThatThrownBy(() -> facade.completeCycle(new CompleteCycleDomainRequest(5L), "outro"))
+                .isInstanceOf(FarmNotFoundException.class);
+        verifyNoInteractions(completeCycleService);
+    }
+
+    @Test
+    void complete_byTheOwner_checksBeforeCompleting() {
+        CompleteCycleDomainRequest request = new CompleteCycleDomainRequest(5L);
+        when(guard.requireOwned(5L, "dono")).thenReturn(Cycle.builder().id(5L).fieldId(7L).build());
+
+        facade.completeCycle(request, "dono");
+
+        InOrder order = inOrder(guard, completeCycleService);
+        order.verify(guard).requireOwned(5L, "dono");
+        order.verify(completeCycleService).execute(request);
+    }
+
+    @Test
+    void list_andFind_ofAnotherUser_readNothing() {
+        doThrow(notTheOwner()).when(guard).requireOwnedField(7L, "outro");
+        when(guard.requireOwned(5L, "outro")).thenThrow(notTheOwner());
+
+        assertThatThrownBy(() -> facade.listCyclesByField(7L, "outro")).isInstanceOf(FarmNotFoundException.class);
+        assertThatThrownBy(() -> facade.findById(5L, "outro")).isInstanceOf(FarmNotFoundException.class);
+        verifyNoInteractions(listCyclesService);
+    }
+}

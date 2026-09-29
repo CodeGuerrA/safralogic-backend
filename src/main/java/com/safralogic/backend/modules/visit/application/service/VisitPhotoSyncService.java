@@ -32,12 +32,20 @@ public class VisitPhotoSyncService {
                     .map(ObjectKeyUtils::extractObjectKey)
                     .toList();
 
-            Set<String> remainingSet = new HashSet<>(remainingKeys);
+            // Só remove ou reordena o que a visita já tem: chave nova pela edição
+            // deixaria "adotar" a foto de outro usuário e baixá-la (SEC-02).
+            Set<String> currentSet = new HashSet<>(normalizedCurrentKeys);
+            List<String> keptKeys = remainingKeys.stream()
+                    .map(ObjectKeyUtils::extractObjectKey)
+                    .filter(currentSet::contains)
+                    .distinct()
+                    .toList();
+            Set<String> keptSet = new HashSet<>(keptKeys);
             List<String> removedKeys = normalizedCurrentKeys.stream()
-                    .filter(key -> !remainingSet.contains(key))
+                    .filter(key -> !keptSet.contains(key))
                     .toList();
 
-            visit.addFoto(objectMapper.writeValueAsString(remainingKeys));
+            visit.addFoto(objectMapper.writeValueAsString(keptKeys));
 
             removedKeys.forEach(this::deleteSilently);
         } catch (Exception e) {
