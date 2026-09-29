@@ -18,7 +18,7 @@ public record CropDefaultsResponse(
     public record LimingTargetResponse(
             @Schema(description = "pH de referência do método SMP (RS/SC)", example = "PH_6_0") String targetPh,
             @Schema(description = "V2 do método da saturação por bases, em %", example = "60") Integer targetBaseSaturation,
-            @Schema(description = "Cultura do Quadro 8.1 (MG), que dá o mt e o X do método do Al e Ca+Mg", example = "COFFEE") String limingCrop,
+            @Schema(description = "Linha do Quadro 8.1 (MG), com o mt e o X do método do Al e Ca+Mg") LimingCropResponse limingCrop,
             @Schema(description = "Manual e tabela de onde o valor saiu", example = "Manual RS/SC, 2016, Tabela 5.1") String source,
             @Schema(description = "Observação do manual que muda a escolha") String note) {
 
@@ -26,7 +26,7 @@ public record CropDefaultsResponse(
             return new LimingTargetResponse(
                     target.targetPh() == null ? null : target.targetPh().name(),
                     target.targetBaseSaturation(),
-                    target.limingCrop() == null ? null : target.limingCrop().name(),
+                    target.limingCrop() == null ? null : LimingCropResponse.from(target.limingCrop()),
                     target.source(),
                     target.note());
         }

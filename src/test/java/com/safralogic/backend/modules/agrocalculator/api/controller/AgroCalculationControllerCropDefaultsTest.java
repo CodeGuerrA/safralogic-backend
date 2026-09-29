@@ -51,12 +51,14 @@ class AgroCalculationControllerCropDefaultsTest {
                 .andExpect(jsonPath("$..limestonePrnt").doesNotExist());
     }
 
-    /* Quadro 8.1: café, Ve 60. */
+    /* Quadro 8.1: café, mt 25, X 3,5, Ve 60 — a linha inteira, para a tela preencher o mt e o X. */
     @Test
     void minasGerais_coffee_returnsTheQuadroRow() throws Exception {
         mockMvc.perform(get(URL).param("uf", "MG").param("crop", "café").with(jwt()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.liming.limingCrop").value("COFFEE"))
+                .andExpect(jsonPath("$.liming.limingCrop.code").value("COFFEE"))
+                .andExpect(jsonPath("$.liming.limingCrop.maxAluminumSaturation").value(25))
+                .andExpect(jsonPath("$.liming.limingCrop.requiredCalciumMagnesium").value("3.5"))
                 .andExpect(jsonPath("$.liming.targetBaseSaturation").value(60))
                 .andExpect(jsonPath("$.gypsum.cropCycleType").value("PERENNIAL"));
     }
