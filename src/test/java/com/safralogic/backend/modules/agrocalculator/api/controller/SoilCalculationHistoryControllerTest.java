@@ -19,6 +19,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.AluminumCalciumMagnesiumLimingRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.Boletim100GypsumRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.SmpLimingRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilCalculationResponse;
 import com.safralogic.backend.modules.agrocalculator.application.service.DeleteSoilCalculationService;
@@ -29,6 +30,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMetho
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
 
 /**
  * Contrato HTTP do histórico: 201, delegação ao service com o subject do JWT
@@ -117,5 +119,26 @@ class SoilCalculationHistoryControllerTest {
         assertThat(result.getBody().id()).isEqualTo(44L);
         assertThat(result.getBody().method()).isEqualTo("GYPSUM_BOLETIM_100");
         assertThat(result.getBody().source()).contains("Boletim Técnico, 100");
+    }
+
+    @Test
+    void saveSmpLiming_validRequest_retorna201EDelegaAoServiceComOSubjectDoJwt() {
+        SoilCalculation saved = SoilCalculation.of(
+                7L, null, AgronomicMethod.LIMING_SMP_INDEX,
+                Map.of("smpIndex", new BigDecimal("6.5")),
+                Map.of("dosePerHectareTons", new BigDecimal("1.1")),
+                "user-1").toBuilder().id(45L).build();
+        when(saveService.saveSmpLiming(eq(7L), any(), eq("user-1"))).thenReturn(saved);
+
+        SmpLimingRequest request = new SmpLimingRequest(new BigDecimal("6.5"), TargetPh.PH_6_0,
+                new BigDecimal("100"), null, null, "RS");
+        Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
+
+        ResponseEntity<SoilCalculationResponse> result = controller.saveSmpLiming(7L, request, jwt);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(result.getBody().id()).isEqualTo(45L);
+        assertThat(result.getBody().method()).isEqualTo("LIMING_SMP_INDEX");
+        assertThat(result.getBody().source()).contains("2016");
     }
 }

@@ -23,12 +23,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
+import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationSavePort;
 import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
@@ -36,6 +39,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100Gy
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
@@ -75,8 +79,54 @@ class SaveSoilCalculationServiceTest {
     @Spy
     private final Boletim100GypsumCalculator boletim100GypsumCalculator = new Boletim100GypsumCalculator();
 
+    @Spy
+    private final SmpLimingCalculator smpLimingCalculator = new SmpLimingCalculator();
+
     @InjectMocks
     private SaveSoilCalculationService service;
+
+    /**
+     * Manual RS/SC 2016, Tabela 5.2: SMP 6,5 com pH 6,0 → 1,1 t/ha (PRNT 100%), com o aviso de
+     * solo pouco tamponado (SMP acima de 6,3); incorporação a 10 cm lembra a regra do plantio direto.
+     */
+    private static SmpLimingDomainRequest smpRequest() {
+        return new SmpLimingDomainRequest(new BigDecimal("6.5"), TargetPh.PH_6_0, new BigDecimal("100"),
+                null, LimeApplication.of(new BigDecimal("10"), new BigDecimal("100")));
+    }
+
+    @Test
+    void saveSmpLiming_fieldOfAnotherUser_lancaFieldNotFoundENaoGrava() {
+        when(fieldModuleFacade.findFieldById(7L, "outro-user"))
+                .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
+
+        assertThatThrownBy(() -> service.saveSmpLiming(7L, smpRequest(), "outro-user"))
+                .isInstanceOf(FieldNotFoundException.class);
+
+        verify(savePort, never()).save(any());
+    }
+
+    /* O card pede o snapshot com a fita, a aplicação e os dois avisos do SMP. */
+    @Test
+    void saveSmpLiming_validRequest_gravaAFitaAAplicacaoEOsAvisosCalculadosNoServidor() {
+        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
+        when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.saveSmpLiming(7L, smpRequest(), "user-1");
+
+        ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
+        verify(savePort).save(captor.capture());
+        SoilCalculation saved = captor.getValue();
+
+        assertThat(saved.getMethod()).isEqualTo(AgronomicMethod.LIMING_SMP_INDEX);
+        assertThat(saved.getSource()).contains("2016");
+        assertThat(saved.getInput().get("smpIndex").toString()).isEqualTo("6.5");
+        assertThat(saved.getResult().get("tabulatedDoseTons").toString()).isEqualTo("1.1");
+        assertThat(saved.getResult()).containsKeys("application", "steps", "dosePerHectareTons");
+        assertThat(saved.getResult().get("lowBufferWarning").toString()).contains("6,3");
+        assertThat(saved.getResult().get("noTillWarning")).isNotNull();
+        assertThat(saved.getResult()).doesNotContainKey("method");
+    }
 
     /** Café em SP: argila 600 g/kg → 3.600 kg/ha; Ca 3 mmolc/dm3 abaixo de 4 indica. */
     private static Boletim100GypsumDomainRequest boletim100GypsumRequest() {

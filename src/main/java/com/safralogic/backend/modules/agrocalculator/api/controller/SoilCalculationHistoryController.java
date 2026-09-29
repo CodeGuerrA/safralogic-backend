@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.request.AluminumCal
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.Boletim100GypsumRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.GypsumRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequirementRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.SmpLimingRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilCalculationResponse;
 import com.safralogic.backend.modules.agrocalculator.application.service.DeleteSoilCalculationService;
@@ -111,6 +112,26 @@ public class SoilCalculationHistoryController {
         log.info("Gravando calagem pelo Al e Ca+Mg no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
                 saveService.saveAluminumCalciumMagnesiumLiming(fieldId, request.toDomain(), jwt.getSubject())));
+    }
+
+    @PostMapping("/fields/{fieldId}/agro-calculations/liming-smp")
+    @Operation(summary = "Calcula e grava a calagem pelo índice SMP no histórico do talhão", description = """
+            Recalcula no servidor a partir da entrada (o cliente nunca envia o resultado) e grava a
+            fita, a aplicação e os avisos de solo pouco tamponado e do plantio direto.
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Cálculo gravado"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos para o cálculo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Talhão não encontrado para este usuário", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<SoilCalculationResponse> saveSmpLiming(
+            @PathVariable Long fieldId,
+            @RequestBody @Valid SmpLimingRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        log.info("Gravando calagem pelo SMP no histórico: fieldId={}", fieldId);
+        return created(SoilCalculationResponse.from(
+                saveService.saveSmpLiming(fieldId, request.toDomain(), jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/gypsum")
