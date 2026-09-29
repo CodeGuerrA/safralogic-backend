@@ -30,7 +30,6 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtract
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
-import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
 import com.safralogic.backend.shared.util.BrazilDateTime;
 
@@ -57,7 +56,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ExtractSoilAnalysisService {
 
     private final SoilReportExtractionPort extractionPort;
-    private final SoilAnalysisLayerRepository layerRepository;
+    private final SoilAnalysisExtractionWriter writer;
     private final FindSoilAnalysisService findSoilAnalysisService;
     private final GetSoilAnalysisPdfService getPdfService;
     private final SoilAnalysisSavePort savePort;
@@ -81,14 +80,9 @@ public class ExtractSoilAnalysisService {
                 camadas.add(converterCamada(soilAnalysisId, laudo.layers().get(i), i));
             }
 
-            // A constraint de profundidade já barra duplicata; apagar antes deixa o
-            // reprocessamento idempotente mesmo quando o laudo muda de camadas.
-            layerRepository.deleteAllBySoilAnalysisId(soilAnalysisId);
-            layerRepository.saveAll(camadas);
-
-            // O domínio é imutável (@Builder(toBuilder = true), sem @Setter):
-            // muda-se por cópia, não por mutação.
-            savePort.save(analise.toBuilder()
+            // Trocar as camadas deixa o reprocessamento idempotente mesmo quando o
+            // laudo muda de camadas. O domínio é imutável: muda-se por cópia.
+            writer.replace(soilAnalysisId, camadas, analise.toBuilder()
                     .labName(laudo.labName())
                     .rawExtraction(serializar(laudo))
                     .extractionStatus(ExtractionStatus.EXTRACTED)

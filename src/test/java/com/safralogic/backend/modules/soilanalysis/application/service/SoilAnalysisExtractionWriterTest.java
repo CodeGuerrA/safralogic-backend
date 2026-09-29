@@ -1,0 +1,93 @@
+package com.safralogic.backend.modules.soilanalysis.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisRepository;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.adapter.SoilAnalysisPersistenceAdapter;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisJpaEntity;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisPersistenceMapperImpl;
+
+/**
+ * Reprocessar um laudo já lido troca as camadas: apagar as antigas exige
+ * transação (sem ela o Spring Data recusa o remove), e a linha nova tem a mesma
+ * chave (laudo, linha) da apagada — o delete precisa chegar ao banco antes do
+ * insert. O teste roda SEM a transação do @DataJpaTest, como o serviço roda de
+ * verdade (a chamada à IA fica fora de transação de propósito).
+ */
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+// raw_extraction é jsonb no Postgres: no H2, um domínio equivalente.
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:extraction-writer;DB_CLOSE_DELAY=-1;"
+        + "INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON")
+@Import({ SoilAnalysisExtractionWriter.class, SoilAnalysisPersistenceAdapter.class,
+        SoilAnalysisPersistenceMapperImpl.class })
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class SoilAnalysisExtractionWriterTest {
+
+    @Autowired private SoilAnalysisExtractionWriter writer;
+    @Autowired private SoilAnalysisRepository analysisRepository;
+    @Autowired private SoilAnalysisLayerRepository layerRepository;
+
+    private Long analysisId;
+
+    @BeforeEach
+    void readOnce() {
+        analysisId = analysisRepository.save(SoilAnalysisJpaEntity.builder()
+                .fieldId(1L).fileName("laudo.pdf").objectKey("k-" + System.nanoTime())
+                .extractionStatus(ExtractionStatus.EXTRACTED).build()).getId();
+        layerRepository.save(layer(new BigDecimal("0.3")));
+    }
+
+    @AfterEach
+    void clean() {
+        layerRepository.deleteAll();
+        analysisRepository.deleteAll();
+    }
+
+    private SoilAnalysisLayerJpaEntity layer(BigDecimal potassium) {
+        return SoilAnalysisLayerJpaEntity.builder()
+                .soilAnalysisId(analysisId).rowIndex(0).depthFromCm(0).depthToCm(20)
+                .potassium(potassium)
+                .readings(Map.of(EditableLayerField.POTASSIUM,
+                        new LayerReading(new BigDecimal("78"), LayerReadingUnit.MG_DM3)))
+                .build();
+    }
+
+    @Test
+    void rereading_replacesTheLayersAndMarksTheReportExtracted() {
+        SoilAnalysis reviewed = SoilAnalysis.builder().id(analysisId).fieldId(1L).fileName("laudo.pdf")
+                .objectKey(analysisRepository.findById(analysisId).orElseThrow().getObjectKey())
+                .extractionStatus(ExtractionStatus.EXTRACTED).labName("Lab X").build();
+
+        writer.replace(analysisId, List.of(layer(new BigDecimal("0.1995"))), reviewed);
+
+        List<SoilAnalysisLayerJpaEntity> layers = layerRepository.findAll();
+        assertThat(layers).hasSize(1);
+        assertThat(layers.get(0).getPotassium()).isEqualByComparingTo("0.1995");
+        assertThat(layers.get(0).getReadings()).containsEntry(EditableLayerField.POTASSIUM,
+                new LayerReading(new BigDecimal("78"), LayerReadingUnit.MG_DM3));
+        assertThat(analysisRepository.findById(analysisId).orElseThrow().getLabName()).isEqualTo("Lab X");
+    }
+}

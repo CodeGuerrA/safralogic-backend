@@ -2,9 +2,9 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 
 import java.io.ByteArrayInputStream;
@@ -17,7 +17,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -45,7 +44,6 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerFie
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
-import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
 
 @ExtendWith(MockitoExtension.class)
@@ -53,7 +51,7 @@ import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.ent
 class ExtractSoilAnalysisServiceTest {
 
     @Mock private SoilReportExtractionPort extractionPort;
-    @Mock private SoilAnalysisLayerRepository layerRepository;
+    @Mock private SoilAnalysisExtractionWriter writer;
     @Mock private FindSoilAnalysisService findSoilAnalysisService;
     @Mock private GetSoilAnalysisPdfService getPdfService;
     @Mock private SoilAnalysisSavePort savePort;
@@ -63,7 +61,7 @@ class ExtractSoilAnalysisServiceTest {
     @BeforeEach
     void setUp() {
         service = new ExtractSoilAnalysisService(
-                extractionPort, layerRepository, findSoilAnalysisService, getPdfService,
+                extractionPort, writer, findSoilAnalysisService, getPdfService,
                 savePort, new CationConcentrationConverter(), new LayerReconciler(),
                 new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper());
 
@@ -88,7 +86,7 @@ class ExtractSoilAnalysisServiceTest {
     @SuppressWarnings("unchecked")
     private List<SoilAnalysisLayerJpaEntity> camadasGravadas() {
         ArgumentCaptor<List<SoilAnalysisLayerJpaEntity>> captor = ArgumentCaptor.forClass(List.class);
-        verify(layerRepository).saveAll(captor.capture());
+        verify(writer).replace(eq(1L), captor.capture(), any());
         return captor.getValue();
     }
 
@@ -103,7 +101,7 @@ class ExtractSoilAnalysisServiceTest {
         service.execute(1L);
 
         ArgumentCaptor<SoilAnalysis> salvo = ArgumentCaptor.forClass(SoilAnalysis.class);
-        verify(savePort).save(salvo.capture());
+        verify(writer).replace(eq(1L), anyList(), salvo.capture());
         assertThat(salvo.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.EXTRACTED);
         assertThat(salvo.getValue().getReviewedBy()).isNull();
         assertThat(salvo.getValue().getReviewedAt()).isNull();
@@ -303,7 +301,7 @@ class ExtractSoilAnalysisServiceTest {
         service.execute(1L);
 
         ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
-        verify(savePort).save(captor.capture());
+        verify(writer).replace(eq(1L), anyList(), captor.capture());
         assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.EXTRACTED);
         assertThat(captor.getValue().getLabName()).isEqualTo("Lab X");
         assertThat(captor.getValue().getRawExtraction()).contains("Lab X");
@@ -318,16 +316,5 @@ class ExtractSoilAnalysisServiceTest {
         ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
         verify(savePort).save(captor.capture());
         assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.FAILED);
-    }
-
-    @Test
-    void execute_reprocessing_apagaCamadasAntigasAntesDeGravar() {
-        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
-
-        service.execute(1L);
-
-        InOrder ordem = inOrder(layerRepository);
-        ordem.verify(layerRepository).deleteAllBySoilAnalysisId(1L);
-        ordem.verify(layerRepository).saveAll(anyList());
     }
 }
