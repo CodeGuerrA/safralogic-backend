@@ -198,13 +198,14 @@
 **Referência de mercado (2026-09-28):** o SoilTune oferece "alvo rápido por cultura" como lista opcional ao lado do pH-alvo. Superar: aqui o alvo vem da cultura já cadastrada no talhão, com a fonte e a tabela visíveis, e nunca toca no PRNT.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** calculadora, UX
 
-### CALC-10 · Custo da correção: preço do produto → custo por hectare e do talhão
+### CALC-10 · Custo da correção: preço do produto → custo por hectare e do talhão — ✅ concluída em 2026-09-29 (backend e tela)
 **Por quê:** o agrônomo entrega ao produtor quanto comprar **e quanto vai custar**. Referência de mercado (SoilTune, 2026-09-28) já mostra o custo; aqui ele sai do mesmo cálculo auditável.
 **Critérios de aceite**
-- [ ] Entrada opcional: preço do calcário (R$/t) e do gesso (R$/t), frete opcional (R$/t); nunca pré-preenchidos (preço é do fornecedor, como o PRNT é do calcário).
-- [ ] Saída: custo por hectare e do talhão, a partir da dose **aplicada** já arredondada (a que se compra), com o passo na fita ("5,62 t/ha × R$ 180,00/t = R$ 1.011,60/ha").
-- [ ] Dinheiro em `BigDecimal` com 2 casas e NBR 5891, igual às doses; moeda formatada em pt-BR no frontend.
-- [ ] Sem preço informado, o cálculo continua igual e o passo de custo não aparece.
+- [x] Entrada opcional: preço do calcário (R$/t) e do gesso (R$/t), frete opcional (R$/t); nunca pré-preenchidos (preço é do fornecedor, como o PRNT é do calcário).
+- [x] Saída: custo por hectare e do talhão, a partir da dose **aplicada** já arredondada (a que se compra), com o passo na fita ("5,62 t/ha × R$ 180,00/t = R$ 1.011,60/ha").
+- [x] Dinheiro em `BigDecimal` com 2 casas e NBR 5891, igual às doses; moeda formatada em pt-BR no frontend.
+- [x] Sem preço informado, o cálculo continua igual e o passo de custo não aparece.
+**Como ficou:** `price` opcional (preço e frete) nos cinco métodos com corretivo (V%, SMP, Al/Ca+Mg, gesso CT 32 e Boletim 100) e `cost` na resposta: preço posto = preço + frete; custo/ha = dose aplicada × preço posto; talhão = total comprado × preço posto; no calcário, também a **tonelada efetiva** = preço posto × 100 / PRNT (prática brasileira para comparar calcários — Gismonti; Aegro), aprovada pelo Carlos. Uma peça só (`CorrectionCosts`) para todos; `ProductPrice` guarda as regras (preço > 0, frete ≥ 0, frete sem preço recusado). Sem `Money` com moeda: uma moeda só, sem soma entre dinheiros. No SMP, o custo é o da dose da tabela (a da equação fica sem custo, por decisão). Tela: grupo "Custo da correção" no calcário e no gesso; visor com custo/ha, do talhão e tonelada efetiva. Conferido na stack real (R$ 920,00/ha no exemplo V% do manual com R$ 180 + 20).
 **Âncoras:** `LimingSteps`, `LimingRequirementCalculator`, `SmpLimingCalculator`, `GypsumRequirementCalculator`; tela Instrumento.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, recomendação
 
