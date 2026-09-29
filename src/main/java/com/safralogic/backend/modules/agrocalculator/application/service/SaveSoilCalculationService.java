@@ -8,12 +8,14 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationSavePort;
+import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
@@ -60,6 +62,7 @@ public class SaveSoilCalculationService {
     private final LimingRequirementCalculator limingRequirementCalculator;
     private final GypsumRequirementCalculator gypsumRequirementCalculator;
     private final CationBalanceCalculator cationBalanceCalculator;
+    private final AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesiumLimingCalculator;
 
     public SoilCalculation saveFertilityIndices(Long fieldId, SoilSample sample, String userId) {
         return persist(fieldId, userId, AgronomicMethod.SOIL_FERTILITY_INDICES,
@@ -74,6 +77,12 @@ public class SaveSoilCalculationService {
     public SoilCalculation saveLiming(Long fieldId, LimingRequirementDomainRequest request, String userId) {
         return persist(fieldId, userId, AgronomicMethod.LIMING_BASE_SATURATION,
                 request, limingRequirementCalculator.calculate(request));
+    }
+
+    public SoilCalculation saveAluminumCalciumMagnesiumLiming(Long fieldId,
+            AluminumCalciumMagnesiumLimingDomainRequest request, String userId) {
+        return persist(fieldId, userId, AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM,
+                request, aluminumCalciumMagnesiumLimingCalculator.calculate(request));
     }
 
     public SoilCalculation saveGypsum(Long fieldId, GypsumRequirementDomainRequest request, String userId) {

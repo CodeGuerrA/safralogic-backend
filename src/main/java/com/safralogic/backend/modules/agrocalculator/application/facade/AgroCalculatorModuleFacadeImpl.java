@@ -2,13 +2,16 @@ package com.safralogic.backend.modules.agrocalculator.application.facade;
 
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.model.AluminumCalciumMagnesiumLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalance;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
+import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
@@ -34,6 +37,7 @@ public class AgroCalculatorModuleFacadeImpl implements AgroCalculatorModuleFacad
     private final SmpLimingCalculator smpLimingCalculator;
     private final LimingRequirementCalculator limingRequirementCalculator;
     private final GypsumRequirementCalculator gypsumRequirementCalculator;
+    private final AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesiumLimingCalculator;
 
     @Override
     public SoilFertilityIndices calculateFertilityIndices(SoilSample sample) {
@@ -72,5 +76,14 @@ public class AgroCalculatorModuleFacadeImpl implements AgroCalculatorModuleFacad
     @Override
     public SmpLiming calculateSmpLiming(SmpLimingDomainRequest request) {
         return smpLimingCalculator.calculate(request);
+    }
+
+    @Override
+    public AluminumCalciumMagnesiumLiming calculateAluminumCalciumMagnesiumLiming(
+            AluminumCalciumMagnesiumLimingDomainRequest request) {
+        AluminumCalciumMagnesiumLiming liming = aluminumCalciumMagnesiumLimingCalculator.calculate(request);
+        log.info("Facade: calagem pelo Al e Ca+Mg calculada. dose={} t/ha, NC={} t/ha",
+                liming.dosePerHectareTons(), liming.requirementTons());
+        return liming;
     }
 }

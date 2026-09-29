@@ -19,7 +19,6 @@ class SoilRegionTest {
 
     @Test
     void ofUf_estadosDoCerrado_saoRegiaoCerrado() {
-        assertThat(SoilRegion.ofUf("MG")).isEqualTo(SoilRegion.CERRADO);
         assertThat(SoilRegion.ofUf("GO")).isEqualTo(SoilRegion.CERRADO);
         assertThat(SoilRegion.ofUf("MT")).isEqualTo(SoilRegion.CERRADO);
     }
@@ -94,5 +93,32 @@ class SoilRegionTest {
     void avisoDeMetodo_gessagemForaDoCerrado_avisaCalibracao() {
         assertThat(SoilRegion.SOUTH.methodWarning(AgronomicMethod.GYPSUM_CLAY_CONTENT))
                 .contains("Cerrado");
+    }
+
+    /*
+     * MG (CALC-03): a 5ª Aproximação indica a saturação por bases e a
+     * neutralização do Al com elevação de Ca+Mg. Nenhum dos dois avisa; o SMP avisa.
+     */
+    @Test
+    void mg_aceitaOsDoisMetodosDaQuintaAproximacao() {
+        assertThat(SoilRegion.ofUf("MG")).isEqualTo(SoilRegion.MINAS_GERAIS);
+        assertThat(SoilRegion.MINAS_GERAIS.methodWarning(AgronomicMethod.LIMING_BASE_SATURATION)).isNull();
+        assertThat(SoilRegion.MINAS_GERAIS.methodWarning(AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM))
+                .isNull();
+        assertThat(SoilRegion.MINAS_GERAIS.methodWarning(AgronomicMethod.LIMING_SMP_INDEX)).contains("5ª Aproximação");
+    }
+
+    /* Em MG o gesso segue como antes (MG era Cerrado): sem aviso. */
+    @Test
+    void mg_gessoSemAviso() {
+        assertThat(SoilRegion.MINAS_GERAIS.methodWarning(AgronomicMethod.GYPSUM_CLAY_CONTENT)).isNull();
+    }
+
+    @Test
+    void metodoDeMinasForaDeMinas_avisaQualEOMetodoDaRegiao() {
+        assertThat(SoilRegion.CERRADO.methodWarning(AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM))
+                .isEqualTo("Nesta região a indicação usual de calcário é pela saturação por bases.");
+        assertThat(SoilRegion.SOUTH.methodWarning(AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM))
+                .contains("índice SMP");
     }
 }

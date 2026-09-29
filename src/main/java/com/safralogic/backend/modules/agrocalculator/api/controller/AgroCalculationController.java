@@ -13,11 +13,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.AluminumCalciumMagnesiumLimingRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.GypsumRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.AluminumCalciumMagnesiumLimingResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.CationBalanceResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequirementResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingCropResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.MethodReferenceResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertilityIndicesResponse;
@@ -27,6 +30,7 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.response.SmpLimingR
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.agrocalculator.application.facade.AgroCalculatorModuleFacade;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -127,6 +131,40 @@ public class AgroCalculationController {
                         SoilRegion.ofUf(request.stateUf())));
     }
 
+    @PostMapping("/liming-aluminum-calcium-magnesium")
+    @Operation(summary = "Necessidade de calagem pelo Al e Ca+Mg (Minas Gerais)", description = """
+            Método da 5ª Aproximação (CFSEMG, 1999): NC = Y x [Al - (mt x t / 100)] + [X - (Ca + Mg)],
+            cada parcela no mínimo zero. O Y vem do quadro do manual pelo P-remanescente ou pela
+            argila; o mt e o X vêm da cultura do Quadro 8.1 (GET /liming-crops) ou são informados.
+            Exige o alumínio trocável separado no laudo. Informe a UF da propriedade para receber o
+            aviso quando o método não for um dos da região.
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Dose de calcário calculada"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos: sem Al trocável, sem argila nem P-remanescente, sem mt ou X, cultura desconhecida ou valores fora da faixa", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<AluminumCalciumMagnesiumLimingResponse> calculateAluminumCalciumMagnesiumLiming(
+            @RequestBody @Valid AluminumCalciumMagnesiumLimingRequest request) {
+
+        log.debug("Calagem pelo Al e Ca+Mg. cultura={}, PRNT={}", request.crop(), request.limestonePrnt());
+        return ResponseEntity.ok(AluminumCalciumMagnesiumLimingResponse.from(
+                facade.calculateAluminumCalciumMagnesiumLiming(request.toDomain()),
+                SoilRegion.ofUf(request.stateUf())));
+    }
+
+    @GetMapping("/liming-crops")
+    @Operation(summary = "Culturas do Quadro 8.1 (Minas Gerais)", description = """
+            Lista as culturas da 5ª Aproximação com a saturação por Al tolerada (mt), o Ca+Mg exigido (X),
+            a saturação por bases esperada (Ve), o limite de calcário por aplicação e a observação do
+            manual. A tela usa para preencher o mt e o X; o agrônomo pode alterá-los.
+            """)
+    @ApiResponse(responseCode = "200", description = "Culturas do Quadro 8.1, na ordem do manual")
+    public ResponseEntity<List<LimingCropResponse>> listLimingCrops() {
+        return ResponseEntity.ok(Arrays.stream(LimingCrop.values())
+                .map(LimingCropResponse::from)
+                .toList());
+    }
+
     @PostMapping("/gypsum")
     @Operation(summary = "Necessidade de gesso agrícola", description = """
             Dose em função do teor de argila (50 x argila% para anuais, 75 x argila% para perenes).
@@ -149,9 +187,10 @@ public class AgroCalculationController {
 
     @GetMapping("/regions/{uf}")
     @Operation(summary = "Região de manual da UF", description = """
-            Diz a qual região de manual a UF pertence e qual método de calagem o manual dela
-            indica (SMP no RS e em SC; saturação por bases no Cerrado e em SP). A tela usa para
-            sugerir o método; a regra fica só no backend.
+            Diz a qual região de manual a UF pertence, qual método de calagem o manual dela indica
+            como padrão (SMP no RS e em SC; saturação por bases no Cerrado, em SP e em MG) e quais
+            outros ele aceita (MG também indica o Al e Ca+Mg). A tela usa para sugerir o método;
+            a regra fica só no backend.
             """)
     @ApiResponse(responseCode = "200", description = "Região da UF; UNDEFINED quando fora das listas")
     public ResponseEntity<SoilRegionResponse> regionOf(@PathVariable String uf) {

@@ -3,6 +3,7 @@ package com.safralogic.backend.shared.config.bean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
@@ -58,6 +59,11 @@ public class DomainServiceConfig {
     @Bean
     public SmpLimingCalculator smpLimingCalculator() {
         return new SmpLimingCalculator();
+    }
+
+    @Bean
+    public AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesiumLimingCalculator() {
+        return new AluminumCalciumMagnesiumLimingCalculator();
     }
 
     @Bean

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.AluminumCalciumMagnesiumLimingRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.GypsumRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
@@ -92,6 +93,23 @@ public class SoilCalculationHistoryController {
         log.info("Gravando calagem no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
                 saveService.saveLiming(fieldId, request.toDomain(), jwt.getSubject())));
+    }
+
+    @PostMapping("/fields/{fieldId}/agro-calculations/liming-aluminum-calcium-magnesium")
+    @Operation(summary = "Calcula e grava a calagem pelo Al e Ca+Mg no histórico do talhão")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Cálculo gravado"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos para o cálculo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Talhão não encontrado para este usuário", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<SoilCalculationResponse> saveAluminumCalciumMagnesiumLiming(
+            @PathVariable Long fieldId,
+            @RequestBody @Valid AluminumCalciumMagnesiumLimingRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        log.info("Gravando calagem pelo Al e Ca+Mg no histórico: fieldId={}", fieldId);
+        return created(SoilCalculationResponse.from(
+                saveService.saveAluminumCalciumMagnesiumLiming(fieldId, request.toDomain(), jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/gypsum")

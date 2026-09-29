@@ -20,12 +20,15 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationSavePort;
+import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
@@ -61,6 +64,10 @@ class SaveSoilCalculationServiceTest {
     @Spy
     private final CationBalanceCalculator cationBalanceCalculator = new CationBalanceCalculator();
 
+    @Spy
+    private final AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesiumCalculator =
+            new AluminumCalciumMagnesiumLimingCalculator();
+
     @InjectMocks
     private SaveSoilCalculationService service;
 
@@ -69,6 +76,50 @@ class SaveSoilCalculationServiceTest {
                 new SoilSample(new BigDecimal("2.5"), new BigDecimal("1.2"), new BigDecimal("0.3"),
                         null, new BigDecimal("0.4"), new BigDecimal("6.0"), CationUnit.CMOLC_DM3),
                 new BigDecimal("70"), new BigDecimal("100"), null);
+    }
+
+    /** Exemplo resolvido do manual (cafeeiro): argila 60%, mt 25, X 3,5, PRNT 100 → NC 4,94 t/ha. */
+    private static AluminumCalciumMagnesiumLimingDomainRequest aluminumCalciumMagnesiumRequest() {
+        return new AluminumCalciumMagnesiumLimingDomainRequest(
+                new SoilSample(new BigDecimal("0.1"), new BigDecimal("0.1"), new BigDecimal("0.01"),
+                        null, new BigDecimal("0.8"), new BigDecimal("7.8"), CationUnit.CMOLC_DM3),
+                new BigDecimal("60"), null, new BigDecimal("25"), new BigDecimal("3.5"), new BigDecimal("100"),
+                null, null, LimingCrop.COFFEE);
+    }
+
+    @Test
+    void saveAluminumCalciumMagnesiumLiming_fieldOfAnotherUser_lancaFieldNotFoundENaoGrava() {
+        when(fieldModuleFacade.findFieldById(7L, "outro-user"))
+                .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
+
+        assertThatThrownBy(() -> service.saveAluminumCalciumMagnesiumLiming(
+                7L, aluminumCalciumMagnesiumRequest(), "outro-user"))
+                .isInstanceOf(FieldNotFoundException.class);
+
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void saveAluminumCalciumMagnesiumLiming_validRequest_gravaComOMetodoDoAlECaMgEOResultadoDoServidor() {
+        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.of(Cycle.builder().id(3L).build()));
+        when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.saveAluminumCalciumMagnesiumLiming(7L, aluminumCalciumMagnesiumRequest(), "user-1");
+
+        ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
+        verify(savePort).save(captor.capture());
+        SoilCalculation saved = captor.getValue();
+
+        assertThat(saved.getFieldId()).isEqualTo(7L);
+        assertThat(saved.getCycleId()).isEqualTo(3L);
+        assertThat(saved.getMethod()).isEqualTo(AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM);
+        assertThat(saved.getCreatedBy()).isEqualTo("user-1");
+        assertThat(saved.getSource()).contains("5ª Aproximação");
+        assertThat(saved.getInput()).containsKeys("clayPercent", "maxAluminumSaturation", "crop");
+        assertThat(saved.getInput().get("crop")).isEqualTo("COFFEE");
+        assertThat(saved.getResult().get("requirementTons").toString()).isEqualTo("4.94");
+        assertThat(saved.getResult()).doesNotContainKey("method");
     }
 
     @Test

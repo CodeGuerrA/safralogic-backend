@@ -103,6 +103,31 @@ public enum AgronomicMethod {
                             + "equações por matéria orgânica e Al trocável, que esta calculadora não aplica",
                     "Calibrado para os solos do RS e de SC")),
 
+    LIMING_ALUMINUM_CALCIUM_MAGNESIUM(
+            "Necessidade de calagem pela neutralização do Al3+ e elevação dos teores de Ca2+ + Mg2+",
+            "NC (t/ha, PRNT 100%) = CA + CD, com CA = Y x [Al - (mt x t / 100)] e CD = X - (Ca + Mg), "
+                    + "cada uma igual a zero quando negativa; Y interpolado no quadro do manual pelo "
+                    + "P-remanescente ou pela argila; dose = NC x 100/PRNT; QC = dose x SC/100 x PF/20",
+            "ALVAREZ V., V. H.; RIBEIRO, A. C. Calagem. In: RIBEIRO, A. C.; GUIMARÃES, P. T. G.; "
+                    + "ALVAREZ V., V. H. (Ed.). Recomendações para o uso de corretivos e fertilizantes em "
+                    + "Minas Gerais: 5ª Aproximação. Viçosa, MG: CFSEMG, 1999. Cap. 8, item 8.2.1 (fórmula, "
+                    + "observações sobre CA e CD negativos e quadros de Y), Quadro 8.1 (mt e X por cultura) "
+                    + "e exemplo resolvido do cafeeiro (argila 60%, P-rem 9,4 mg/L -> NC 4,94 e 4,92 t/ha).",
+            List.of(
+                    "Método da 5ª Aproximação (Minas Gerais), indicado ao lado da saturação por bases; "
+                            + "exige o Al trocável separado no laudo (t = SB + Al)",
+                    "CA e CD negativos valem zero, como manda o manual: Al abaixo do tolerado não "
+                            + "desconta o Ca+Mg que falta, e Ca+Mg acima de X não desconta a correção da acidez",
+                    "Y pelo P-remanescente quando informado (o manual o prefere: capta a mineralogia e a "
+                            + "matéria orgânica, não só a argila); sem P-rem, pela argila. Y é interpolado "
+                            + "linearmente nas faixas dos quadros do manual, como no exemplo resolvido; as "
+                            + "equações contínuas que o manual também oferece dariam até 0,04 de diferença "
+                            + "no Y e não reproduzem o exemplo",
+                    "mt (saturação por Al máxima tolerada) e X (Ca+Mg exigido) da cultura pelo Quadro 8.1; "
+                            + "sem mt, vale a forma simplificada Y x Al + [X - (Ca + Mg)]",
+                    "A NC é de carbonato de cálcio com PRNT 100% para 0-20 cm em área total; a dose se "
+                            + "corrige pelo PRNT e se ajusta pela profundidade e pela superfície (5ª Aproximação)")),
+
     CATION_BALANCE(
             "Balanço de cátions: relações entre bases e participação de Ca, Mg e K na CTC a pH 7,0",
             "Ca/Mg | Ca/K | Mg/K | (Ca+Mg)/K | %Ca = 100 x Ca/T | %Mg = 100 x Mg/T | %K = 100 x K/T, "
