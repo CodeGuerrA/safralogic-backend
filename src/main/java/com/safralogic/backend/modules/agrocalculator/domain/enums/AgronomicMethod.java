@@ -104,7 +104,7 @@ public enum AgronomicMethod {
                     "Calibrado para os solos do RS e de SC")),
 
     LIMING_ALUMINUM_CALCIUM_MAGNESIUM(
-            "Necessidade de calagem pela neutralização do Al3+ e elevação dos teores de Ca2+ + Mg2+",
+            "Necessidade de calagem pela neutralização do Al³⁺ e elevação dos teores de Ca²⁺ + Mg²⁺",
             "NC (t/ha, PRNT 100%) = CA + CD, com CA = Y x [Al - (mt x t / 100)] e CD = X - (Ca + Mg), "
                     + "cada uma igual a zero quando negativa; Y interpolado no quadro do manual pelo "
                     + "P-remanescente ou pela argila; dose = NC x 100/PRNT; QC = dose x SC/100 x PF/20",
