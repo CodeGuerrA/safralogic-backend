@@ -44,12 +44,15 @@
 **Âncoras:** `VisitController`, `CycleController`, `SoilAnalysisAccessGuard` (modelo).
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** segurança, API
 
-### SEC-03 · Usuários: definir senha sem login e rotas administrativas sem papel (CRÍTICO)
+### SEC-03 · Usuários: definir senha sem login e rotas administrativas sem papel (CRÍTICO) — ✅ corrigido em 2026-09-28
 **Por quê:** varredura da SEC-01 (2026-09-28). (1) `PUT /users/{id}/set-password` é `permitAll` e só confere se o usuário existe: quem souber o id (sub do Keycloak) define a senha de qualquer conta — tomada de conta. A rota é pública porque o primeiro acesso (login responde 428) chama ela antes de haver token. (2) Em `UserController`, o `@PreAuthorize("hasRole('DEV')")` está comentado ("removido temporariamente para testes"): qualquer usuário logado exclui usuário, reativa, troca e-mail e **concede papéis**.
 **Critérios de aceite**
-- [ ] Definir senha do primeiro acesso exige prova: a senha temporária atual, ou um token de uso único e curto emitido junto do 428 do login (decidir com o Carlos).
-- [ ] Rotas administrativas de usuário exigem o papel de administrador (reativar o `@PreAuthorize` com o papel certo) ou o próprio usuário, conforme a rota.
-- [ ] Testes: sem prova → recusa; outro usuário/sem papel → 403; o fluxo do primeiro acesso continua funcionando ponta a ponta (tela `DefinirSenhaPage`).
+- [x] Definir senha do primeiro acesso exige prova: a senha temporária atual, ou um token de uso único e curto emitido junto do 428 do login (decidir com o Carlos).
+- [x] Rotas administrativas de usuário exigem o papel de administrador (reativar o `@PreAuthorize` com o papel certo) ou o próprio usuário, conforme a rota.
+- [x] Testes: sem prova → recusa; outro usuário/sem papel → 403; o fluxo do primeiro acesso continua funcionando ponta a ponta (tela `DefinirSenhaPage`).
+**Decisão (Carlos, 2026-09-28):** prova pela senha temporária. Aceita só quando o login com ela cai em "troca obrigatória"; toda recusa é o mesmo 401. No front, a senha digitada no login (428) segue só em memória até a tela; recarregou, a tela pede a do e-mail.
+**Como ficou:** `@EnableMethodSecurity` ligado; excluir, reativar e papéis exigem `DEV`; e-mail e senha aceitam o próprio usuário (`sub` do token, bean `userAccess`) ou `DEV`. Recuperação de senha segue sem a prova extra (já provada pelo código).
+**Pendente de decisão:** `POST /users` continua público (`permitAll`, `@PreAuthorize` comentado): qualquer um cria conta e dispara e-mail de boas-vindas. O front não usa a rota.
 **Âncoras:** `SecurityConfig` (permitAll de set-password), `UserController`, `UserPermanentPasswordService`, `AuthFacadeImpl`; no front, `src/api/auth.ts` (`definirSenhaPermanente`) e `src/api/config.ts` (`PUBLIC_PATTERNS`).
 **Tamanho:** M · **Depende de:** decisão do fluxo de primeiro acesso · **Etiquetas:** segurança, autenticação
 
