@@ -217,12 +217,13 @@
 **Âncoras:** `SoilCalculation` (snapshot), módulo de relatórios; tela Instrumento.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** calculadora, relatório
 
-### CALC-12 · Salvar o cálculo pelo índice SMP no histórico do talhão
+### CALC-12 · Salvar o cálculo pelo índice SMP no histórico do talhão — ✅ corrigido em 2026-09-29
 **Por quê:** o histórico grava índices, balanço, calagem por V% e gesso, mas **não o SMP** (sem endpoint em `SoilCalculationHistoryController`, sem método no `SaveSoilCalculationService`). No RS e em SC, que é justamente onde o SMP é o método oficial, o agrônomo não consegue guardar a recomendação. Achado em 2026-09-28, na construção da tela Instrumento.
 **Critérios de aceite**
-- [ ] `POST /fields/{fieldId}/agro-calculations/liming-smp`, recalculando no servidor a partir da entrada (o cliente nunca envia o resultado), com a posse do talhão validada como nos demais.
-- [ ] Snapshot com a fita, a aplicação e os avisos (pouco tamponado, plantio direto).
-- [ ] Frontend: "Salvar no histórico" habilitado também na tecla SMP.
+- [x] `POST /fields/{fieldId}/agro-calculations/liming-smp`, recalculando no servidor a partir da entrada (o cliente nunca envia o resultado), com a posse do talhão validada como nos demais.
+- [x] Snapshot com a fita, a aplicação e os avisos (pouco tamponado, plantio direto).
+- [x] Frontend: "Salvar no histórico" habilitado também na tecla SMP.
+**Como ficou:** mesmo `persist` dos outros métodos (recalcula no servidor, confere a posse do talhão). Oráculo: Tabela 5.2 (2016), SMP 6,5 e pH 6,0 → 1,1 t/ha com o aviso de SMP > 6,3. No front, a prop `indisponivel` saiu (todo painel grava; `salvar` virou obrigatório) e o histórico resume o SMP em t/ha, com duas casas como o visor. Conferido na stack real e gravado no histórico.
 **Âncoras:** `SaveSoilCalculationService`, `SoilCalculationHistoryController`, `AgronomicMethod.LIMING_SMP_INDEX`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, histórico, bug
 
