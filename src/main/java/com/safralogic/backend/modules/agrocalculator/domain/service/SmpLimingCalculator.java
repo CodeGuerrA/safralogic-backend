@@ -172,7 +172,7 @@ public class SmpLimingCalculator {
                         + operand(equation.aluminum()) + " × Al (pH " + target.getLabel() + ")",
                 equationSubstitution, requirement.setScale(SCALE, MODE), "t/ha (PRNT 100%)", LOW_BUFFER_REFERENCE));
         steps.add(new CalculationStep("Dose pela MO e pelo Al para o PRNT", "NC × f",
-                result(requirement, SCALE) + " × " + operand(correctionFactor) + " = " + rounded(referenceDose, SCALE),
+                operand(requirement) + " × " + operand(correctionFactor) + " = " + rounded(referenceDose, SCALE),
                 referenceDose.setScale(SCALE, MODE), "t/ha", LOW_BUFFER_REFERENCE));
         steps.addAll(LimingSteps.adjustment("Quantidade pela MO e pelo Al a aplicar", referenceDose, application,
                 exactDose));

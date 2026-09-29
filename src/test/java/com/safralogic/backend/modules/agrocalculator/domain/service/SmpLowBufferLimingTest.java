@@ -155,5 +155,9 @@ class SmpLowBufferLimingTest {
         assertThat(equation.formula()).isEqualTo("NC = -0,516 + 0,805 × MO + 2,435 × Al (pH 6,0)");
         assertThat(equation.substitution()).isEqualTo("-0,516 + 0,805 × 1,5 + 2,435 × 0,4 = 1,6655 → 1,67");
         assertThat(equation.reference()).isEqualTo("Manual RS/SC, 2016, item 5.2.1");
+        // O operando é a NC exata, a mesma da conta: "1,67 × 1 = 1,6655" não fecharia.
+        assertThat(result.steps()).filteredOn(step -> step.label().equals("Dose pela MO e pelo Al para o PRNT"))
+                .singleElement().extracting(CalculationStep::substitution)
+                .isEqualTo("1,6655 × 1 = 1,6655 → 1,67");
     }
 }
