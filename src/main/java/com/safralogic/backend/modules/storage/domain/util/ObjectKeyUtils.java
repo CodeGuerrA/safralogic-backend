@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.storage.domain.util;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
 
 import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 
 /**
  * Utilitário para geração e extração de objectKeys do MinIO.
@@ -35,20 +36,22 @@ public final class ObjectKeyUtils {
     }
 
     /**
-     * Gera um objectKey para fotos com índice para evitar sobrescrita.
-     * A extensão é extraída automaticamente do nome original do arquivo.
+     * Gera um objectKey único para fotos. A extensão é extraída do nome original.
      *
-     * Exemplo: generatePhoto(StorageFolder.FOTOS, "foto.jpg", 1)
-     * Resultado: "fotos/21-03-2026-1.jpg"
+     * Exemplo: generatePhoto(StorageFolder.FOTOS, "foto.jpg")
+     * Resultado: "fotos-21-03-2026-3f2a...-9c1e.jpg"
+     *
+     * O UUID substitui a posição da foto na visita: com ela, a primeira foto de duas
+     * visitas no mesmo dia tinha a mesma chave e sobrescrevia a outra no storage, e
+     * a chave era fácil de adivinhar (SEC-02).
      *
      * @param folder           pasta de destino no bucket
      * @param originalFilename nome original do arquivo enviado pelo cliente
-     * @param index            índice da foto (evita sobrescrever fotos do mesmo dia)
      */
-    public static String generatePhoto(StorageFolder folder, String originalFilename, int index) {
+    public static String generatePhoto(StorageFolder folder, String originalFilename) {
         String date = nowDate().format(PHOTO_DATE_FORMATTER);
         String extension = extractExtension(originalFilename);
-        return folder.prefix() + date + "-" + index + "." + extension;
+        return folder.prefix() + date + "-" + UUID.randomUUID() + "." + extension;
     }
 
     /**
@@ -73,7 +76,11 @@ public final class ObjectKeyUtils {
     /** Extrai a extensão do nome do arquivo. Retorna "jpg" se não encontrar. */
     private static String extractExtension(String filename) {
         if (filename != null && filename.contains(".")) {
-            return filename.substring(filename.lastIndexOf('.') + 1).toLowerCase();
+            String extension = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase();
+            // Vem do cliente: só letras e números, para barra ou ponto não entrarem na chave.
+            if (extension.matches("[a-z0-9]{1,5}")) {
+                return extension;
+            }
         }
         return "jpg";
     }
