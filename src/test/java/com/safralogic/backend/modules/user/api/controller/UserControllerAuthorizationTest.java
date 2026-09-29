@@ -1,0 +1,165 @@
+package com.safralogic.backend.modules.user.api.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+
+import com.safralogic.backend.modules.user.api.mapper.UserMapper;
+import com.safralogic.backend.modules.user.api.security.UserAccess;
+import com.safralogic.backend.modules.user.application.facade.UserModuleFacade;
+import com.safralogic.backend.modules.user.domain.enums.UserRole;
+import com.safralogic.backend.shared.config.security.JwtAuthConverter;
+import com.safralogic.backend.shared.config.security.SecurityConfig;
+import com.safralogic.backend.shared.config.security.filter.RateLimitingFilter;
+import com.safralogic.backend.shared.exception.handler.AdvancedGlobalExceptionHandler;
+
+/**
+ * SEC-03: rotas administrativas de usuário exigem o papel DEV; rotas da própria
+ * conta (e-mail e senha) aceitam o próprio usuário (sub do token) ou DEV.
+ */
+@WebMvcTest(UserController.class)
+@Import({ SecurityConfig.class, JwtAuthConverter.class, UserAccess.class })
+@ComponentScan(basePackageClasses = AdvancedGlobalExceptionHandler.class)
+@TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8080/realms/safra-logic/protocol/openid-connect/certs")
+class UserControllerAuthorizationTest {
+
+    private static final String SELF = "kc-agronomo";
+    private static final String OTHER = "kc-outro";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private UserModuleFacade facade;
+
+    @MockitoBean
+    private UserMapper userMapper;
+
+    /* O limite de 10/min por IP de /v1/users derrubaria o teste; aqui só a autorização importa. */
+    @MockitoBean
+    private RateLimitingFilter rateLimitingFilter;
+
+    @BeforeEach
+    void letRequestsThrough() throws Exception {
+        doAnswer(invocation -> {
+            invocation.getArgument(2, FilterChain.class).doFilter(
+                    invocation.getArgument(0, ServletRequest.class), invocation.getArgument(1, ServletResponse.class));
+            return null;
+        }).when(rateLimitingFilter).doFilter(any(), any(), any());
+    }
+
+    private static RequestPostProcessor agronomo() {
+        return jwt().jwt(builder -> builder.subject(SELF))
+                .authorities(new SimpleGrantedAuthority("ROLE_AGRONOMO"));
+    }
+
+    private static RequestPostProcessor dev() {
+        return jwt().jwt(builder -> builder.subject("kc-dev"))
+                .authorities(new SimpleGrantedAuthority("ROLE_DEV"));
+    }
+
+    private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {
+        return request.contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    private static final String ROLE_BODY = "{\"role\": \"DEV\"}";
+    private static final String EMAIL_BODY = "{\"email\": \"novo@exemplo.com\"}";
+    private static final String PASSWORD_BODY = """
+            {"currentPassword": "Atual@123", "newPassword": "Nova@1234", "confirmationPassword": "Nova@1234"}""";
+
+    /* Um agrônomo não se concede DEV nem mexe em conta alheia. */
+    @Test
+    void agronomo_cannotUseAdministrativeRoutes() throws Exception {
+        mockMvc.perform(json(post("/api/v1/users/" + SELF + "/roles"), ROLE_BODY).with(agronomo()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/v1/users/" + SELF + "/roles/AGRONOMO").with(agronomo()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/v1/users/" + OTHER).with(agronomo()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(patch("/api/v1/users/" + OTHER + "/reactivate").with(agronomo()))
+                .andExpect(status().isForbidden());
+
+        verify(facade, never()).assignRole(anyString(), any());
+        verify(facade, never()).removeRole(anyString(), any());
+        verify(facade, never()).deleteUser(anyString());
+        verify(facade, never()).reactivateUser(anyString());
+    }
+
+    @Test
+    void dev_usesAdministrativeRoutes() throws Exception {
+        mockMvc.perform(json(post("/api/v1/users/" + OTHER + "/roles"), ROLE_BODY).with(dev()))
+                .andExpect(status().is2xxSuccessful());
+        mockMvc.perform(delete("/api/v1/users/" + OTHER).with(dev()))
+                .andExpect(status().is2xxSuccessful());
+
+        verify(facade).assignRole(OTHER, UserRole.DEV);
+        verify(facade).deleteUser(OTHER);
+    }
+
+    /* Trocar o e-mail alheio abre a conta pelo "esqueci a senha": só o dono ou DEV. */
+    @Test
+    void emailAndPassword_ofAnotherUser_areForbidden() throws Exception {
+        mockMvc.perform(json(put("/api/v1/users/" + OTHER + "/email"), EMAIL_BODY).with(agronomo()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(json(patch("/api/v1/users/" + OTHER + "/password"), PASSWORD_BODY).with(agronomo()))
+                .andExpect(status().isForbidden());
+
+        verify(facade, never()).updateUserEmail(anyString(), anyString());
+        verify(facade, never()).changePassword(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void emailAndPassword_ofTheLoggedUser_areAllowed() throws Exception {
+        mockMvc.perform(json(put("/api/v1/users/" + SELF + "/email"), EMAIL_BODY).with(agronomo()))
+                .andExpect(status().is2xxSuccessful());
+        mockMvc.perform(json(patch("/api/v1/users/" + SELF + "/password"), PASSWORD_BODY).with(agronomo()))
+                .andExpect(status().is2xxSuccessful());
+
+        verify(facade).updateUserEmail(SELF, "novo@exemplo.com");
+        verify(facade).changePassword(SELF, "Atual@123", "Nova@1234");
+    }
+
+    /* O primeiro acesso continua público (ainda não há token), mas leva a senha temporária. */
+    @Test
+    void firstAccess_staysPublic_andForwardsTheTemporaryPassword() throws Exception {
+        mockMvc.perform(json(put("/api/v1/users/" + SELF + "/set-password"),
+                "{\"temporaryPassword\": \"Temp@123\", \"newPassword\": \"Nova@1234\"}"))
+                .andExpect(status().isNoContent());
+
+        verify(facade).setFirstAccessPassword(SELF, "Temp@123", "Nova@1234");
+    }
+
+    @Test
+    void firstAccess_withoutTemporaryPassword_isABadRequest() throws Exception {
+        mockMvc.perform(json(put("/api/v1/users/" + SELF + "/set-password"), "{\"newPassword\": \"Nova@1234\"}"))
+                .andExpect(status().isBadRequest());
+
+        verify(facade, never()).setFirstAccessPassword(anyString(), anyString(), anyString());
+    }
+}
