@@ -1,6 +1,9 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.extraction;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ResponseEntity;
+import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.content.Media;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ByteArrayResource;
@@ -96,21 +99,21 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
     }
 
     private ExtractedSoilReport lerComoPdf(byte[] pdfBytes) {
-        return ocrAgent.prompt()
+        return comUsoNoLog(ocrAgent.prompt()
                 .system(PROMPT)
                 .advisors(outputValidation)
                 .user(u -> u
                         .text("Extract every sampling depth from this soil analysis report.")
                         .media(new Media(PDF, new ByteArrayResource(pdfBytes))))
                 .call()
-                .entity(ExtractedSoilReport.class);
+                .responseEntity(ExtractedSoilReport.class));
     }
 
     private ExtractedSoilReport lerComoImagens(byte[] pdfBytes) {
         List<byte[]> paginas = pageRenderer.renderPages(pdfBytes);
         log.info("Lendo o laudo como {} imagem(ns)", paginas.size());
 
-        return ocrAgent.prompt()
+        return comUsoNoLog(ocrAgent.prompt()
                 .system(PROMPT)
                 .advisors(outputValidation)
                 .user(u -> {
@@ -119,6 +122,23 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
                     paginas.forEach(pagina -> u.media(new Media(PNG, new ByteArrayResource(pagina))));
                 })
                 .call()
-                .entity(ExtractedSoilReport.class);
+                .responseEntity(ExtractedSoilReport.class));
+    }
+
+    /**
+     * Tokens da chamada que produziu o laudo, no log (EXT-10: custo por extração). As
+     * retentativas do advisor e a queda para imagens também gastam; o total de cada
+     * chamada fica na métrica gen_ai.client.token.usage do Spring AI.
+     */
+    private static ExtractedSoilReport comUsoNoLog(ResponseEntity<ChatResponse, ExtractedSoilReport> resposta) {
+        ChatResponse chatResponse = resposta.response();
+        Usage uso = chatResponse == null || chatResponse.getMetadata() == null
+                ? null
+                : chatResponse.getMetadata().getUsage();
+        if (uso != null) {
+            log.info("Laudo lido pelo modelo: tokens entrada={}, saída={}, total={}",
+                    uso.getPromptTokens(), uso.getCompletionTokens(), uso.getTotalTokens());
+        }
+        return resposta.entity();
     }
 }
