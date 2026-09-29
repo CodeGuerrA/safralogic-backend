@@ -3,9 +3,13 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
@@ -34,6 +38,9 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus
 import com.safralogic.backend.modules.soilanalysis.domain.enums.PlausibleRange;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReconciledIndex;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LabDivergenceWindow;
+import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionMetricsPort;
+import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionQualityPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
@@ -55,6 +62,8 @@ class ExtractSoilAnalysisServiceTest {
     @Mock private FindSoilAnalysisService findSoilAnalysisService;
     @Mock private GetSoilAnalysisPdfService getPdfService;
     @Mock private SoilAnalysisSavePort savePort;
+    @Mock private ExtractionMetricsPort metrics;
+    @Mock private ExtractionQualityPort quality;
 
     private ExtractSoilAnalysisService service;
 
@@ -63,7 +72,7 @@ class ExtractSoilAnalysisServiceTest {
         service = new ExtractSoilAnalysisService(
                 extractionPort, writer, findSoilAnalysisService, getPdfService,
                 savePort, new CationConcentrationConverter(), new LayerReconciler(),
-                new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper());
+                new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper(), metrics, quality);
 
         given(findSoilAnalysisService.execute(1L))
                 .willReturn(SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").build());
@@ -316,5 +325,40 @@ class ExtractSoilAnalysisServiceTest {
         ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
         verify(savePort).save(captor.capture());
         assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.FAILED);
+    }
+
+    /* EXT-10: cada extração conta nas métricas, com o status de cada camada lida. */
+    @Test
+    void execute_success_registraAsMetricasEConfereOLaboratorio() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
+
+        service.execute(1L);
+
+        verify(metrics).recordSuccess(eq("Lab X"), any(), eq(List.of(ConsistencyStatus.NOT_POSSIBLE)), any());
+        verify(quality).recentDivergence("Lab X", LabDivergenceWindow.SIZE);
+    }
+
+    @Test
+    void execute_extractionThrows_registraAFalhaSemConferirOLaboratorio() {
+        given(extractionPort.extract(any())).willThrow(new RuntimeException("modelo fora do ar"));
+
+        service.execute(1L);
+
+        verify(metrics).recordFailure(any(), any());
+        verifyNoInteractions(quality);
+    }
+
+    /* Métrica e alerta são observação: se falharem, o laudo lido continua gravado. */
+    @Test
+    void execute_observacaoFalha_naoDerrubaAExtracao() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
+        given(quality.recentDivergence(any(), anyInt())).willThrow(new RuntimeException("banco lento"));
+        willThrow(new RuntimeException("registry")).given(metrics)
+                .recordSuccess(any(), any(), any(), any());
+
+        service.execute(1L);
+
+        verify(writer).replace(eq(1L), anyList(), any());
+        verify(savePort, never()).save(any());
     }
 }

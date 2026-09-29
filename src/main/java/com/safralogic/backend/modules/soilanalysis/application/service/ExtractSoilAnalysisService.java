@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,9 +20,12 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatu
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExchangeableCation;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.model.DeclaredIndices;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LabDivergenceWindow;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReconciliation;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
+import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionMetricsPort;
+import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionQualityPort;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReadingConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
@@ -64,12 +68,15 @@ public class ExtractSoilAnalysisService {
     private final LayerReconciler reconciler;
     private final LayerRangeChecker rangeChecker;
     private final ObjectMapper objectMapper;
+    private final ExtractionMetricsPort metrics;
+    private final ExtractionQualityPort quality;
 
     @Value("${safralogic.ai.ocr-model:desconhecido}")
     private String ocrModel;
 
     public void execute(Long soilAnalysisId) {
         SoilAnalysis analise = findSoilAnalysisService.execute(soilAnalysisId);
+        long inicio = System.nanoTime();
 
         try {
             byte[] pdf = lerPdf(analise.getObjectKey());
@@ -94,6 +101,7 @@ public class ExtractSoilAnalysisService {
                     .build());
 
             log.info("Laudo extraído: analiseId={}, camadas={}", soilAnalysisId, camadas.size());
+            observarLeitura(laudo.labName(), camadas, Duration.ofNanos(System.nanoTime() - inicio));
 
         } catch (Exception e) {
             // Roda em background: propagar não ajudaria ninguém e sumiria em silêncio.
@@ -102,6 +110,34 @@ public class ExtractSoilAnalysisService {
             savePort.save(analise.toBuilder()
                     .extractionStatus(ExtractionStatus.FAILED)
                     .build());
+            observar(() -> metrics.recordFailure(ocrModel, Duration.ofNanos(System.nanoTime() - inicio)));
+        }
+    }
+
+    /**
+     * Métricas e alerta de qualidade por laboratório (EXT-10). A janela vem do banco,
+     * já com esta leitura gravada, para sobreviver a reinício e deploy.
+     */
+    private void observarLeitura(String labName, List<SoilAnalysisLayerJpaEntity> camadas, Duration duracao) {
+        observar(() -> metrics.recordSuccess(labName, ocrModel,
+                camadas.stream().map(SoilAnalysisLayerJpaEntity::getConsistencyStatus).toList(), duracao));
+        observar(() -> {
+            LabDivergenceWindow janela = LabDivergenceWindow.of(
+                    quality.recentDivergence(labName, LabDivergenceWindow.SIZE));
+            if (janela.alarming()) {
+                log.warn("Laboratório com leitura suspeita: lab={}, {}% das últimas {} extrações com índice "
+                        + "divergente ou valor fora da faixa ({} de {}) — pode ser layout novo",
+                        labName, janela.ratePercent(), janela.total(), janela.divergent(), janela.total());
+            }
+        });
+    }
+
+    /** Observação nunca derruba a leitura do laudo: falha aqui só vira log. */
+    private static void observar(Runnable observacao) {
+        try {
+            observacao.run();
+        } catch (RuntimeException e) {
+            log.warn("Falha ao registrar a observação da extração: {}", e.getMessage());
         }
     }
 

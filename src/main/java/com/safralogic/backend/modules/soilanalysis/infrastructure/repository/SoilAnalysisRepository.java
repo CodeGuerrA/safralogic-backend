@@ -1,12 +1,17 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisJpaEntity;
 
 public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEntity, Long> {
@@ -17,4 +22,22 @@ public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEnt
     Page<SoilAnalysisJpaEntity> findAllByCycleId(Long cycleId, Pageable pageable);
 
     List<SoilAnalysisJpaEntity> findAllByCycleId(Long cycleId);
+
+    /**
+     * Para cada extração do laboratório no status pedido, da mais nova para a mais
+     * antiga, se alguma camada tem um dos status de conferência dados. A página limita
+     * a janela; uma consulta só, sem trazer as camadas.
+     */
+    @Query("""
+            select case when exists (
+                select 1 from SoilAnalysisLayerJpaEntity l
+                where l.soilAnalysisId = a.id and l.consistencyStatus in :layerStatuses)
+            then true else false end
+            from SoilAnalysisJpaEntity a
+            where a.labName = :labName and a.extractionStatus = :status
+            order by a.extractedAt desc, a.id desc
+            """)
+    List<Boolean> findRecentLayerStatusMatches(@Param("labName") String labName,
+            @Param("status") ExtractionStatus status,
+            @Param("layerStatuses") Collection<ConsistencyStatus> layerStatuses, Pageable pageable);
 }
