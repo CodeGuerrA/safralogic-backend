@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100GypsumCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.CropDefaultsResolver;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
@@ -70,6 +71,11 @@ public class DomainServiceConfig {
     @Bean
     public AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesiumLimingCalculator() {
         return new AluminumCalciumMagnesiumLimingCalculator();
+    }
+
+    @Bean
+    public CropDefaultsResolver cropDefaultsResolver() {
+        return new CropDefaultsResolver();
     }
 
     @Bean

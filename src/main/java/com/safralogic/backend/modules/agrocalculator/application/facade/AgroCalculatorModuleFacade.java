@@ -7,7 +7,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AluminumCalciumMagnesiumLiming;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalance;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CropDefaults;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
@@ -29,4 +31,6 @@ public interface AgroCalculatorModuleFacade {
 
     AluminumCalciumMagnesiumLiming calculateAluminumCalciumMagnesiumLiming(
             AluminumCalciumMagnesiumLimingDomainRequest request);
+
+    CropDefaults resolveCropDefaults(SoilRegion region, String crop);
 }

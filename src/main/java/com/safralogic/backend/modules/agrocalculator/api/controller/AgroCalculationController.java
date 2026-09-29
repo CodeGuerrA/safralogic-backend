@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
@@ -21,6 +22,7 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleR
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.AluminumCalciumMagnesiumLimingResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.Boletim100GypsumCropResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.CationBalanceResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.CropDefaultsResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingCropResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
@@ -230,6 +232,21 @@ public class AgroCalculationController {
     @ApiResponse(responseCode = "200", description = "Região da UF; UNDEFINED quando fora das listas")
     public ResponseEntity<SoilRegionResponse> regionOf(@PathVariable String uf) {
         return ResponseEntity.ok(SoilRegionResponse.from(SoilRegion.ofUf(uf)));
+    }
+
+    @GetMapping("/crop-defaults")
+    @Operation(summary = "Alvo da calagem e cultura do gesso pela cultura do talhão", description = """
+            Diz o que a cultura cadastrada no talhão preenche na calculadora, pelo manual da região da UF:
+            o pH de referência no RS e em SC (Tabela 5.1, 2016), o V2 em SP (Boletim 100, 1996) e no
+            Cerrado (só a soja, Circular Técnica 33) e a linha do Quadro 8.1 em MG; e, para o gesso, o
+            ciclo da Circular Técnica 32 e a cultura do Boletim 100. Cada valor vem com a fonte; quando o
+            manual não dá valor sem condição, vem o motivo. A cultura é texto livre: reconhecida sem
+            acento e sem caixa, nunca por aproximação. O PRNT nunca é preenchido.
+            """)
+    @ApiResponse(responseCode = "200", description = "Valores com a fonte, ou o motivo de não preencher")
+    public ResponseEntity<CropDefaultsResponse> cropDefaults(@RequestParam(required = false) String uf,
+            @RequestParam(required = false) String crop) {
+        return ResponseEntity.ok(CropDefaultsResponse.from(facade.resolveCropDefaults(SoilRegion.ofUf(uf), crop)));
     }
 
     @GetMapping("/methods")
