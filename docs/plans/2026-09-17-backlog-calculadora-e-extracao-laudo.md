@@ -35,12 +35,14 @@
 
 ---
 
-### SEC-02 · Posse do talhão em visitas e ciclos (IDOR, mesmo padrão da SEC-01)
+### SEC-02 · Posse do talhão em visitas e ciclos (IDOR, mesmo padrão da SEC-01) — ✅ corrigido em 2026-09-29
 **Por quê:** varredura da SEC-01 (2026-09-28). Sem conferir o dono do talhão: `VisitController` — listar por ciclo e por talhão, buscar, finalizar, excluir, enviar foto e **baixar foto pela objectKey**; `CycleController` — criar ciclo no talhão, finalizar, buscar e listar por talhão.
 **Critérios de aceite**
-- [ ] Mesmo desenho da SEC-01: facade como porta única e um guarda por módulo, com a regra do `FieldModuleFacade.findFieldById(fieldId, userId)`; outro usuário recebe 404.
-- [ ] Foto de visita baixada só se a chave for de uma visita do usuário.
-- [ ] Teste por endpoint: dono acessa; outro usuário recebe 404 e nada é alterado.
+- [x] Mesmo desenho da SEC-01: facade como porta única e um guarda por módulo, com a regra do `FieldModuleFacade.findFieldById(fieldId, userId)`; outro usuário recebe 404.
+- [x] Foto de visita baixada só se a chave for de uma visita do usuário.
+- [x] Teste por endpoint: dono acessa; outro usuário recebe 404 e nada é alterado.
+**Como ficou:** `CycleAccessGuard` e `VisitAccessGuard`; as fachadas exigem o usuário em toda operação (não sobra busca sem dono). Foto só com login e só se a chave estiver, exatamente, numa visita do usuário. Rotas de foto e de PDF saíram do `permitAll`.
+**Achados no caminho (corrigidos):** (1) chave de foto `fotos-{dia}-{posição}` colidia entre visitas do mesmo dia — o segundo upload sobrescrevia o arquivo do primeiro; agora leva UUID e a extensão do cliente é filtrada. (2) Editar a visita aceitava chave de foto nova — dava para "adotar" a foto de outro usuário; agora só remove/reordena. (3) Relatório de IA buscava o ciclo sem dono.
 **Âncoras:** `VisitController`, `CycleController`, `SoilAnalysisAccessGuard` (modelo).
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** segurança, API
 
@@ -55,6 +57,15 @@
 **`POST /users` (decisão do Carlos, 2026-09-28):** deixou de ser público — criar conta exige `DEV` (antes, qualquer um sem login criava conta e disparava o e-mail de boas-vindas; o front não usa a rota).
 **Âncoras:** `SecurityConfig` (permitAll de set-password), `UserController`, `UserPermanentPasswordService`, `AuthFacadeImpl`; no front, `src/api/auth.ts` (`definirSenhaPermanente`) e `src/api/config.ts` (`PUBLIC_PATTERNS`).
 **Tamanho:** M · **Depende de:** decisão do fluxo de primeiro acesso · **Etiquetas:** segurança, autenticação
+
+### SEC-04 · Ferramentas do assistente de IA recebem o `userId` do próprio modelo
+**Por quê:** achado na SEC-02 (2026-09-29). As ferramentas (`ReportTools`, `SoilAnalysisTools`, `FieldTools`, `OperationTools`…) pedem o `userId` como `@ToolParam` — quem preenche é o modelo. Um pedido do usuário ou texto injetado ("use o userId X") troca o dono e lê ou altera dados de outra conta. `getOperationLogs` nem pede usuário. O `SimpleAgroWorker` já passa `userId` no `toolContext`: é o caminho certo.
+**Critérios de aceite**
+- [ ] Nenhuma ferramenta recebe `userId` como parâmetro do modelo: o usuário vem do `ToolContext` preenchido pelo servidor (a partir do JWT da requisição).
+- [ ] Toda ferramenta que lê ou altera dado de talhão, visita, ciclo, operação ou laudo passa pela fachada com o usuário (regras das SEC-01/02).
+- [ ] Teste: ferramenta chamada com contexto do usuário A não lê dado do usuário B, mesmo se o prompt pedir outro id.
+**Âncoras:** `ai/infrastructure/tools/**`, workers em `ai/application/worker/**` (`.toolContext(...)`), `AiConfig`.
+**Tamanho:** M · **Depende de:** — · **Etiquetas:** segurança, IA
 
 ---
 
