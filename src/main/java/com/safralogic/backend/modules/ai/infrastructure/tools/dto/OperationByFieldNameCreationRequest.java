@@ -39,7 +39,5 @@ public record OperationByFieldNameCreationRequest(
 
                 @ToolParam(description = "Grain moisture level (%). REQUIRED for HARVESTING type.") BigDecimal grainMoisture,
 
-                @ToolParam(description = "Where the harvest will be stored or delivered. REQUIRED for HARVESTING type.") String destination,
-
-                @NotBlank @ToolParam(description = "The unique identifier of the user creating the operation.") String userId) {
+                @ToolParam(description = "Where the harvest will be stored or delivered. REQUIRED for HARVESTING type.") String destination) {
 }

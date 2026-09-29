@@ -43,15 +43,10 @@ public class OperationTools {
     @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
     public List<OperationAIPendingResponse> searchPendingOperationsByField(
             @ToolParam(description = "The name of the field to search for.") String fieldName,
-            @ToolParam(description = "The authenticated user ID.") String userId,
             ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchPendingOperationsByField\"}");
-
-        if (userId == null || userId.isBlank()) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchPendingOperationsByField\"}");
-            return List.of();
-        }
 
         try {
             List<OperationAIPendingResponse> results = findPendingOperationsByFieldNameService.execute(fieldName,
@@ -69,12 +64,13 @@ public class OperationTools {
             RescheduleOperationRequest request,
             ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"rescheduleOperation\"}");
 
         try {
             LocalDate date = LocalDate.parse(request.newDate());
             LocalTime time = LocalTime.parse(request.newTime());
-            rescheduleService.execute(request.userId(), request.operationId(), date, time);
+            rescheduleService.execute(userId, request.operationId(), date, time);
 
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"rescheduleOperation\"}");
             return "Operação reagendada com sucesso para " + request.newDate() + " às " + request.newTime() + ".";
@@ -85,10 +81,10 @@ public class OperationTools {
     }
 
     // Ferramenta para meu agente listar as operações de um talhão pelo nome.
-    @Tool(description = "Lists all agricultural operations (activities/history) for a specific field (talhão) given its identification name and the userId. This is essential when a user asks about the history, activities, or what has been done in a specific field. It returns comprehensive details including operation type, date, time, field identification, farm name, and location.")
-    public List<OperationResponseDetails> listOperationsByFieldName(String fieldName, String userId,
-            ToolContext toolContext) {
+    @Tool(description = "Lists all agricultural operations (activities/history) for a specific field (talhão) given its identification name. This is essential when a user asks about the history, activities, or what has been done in a specific field. It returns comprehensive details including operation type, date, time, field identification, farm name, and location.")
+    public List<OperationResponseDetails> listOperationsByFieldName(String fieldName, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listOperationsByFieldName\"}");
 
         try {
@@ -101,18 +97,18 @@ public class OperationTools {
         }
     }
 
-    @Tool(description = "Lists all scheduled agricultural operations (agenda, activities, to-do list) across all farms and fields for a given userId. Essential when the user asks for 'all operations', 'all scheduled activities', 'my agenda', or 'what needs to be done' without specifying a single field.")
-    public List<OperationResponseDetails> listScheduledOperationsByUserId(String userId,
-            ToolContext toolContext) {
+    @Tool(description = "Lists all scheduled agricultural operations (agenda, activities, to-do list) across all farms and fields of the authenticated user. Essential when the user asks for 'all operations', 'all scheduled activities', 'my agenda', or 'what needs to be done' without specifying a single field.")
+    public List<OperationResponseDetails> listScheduledOperations(ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listScheduledOperationsByUserId\"}");
+        String userId = ExtractUtils.requireUserId(toolContext);
+        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listScheduledOperations\"}");
 
         try {
             List<OperationResponseDetails> operations = listScheduledOperationsService.execute(userId);
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listScheduledOperationsByUserId\"}");
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listScheduledOperations\"}");
             return operations;
         } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"listScheduledOperationsByUserId\"}");
+            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"listScheduledOperations\"}");
             throw e;
         }
     }
@@ -123,11 +119,12 @@ public class OperationTools {
             ToolContext toolContext) {
 
         String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"createOperationByFieldName\"}");
 
         try {
             // 1. Resolve o talhão pelo nome
-            Field field = fieldFindPort.findFieldByIdentification(request.userId(), request.fieldName())
+            Field field = fieldFindPort.findFieldByIdentification(userId, request.fieldName())
                     .orElseThrow(() -> new RuntimeException("Talhão '" + request.fieldName() + "' não encontrado."));
 
             // Separação de Validação por Tipo (Tratamento Diferenciado)
@@ -179,7 +176,7 @@ public class OperationTools {
                     request.estimatedYield(),
                     request.grainMoisture(),
                     request.destination(),
-                    request.userId());
+                    userId);
 
             // 4. Executa a criação da operação
             createOperationService.execute(domainRequest);

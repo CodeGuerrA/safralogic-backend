@@ -30,13 +30,14 @@ public class FieldTools {
     private final SearchFarmByNameService searchFarmByNameService;
 
     // Ferramenta para meu fazer o cadastro de um talhao.
-    @Tool(description = "Useful for creating a new field (talhão) within a specific farm for a user. It requires the farm name, identification (the name of the field), area (in hectares), current crop (e.g., Soy, Corn), soil type, and userId. The farm is automatically looked up by name; if multiple farms with the same name exist, an error will guide the user to be more specific.")
+    @Tool(description = "Useful for creating a new field (talhão) within a specific farm. It requires the farm name, identification (the name of the field), area (in hectares), current crop (e.g., Soy, Corn) and soil type. The farm is automatically looked up by name; if multiple farms with the same name exist, an error will guide the user to be more specific.")
     public String createField(FieldCreationRequest request, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"createField\"}");
 
         try {
-            List<Farm> farms = searchFarmByNameService.execute(request.farmName(), request.userId());
+            List<Farm> farms = searchFarmByNameService.execute(request.farmName(), userId);
 
             if (farms.isEmpty()) {
                 toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"createField\"}");
@@ -52,7 +53,7 @@ public class FieldTools {
 
             Farm farm = farms.get(0);
             createFieldService.execute(new CreateFieldDomainRequest(farm.getId(), request.identification(),
-                    request.area(), request.currentCrop(), request.soilType(), request.userId()));
+                    request.area(), request.currentCrop(), request.soilType(), userId));
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"createField\"}");
             return "Talhão '" + request.identification() + "' criado com sucesso na fazenda " + farm.getName() + ".";
         } catch (Exception e) {
@@ -62,9 +63,10 @@ public class FieldTools {
     }
 
     // Ferramenta para meu agente listar os talhoes de uma fazenda.
-    @Tool(description = "Lists all registered fields (talhões) for a specific farm and user. This is essential for knowing which fields exist in a farm before performing operations like adding a soil analysis or recording an operation. Requires the farm name and the userId. Returns a list of field details including identification, area, and current crop.")
-    public List<FieldResponseDetails> listFields(String farmName, String userId, ToolContext toolContext) {
+    @Tool(description = "Lists all registered fields (talhões) for a specific farm of the authenticated user. This is essential for knowing which fields exist in a farm before performing operations like adding a soil analysis or recording an operation. Requires the farm name. Returns a list of field details including identification, area, and current crop.")
+    public List<FieldResponseDetails> listFields(String farmName, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listFields\"}");
 
         try {

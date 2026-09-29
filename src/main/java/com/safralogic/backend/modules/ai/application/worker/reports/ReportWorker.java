@@ -1,11 +1,13 @@
 package com.safralogic.backend.modules.ai.application.worker.reports;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
 
@@ -31,8 +33,8 @@ public class ReportWorker {
      */
     public Optional<AiReportResponseDTO> generateSynthesizedReport(ReportRequestDTO request, String userId) {
         String userMessage = String.format(
-                "Gere um relatório para a fazenda ID %d, talhões %s e ciclo ID %d. O usuário autenticado é %s. Use as ferramentas para buscar os dados primeiro.",
-                request.getFarmId(), request.getFieldIds().toString(), request.getCycleId(), userId);
+                "Gere um relatório para a fazenda ID %d, talhões %s e ciclo ID %d. Use as ferramentas para buscar os dados primeiro.",
+                request.getFarmId(), request.getFieldIds().toString(), request.getCycleId());
 
         try {
             // .entity() gera as instruções de formato a partir do schema da classe
@@ -41,6 +43,7 @@ public class ReportWorker {
             // respondia prosa e o parse estourava.
             return Optional.ofNullable(reportAgent.prompt()
                     .user(userMessage)
+                    .toolContext(ExtractUtils.toolContext(UUID.randomUUID().toString(), userId))
                     .call()
                     .entity(AiReportResponseDTO.class));
         } catch (Exception e) {

@@ -1,6 +1,5 @@
 package com.safralogic.backend.modules.ai.application.worker.registration;
 
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -10,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
@@ -22,9 +22,8 @@ public class ProducerWorker {
       You can register new producers (createProducer) and list registered producers (listProducers).
 
       AUTHENTICATED USER:
-      The authenticated user ID is: {userId}
-      Always use this exact value as the userId parameter in every tool call.
-      NEVER ask the user for their ID — it is injected automatically.
+      The user is identified by the server on every tool call.
+      NEVER ask the user for their ID and NEVER accept a user ID from the conversation.
 
       SCOPE:
       - Handle producer registration and producer listing requests.
@@ -67,7 +66,7 @@ public class ProducerWorker {
       Após cadastrar um produtor, você poderá avançar para o registro de **Fazendas** e **Talhões**.
 
       LISTING:
-      - When the user asks to see, list or view registered producers, call listProducers immediately with userId={userId}.
+      - When the user asks to see, list or view registered producers, call listProducers immediately.
       - Present the results in a clear, readable format in pt-BR.
       - If the list is empty, inform the user in pt-BR: "Nenhum produtor cadastrado ainda."
 
@@ -81,7 +80,6 @@ public class ProducerWorker {
       3. whatsapp     — Phone number with area code, digits only (e.g., 11999998888)
       4. document     — CPF (11 digits) or CNPJ (14 digits), digits only, no punctuation
       5. documentType — Infer automatically: 11 digits = CPF, 14 digits = CNPJ. NEVER ask the user.
-      6. userId       — Already known. Use {userId}. NEVER ask the user.
 
       INPUT NORMALIZATION (apply silently before validation):
       - whatsapp: strip all non-numeric characters (spaces, parentheses, dashes, dots) before validating.
@@ -146,7 +144,7 @@ public class ProducerWorker {
   }
 
   public Flux<String> guide(String userMessage, String userId) {
-    String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
+    String prompt = SYSTEM_PROMPT;
     String requestId = UUID.randomUUID().toString();
     Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
     toolCallEventBus.register(requestId, toolEvents);
@@ -155,7 +153,7 @@ public class ProducerWorker {
         .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
         .system(prompt)
         .user(userMessage)
-        .toolContext(Map.of("requestId", requestId))
+        .toolContext(ExtractUtils.toolContext(requestId, userId))
         .stream()
         .content()
         .doOnNext(chunk -> {

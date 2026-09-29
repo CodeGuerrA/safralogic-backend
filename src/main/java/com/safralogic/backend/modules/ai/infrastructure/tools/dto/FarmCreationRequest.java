@@ -9,8 +9,6 @@ public record FarmCreationRequest(
 
                 @ToolParam(description = "The state where the farm is located (e.g., SP, MT).") String state,
 
-                @ToolParam(description = "The name of the producer who owns the farm.") String producerName,
-
-                @ToolParam(description = "The unique identifier of the user creating the farm.") String userId) {
+                @ToolParam(description = "The name of the producer who owns the farm.") String producerName) {
 
 }

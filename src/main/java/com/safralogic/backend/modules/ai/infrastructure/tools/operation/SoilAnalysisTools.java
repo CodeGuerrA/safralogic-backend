@@ -51,8 +51,9 @@ public class SoilAnalysisTools {
             The fieldIdentification is the field name/label, e.g. "Talhão 01", "T-01", "Bloco A".
             Returns a list with analysis IDs, file names, and upload dates.
             """)
-    public String listSoilAnalysesByField(String userId, String fieldIdentification, ToolContext toolContext) {
+    public String listSoilAnalysesByField(String fieldIdentification, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listSoilAnalysesByField\"}");
 
         try {
@@ -114,8 +115,9 @@ public class SoilAnalysisTools {
             The analysisId must be a valid numeric ID returned by listSoilAnalysesByField.
             Returns the full formatted analysis tables (macronutrients, micronutrients, pH, texture, etc.).
             """)
-    public String extractSoilAnalysisData(String userId, Long analysisId, ToolContext toolContext) {
+    public String extractSoilAnalysisData(Long analysisId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"extractSoilAnalysisData\"}");
 
         try {

@@ -13,8 +13,6 @@ public record FieldCreationRequest(
 
                 @ToolParam(description = "The current crop being grown in the field (e.g., SOJA, MILHO).") String currentCrop,
 
-                @ToolParam(description = "The type of soil in the field (e.g., ARGILOSO, ARENOSO).") String soilType,
-
-                @ToolParam(description = "The unique identifier of the user creating the field.") String userId) {
+                @ToolParam(description = "The type of soil in the field (e.g., ARGILOSO, ARENOSO).") String soilType) {
 
 }

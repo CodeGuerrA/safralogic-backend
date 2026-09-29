@@ -10,7 +10,5 @@ public record RescheduleOperationRequest(
 
         @ToolParam(description = "The new date (YYYY-MM-DD).") String newDate,
 
-        @ToolParam(description = "The new time (HH:mm).") String newTime,
-
-        @ToolParam(description = "The authenticated user ID.") String userId) {
+        @ToolParam(description = "The new time (HH:mm).") String newTime) {
 }
