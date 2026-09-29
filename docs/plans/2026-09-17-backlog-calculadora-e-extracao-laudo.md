@@ -136,13 +136,19 @@
 **Âncoras:** `LimingRequirementCalculator.java`, `SmpLimingCalculator.java`, DTOs de request em `api/dto/request/`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
 
-### CALC-05 · Gesso: método de Raij (argila em g/kg, correção até 40 cm) como alternativa à CT 32
+### CALC-05 · Gesso: método de Raij (argila em g/kg, correção até 40 cm) como alternativa à CT 32 — ✅ concluída em 2026-09-29 (backend e tela)
 **Por quê:** fora do Cerrado o `SoilRegion` já avisa que a dose da CT 32 "pode não valer". Precisa existir a alternativa que o agrônomo de SP usa.
 **Critérios de aceite**
-- [ ] `NG (kg/ha) = 6 × argila (g/kg)`; aceitar argila em % ou g/kg via `ClayUnit`.
-- [ ] Request de gesso ganha `method` (`EMBRAPA_CERRADOS_CT32` padrão | `RAIJ_CLAY_G_KG`); resposta cita o método aplicado.
-- [ ] Critério de indicação (m% > 20 % ou Ca < 0,5 cmolc/dm³ na subsuperfície) continua o mesmo nos dois métodos — regra única, sem duplicar.
-- [ ] Registrar decisão de design: com 2 métodos de gesso e 3 de calagem, cada calculadora continua uma classe própria (Strategy implícita); só introduzir interface comum se um consumidor precisar escolher em tempo de execução.
+- [x] `NG (kg/ha) = 6 × argila (g/kg)`; aceitar argila em % ou g/kg via `ClayUnit`.
+- [x] ~~Request de gesso ganha `method`~~ → um endpoint por método (`/gypsum-boletim-100`), como na calagem de MG e no SMP; a resposta cita o método aplicado. O `/gypsum` atual não mudou.
+- [x] ~~Critério de indicação igual nos dois métodos~~ → **corrigido pela fonte:** o Boletim 100 usa outros limites. O que é único é o formato da decisão (`SubsoilGypsumCriterion`); os limites são de cada manual.
+- [x] Decisão de design registrada: cada calculadora de gesso é uma classe própria; sem interface comum porque nenhum consumidor escolhe o método em tempo de execução (cada um tem seu endpoint).
+**Como ficou (conferido no Boletim 100, 2ª ed., 1996, item 6.4 e recomendações por cultura):**
+- Indicação na camada de 20–40 cm: Ca abaixo de 4 mmolc/dm³ e/ou m% acima de 40% (texto geral e cana) ou de 50% (café, alfafa e leguminosas forrageiras do Grupo I) — resolve a dúvida "40 ou 50%" da CALC-06: os dois estão certos, por cultura.
+- A ressalva "desde que o alumínio não seja muito elevado" não tem número no manual: vira premissa, sem regra inventada.
+- `SoilRegion.gypsumMethod` (SP: Boletim 100; Cerrado e MG: CT 32; Sul: nenhum); cada método avisa fora da sua região; `GET /regions/{uf}` traz `gypsumMethod`; `GET /gypsum-boletim-100-crops` lista as culturas com o limite.
+- Tela: a tecla Gesso escolhe o manual (grupo de rádio), abrindo no da região; argila, área e 20–40 cm compartilhados; ciclo só na CT 32, cultura só no Boletim 100. Conferido na stack real e gravado no histórico.
+- A edição de 2022 do Boletim 100 é paga e não foi conferida (fica nas premissas do método).
 **Fonte:** Raij, B. van. Gesso na agricultura (IAC, 2008); Boletim 100 (IAC).
 **Âncoras:** `GypsumRequirementCalculator.java`, `GypsumRequirementDomainRequest.java`, `SoilRegion.AVISO_GESSO`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
