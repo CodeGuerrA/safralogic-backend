@@ -148,9 +148,9 @@ class SmpLowBufferLimingTest {
         SmpLiming result = calculator.calculate(sandySoil("1.5", "0.4"));
 
         assertThat(result.steps()).extracting(CalculationStep::label)
-                .contains("NC pela MO e pelo Al (solo pouco tamponado)", "Dose pela MO e pelo Al para o PRNT");
+                .contains("NC pela MO e pelo Al, em solo pouco tamponado", "Dose pela MO e pelo Al para o PRNT");
         CalculationStep equation = result.steps().stream()
-                .filter(step -> step.label().equals("NC pela MO e pelo Al (solo pouco tamponado)"))
+                .filter(step -> step.label().equals("NC pela MO e pelo Al, em solo pouco tamponado"))
                 .findFirst().orElseThrow();
         assertThat(equation.formula()).isEqualTo("NC = -0,516 + 0,805 × MO + 2,435 × Al (pH 6,0)");
         assertThat(equation.substitution()).isEqualTo("-0,516 + 0,805 × 1,5 + 2,435 × 0,4 = 1,6655 → 1,67");

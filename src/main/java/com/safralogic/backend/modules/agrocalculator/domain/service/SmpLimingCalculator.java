@@ -167,7 +167,7 @@ public class SmpLimingCalculator {
                 + " = " + (exactRequirement.signum() < 0
                         ? operand(exactRequirement) + " → negativo vale 0"
                         : rounded(exactRequirement, SCALE));
-        steps.add(new CalculationStep("NC pela MO e pelo Al (solo pouco tamponado)",
+        steps.add(new CalculationStep("NC pela MO e pelo Al, em solo pouco tamponado",
                 "NC = " + operand(equation.intercept()) + " + " + operand(equation.organicMatter()) + " × MO + "
                         + operand(equation.aluminum()) + " × Al (pH " + target.getLabel() + ")",
                 equationSubstitution, requirement.setScale(SCALE, MODE), "t/ha (PRNT 100%)", LOW_BUFFER_REFERENCE));

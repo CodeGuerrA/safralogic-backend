@@ -57,7 +57,7 @@ class AgroCalculationControllerSmpLowBufferTest {
                 .andExpect(jsonPath("$.lowBuffer.dosePerHectareTons").value("1.67"))
                 .andExpect(jsonPath("$.lowBuffer.aluminumCmolc").value("0.4"))
                 .andExpect(jsonPath("$.lowBufferWarning").value(containsString("6,3")))
-                .andExpect(jsonPath("$.steps[*].label").value(hasItem("NC pela MO e pelo Al (solo pouco tamponado)")))
+                .andExpect(jsonPath("$.steps[*].label").value(hasItem("NC pela MO e pelo Al, em solo pouco tamponado")))
                 .andExpect(jsonPath("$.method.assumptions[*]").value(hasItem(containsString("item 5.2.1"))));
     }
 
