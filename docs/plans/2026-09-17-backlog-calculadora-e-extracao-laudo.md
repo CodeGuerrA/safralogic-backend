@@ -52,7 +52,7 @@
 - [x] Testes: sem prova → recusa; outro usuário/sem papel → 403; o fluxo do primeiro acesso continua funcionando ponta a ponta (tela `DefinirSenhaPage`).
 **Decisão (Carlos, 2026-09-28):** prova pela senha temporária. Aceita só quando o login com ela cai em "troca obrigatória"; toda recusa é o mesmo 401. No front, a senha digitada no login (428) segue só em memória até a tela; recarregou, a tela pede a do e-mail.
 **Como ficou:** `@EnableMethodSecurity` ligado; excluir, reativar e papéis exigem `DEV`; e-mail e senha aceitam o próprio usuário (`sub` do token, bean `userAccess`) ou `DEV`. Recuperação de senha segue sem a prova extra (já provada pelo código).
-**Pendente de decisão:** `POST /users` continua público (`permitAll`, `@PreAuthorize` comentado): qualquer um cria conta e dispara e-mail de boas-vindas. O front não usa a rota.
+**`POST /users` (decisão do Carlos, 2026-09-28):** deixou de ser público — criar conta exige `DEV` (antes, qualquer um sem login criava conta e disparava o e-mail de boas-vindas; o front não usa a rota).
 **Âncoras:** `SecurityConfig` (permitAll de set-password), `UserController`, `UserPermanentPasswordService`, `AuthFacadeImpl`; no front, `src/api/auth.ts` (`definirSenhaPermanente`) e `src/api/config.ts` (`PUBLIC_PATTERNS`).
 **Tamanho:** M · **Depende de:** decisão do fluxo de primeiro acesso · **Etiquetas:** segurança, autenticação
 
