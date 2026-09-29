@@ -114,6 +114,35 @@ class SoilRegionTest {
         assertThat(SoilRegion.MINAS_GERAIS.methodWarning(AgronomicMethod.GYPSUM_CLAY_CONTENT)).isNull();
     }
 
+    /*
+     * CALC-05: SP tem o gesso do Boletim 100 (IAC). Cada método de gesso avisa quando é
+     * usado fora da região onde foi calibrado; o Sul não tem nenhum dos dois calibrado.
+     */
+    @Test
+    void gessoDoBoletim100_ehOGessoDeSp() {
+        assertThat(SoilRegion.SAO_PAULO.getGypsumMethod()).isEqualTo(AgronomicMethod.GYPSUM_BOLETIM_100);
+        assertThat(SoilRegion.SAO_PAULO.methodWarning(AgronomicMethod.GYPSUM_BOLETIM_100)).isNull();
+        assertThat(SoilRegion.CERRADO.getGypsumMethod()).isEqualTo(AgronomicMethod.GYPSUM_CLAY_CONTENT);
+        assertThat(SoilRegion.MINAS_GERAIS.getGypsumMethod()).isEqualTo(AgronomicMethod.GYPSUM_CLAY_CONTENT);
+        assertThat(SoilRegion.SOUTH.getGypsumMethod()).isNull();
+    }
+
+    @Test
+    void gessoDoBoletim100ForaDeSp_avisaQueACalibracaoEhPaulista() {
+        assertThat(SoilRegion.CERRADO.methodWarning(AgronomicMethod.GYPSUM_BOLETIM_100)).contains("São Paulo");
+        assertThat(SoilRegion.MINAS_GERAIS.methodWarning(AgronomicMethod.GYPSUM_BOLETIM_100))
+                .contains("Boletim 100");
+        assertThat(SoilRegion.SOUTH.methodWarning(AgronomicMethod.GYPSUM_BOLETIM_100)).contains("São Paulo");
+        assertThat(SoilRegion.UNDEFINED.methodWarning(AgronomicMethod.GYPSUM_BOLETIM_100)).isNull();
+    }
+
+    /* O gesso não é método de calagem: nunca recebe o aviso de calcário da região. */
+    @Test
+    void gessoNaoRecebeAvisoDeCalagem() {
+        assertThat(SoilRegion.SAO_PAULO.methodWarning(AgronomicMethod.GYPSUM_CLAY_CONTENT))
+                .doesNotContain("calcário");
+    }
+
     @Test
     void metodoDeMinasForaDeMinas_avisaQualEOMetodoDaRegiao() {
         assertThat(SoilRegion.CERRADO.methodWarning(AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM))

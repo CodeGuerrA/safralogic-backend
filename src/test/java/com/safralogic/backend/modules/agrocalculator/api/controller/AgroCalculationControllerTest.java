@@ -184,21 +184,24 @@ class AgroCalculationControllerTest {
     @Test
     void regionOf_ufConhecida_devolveARegiaoEOMetodoDeCalagem() {
         assertThat(controller.regionOf("go").getBody())
-                .isEqualTo(new SoilRegionResponse("CERRADO", "LIMING_BASE_SATURATION", List.of("LIMING_BASE_SATURATION")));
+                .isEqualTo(new SoilRegionResponse("CERRADO", "LIMING_BASE_SATURATION", List.of("LIMING_BASE_SATURATION"),
+                        "GYPSUM_CLAY_CONTENT"));
         assertThat(controller.regionOf("RS").getBody())
-                .isEqualTo(new SoilRegionResponse("SOUTH", "LIMING_SMP_INDEX", List.of("LIMING_SMP_INDEX")));
+                .isEqualTo(new SoilRegionResponse("SOUTH", "LIMING_SMP_INDEX", List.of("LIMING_SMP_INDEX"), null));
         assertThat(controller.regionOf("SP").getBody())
-                .isEqualTo(new SoilRegionResponse("SAO_PAULO", "LIMING_BASE_SATURATION", List.of("LIMING_BASE_SATURATION")));
+                .isEqualTo(new SoilRegionResponse("SAO_PAULO", "LIMING_BASE_SATURATION", List.of("LIMING_BASE_SATURATION"),
+                        "GYPSUM_BOLETIM_100"));
     }
 
     @Test
     void regionOf_minasGerais_devolveOsDoisMetodosComOPadraoPrimeiro() {
         assertThat(controller.regionOf("MG").getBody()).isEqualTo(new SoilRegionResponse("MINAS_GERAIS",
-                "LIMING_BASE_SATURATION", List.of("LIMING_BASE_SATURATION", "LIMING_ALUMINUM_CALCIUM_MAGNESIUM")));
+                "LIMING_BASE_SATURATION", List.of("LIMING_BASE_SATURATION", "LIMING_ALUMINUM_CALCIUM_MAGNESIUM"),
+                "GYPSUM_CLAY_CONTENT"));
     }
 
     @Test
     void regionOf_ufForaDasListas_regiaoIndefinidaSemMetodo() {
-        assertThat(controller.regionOf("AM").getBody()).isEqualTo(new SoilRegionResponse("UNDEFINED", null, List.of()));
+        assertThat(controller.regionOf("AM").getBody()).isEqualTo(new SoilRegionResponse("UNDEFINED", null, List.of(), null));
     }
 }

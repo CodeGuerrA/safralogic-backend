@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.agrocalculator.application.facade;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AluminumCalciumMagnesiumLiming;
@@ -12,6 +13,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirem
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100GypsumCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
@@ -37,6 +39,7 @@ public class AgroCalculatorModuleFacadeImpl implements AgroCalculatorModuleFacad
     private final SmpLimingCalculator smpLimingCalculator;
     private final LimingRequirementCalculator limingRequirementCalculator;
     private final GypsumRequirementCalculator gypsumRequirementCalculator;
+    private final Boletim100GypsumCalculator boletim100GypsumCalculator;
     private final AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesiumLimingCalculator;
 
     @Override
@@ -69,6 +72,14 @@ public class AgroCalculatorModuleFacadeImpl implements AgroCalculatorModuleFacad
     public GypsumRequirement calculateGypsumRequirement(GypsumRequirementDomainRequest request) {
         GypsumRequirement requirement = gypsumRequirementCalculator.calculate(request);
         log.info("Facade: gessagem calculada. dose={} kg/ha, indicação={}",
+                requirement.dosePerHectareKg(), requirement.recommendation());
+        return requirement;
+    }
+
+    @Override
+    public GypsumRequirement calculateBoletim100Gypsum(Boletim100GypsumDomainRequest request) {
+        GypsumRequirement requirement = boletim100GypsumCalculator.calculate(request);
+        log.info("Facade: gessagem pelo Boletim 100 calculada. dose={} kg/ha, indicação={}",
                 requirement.dosePerHectareKg(), requirement.recommendation());
         return requirement;
     }

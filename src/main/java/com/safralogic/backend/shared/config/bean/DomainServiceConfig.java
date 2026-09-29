@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100GypsumCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
@@ -54,6 +55,11 @@ public class DomainServiceConfig {
     @Bean
     public GypsumRequirementCalculator gypsumRequirementCalculator() {
         return new GypsumRequirementCalculator();
+    }
+
+    @Bean
+    public Boletim100GypsumCalculator boletim100GypsumCalculator() {
+        return new Boletim100GypsumCalculator();
     }
 
     @Bean

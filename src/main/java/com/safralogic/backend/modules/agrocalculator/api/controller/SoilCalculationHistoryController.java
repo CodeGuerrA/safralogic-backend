@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.AluminumCalciumMagnesiumLimingRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.Boletim100GypsumRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.GypsumRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
@@ -126,6 +127,23 @@ public class SoilCalculationHistoryController {
         log.info("Gravando gessagem no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
                 saveService.saveGypsum(fieldId, request.toDomain(), jwt.getSubject())));
+    }
+
+    @PostMapping("/fields/{fieldId}/agro-calculations/gypsum-boletim-100")
+    @Operation(summary = "Calcula e grava o gesso pelo Boletim 100 no histórico do talhão")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Cálculo gravado"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos para o cálculo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Talhão não encontrado para este usuário", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<SoilCalculationResponse> saveBoletim100Gypsum(
+            @PathVariable Long fieldId,
+            @RequestBody @Valid Boletim100GypsumRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        log.info("Gravando gessagem pelo Boletim 100 no histórico: fieldId={}", fieldId);
+        return created(SoilCalculationResponse.from(
+                saveService.saveBoletim100Gypsum(fieldId, request.toDomain(), jwt.getSubject())));
     }
 
     @GetMapping("/fields/{fieldId}/agro-calculations")

@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
@@ -16,6 +17,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMetho
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationSavePort;
 import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100GypsumCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
@@ -61,6 +63,7 @@ public class SaveSoilCalculationService {
     private final SoilFertilityIndicesCalculator soilFertilityIndicesCalculator;
     private final LimingRequirementCalculator limingRequirementCalculator;
     private final GypsumRequirementCalculator gypsumRequirementCalculator;
+    private final Boletim100GypsumCalculator boletim100GypsumCalculator;
     private final CationBalanceCalculator cationBalanceCalculator;
     private final AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesiumLimingCalculator;
 
@@ -88,6 +91,12 @@ public class SaveSoilCalculationService {
     public SoilCalculation saveGypsum(Long fieldId, GypsumRequirementDomainRequest request, String userId) {
         return persist(fieldId, userId, AgronomicMethod.GYPSUM_CLAY_CONTENT,
                 request, gypsumRequirementCalculator.calculate(request));
+    }
+
+    public SoilCalculation saveBoletim100Gypsum(Long fieldId, Boletim100GypsumDomainRequest request,
+            String userId) {
+        return persist(fieldId, userId, AgronomicMethod.GYPSUM_BOLETIM_100,
+                request, boletim100GypsumCalculator.calculate(request));
     }
 
     private SoilCalculation persist(Long fieldId, String userId, AgronomicMethod method,

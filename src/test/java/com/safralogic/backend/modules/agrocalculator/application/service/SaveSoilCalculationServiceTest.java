@@ -21,14 +21,18 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationSavePort;
 import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100GypsumCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
@@ -68,8 +72,47 @@ class SaveSoilCalculationServiceTest {
     private final AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesiumCalculator =
             new AluminumCalciumMagnesiumLimingCalculator();
 
+    @Spy
+    private final Boletim100GypsumCalculator boletim100GypsumCalculator = new Boletim100GypsumCalculator();
+
     @InjectMocks
     private SaveSoilCalculationService service;
+
+    /** Café em SP: argila 600 g/kg → 3.600 kg/ha; Ca 3 mmolc/dm3 abaixo de 4 indica. */
+    private static Boletim100GypsumDomainRequest boletim100GypsumRequest() {
+        return new Boletim100GypsumDomainRequest(new BigDecimal("600"), ClayUnit.G_KG, Boletim100GypsumCrop.COFFEE,
+                new BigDecimal("45"), new BigDecimal("3"), CationUnit.MMOLC_DM3, null);
+    }
+
+    @Test
+    void saveBoletim100Gypsum_fieldOfAnotherUser_lancaFieldNotFoundENaoGrava() {
+        when(fieldModuleFacade.findFieldById(7L, "outro-user"))
+                .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
+
+        assertThatThrownBy(() -> service.saveBoletim100Gypsum(7L, boletim100GypsumRequest(), "outro-user"))
+                .isInstanceOf(FieldNotFoundException.class);
+
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void saveBoletim100Gypsum_validRequest_gravaComOMetodoDoBoletim100EADoseDoServidor() {
+        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
+        when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.saveBoletim100Gypsum(7L, boletim100GypsumRequest(), "user-1");
+
+        ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
+        verify(savePort).save(captor.capture());
+        SoilCalculation saved = captor.getValue();
+
+        assertThat(saved.getMethod()).isEqualTo(AgronomicMethod.GYPSUM_BOLETIM_100);
+        assertThat(saved.getSource()).contains("Boletim Técnico, 100");
+        assertThat(saved.getInput().get("crop")).isEqualTo("COFFEE");
+        assertThat(saved.getResult().get("dosePerHectareKg").toString()).isEqualTo("3600");
+        assertThat(saved.getResult().get("recommendation")).isEqualTo("RECOMMENDED");
+    }
 
     private static LimingRequirementDomainRequest limingRequest() {
         return new LimingRequirementDomainRequest(

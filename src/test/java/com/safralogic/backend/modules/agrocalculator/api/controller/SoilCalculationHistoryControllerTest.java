@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.AluminumCalciumMagnesiumLimingRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.Boletim100GypsumRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilCalculationResponse;
 import com.safralogic.backend.modules.agrocalculator.application.service.DeleteSoilCalculationService;
@@ -25,7 +26,9 @@ import com.safralogic.backend.modules.agrocalculator.application.service.ListSoi
 import com.safralogic.backend.modules.agrocalculator.application.service.SaveSoilCalculationService;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 
 /**
  * Contrato HTTP do histórico: 201, delegação ao service com o subject do JWT
@@ -92,5 +95,27 @@ class SoilCalculationHistoryControllerTest {
         assertThat(result.getBody().id()).isEqualTo(43L);
         assertThat(result.getBody().method()).isEqualTo("LIMING_ALUMINUM_CALCIUM_MAGNESIUM");
         assertThat(result.getBody().source()).contains("5ª Aproximação");
+    }
+
+    @Test
+    void saveBoletim100Gypsum_validRequest_retorna201EDelegaAoServiceComOSubjectDoJwt() {
+        SoilCalculation saved = SoilCalculation.of(
+                7L, null, AgronomicMethod.GYPSUM_BOLETIM_100,
+                Map.of("clayContent", new BigDecimal("600")),
+                Map.of("dosePerHectareKg", new BigDecimal("3600")),
+                "user-1").toBuilder().id(44L).build();
+        when(saveService.saveBoletim100Gypsum(eq(7L), any(), eq("user-1"))).thenReturn(saved);
+
+        Boletim100GypsumRequest request = new Boletim100GypsumRequest(new BigDecimal("600"), ClayUnit.G_KG,
+                Boletim100GypsumCrop.COFFEE, new BigDecimal("45"), new BigDecimal("3"), CationUnit.MMOLC_DM3,
+                null, "SP");
+        Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
+
+        ResponseEntity<SoilCalculationResponse> result = controller.saveBoletim100Gypsum(7L, request, jwt);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(result.getBody().id()).isEqualTo(44L);
+        assertThat(result.getBody().method()).isEqualTo("GYPSUM_BOLETIM_100");
+        assertThat(result.getBody().source()).contains("Boletim Técnico, 100");
     }
 }

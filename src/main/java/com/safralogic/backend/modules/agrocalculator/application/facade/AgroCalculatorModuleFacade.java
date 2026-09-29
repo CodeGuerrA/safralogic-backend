@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.application.facade;
 
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
@@ -21,6 +22,8 @@ public interface AgroCalculatorModuleFacade {
     LimingRequirement calculateLimingRequirement(LimingRequirementDomainRequest request);
 
     GypsumRequirement calculateGypsumRequirement(GypsumRequirementDomainRequest request);
+
+    GypsumRequirement calculateBoletim100Gypsum(Boletim100GypsumDomainRequest request);
 
     SmpLiming calculateSmpLiming(SmpLimingDomainRequest request);
 

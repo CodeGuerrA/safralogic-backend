@@ -150,7 +150,25 @@ public enum AgronomicMethod {
                     "Participação do K classificada pelas duas faixas do boletim, cada uma com a "
                             + "sua fonte: balanço teórico ideal (2-5%) e Tabela 5A do Cerrado (2-3%)",
                     "A fonte ressalva que a relação Ca:Mg deve ficar entre 1:1 e 10:1, "
-                            + "respeitando-se sempre o teor mínimo de 0,5 cmolc/dm3"));
+                            + "respeitando-se sempre o teor mínimo de 0,5 cmolc/dm3")),
+
+    GYPSUM_BOLETIM_100(
+            "Necessidade de gesso agrícola pelo teor de argila (Boletim 100, São Paulo)",
+            "NG (kg/ha) = 6 x argila (g/kg)",
+            "RAIJ, B. van; CANTARELLA, H.; QUAGGIO, J. A.; FURLANI, A. M. C. (Ed.). Recomendações de "
+                    + "adubação e calagem para o Estado de São Paulo. 2. ed. rev. atual. Campinas: Instituto "
+                    + "Agronômico/Fundação IAC, 1996. (Boletim Técnico, 100). Item 6.4 (redução da acidez do "
+                    + "subsolo) e recomendações de café, cana-de-açúcar e forrageiras.",
+            List.of(
+                    "Amostra da camada de 20-40 cm; a argila é a da mesma amostra",
+                    "Indicação com cálcio abaixo de 4 mmolc/dm3 e/ou saturação por alumínio acima de 40% "
+                            + "(texto geral e cana-de-açúcar) ou de 50% (café, alfafa e leguminosas "
+                            + "forrageiras do Grupo I)",
+                    "O manual ressalva que o efeito se espera \"desde que os teores de alumínio não sejam "
+                            + "muito elevados\"; como ele não dá o número, a calculadora não aplica esse limite",
+                    "Gesso distribuído na superfície, sem incorporação profunda (é solúvel em água); o "
+                            + "efeito perdura por vários anos",
+                    "Conferido na 2ª edição (1996); a edição de 2022 não estava acessível para conferência"));
 
     private final String methodName;
     private final String formula;

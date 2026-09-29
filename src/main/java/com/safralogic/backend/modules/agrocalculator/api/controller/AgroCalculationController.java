@@ -14,10 +14,12 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.AluminumCalciumMagnesiumLimingRequest;
+import com.safralogic.backend.modules.agrocalculator.api.dto.request.Boletim100GypsumRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.GypsumRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequirementRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.AluminumCalciumMagnesiumLimingResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.Boletim100GypsumCropResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.CationBalanceResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingCropResponse;
@@ -27,6 +29,7 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertil
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilRegionResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SmpLimingRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SmpLimingResponse;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.agrocalculator.application.facade.AgroCalculatorModuleFacade;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
@@ -185,12 +188,44 @@ public class AgroCalculationController {
                         SoilRegion.ofUf(request.stateUf())));
     }
 
+    @PostMapping("/gypsum-boletim-100")
+    @Operation(summary = "Necessidade de gesso agrícola pelo Boletim 100 (São Paulo)", description = """
+            Dose pelo Boletim 100 do IAC: NG (kg/ha) = 6 x argila (g/kg). A indicação vem da camada de
+            20-40 cm: cálcio abaixo de 4 mmolc/dm3 ou saturação por alumínio acima de 40% (50% no café
+            e na alfafa). Sem esses dados a resposta é UNDETERMINED, nunca "não precisa".
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Dose de gesso calculada"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos para o cálculo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<GypsumRequirementResponse> calculateBoletim100Gypsum(
+            @RequestBody @Valid Boletim100GypsumRequest request) {
+
+        log.debug("Calculando gessagem pelo Boletim 100. cultura={}, argila={}", request.crop(), request.clayContent());
+        return ResponseEntity.ok(GypsumRequirementResponse.from(
+                facade.calculateBoletim100Gypsum(request.toDomain()),
+                SoilRegion.ofUf(request.stateUf())));
+    }
+
+    @GetMapping("/gypsum-boletim-100-crops")
+    @Operation(summary = "Culturas do Boletim 100 com limite próprio para o gesso", description = """
+            Lista as culturas que o Boletim 100 trata à parte na indicação do gesso, com a saturação por
+            alumínio acima da qual ele é indicado. O cálcio (4 mmolc/dm3) e a dose são os mesmos em todas.
+            """)
+    @ApiResponse(responseCode = "200", description = "Culturas, o critério geral primeiro")
+    public ResponseEntity<List<Boletim100GypsumCropResponse>> listBoletim100GypsumCrops() {
+        return ResponseEntity.ok(Arrays.stream(Boletim100GypsumCrop.values())
+                .map(Boletim100GypsumCropResponse::from)
+                .toList());
+    }
+
     @GetMapping("/regions/{uf}")
     @Operation(summary = "Região de manual da UF", description = """
             Diz a qual região de manual a UF pertence, qual método de calagem o manual dela indica
-            como padrão (SMP no RS e em SC; saturação por bases no Cerrado, em SP e em MG) e quais
-            outros ele aceita (MG também indica o Al e Ca+Mg). A tela usa para sugerir o método;
-            a regra fica só no backend.
+            como padrão (SMP no RS e em SC; saturação por bases no Cerrado, em SP e em MG), quais
+            outros ele aceita (MG também indica o Al e Ca+Mg) e qual método de gesso vale nela
+            (Boletim 100 em SP; Circular Técnica 32 no Cerrado e em MG). A tela usa para sugerir
+            o método; a regra fica só no backend.
             """)
     @ApiResponse(responseCode = "200", description = "Região da UF; UNDEFINED quando fora das listas")
     public ResponseEntity<SoilRegionResponse> regionOf(@PathVariable String uf) {
