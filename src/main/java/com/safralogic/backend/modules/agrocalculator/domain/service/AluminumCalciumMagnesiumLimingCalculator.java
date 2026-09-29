@@ -33,8 +33,8 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSampleStep
  * mínimo zero: Al abaixo do tolerado não desconta o Ca+Mg que falta, como a UFV
  * aplica o método (ver as premissas do AgronomicMethod).
  *
- * Toda a conta é exata até a dose (Y é polinômio de decimais; a única divisão
- * é pelo PRNT, no fim) e só o resultado é arredondado (NBR 5891).
+ * A conta roda em precisão plena (DECIMAL64) — a interpolação do Y e o PRNT são
+ * as únicas divisões — e só o resultado é arredondado (NBR 5891).
  */
 public class AluminumCalciumMagnesiumLimingCalculator {
 
