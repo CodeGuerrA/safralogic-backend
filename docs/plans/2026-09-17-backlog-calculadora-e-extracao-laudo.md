@@ -173,13 +173,14 @@
 **Âncoras:** `SmpLimingCalculator.java`, `SoilRegion.java`, `TargetPh.java`, `SoilRegionTest.java`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** dívida técnica
 
-### CALC-08 · Calagem por matéria orgânica e Al trocável em solos pouco tamponados (RS/SC)
-**Por quê:** o manual RS/SC 2016 (p. 71) diz que em solos arenosos e/ou pobres em MO, "geralmente com índice SMP maior que 6,3", a tabela SMP pode subestimar a dose, e manda usar equações próprias. Hoje o sistema só **avisa** (`lowBufferWarning`); não calcula.
+### CALC-08 · Calagem por matéria orgânica e Al trocável em solos pouco tamponados (RS/SC) — ✅ concluída em 2026-09-29 (backend e tela)
+**Por quê:** o manual RS/SC 2016 (item 5.2.1, pp. 71–72) diz que em solos arenosos e/ou pobres em MO, "geralmente com índice SMP maior que 6,3", a tabela SMP pode subestimar a dose, e manda usar equações próprias. Hoje o sistema só **avisa** (`lowBufferWarning`); não calcula.
 **Critérios de aceite**
-- [ ] `NC pH 5,5 = -0,653 + 0,480·MO + 1,937·Al`; `NC pH 6,0 = -0,516 + 0,805·MO + 2,435·Al`; `NC pH 6,5 = -0,122 + 1,193·MO + 2,713·Al` (t/ha, PRNT 100%, MO em %, Al em cmolc/dm³), corrigidas pelo PRNT.
-- [ ] Request da SMP ganha MO e Al opcionais; com SMP > 6,3 e os dois informados, a resposta traz as duas doses (tabela e equação) para o agrônomo decidir — o manual não manda substituir automaticamente sem saber a textura.
-- [ ] Resultado negativo vira zero.
-- [ ] Teste com exemplo numérico calculado à mão a partir das equações do manual.
+- [x] `NC pH 5,5 = -0,653 + 0,480·MO + 1,937·Al`; `NC pH 6,0 = -0,516 + 0,805·MO + 2,435·Al`; `NC pH 6,5 = -0,122 + 1,193·MO + 2,713·Al` (t/ha, PRNT 100%, MO em %, Al em cmolc/dm³), corrigidas pelo PRNT.
+- [x] Request da SMP ganha MO e Al opcionais; com SMP > 6,3 e os dois informados, a resposta traz as duas doses (tabela e equação) para o agrônomo decidir — o manual não manda substituir automaticamente sem saber a textura.
+- [x] Resultado negativo vira zero (decisão nossa: o manual não fala, e calcário negativo não existe).
+- [x] Teste com exemplo numérico calculado à mão a partir das equações do manual.
+**Como ficou:** coeficientes conferidos no PDF oficial da SBCS-NRS (as equações estão na p. 72). Com SMP > 6,3, MO (%) e Al (na unidade do laudo), a resposta traz o bloco `lowBuffer` (NC da equação, dose pelo PRNT e pela aplicação, total) ao lado da tabela; os ajustes são os mesmos da tabela, como o manual manda. Oráculo: SMP 6,5, pH 6,0, MO 1,5, Al 0,4 → 1,6655 → 1,67 t/ha (tabela: 1,1). Tela: grupo "Solo pouco tamponado" na tecla SMP; o Al é o da amostra (o laudo preenche); a MO é digitada — a extração ainda não guarda a unidade da MO (EXT-07) e o laudo do Sul imprime em %, então preencher daria erro de 10×.
 **Fonte:** CQFS-RS/SC. Manual de calagem e adubação para os Estados do RS e de SC. 11. ed., 2016, p. 71.
 **Âncoras:** `SmpLimingCalculator.java`, `SmpLimingDomainRequest.java`, `SmpLimingRequest.java`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
