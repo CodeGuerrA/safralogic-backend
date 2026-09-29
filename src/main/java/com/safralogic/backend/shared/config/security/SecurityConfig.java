@@ -61,12 +61,8 @@ public class SecurityConfig {
                                                                 "/actuator/health")
                                                 .permitAll()
 
-                                                // Criação de usuário liberada para permitir o cadastro inicial sem
-                                                // autenticação prévia.
-                                                // Apenas o POST raiz é liberado; os demais verbos/sub-rotas continuam
-                                                // protegidos.
-                                                .requestMatchers(HttpMethod.POST, "/api/v1/users")
-                                                .permitAll()
+                                                // Primeiro acesso: ainda não há token; a prova é a senha temporária
+                                                // (SEC-03). Criar conta NÃO é público: só DEV, no controller.
                                                 .requestMatchers(HttpMethod.PUT, "/api/v1/users/*/set-password")
                                                 .permitAll()
                                                 .anyRequest().authenticated())

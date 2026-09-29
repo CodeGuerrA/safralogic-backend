@@ -39,7 +39,7 @@ public class UserController {
 
         @PostMapping
         @ResponseStatus(HttpStatus.CREATED)
-        // @PreAuthorize("hasRole('DEV')") // Removido temporariamente para testes
+        @PreAuthorize("hasRole('DEV')")
         @Operation(summary = "Criar usuário", description = "Cria um novo usuário no sistema e no Keycloak. O usuário receberá um email de boas-vindas com senha temporária. Requer role DEV.")
         @ApiResponses({
                         @ApiResponse(responseCode = "201", description = "Usuário criado com sucesso", content = @Content(schema = @Schema(implementation = UserResponse.class))),

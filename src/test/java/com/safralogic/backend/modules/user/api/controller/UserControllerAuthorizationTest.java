@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -33,6 +34,7 @@ import jakarta.servlet.ServletResponse;
 import com.safralogic.backend.modules.user.api.mapper.UserMapper;
 import com.safralogic.backend.modules.user.api.security.UserAccess;
 import com.safralogic.backend.modules.user.application.facade.UserModuleFacade;
+import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 import com.safralogic.backend.shared.config.security.JwtAuthConverter;
 import com.safralogic.backend.shared.config.security.SecurityConfig;
@@ -161,5 +163,27 @@ class UserControllerAuthorizationTest {
                 .andExpect(status().isBadRequest());
 
         verify(facade, never()).setFirstAccessPassword(anyString(), anyString(), anyString());
+    }
+
+    private static final String NEW_USER_BODY = """
+            {"firstName": "Maria", "lastName": "Souza", "email": "maria@exemplo.com"}""";
+
+    /* Decisão do Carlos (2026-09-28): conta nova só por DEV; sem cadastro aberto. */
+    @Test
+    void createUser_withoutLoginOrWithoutDev_isRefused() throws Exception {
+        mockMvc.perform(json(post("/api/v1/users"), NEW_USER_BODY))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(json(post("/api/v1/users"), NEW_USER_BODY).with(agronomo()))
+                .andExpect(status().isForbidden());
+
+        verify(facade, never()).createUser(any());
+    }
+
+    @Test
+    void createUser_byDev_isCreated() throws Exception {
+        when(facade.createUser(any())).thenReturn(User.builder().keycloakId("kc-nova").build());
+
+        mockMvc.perform(json(post("/api/v1/users"), NEW_USER_BODY).with(dev()))
+                .andExpect(status().isCreated());
     }
 }
