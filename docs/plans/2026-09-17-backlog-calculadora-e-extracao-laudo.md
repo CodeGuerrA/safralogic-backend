@@ -101,16 +101,24 @@
 **Âncoras:** `SoilSample.sodiumSaturation()`, `domain/enums/SodiumSaturationClass.java`, `SoilFertilityIndicesCalculator.java`, `SoilFertilityIndicesResponse.java`; no front, `AbaIndices.tsx`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
 
-### CALC-03 · Calagem pelo método do alumínio e do Ca+Mg (Minas Gerais, 5ª Aproximação)
+### CALC-03 · Calagem pelo método do alumínio e do Ca+Mg (Minas Gerais, 5ª Aproximação) — ✅ concluída em 2026-09-29 (backend e tela)
 **Por quê:** MG hoje cai em `SoilRegion.CERRADO` e recebe só saturação por bases. A CFSEMG indica este método junto do V%, e ele é o usado em café e eucalipto.
 **Critérios de aceite**
-- [ ] `NC (t/ha) = Y × [Al − (mt × t / 100)] + [X − (Ca + Mg)]`, com `mt` (m% máximo tolerado pela cultura) e `t` (CTC efetiva); quando `mt` não é informado, usar a forma simplificada `Y × Al + [X − (Ca+Mg)]`.
-- [ ] `Y` derivado do teor de argila (faixas da 5ª Aproximação) e `X` informado por cultura (enum ou valor livre com limites).
-- [ ] Parcela negativa vira zero (Ca+Mg já acima de X não desconta).
-- [ ] Correção por PRNT (`100 / PRNT`) igual ao método por V%.
-- [ ] `SoilRegion` passa a ter `MINAS_GERAIS` com aviso de método próprio; SP/GO/MT etc. continuam em `CERRADO`.
-- [ ] Novo `AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM` com fonte e premissas.
-- [ ] Teste com o exemplo numérico da 5ª Aproximação.
+- [x] `NC (t/ha) = Y × [Al − (mt × t / 100)] + [X − (Ca + Mg)]`, com `mt` (m% máximo tolerado pela cultura) e `t` (CTC efetiva); quando `mt` não é informado, usar a forma simplificada `Y × Al + [X − (Ca+Mg)]`.
+- [x] `Y` derivado do teor de argila (faixas da 5ª Aproximação) e `X` informado por cultura (enum ou valor livre com limites).
+- [x] Parcela negativa vira zero (Ca+Mg já acima de X não desconta).
+- [x] Correção por PRNT (`100 / PRNT`) igual ao método por V%.
+- [x] `SoilRegion` passa a ter `MINAS_GERAIS` com aviso de método próprio; SP/GO/MT etc. continuam em `CERRADO`.
+- [x] Novo `AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM` com fonte e premissas.
+- [x] Teste com o exemplo numérico da 5ª Aproximação.
+**Como ficou (decisões conferidas no manual, cap. 8, p. 44–53):**
+- **Y por interpolação linear nos quadros do manual**, pelo P-rem quando informado (o manual o prefere) e, sem ele, pela argila de 0–20 cm. As equações contínuas que o manual também traz foram descartadas: não reproduzem o exemplo resolvido (diferença de até 0,04 no Y).
+- **CA e CD separadas, cada uma zero quando negativa** (observações do manual): Al abaixo do tolerado não desconta o Ca+Mg que falta, e Ca+Mg acima de X não desconta a CA.
+- **Quadro 8.1 inteiro** (`LimingCrop`, 62 culturas: mt, X, Ve, limite por aplicação e observação). A cultura preenche mt e X, que continuam editáveis; dose acima do limite da cultura gera aviso para parcelar.
+- **`MINAS_GERAIS` aceita os dois métodos** (`acceptedLimingMethods`: V% como padrão e Al/Ca+Mg); a tela marca as duas teclas como "método da região".
+- **Argila da calagem em campo próprio (0–20 cm)**, separado da argila de 20–40 cm do gesso; recebida em % ou g/kg, convertida no backend.
+- Oráculos: exemplo do cafeeiro (p. 51) — argila 60% → Y 3, NC 4,94 t/ha; P-rem 9,4 → Y 2,96, NC 4,92 t/ha — e solo 8 de Urrea Ramírez (UFV) → 0,21 t/ha. Conferido também na stack real, com gravação no histórico.
+**Observação que ficou (pré-existente, fora do card):** preencher a calculadora pelo laudo leva a argila da camada escolhida (em geral 0–20 cm) também para o campo do gesso, que deveria ser de 20–40 cm.
 **Fonte:** CFSEMG. Recomendações para o uso de corretivos e fertilizantes em Minas Gerais — 5ª Aproximação. Viçosa, 1999.
 **Âncoras:** `LimingRequirementCalculator.java` (padrão a copiar), `SoilRegion.java`, `AgronomicMethod.java`, `LimingRequirementDomainRequest.java`.
 **Tamanho:** M · **Depende de:** CALC-06 (auditoria define se SP vira lista própria) · **Etiquetas:** calculadora, fórmula
