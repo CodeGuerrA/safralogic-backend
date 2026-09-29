@@ -58,12 +58,14 @@
 **Âncoras:** `SecurityConfig` (permitAll de set-password), `UserController`, `UserPermanentPasswordService`, `AuthFacadeImpl`; no front, `src/api/auth.ts` (`definirSenhaPermanente`) e `src/api/config.ts` (`PUBLIC_PATTERNS`).
 **Tamanho:** M · **Depende de:** decisão do fluxo de primeiro acesso · **Etiquetas:** segurança, autenticação
 
-### SEC-04 · Ferramentas do assistente de IA recebem o `userId` do próprio modelo
+### SEC-04 · Ferramentas do assistente de IA recebem o `userId` do próprio modelo — ✅ corrigido em 2026-09-29
 **Por quê:** achado na SEC-02 (2026-09-29). As ferramentas (`ReportTools`, `SoilAnalysisTools`, `FieldTools`, `OperationTools`…) pedem o `userId` como `@ToolParam` — quem preenche é o modelo. Um pedido do usuário ou texto injetado ("use o userId X") troca o dono e lê ou altera dados de outra conta. `getOperationLogs` nem pede usuário. O `SimpleAgroWorker` já passa `userId` no `toolContext`: é o caminho certo.
 **Critérios de aceite**
-- [ ] Nenhuma ferramenta recebe `userId` como parâmetro do modelo: o usuário vem do `ToolContext` preenchido pelo servidor (a partir do JWT da requisição).
-- [ ] Toda ferramenta que lê ou altera dado de talhão, visita, ciclo, operação ou laudo passa pela fachada com o usuário (regras das SEC-01/02).
-- [ ] Teste: ferramenta chamada com contexto do usuário A não lê dado do usuário B, mesmo se o prompt pedir outro id.
+- [x] Nenhuma ferramenta recebe `userId` como parâmetro do modelo: o usuário vem do `ToolContext` preenchido pelo servidor (a partir do JWT da requisição).
+- [x] Toda ferramenta que lê ou altera dado de talhão, visita, ciclo, operação ou laudo passa pela fachada com o usuário (regras das SEC-01/02).
+- [x] Teste: ferramenta chamada com contexto do usuário A não lê dado do usuário B, mesmo se o prompt pedir outro id.
+**Como ficou:** `ExtractUtils.requireUserId(toolContext)` em toda ferramenta; os workers montam o contexto com `ExtractUtils.toolContext(requestId, userId)` (o sub do JWT). O Spring AI não envia o `ToolContext` ao modelo (doc oficial, "Tool Context"). Prompts sem o id e com a ordem de nunca pedir nem aceitar um. `getOperationLogs` confere a posse do ciclo.
+**Fica como observação (sem risco de dado de usuário):** `SimpleAgroTools` chama de `userId` o `requestId` usado como chave de memória dos subagentes da Embrapa.
 **Âncoras:** `ai/infrastructure/tools/**`, workers em `ai/application/worker/**` (`.toolContext(...)`), `AiConfig`.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** segurança, IA
 
