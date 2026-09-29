@@ -34,6 +34,9 @@ import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentr
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReviewer;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReadingConverter;
 
 @ExtendWith(MockitoExtension.class)
 class ReviewSoilAnalysisLayerServiceTest {
@@ -62,7 +65,8 @@ class ReviewSoilAnalysisLayerServiceTest {
     void setUp() {
         LayerReviewer reviewer = new LayerReviewer(new LayerReconciler(),
                 new LayerRangeChecker(new CationConcentrationConverter()));
-        service = new ReviewSoilAnalysisLayerService(guard, layerPort, savePort, reviewer);
+        service = new ReviewSoilAnalysisLayerService(guard, layerPort, savePort, reviewer,
+                new LayerReadingConverter(new CationConcentrationConverter()));
     }
 
     @Test
@@ -72,7 +76,7 @@ class ReviewSoilAnalysisLayerServiceTest {
         when(layerPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         SoilAnalysisLayer saved = service.execute(1L, 10L,
-                Map.of(EditableLayerField.ALUMINUM, new BigDecimal("1.5")), OWNER);
+                Map.of(EditableLayerField.ALUMINUM, new BigDecimal("1.5")), Map.of(), OWNER);
 
         assertThat(saved.getAluminum()).isEqualByComparingTo("1.5");
         assertThat(saved.getEditedFields()).containsEntry(EditableLayerField.ALUMINUM, new BigDecimal("15"));
@@ -90,7 +94,7 @@ class ReviewSoilAnalysisLayerServiceTest {
         when(guard.requireOwned(1L, "outro"))
                 .thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 3L));
 
-        assertThatThrownBy(() -> service.execute(1L, 10L, Map.of(), "outro"))
+        assertThatThrownBy(() -> service.execute(1L, 10L, Map.of(), Map.of(), "outro"))
                 .isInstanceOf(FarmNotFoundException.class);
         verify(layerPort, never()).save(any());
         verify(savePort, never()).save(any());
@@ -103,7 +107,7 @@ class ReviewSoilAnalysisLayerServiceTest {
         when(layerPort.findById(10L)).thenReturn(Optional.of(layer));
 
         assertThatThrownBy(() -> service.execute(1L, 10L,
-                Map.of(EditableLayerField.PH_WATER, new BigDecimal("5.125")), OWNER))
+                Map.of(EditableLayerField.PH_WATER, new BigDecimal("5.125")), Map.of(), OWNER))
                 .isInstanceOfSatisfying(SoilAnalysisBusinessException.class,
                         e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
         verify(layerPort, never()).save(any());
@@ -116,9 +120,49 @@ class ReviewSoilAnalysisLayerServiceTest {
         when(guard.requireOwned(1L, OWNER)).thenReturn(analysis);
         when(layerPort.findById(10L)).thenReturn(Optional.of(layer.toBuilder().soilAnalysisId(2L).build()));
 
-        assertThatThrownBy(() -> service.execute(1L, 10L, Map.of(), OWNER))
+        assertThatThrownBy(() -> service.execute(1L, 10L, Map.of(), Map.of(), OWNER))
                 .isInstanceOfSatisfying(SoilAnalysisBusinessException.class,
                         e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND));
         verify(layerPort, never()).save(any());
+    }
+
+    /* K impresso em mg/dm³: digitado como no laudo, gravado em cmolc (78 / 391,0 = 0,1995). */
+    @Test
+    void valueTypedInTheReportUnit_isConvertedAndKeptAsPrinted() {
+        when(guard.requireOwned(1L, OWNER)).thenReturn(analysis);
+        when(layerPort.findById(10L)).thenReturn(Optional.of(layer));
+        when(layerPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        SoilAnalysisLayer saved = service.execute(1L, 10L,
+                Map.of(EditableLayerField.POTASSIUM, new BigDecimal("78")),
+                Map.of(EditableLayerField.POTASSIUM, LayerReadingUnit.MG_DM3), OWNER);
+
+        assertThat(saved.getPotassium()).isEqualByComparingTo("0.1995");
+        assertThat(saved.getReadings()).containsEntry(EditableLayerField.POTASSIUM,
+                new LayerReading(new BigDecimal("78"), LayerReadingUnit.MG_DM3));
+    }
+
+    @Test
+    void unitThatTheFieldCannotHave_isABadRequest() {
+        when(guard.requireOwned(1L, OWNER)).thenReturn(analysis);
+        when(layerPort.findById(10L)).thenReturn(Optional.of(layer));
+
+        assertThatThrownBy(() -> service.execute(1L, 10L,
+                Map.of(EditableLayerField.POTENTIAL_ACIDITY, new BigDecimal("52")),
+                Map.of(EditableLayerField.POTENTIAL_ACIDITY, LayerReadingUnit.MG_DM3), OWNER))
+                .isInstanceOfSatisfying(SoilAnalysisBusinessException.class,
+                        e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+        verify(layerPort, never()).save(any());
+    }
+
+    @Test
+    void unitForAFieldNotSent_isABadRequest() {
+        when(guard.requireOwned(1L, OWNER)).thenReturn(analysis);
+        when(layerPort.findById(10L)).thenReturn(Optional.of(layer));
+
+        assertThatThrownBy(() -> service.execute(1L, 10L, Map.of(),
+                Map.of(EditableLayerField.POTASSIUM, LayerReadingUnit.MG_DM3), OWNER))
+                .isInstanceOfSatisfying(SoilAnalysisBusinessException.class,
+                        e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 }

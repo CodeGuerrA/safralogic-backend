@@ -15,6 +15,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilit
 import com.safralogic.backend.modules.cycle.domain.service.GenerateCycleName;
 import com.safralogic.backend.modules.user.domain.service.NameNormalizer;
 import com.safralogic.backend.modules.user.domain.service.UsernameGenerator;
+import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReadingConverter;
 
 @Configuration
 public class DomainServiceConfig {
@@ -62,6 +63,11 @@ public class DomainServiceConfig {
     @Bean
     public CationConcentrationConverter cationConcentrationConverter() {
         return new CationConcentrationConverter();
+    }
+
+    @Bean
+    public LayerReadingConverter layerReadingConverter(CationConcentrationConverter converter) {
+        return new LayerReadingConverter(converter);
     }
 
     @Bean

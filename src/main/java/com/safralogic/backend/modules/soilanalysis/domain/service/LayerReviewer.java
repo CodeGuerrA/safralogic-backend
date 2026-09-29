@@ -17,6 +17,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.ReconciledIndex;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.model.DeclaredIndices;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReconciliation;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
@@ -46,7 +47,20 @@ public class LayerReviewer {
      *              edições é uma confirmação: a camada é conferida como está.
      */
     public SoilAnalysisLayer review(SoilAnalysisLayer layer, Map<EditableLayerField, BigDecimal> edits) {
+        return review(layer, edits, Map.of());
+    }
+
+    /**
+     * @param typedReadings para os campos corrigidos na unidade do laudo, o número
+     *                      como digitado; o valor canônico em edits já vem convertido.
+     *                      Campo corrigido sem leitura perde a leitura atual (o
+     *                      número deixou de ser "como impresso"); o original fica.
+     */
+    public SoilAnalysisLayer review(SoilAnalysisLayer layer, Map<EditableLayerField, BigDecimal> edits,
+            Map<EditableLayerField, LayerReading> typedReadings) {
         edits.forEach((field, value) -> field.requireStorable(value));
+        Map<EditableLayerField, LayerReading> readings = copy(layer.getReadings());
+        Map<EditableLayerField, LayerReading> originalReadings = copy(layer.getOriginalReadings());
 
         SoilAnalysisLayerBuilder builder = layer.toBuilder();
         Map<EditableLayerField, BigDecimal> edited = new EnumMap<>(EditableLayerField.class);
@@ -56,15 +70,38 @@ public class LayerReviewer {
         }
         edits.forEach((field, value) -> {
             // O original é o da leitura: a primeira correção o guarda, as seguintes não o trocam.
-            BigDecimal original = edited.containsKey(field) ? edited.get(field) : field.valueIn(layer);
+            boolean firstCorrection = !edited.containsKey(field);
+            BigDecimal original = firstCorrection ? field.valueIn(layer) : edited.get(field);
+            if (firstCorrection && readings.containsKey(field)) {
+                originalReadings.put(field, readings.get(field));
+            }
+            LayerReading current = typedReadings.get(field);
             if (sameValue(original, value)) {
                 edited.remove(field);
+                // De volta ao lido: sem unidade digitada, o número volta a ser o impresso.
+                LayerReading asPrinted = originalReadings.remove(field);
+                current = current != null ? current : asPrinted;
             } else {
                 edited.put(field, original);
             }
+            if (current != null) {
+                readings.put(field, current);
+            } else {
+                readings.remove(field);
+            }
             field.write(builder, value);
         });
+        builder.readings(readings.isEmpty() ? Map.of() : new EnumMap<>(readings))
+                .originalReadings(originalReadings.isEmpty() ? Map.of() : new EnumMap<>(originalReadings));
         return reassess(builder.build(), edited);
+    }
+
+    private static Map<EditableLayerField, LayerReading> copy(Map<EditableLayerField, LayerReading> source) {
+        Map<EditableLayerField, LayerReading> copy = new EnumMap<>(EditableLayerField.class);
+        if (source != null) {
+            copy.putAll(source);
+        }
+        return copy;
     }
 
     private SoilAnalysisLayer reassess(SoilAnalysisLayer layer, Map<EditableLayerField, BigDecimal> edited) {

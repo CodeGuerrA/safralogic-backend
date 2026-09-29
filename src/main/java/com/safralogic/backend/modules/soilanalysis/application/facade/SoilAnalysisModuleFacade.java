@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLay
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.model.ReportedRange;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
 
 /**
  * Entrada do módulo de laudos. Tudo o que recebe um id recebe também o usuário do
@@ -35,7 +36,8 @@ public interface SoilAnalysisModuleFacade {
 
     void reextract(Long id, boolean force, String userId);
 
-    SoilAnalysisLayer reviewLayer(Long id, Long layerId, Map<EditableLayerField, BigDecimal> edits, String userId);
+    SoilAnalysisLayer reviewLayer(Long id, Long layerId, Map<EditableLayerField, BigDecimal> edits,
+            Map<EditableLayerField, LayerReadingUnit> units, String userId);
 
     List<SoilAnalysisLayer> listLayers(Long id, String userId);
 

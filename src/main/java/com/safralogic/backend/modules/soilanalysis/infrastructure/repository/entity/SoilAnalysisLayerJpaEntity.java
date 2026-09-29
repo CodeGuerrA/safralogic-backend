@@ -10,6 +10,7 @@ import org.hibernate.type.SqlTypes;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.ConsistencyStatusConverter;
 
@@ -128,4 +129,14 @@ public class SoilAnalysisLayerJpaEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "edited_fields")
     private Map<EditableLayerField, BigDecimal> editedFields;
+
+    /** Teores como o laudo imprime (número e unidade). Nula nas camadas lidas antes disso. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "readings")
+    private Map<EditableLayerField, LayerReading> readings;
+
+    /** Leitura da IA de cada campo corrigido na revisão, na unidade do laudo. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "original_readings")
+    private Map<EditableLayerField, LayerReading> originalReadings;
 }

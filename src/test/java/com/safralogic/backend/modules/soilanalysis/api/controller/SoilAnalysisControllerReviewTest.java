@@ -39,6 +39,8 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerFie
 import com.safralogic.backend.shared.config.security.JwtAuthConverter;
 import com.safralogic.backend.shared.config.security.SecurityConfig;
 import com.safralogic.backend.shared.exception.handler.AdvancedGlobalExceptionHandler;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 
 /**
  * A borda da revisão (EXT-08) com os tratadores de erro reais: o que interessa
@@ -68,7 +70,7 @@ class SoilAnalysisControllerReviewTest {
 
     @Test
     void patch_reviewsTheLayerForTheLoggedUser_andReturnsTheOriginalValue() throws Exception {
-        when(facade.reviewLayer(eq(1L), eq(10L), any(), eq("agronomo-1"))).thenReturn(reviewed());
+        when(facade.reviewLayer(eq(1L), eq(10L), any(), any(), eq("agronomo-1"))).thenReturn(reviewed());
 
         mockMvc.perform(patch("/api/v1/soil-analyses/1/layers/10")
                 .with(csrf())
@@ -81,6 +83,32 @@ class SoilAnalysisControllerReviewTest {
                 .andExpect(jsonPath("$.editedFields[0].originalValue").value(15));
     }
 
+    /* Na unidade do laudo: a unidade chega ao módulo e a resposta traz o número como impresso. */
+    @Test
+    void patch_inTheReportUnit_forwardsTheUnitAndReturnsTheReadings() throws Exception {
+        SoilAnalysisLayer layer = reviewed().toBuilder()
+                .readings(Map.of(EditableLayerField.ALUMINUM,
+                        new LayerReading(new BigDecimal("15"), LayerReadingUnit.MMOLC_DM3)))
+                .originalReadings(Map.of(EditableLayerField.ALUMINUM,
+                        new LayerReading(new BigDecimal("150"), LayerReadingUnit.MMOLC_DM3)))
+                .build();
+        when(facade.reviewLayer(eq(1L), eq(10L), any(),
+                eq(Map.of(EditableLayerField.ALUMINUM, LayerReadingUnit.MMOLC_DM3)), eq("agronomo-1")))
+                .thenReturn(layer);
+
+        mockMvc.perform(patch("/api/v1/soil-analyses/1/layers/10")
+                .with(csrf())
+                .with(jwt().jwt(builder -> builder.subject("agronomo-1")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"values\": {\"ALUMINUM\": 15}, \"units\": {\"ALUMINUM\": \"MMOLC_DM3\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.readings[0].field").value("ALUMINUM"))
+                .andExpect(jsonPath("$.readings[0].value").value(15))
+                .andExpect(jsonPath("$.readings[0].unit").value("MMOLC_DM3"))
+                .andExpect(jsonPath("$.editedFields[0].originalReadingValue").value(150))
+                .andExpect(jsonPath("$.editedFields[0].originalReadingUnit").value("MMOLC_DM3"));
+    }
+
     /* Campo que não existe é erro de quem chamou (400), não falha do servidor. */
     @Test
     void patch_unknownField_isABadRequest() throws Exception {
@@ -90,7 +118,7 @@ class SoilAnalysisControllerReviewTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"values\": {\"CALCIO\": 1.5}}"))
                 .andExpect(status().isBadRequest());
-        verify(facade, never()).reviewLayer(anyLong(), anyLong(), any(), any());
+        verify(facade, never()).reviewLayer(anyLong(), anyLong(), any(), any(), any());
     }
 
     @Test
@@ -106,7 +134,7 @@ class SoilAnalysisControllerReviewTest {
     /* A regra do domínio (negativo, casas demais) chega ao agrônomo como 400. */
     @Test
     void patch_valueTheFieldCannotKeep_isABadRequest() throws Exception {
-        when(facade.reviewLayer(anyLong(), anyLong(), any(), any()))
+        when(facade.reviewLayer(anyLong(), anyLong(), any(), any(), any()))
                 .thenThrow(new IllegalArgumentException("Informe pH em água com no máximo 2 casas decimais."));
 
         mockMvc.perform(patch("/api/v1/soil-analyses/1/layers/10")

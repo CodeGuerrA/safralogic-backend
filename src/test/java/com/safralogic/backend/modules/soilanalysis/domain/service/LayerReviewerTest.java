@@ -13,9 +13,11 @@ import org.junit.jupiter.api.Test;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.PlausibleRange;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReconciledIndex;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 
 /**
@@ -196,5 +198,79 @@ class LayerReviewerTest {
                 edit(EditableLayerField.CALCIUM, d("-0.1"))))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("negativo");
+    }
+
+    // ── Leitura na unidade do laudo ──────────────────────────────────────────
+    // O mesmo exercício impresso em mmolc/dm3 (Al 15 mmolc = 1,5 cmolc): a IA
+    // leu "150" (vírgula perdida), gravado 15 cmolc; o agrônomo digita 15 mmolc.
+
+    private static LayerReading mmolc(String value) {
+        return new LayerReading(d(value), LayerReadingUnit.MMOLC_DM3);
+    }
+
+    private static SoilAnalysisLayer readInMillimoles() {
+        return readWithLostComma().toBuilder()
+                .readings(Map.of(EditableLayerField.ALUMINUM, mmolc("150"),
+                        EditableLayerField.CALCIUM, mmolc("4")))
+                .build();
+    }
+
+    @Test
+    void correctionTypedInTheReportUnit_keepsTheReadingAndTheOriginalAsPrinted() {
+        SoilAnalysisLayer reviewed = reviewer.review(readInMillimoles(),
+                edit(EditableLayerField.ALUMINUM, d("1.5")),
+                Map.of(EditableLayerField.ALUMINUM, mmolc("15")));
+
+        assertThat(reviewed.getAluminum()).isEqualByComparingTo("1.5");
+        assertThat(reviewed.getConsistencyStatus()).isEqualTo(ConsistencyStatus.OK);
+        assertThat(reviewed.getReadings()).containsEntry(EditableLayerField.ALUMINUM, mmolc("15"))
+                .containsEntry(EditableLayerField.CALCIUM, mmolc("4"));
+        assertThat(reviewed.getOriginalReadings()).containsExactly(Map.entry(EditableLayerField.ALUMINUM, mmolc("150")));
+        assertThat(reviewed.getEditedFields()).containsEntry(EditableLayerField.ALUMINUM, d("15"));
+    }
+
+    /* A segunda correção não troca o original: "Lido" é sempre o que a IA leu. */
+    @Test
+    void secondCorrection_keepsTheFirstOriginalReading() {
+        SoilAnalysisLayer once = reviewer.review(readInMillimoles(),
+                edit(EditableLayerField.ALUMINUM, d("1.6")), Map.of(EditableLayerField.ALUMINUM, mmolc("16")));
+        SoilAnalysisLayer twice = reviewer.review(once,
+                edit(EditableLayerField.ALUMINUM, d("1.5")), Map.of(EditableLayerField.ALUMINUM, mmolc("15")));
+
+        assertThat(twice.getOriginalReadings()).containsEntry(EditableLayerField.ALUMINUM, mmolc("150"));
+        assertThat(twice.getReadings()).containsEntry(EditableLayerField.ALUMINUM, mmolc("15"));
+    }
+
+    @Test
+    void typingTheReadValueBack_undoesTheCorrectionAndItsReading() {
+        SoilAnalysisLayer corrected = reviewer.review(readInMillimoles(),
+                edit(EditableLayerField.ALUMINUM, d("1.5")), Map.of(EditableLayerField.ALUMINUM, mmolc("15")));
+        SoilAnalysisLayer restored = reviewer.review(corrected,
+                edit(EditableLayerField.ALUMINUM, d("15")), Map.of(EditableLayerField.ALUMINUM, mmolc("150")));
+
+        assertThat(restored.getEditedFields()).isEmpty();
+        assertThat(restored.getOriginalReadings()).isEmpty();
+        assertThat(restored.getReadings()).containsEntry(EditableLayerField.ALUMINUM, mmolc("150"));
+    }
+
+    /* Corrigido sem unidade, o número atual já não é "como impresso": a leitura sai, o original fica. */
+    @Test
+    void correctionWithoutUnit_dropsTheCurrentReadingButKeepsTheOriginal() {
+        SoilAnalysisLayer reviewed = reviewer.review(readInMillimoles(),
+                edit(EditableLayerField.ALUMINUM, d("1.5")));
+
+        assertThat(reviewed.getReadings()).doesNotContainKey(EditableLayerField.ALUMINUM)
+                .containsKey(EditableLayerField.CALCIUM);
+        assertThat(reviewed.getOriginalReadings()).containsEntry(EditableLayerField.ALUMINUM, mmolc("150"));
+    }
+
+    @Test
+    void readValueTypedBackWithoutUnit_restoresTheReadingAsPrinted() {
+        SoilAnalysisLayer corrected = reviewer.review(readInMillimoles(),
+                edit(EditableLayerField.ALUMINUM, d("1.5")), Map.of(EditableLayerField.ALUMINUM, mmolc("15")));
+        SoilAnalysisLayer restored = reviewer.review(corrected, edit(EditableLayerField.ALUMINUM, d("15")));
+
+        assertThat(restored.getEditedFields()).isEmpty();
+        assertThat(restored.getReadings()).containsEntry(EditableLayerField.ALUMINUM, mmolc("150"));
     }
 }

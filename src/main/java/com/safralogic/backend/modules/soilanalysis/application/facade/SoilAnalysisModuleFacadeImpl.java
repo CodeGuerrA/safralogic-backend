@@ -25,6 +25,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerFie
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.model.ReportedRange;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -98,8 +99,8 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
 
     @Override
     public SoilAnalysisLayer reviewLayer(Long id, Long layerId, Map<EditableLayerField, BigDecimal> edits,
-            String userId) {
-        return reviewLayerService.execute(id, layerId, edits, userId);
+            Map<EditableLayerField, LayerReadingUnit> units, String userId) {
+        return reviewLayerService.execute(id, layerId, edits, units, userId);
     }
 
     @Override

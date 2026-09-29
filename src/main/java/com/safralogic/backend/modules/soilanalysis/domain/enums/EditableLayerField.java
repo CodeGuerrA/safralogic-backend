@@ -46,6 +46,10 @@ public enum EditableLayerField {
         this.writer = writer;
     }
 
+    public String label() {
+        return label;
+    }
+
     public int precision() {
         return precision;
     }

@@ -4,6 +4,8 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.EnumMap;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,9 @@ import com.safralogic.backend.modules.soilanalysis.domain.model.DeclaredIndices;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReconciliation;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
+import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReadingConverter;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
@@ -126,6 +131,22 @@ public class ExtractSoilAnalysisService {
                 : converter.potentialAcidityToCmolcPerDm3(
                         camada.potentialAcidity().value(), camada.potentialAcidity().unit());
 
+        BigDecimal argila = camada.clay() == null ? null
+                : converter.clayToPercent(camada.clay().value(), camada.clay().unit());
+
+        // Como o laudo imprime, só para o teor que ficou gravado (o descartado não sugere valor).
+        Map<EditableLayerField, LayerReading> leituras = new EnumMap<>(EditableLayerField.class);
+        registrarLeitura(leituras, EditableLayerField.CALCIUM, camada.calcium(), calcio);
+        registrarLeitura(leituras, EditableLayerField.MAGNESIUM, camada.magnesium(), magnesio);
+        registrarLeitura(leituras, EditableLayerField.POTASSIUM, camada.potassium(), potassio);
+        registrarLeitura(leituras, EditableLayerField.SODIUM, camada.sodium(), sodio);
+        registrarLeitura(leituras, EditableLayerField.ALUMINUM, camada.aluminum(), aluminio);
+        registrarLeitura(leituras, EditableLayerField.POTENTIAL_ACIDITY, camada.potentialAcidity(), acidezPotencial);
+        if (argila != null) {
+            leituras.put(EditableLayerField.CLAY_PERCENT,
+                    new LayerReading(camada.clay().value(), LayerReadingConverter.of(camada.clay().unit())));
+        }
+
         LayerReconciliation reconciliation = reconciler.reconcile(
                 new LayerContents(calcio, magnesio, potassio, sodio, aluminio, acidezPotencial),
                 new DeclaredIndices(camada.declaredSumOfBases(), camada.declaredTotalCec(),
@@ -144,8 +165,7 @@ public class ExtractSoilAnalysisService {
                 .sodium(sodio)
                 .aluminum(aluminio)
                 .potentialAcidity(acidezPotencial)
-                .clayPercent(camada.clay() == null ? null
-                        : converter.clayToPercent(camada.clay().value(), camada.clay().unit()))
+                .clayPercent(argila)
                 .phWater(camada.phWater())
                 .smpIndex(camada.smpIndex())
                 .organicMatter(camada.organicMatter())
@@ -154,7 +174,15 @@ public class ExtractSoilAnalysisService {
                 .maxDivergencePct(reconciliation.maxDivergencePct())
                 .indexChecks(reconciliation.checks())
                 .outOfRangeValues(foraDaFaixa)
+                .readings(leituras)
                 .build();
+    }
+
+    private static void registrarLeitura(Map<EditableLayerField, LayerReading> leituras, EditableLayerField campo,
+            ExtractedValue lido, BigDecimal gravado) {
+        if (gravado != null) {
+            leituras.put(campo, new LayerReading(lido.value(), LayerReadingConverter.of(lido.unit())));
+        }
     }
 
     private BigDecimal emCmolc(ExtractedValue valor, ExchangeableCation cation) {

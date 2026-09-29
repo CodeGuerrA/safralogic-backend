@@ -11,6 +11,7 @@ import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,9 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSaveP
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
@@ -114,6 +118,40 @@ class ExtractSoilAnalysisServiceTest {
 
         assertThat(camadasGravadas().get(0).getPotassium())
                 .isEqualByComparingTo(new BigDecimal("0.2992"));
+    }
+
+    /* A revisão (EXT-08) mostra o número como impresso: a leitura fica gravada ao lado do canônico. */
+    @Test
+    void execute_gravaCadaTeorComoOLaudoImprime() {
+        given(extractionPort.extract(any())).willReturn(
+                laudo(new ExtractedValue(new BigDecimal("117"), ReportedUnit.MG_DM3), null, null, null));
+
+        service.execute(1L);
+
+        Map<EditableLayerField, LayerReading> leituras = camadasGravadas().get(0).getReadings();
+        assertThat(leituras)
+                .containsEntry(EditableLayerField.POTASSIUM,
+                        new LayerReading(new BigDecimal("117"), LayerReadingUnit.MG_DM3))
+                .containsEntry(EditableLayerField.CALCIUM,
+                        new LayerReading(new BigDecimal("2.5"), LayerReadingUnit.CMOLC_DM3))
+                .containsEntry(EditableLayerField.CLAY_PERCENT,
+                        new LayerReading(new BigDecimal("350"), LayerReadingUnit.G_KG))
+                .doesNotContainKey(EditableLayerField.SODIUM);
+    }
+
+    /* H+Al em mg/dm³ não se converte e vira ausente; a leitura também não fica, para não sugerir valor. */
+    @Test
+    void execute_teorDescartadoNaoGuardaLeitura() {
+        given(extractionPort.extract(any())).willReturn(new ExtractedSoilReport("Lab X", "2026-08-01", "P-1",
+                List.of(new ExtractedLayer(null, 0, 20, cmolc("2.5"), cmolc("1.2"), cmolc("0.3"), null,
+                        cmolc("0.4"), new ExtractedValue(new BigDecimal("52"), ReportedUnit.MG_DM3), null,
+                        null, null, null, null, null, null, null, null))));
+
+        service.execute(1L);
+
+        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        assertThat(camada.getPotentialAcidity()).isNull();
+        assertThat(camada.getReadings()).doesNotContainKey(EditableLayerField.POTENTIAL_ACIDITY);
     }
 
     @Test

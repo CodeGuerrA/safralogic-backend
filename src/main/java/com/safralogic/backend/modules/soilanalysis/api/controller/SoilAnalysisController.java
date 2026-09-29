@@ -201,6 +201,6 @@ public class SoilAnalysisController {
             @AuthenticationPrincipal Jwt jwt) {
 
         return ResponseEntity.ok(mapper.toLayerResponse(
-                facade.reviewLayer(id, layerId, request.values(), jwt.getSubject())));
+                facade.reviewLayer(id, layerId, request.values(), request.unitsOrEmpty(), jwt.getSubject())));
     }
 }

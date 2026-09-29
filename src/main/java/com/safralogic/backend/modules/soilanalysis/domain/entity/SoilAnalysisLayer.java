@@ -7,6 +7,7 @@ import java.util.Map;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 
 import lombok.AllArgsConstructor;
@@ -51,4 +52,13 @@ public class SoilAnalysisLayer {
      */
     @Builder.Default
     private Map<EditableLayerField, BigDecimal> editedFields = Map.of();
+    /**
+     * Valor atual de cada teor como o laudo imprime (número e unidade), para a
+     * revisão mostrar sem reconverter. Vazio nas camadas lidas antes disso.
+     */
+    @Builder.Default
+    private Map<EditableLayerField, LayerReading> readings = Map.of();
+    /** A leitura da IA de cada campo corrigido, na unidade do laudo ("Lido: 150 mmolc/dm³"). */
+    @Builder.Default
+    private Map<EditableLayerField, LayerReading> originalReadings = Map.of();
 }

@@ -13,5 +13,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record EditedFieldResponse(
         @Schema(description = "Campo (EditableLayerField)", example = "ALUMINUM") String field,
         @Schema(description = "Valor que a leitura gravou; ausente quando o laudo não trazia", example = "15")
-        BigDecimal originalValue) {
+        BigDecimal originalValue,
+        @Schema(description = "O que a IA leu, como impresso; ausente em laudo lido antes das leituras", example = "150")
+        BigDecimal originalReadingValue,
+        @Schema(description = "Unidade do laudo dessa leitura (LayerReadingUnit)", example = "MMOLC_DM3")
+        String originalReadingUnit) {
 }

@@ -28,5 +28,6 @@ public record SoilAnalysisLayerResponse(
         @Schema(description = "Maior divergência relativa entre os índices conferidos, em %") BigDecimal maxDivergencePct,
         @Schema(description = "Conferência por índice (SB, T, V% e m%); ausente nas camadas extraídas antes desta conferência") List<IndexCheckResponse> indexChecks,
         @Schema(description = "Valores fora da faixa plausível; lista vazia quando todos estão na faixa, ausente nas camadas extraídas antes desta conferência") List<OutOfRangeValueResponse> outOfRangeValues,
-        @Schema(description = "Campos corrigidos na revisão, com o valor lido originalmente; vazio se nada foi corrigido") List<EditedFieldResponse> editedFields
+        @Schema(description = "Campos corrigidos na revisão, com o valor lido originalmente; vazio se nada foi corrigido") List<EditedFieldResponse> editedFields,
+        @Schema(description = "Teores como impressos no laudo (número e unidade); vazio nas camadas lidas antes disso") List<LayerReadingResponse> readings
 ) {}
