@@ -329,7 +329,7 @@
 
 ## Lista 3 — Extração: cobertura do laudo e fluxo de revisão
 
-### EXT-07 · Ampliar o contrato do laudo: pH CaCl2, P e K com método, MO com unidade, S, micronutrientes e textura
+### EXT-07 · Ampliar o contrato do laudo: pH CaCl2, P e K com método, MO com unidade, S, micronutrientes e textura — ✅ feito em 2026-09-30 (backend e tela)
 **Por quê:** laudo de SP traz pH CaCl2 e P resina; MG traz MO em dag/kg; quase todos trazem S, B, Cu, Fe, Mn, Zn, areia e silte. Hoje tudo isso é descartado (só sobrevive no `raw_extraction`), e sem P por método nenhuma interpretação de classe é possível.
 **Critérios de aceite**
 - [ ] `ExtractedLayer` ganha: `phCacl2`, `phosphorus` como `ExtractedNutrient(value, unit, method)` com `PhosphorusMethod {RESIN, MEHLICH_1, MEHLICH_3, BRAY_1, UNKNOWN}`, `potassiumMethod` (mesmo enum), `organicMatter` como `ExtractedOrganicMatter(value, unit)` com `OrganicMatterUnit {G_DM3, G_KG, PERCENT, DAG_KG}`, `sulfur`, `boron`, `copper`, `iron`, `manganese`, `zinc` (mg/dm³), `sandPercent`, `siltPercent`.
@@ -340,6 +340,8 @@
 - [ ] Reconferência de textura: areia + silte + argila entre 98 e 102 % quando os três existem.
 **Âncoras:** `ExtractedLayer.java`, `ExtractedValue.java`, `SoilAnalysisLayer.java`, `SoilAnalysisLayerJpaEntity.java`, `ExtractSoilAnalysisService.converterCamada()`, `SoilAnalysisApiMapper`.
 **Tamanho:** G · **Depende de:** EXT-04 (para medir regressão) · **Etiquetas:** extração, contrato
+
+**Feito (30/09):** campos no fim do `ExtractedLayer` (sem mudar os que a revisão e a calculadora usam): `phosphorusMethod`, `potassiumMethod` (`NutrientExtractor`: RESIN, MEHLICH_1, MEHLICH_3, BRAY_1, OTHER, UNKNOWN), `organicMatterUnit`, `phCacl2`, S, B, Cu, Fe, Mn, Zn, areia e silte; colunas com conversor, sem CHECK; textura reconferida (98-102 %) como faixa plausível. Decisões do Carlos: MO como impressa + unidade (sem converter massa em volume; Boletim 100 item 3.2: 1 % = 10 g/dm³ só vale entre unidades de volume); micro fora de mg/dm³ fica nulo; campos novos só leitura na revisão. `OTHER` entrou porque a UNISC diz o extrator do K (NH4Cl) fora da lista. A revisão deixou de afirmar g/dm³ para a MO de qualquer laudo. Teste real (dataset-ouro): PDFs digitais 100 % com os campos novos; escaneado 84,6 % (agora também troca pH em água por pH CaCl2) — alvo da EXT-06.
 
 ### EXT-08 · Revisão humana das camadas (produzir o estado `REVIEWED`) — ✅ implementado em 2026-09-29
 **Por quê:** o enum `ExtractionStatus.REVIEWED` existe, a reconferência marca `DIVERGENT`, mas não há como o agrônomo corrigir um valor. A leitura automática sem correção é só um rascunho.
