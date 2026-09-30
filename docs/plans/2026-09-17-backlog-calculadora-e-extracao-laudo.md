@@ -356,12 +356,20 @@
 **Âncoras:** `SoilAnalysisController`, `ExtractSoilAnalysisService`, `SoilAnalysisLayerPersistenceAdapter`, `ExtractionStatus`.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** extração, fluxo, API
 
-### EXT-09 · Laudo com várias amostras → vínculo amostra ↔ talhão
+### EXT-09 · Laudo com várias amostras → vínculo amostra ↔ talhão — ✅ concluída em 2026-09-30 (backend e tela)
 **Por quê:** laboratório entrega um PDF com 10 amostras de 10 talhões. Hoje o upload é por talhão e o laudo inteiro fica preso a um só.
 **Critérios de aceite**
-- [ ] Upload no nível da fazenda (`POST /farms/{farmId}/soil-analyses`) mantém as camadas com `sampleLabel` e permite mapear cada amostra a um `fieldId` depois.
-- [ ] Endpoint de vínculo `PUT /soil-analyses/{id}/layers/{layerId}/field`.
-- [ ] Lista por talhão passa a considerar camadas vinculadas, não só o laudo inteiro.
+- [x] ~~Upload no nível da fazenda (`POST /farms/{farmId}/soil-analyses`)~~ **Decisão do Carlos (30/09):** o upload continua pelo talhão, porque posse, ciclo e acesso ao PDF dependem dele. Cada amostra (`sampleLabel`) ganha o seu talhão na revisão.
+- [x] Endpoint de vínculo `PUT /soil-analyses/{id}/layers/{layerId}/field`.
+- [x] Lista por talhão passa a considerar camadas vinculadas, não só o laudo inteiro.
+**Como ficou:** a ligação só aceita talhão da mesma fazenda do laudo, conferida a posse dos dois; `fieldId` nulo desliga. A camada que o laudo não imprime é informada na ligação (decisão do Carlos; 0–20 cm libera a calagem); a impressa pelo laboratório nunca é trocada, e desligar limpa a profundidade que veio da ligação. A lista do talhão traz os laudos do ciclo e os com amostra ligada a ele, numa consulta só. Reler o laudo mantém as ligações pela identificação da amostra.
+
+Cálculo e diagnóstico seguem o talhão da amostra:
+- salvar com a camada de outro talhão continua recusado;
+- o diagnóstico gera cada amostra ligada no talhão dela, e cada amostra sem ligação vira uma pendência;
+- na calculadora, o laudo de várias amostras só oferece as amostras deste talhão e, sem nenhuma, diz como ligar.
+
+Tela: "De qual talhão é esta amostra?" na revisão, com o rótulo "122913/19, 0–20 cm". Conferido na stack real com o laudo UNISC de 5 amostras: 1 amostra ligada gerou 3 cálculos e as 4 sem ligação viraram 4 pendências.
 **Âncoras:** `UploadSoilAnalysisService`, `SoilAnalysisLayer.sampleLabel`, `ListSoilAnalysesService`.
 **Tamanho:** G · **Depende de:** EXT-08 · **Etiquetas:** extração, fluxo, backlog
 
