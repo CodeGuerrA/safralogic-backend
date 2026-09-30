@@ -16,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 
 import com.safralogic.backend.modules.soilanalysis.api.dto.request.SoilAnalysisLayerReviewRequest;
+import com.safralogic.backend.modules.soilanalysis.api.dto.request.SoilSampleLinkRequest;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.PlausibleRangeResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisLayerResponse;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysisResponse;
@@ -202,5 +203,27 @@ public class SoilAnalysisController {
 
         return ResponseEntity.ok(mapper.toLayerResponse(
                 facade.reviewLayer(id, layerId, request.values(), request.unitsOrEmpty(), jwt.getSubject())));
+    }
+
+    @PutMapping("/soil-analyses/{id}/layers/{layerId}/field")
+    @Operation(summary = "Ligar uma amostra do laudo ao talhão dela", description = """
+            Laudo com várias amostras (um PDF com as amostras de vários talhões): cada amostra vai para o
+            talhão dela, da mesma fazenda do laudo, e passa a aparecer nele e a entrar no diagnóstico
+            dele. Quando o laudo não informa a profundidade, ela vem aqui (0-20 cm libera a calagem); a
+            impressa pelo laboratório nunca é trocada. fieldId nulo desliga a amostra.
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Amostra ligada (ou desligada)"),
+            @ApiResponse(responseCode = "400", description = "Talhão de outra fazenda, profundidade inválida ou já impressa no laudo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Análise, camada ou talhão não encontrado (ou de outro usuário)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<SoilAnalysisLayerResponse> linkSample(
+            @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id,
+            @Parameter(description = "ID da camada (amostra)", required = true) @PathVariable Long layerId,
+            @RequestBody SoilSampleLinkRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        return ResponseEntity.ok(mapper.toLayerResponse(facade.linkSample(id, layerId, request.fieldId(),
+                request.depthFromCm(), request.depthToCm(), jwt.getSubject())));
     }
 }

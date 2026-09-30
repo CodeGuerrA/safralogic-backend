@@ -23,6 +23,14 @@ public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEnt
 
     List<SoilAnalysisJpaEntity> findAllByCycleId(Long cycleId);
 
+    @Query("""
+            select a from SoilAnalysisJpaEntity a
+            where a.cycleId = :cycleId
+               or a.id in (select l.soilAnalysisId from SoilAnalysisLayerJpaEntity l where l.fieldId = :fieldId)
+            """)
+    Page<SoilAnalysisJpaEntity> findAllByCycleIdOrLinkedFieldId(@Param("cycleId") Long cycleId,
+            @Param("fieldId") Long fieldId, Pageable pageable);
+
     /**
      * Para cada extração do laboratório no status pedido, da mais nova para a mais
      * antiga, se alguma camada tem um dos status de conferência dados. A página limita

@@ -42,6 +42,10 @@ public interface SoilAnalysisModuleFacade {
 
     List<SoilAnalysisLayer> listLayers(Long id, String userId);
 
+    /** Liga uma amostra do laudo ao talhão dela, da mesma fazenda (EXT-09); fieldId nulo desliga. */
+    SoilAnalysisLayer linkSample(Long id, Long layerId, Long fieldId, Integer depthFromCm, Integer depthToCm,
+            String userId);
+
     /** A camada com o laudo dela, conferida a posse: a origem dos teores de um cálculo. */
     LayerWithReport findLayer(Long layerId, String userId);
 

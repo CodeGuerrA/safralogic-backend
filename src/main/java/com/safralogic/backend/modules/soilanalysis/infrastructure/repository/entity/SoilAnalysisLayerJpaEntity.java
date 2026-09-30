@@ -62,6 +62,13 @@ public class SoilAnalysisLayerJpaEntity {
     @Column(name = "depth_to_cm")
     private Integer depthToCm;
 
+    /** Talhão da amostra no laudo com várias amostras (EXT-09). */
+    @Column(name = "field_id")
+    private Long fieldId;
+
+    @Column(name = "depth_from_link")
+    private Boolean depthFromLink;
+
     @Column(name = "calcium", precision = 12, scale = 4)
     private BigDecimal calcium;
 

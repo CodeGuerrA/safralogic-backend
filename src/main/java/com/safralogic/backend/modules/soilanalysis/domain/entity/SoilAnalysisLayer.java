@@ -31,6 +31,13 @@ public class SoilAnalysisLayer {
     private String sampleLabel;
     private Integer depthFromCm;
     private Integer depthToCm;
+    /**
+     * Talhão desta amostra, quando o laudo traz várias (EXT-09); nulo nas camadas do
+     * próprio talhão do laudo e nas amostras ainda não ligadas.
+     */
+    private Long fieldId;
+    /** A profundidade veio do agrônomo ao ligar a amostra, não do laudo; nulo quando veio do laudo. */
+    private Boolean depthFromLink;
     private BigDecimal calcium;
     private BigDecimal magnesium;
     private BigDecimal potassium;

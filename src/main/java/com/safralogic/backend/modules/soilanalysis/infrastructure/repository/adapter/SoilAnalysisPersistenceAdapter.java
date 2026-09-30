@@ -87,6 +87,11 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
+    public Page<SoilAnalysis> listByCycleOrLinkedField(Long cycleId, Long fieldId, Pageable pageable) {
+        return repository.findAllByCycleIdOrLinkedFieldId(cycleId, fieldId, pageable).map(mapper::toDomainEntity);
+    }
+
+    @Override
     public List<SoilAnalysis> listByCycle(Long cycleId) {
         log.debug("Listando todas as análises de solo por ciclo (List): cycleId={}", cycleId);
         try {

@@ -14,7 +14,8 @@ public enum SoilAnalysisErrorCode {
     SOIL_ANALYSIS_DELETE_FAILED("soil-analysis.delete-failed"),
     SOIL_ANALYSIS_LAYER_NOT_FOUND("soil-analysis.layer-not-found"),
     SOIL_ANALYSIS_ALREADY_REVIEWED("soil-analysis.already-reviewed"),
-    SOIL_ANALYSIS_INVALID_REVIEW_VALUE("soil-analysis.invalid-review-value");
+    SOIL_ANALYSIS_INVALID_REVIEW_VALUE("soil-analysis.invalid-review-value"),
+    SOIL_ANALYSIS_INVALID_SAMPLE_LINK("soil-analysis.invalid-sample-link");
 
     private final String messageKey;
 }

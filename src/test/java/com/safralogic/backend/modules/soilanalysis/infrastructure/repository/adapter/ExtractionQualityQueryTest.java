@@ -11,8 +11,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.TestPropertySource;
 
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
@@ -79,5 +81,22 @@ class ExtractionQualityQueryTest {
     @Test
     void unknownLab_hasNoWindow() {
         assertThat(adapter.recentDivergence(null, 20)).isEqualTo(List.of());
+    }
+
+    /* EXT-09: o talhão vê os laudos do ciclo dele e os de outro talhão com amostra ligada a ele. */
+    @Test
+    void listByCycleOrLinkedField_includesReportsWithASampleLinkedToTheField() {
+        Long doCiclo = analysisRepository.save(SoilAnalysisJpaEntity.builder().fieldId(2L).cycleId(20L)
+                .fileName("a.pdf").objectKey("k-a-" + System.nanoTime()).build()).getId();
+        Long ligado = analysisRepository.save(SoilAnalysisJpaEntity.builder().fieldId(1L).cycleId(10L)
+                .fileName("b.pdf").objectKey("k-b-" + System.nanoTime()).build()).getId();
+        Long outro = analysisRepository.save(SoilAnalysisJpaEntity.builder().fieldId(1L).cycleId(10L)
+                .fileName("c.pdf").objectKey("k-c-" + System.nanoTime()).build()).getId();
+        layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(ligado).rowIndex(0).fieldId(2L).build());
+        layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(outro).rowIndex(0).fieldId(3L).build());
+
+        assertThat(adapter.listByCycleOrLinkedField(20L, 2L, PageRequest.of(0, 10))
+                .map(SoilAnalysis::getId).getContent())
+                .containsExactlyInAnyOrder(doCiclo, ligado);
     }
 }

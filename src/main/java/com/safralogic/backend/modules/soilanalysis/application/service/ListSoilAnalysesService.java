@@ -32,6 +32,7 @@ public class ListSoilAnalysesService {
                     null);
         }
 
-        return listPort.listByCycle(cycleOptional.get().getId(), pageable);
+        // EXT-09: entram também os laudos de outro talhão com amostra ligada a este.
+        return listPort.listByCycleOrLinkedField(cycleOptional.get().getId(), fieldId, pageable);
     }
 }

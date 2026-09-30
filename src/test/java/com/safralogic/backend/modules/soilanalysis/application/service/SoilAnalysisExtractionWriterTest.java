@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -89,5 +90,35 @@ class SoilAnalysisExtractionWriterTest {
         assertThat(layers.get(0).getReadings()).containsEntry(EditableLayerField.POTASSIUM,
                 new LayerReading(new BigDecimal("78"), LayerReadingUnit.MG_DM3));
         assertThat(analysisRepository.findById(analysisId).orElseThrow().getLabName()).isEqualTo("Lab X");
+    }
+
+    /*
+     * EXT-09: reler o laudo não pode desfazer o trabalho de ligar as amostras. A ligação
+     * segue pela identificação da amostra, a mesma entre leituras do mesmo PDF.
+     */
+    @Test
+    void rereading_keepsEachSampleLinkBySampleLabel() {
+        layerRepository.deleteAll();
+        layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(analysisId).rowIndex(0)
+                .sampleLabel("122913/19").fieldId(2L).depthFromCm(0).depthToCm(20).depthFromLink(true).build());
+        layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(analysisId).rowIndex(1)
+                .sampleLabel("122914/19").build());
+        SoilAnalysis report = SoilAnalysis.builder().id(analysisId).fieldId(1L).fileName("laudo.pdf")
+                .objectKey(analysisRepository.findById(analysisId).orElseThrow().getObjectKey())
+                .extractionStatus(ExtractionStatus.EXTRACTED).build();
+
+        writer.replace(analysisId, List.of(
+                SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(analysisId).rowIndex(0).sampleLabel("122913/19")
+                        .build(),
+                SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(analysisId).rowIndex(1).sampleLabel("122914/19")
+                        .build()), report);
+
+        List<SoilAnalysisLayerJpaEntity> reread = layerRepository.findAllBySoilAnalysisId(analysisId).stream()
+                .sorted(Comparator.comparing(SoilAnalysisLayerJpaEntity::getRowIndex)).toList();
+        assertThat(reread.get(0).getFieldId()).isEqualTo(2L);
+        assertThat(reread.get(0).getDepthFromCm()).isZero();
+        assertThat(reread.get(0).getDepthToCm()).isEqualTo(20);
+        assertThat(reread.get(0).getDepthFromLink()).isTrue();
+        assertThat(reread.get(1).getFieldId()).isNull();
     }
 }

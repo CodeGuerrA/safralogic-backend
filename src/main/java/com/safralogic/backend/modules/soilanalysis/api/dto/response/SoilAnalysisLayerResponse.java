@@ -13,6 +13,8 @@ public record SoilAnalysisLayerResponse(
         @Schema(description = "Identificação da amostra, quando o laudo usa amostras", example = "122913/19") String sampleLabel,
         @Schema(description = "Profundidade inicial, em cm (nulo quando o laudo não informa)", example = "0") Integer depthFromCm,
         @Schema(description = "Profundidade final, em cm", example = "20") Integer depthToCm,
+        @Schema(description = "Talhão desta amostra no laudo com várias amostras; ausente se não foi ligada", example = "2") Long fieldId,
+        @Schema(description = "A profundidade foi informada ao ligar a amostra, não impressa no laudo") Boolean depthFromLink,
         @Schema(description = "Cálcio trocável, em cmolc/dm³", example = "2.5") BigDecimal calcium,
         @Schema(description = "Magnésio trocável, em cmolc/dm³", example = "1.2") BigDecimal magnesium,
         @Schema(description = "Potássio trocável, em cmolc/dm³", example = "0.2992") BigDecimal potassium,

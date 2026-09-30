@@ -14,7 +14,8 @@ public class SoilAnalysisBusinessException extends BusinessException {
 
     private static HttpStatus resolveStatus(SoilAnalysisErrorCode code) {
         return switch (code) {
-            case SOIL_ANALYSIS_INVALID_FILE_TYPE, SOIL_ANALYSIS_INVALID_REVIEW_VALUE -> HttpStatus.BAD_REQUEST;
+            case SOIL_ANALYSIS_INVALID_FILE_TYPE, SOIL_ANALYSIS_INVALID_REVIEW_VALUE,
+                    SOIL_ANALYSIS_INVALID_SAMPLE_LINK -> HttpStatus.BAD_REQUEST;
             case SOIL_ANALYSIS_NOT_FOUND, SOIL_ANALYSIS_LAYER_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case SOIL_ANALYSIS_ALREADY_REVIEWED -> HttpStatus.CONFLICT;
             case SOIL_ANALYSIS_UPLOAD_FAILED, SOIL_ANALYSIS_READ_FAILED,
