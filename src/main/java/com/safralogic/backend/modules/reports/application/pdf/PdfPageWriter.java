@@ -81,6 +81,11 @@ public class PdfPageWriter {
         }
     }
 
+    /** Começa página nova se o bloco não couber inteiro (ex.: o bloco de assinatura). */
+    public void keepTogether(float height) throws IOException {
+        ensureSpace(height);
+    }
+
     public void finish() throws IOException {
         if (stream != null) {
             stream.close();

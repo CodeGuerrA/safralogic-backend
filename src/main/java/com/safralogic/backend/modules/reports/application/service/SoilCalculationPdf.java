@@ -41,7 +41,8 @@ public class SoilCalculationPdf {
             PDType0Font regular = PdfPageWriter.loadRegular(pdf);
             PdfPageWriter writer = new PdfPageWriter(pdf, bold, regular);
 
-            writer.writeTitle(document.methodName(), 18);
+            // writeLine e não writeTitle: o nome do método pode passar da largura da página.
+            writer.writeLine(document.methodName(), 18, bold);
             writer.writeLine("Cálculo nº " + document.id() + ", gravado em "
                     + (document.createdAt() == null ? "data não registrada" : DATE_TIME.format(document.createdAt())),
                     10, regular);
@@ -82,6 +83,8 @@ public class SoilCalculationPdf {
             section(writer, bold, "Premissas do método");
             writeAssumptions(writer, regular, document.assumptions());
 
+            // O bloco de assinatura não se parte entre páginas.
+            writer.keepTogether(260f);
             section(writer, bold, "Responsável técnico");
             writer.writeLine("Emitido por " + header.issuedBy() + " no SafraLogic.", 10, regular);
             writer.writeSignatureLine("Assinatura", 260f);
@@ -89,7 +92,7 @@ public class SoilCalculationPdf {
             writer.writeSignatureLine("CREA nº / UF", 260f);
             writer.writeSignatureLine("ART nº (se houver)", 260f);
             writer.writeSignatureLine("Local e data", 260f);
-            writer.writeSpacing(6);
+            writer.writeSpacing(14);
             writer.writeLine("Lei 5.194/1966, art. 14: o documento técnico traz a assinatura, o título profissional "
                     + "e o número do registro de quem o subscreve.", 8, regular);
 
