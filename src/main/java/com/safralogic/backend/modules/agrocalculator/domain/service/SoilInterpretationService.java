@@ -67,7 +67,7 @@ public class SoilInterpretationService {
         for (InterpretedAttribute attribute : InterpretedAttribute.values()) {
             attributes.add(interpret(attribute, request, indices, regional, context));
         }
-        return new SoilInterpretation(request.region(), attributes);
+        return new SoilInterpretation(request.region(), regional == null ? null : regional.manual(), attributes);
     }
 
     private AttributeInterpretation interpret(InterpretedAttribute attribute, SoilInterpretationRequest request,

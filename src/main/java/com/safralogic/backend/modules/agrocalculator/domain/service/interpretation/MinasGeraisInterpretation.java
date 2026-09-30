@@ -13,6 +13,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.Interpretation
  */
 public class MinasGeraisInterpretation implements RegionalInterpretation {
 
+    private static final String MANUAL =
+            "Recomendações para o uso de corretivos e fertilizantes em Minas Gerais, 5ª Aproximação (Ribeiro, Guimarães & Alvarez V., eds.; CFSEMG, 1999)";
+
     private static final String BOOK = "Alvarez V. et al. (1999), 5ª Aproximação (CFSEMG), ";
     private static final String TABLE_5_2 = BOOK + "Quadro 5.2";
 
@@ -31,6 +34,11 @@ public class MinasGeraisInterpretation implements RegionalInterpretation {
     private static final InterpretationTable POTASSIUM = InterpretationTable.of(BOOK + "Quadro 5.3",
             InterpretationUnit.MG_DM3, upTo("Muito baixo", "15"), upTo("Baixo", "40"), upTo("Médio", "70"),
             upTo("Bom", "120"), above("Muito bom"));
+
+    @Override
+    public String manual() {
+        return MANUAL;
+    }
 
     @Override
     public TableChoice calcium(InterpretationContext context) {

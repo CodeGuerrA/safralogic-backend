@@ -17,6 +17,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.Interpretation
  */
 public class CerradoInterpretation implements RegionalInterpretation {
 
+    private static final String MANUAL =
+            "Cerrado: correção do solo e adubação, 2ª ed. (Sousa & Lobato, eds.; Embrapa Informação Tecnológica, 2004)";
+
     private static final String BOOK = "Sousa & Lobato (2004), Cerrado: correção do solo e adubação, Anexo 6, ";
     private static final BigDecimal POTASSIUM_CEC_LIMIT = new BigDecimal("4.0");
 
@@ -37,6 +40,11 @@ public class CerradoInterpretation implements RegionalInterpretation {
     private static final InterpretationTable POTASSIUM_HIGH_CEC = InterpretationTable.of(
             BOOK + "Tabela 12 (CTC a pH 7 igual ou maior que 4 cmolc/dm³)", InterpretationUnit.MG_DM3,
             upTo("Baixo", "25"), upTo("Médio", "50"), upTo("Adequado", "80"), above("Alto"));
+
+    @Override
+    public String manual() {
+        return MANUAL;
+    }
 
     @Override
     public TableChoice calcium(InterpretationContext context) {

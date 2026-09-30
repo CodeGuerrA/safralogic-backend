@@ -7,6 +7,9 @@ package com.safralogic.backend.modules.agrocalculator.domain.service.interpretat
  */
 public interface RegionalInterpretation {
 
+    /** O nome completo do manual, com edição, editores, editora e ano: é o que a tela cita. */
+    String manual();
+
     TableChoice calcium(InterpretationContext context);
 
     TableChoice magnesium(InterpretationContext context);

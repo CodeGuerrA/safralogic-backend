@@ -22,6 +22,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.Interpretation
  */
 public class SouthInterpretation implements RegionalInterpretation {
 
+    private static final String MANUAL =
+            "Manual de calagem e adubação para os Estados do Rio Grande do Sul e de Santa Catarina, 11ª ed. (SBCS, Núcleo Regional Sul, 2016)";
+
     private static final String BOOK = "Manual de Calagem e Adubação RS/SC (CQFS-RS/SC, 2016), ";
     private static final String[] POTASSIUM_TABLE = { "Tabela 6.8", "Tabela 6.9", "Tabela 6.10" };
     private static final String[] POTASSIUM_CLASSES = { "Muito baixo", "Baixo", "Médio", "Alto", "Muito alto" };
@@ -45,6 +48,11 @@ public class SouthInterpretation implements RegionalInterpretation {
             InterpretationUnit.CMOLC_DM3, below("Baixo", "2.0"), upTo("Médio", "4.0"), above("Alto"));
     private static final InterpretationTable MAGNESIUM = InterpretationTable.of(BOOK + "Tabela 6.11",
             InterpretationUnit.CMOLC_DM3, below("Baixo", "0.5"), upTo("Médio", "1.0"), above("Alto"));
+
+    @Override
+    public String manual() {
+        return MANUAL;
+    }
 
     @Override
     public TableChoice calcium(InterpretationContext context) {

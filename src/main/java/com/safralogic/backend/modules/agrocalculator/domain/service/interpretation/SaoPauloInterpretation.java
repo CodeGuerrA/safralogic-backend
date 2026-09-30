@@ -14,6 +14,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.Interpretation
  */
 public class SaoPauloInterpretation implements RegionalInterpretation {
 
+    private static final String MANUAL =
+            "Recomendações de adubação e calagem para o Estado de São Paulo, Boletim Técnico 100, 2ª ed. (Raij, Cantarella, Quaggio & Furlani, eds.; IAC, 1996)";
+
     private static final String BOOK = "Raij et al. (1996), Boletim 100 (IAC), 2ª ed., ";
 
     private static final InterpretationTable POTASSIUM = InterpretationTable.of(BOOK + "Quadro 4.1",
@@ -26,6 +29,11 @@ public class SaoPauloInterpretation implements RegionalInterpretation {
             InterpretationUnit.MMOLC_DM3, upTo("Baixo", "3"), upTo("Médio", "7"), above("Alto"));
     private static final InterpretationTable MAGNESIUM = InterpretationTable.of(BOOK + "Quadro 4.3",
             InterpretationUnit.MMOLC_DM3, upTo("Baixo", "4"), upTo("Médio", "8"), above("Alto"));
+
+    @Override
+    public String manual() {
+        return MANUAL;
+    }
 
     @Override
     public TableChoice calcium(InterpretationContext context) {

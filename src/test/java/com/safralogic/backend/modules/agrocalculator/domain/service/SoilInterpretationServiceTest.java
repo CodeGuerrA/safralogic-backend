@@ -54,6 +54,9 @@ class SoilInterpretationServiceTest {
             assertThat(ca.unit()).isEqualTo(InterpretationUnit.CMOLC_DM3);
             assertThat(ca.scale()).containsExactly("Baixo", "Adequado", "Alto");
             assertThat(ca.source()).contains("Sousa & Lobato").contains("Tabela 3");
+            assertThat(service.interpret(layer(SoilRegion.CERRADO, "Soja", calcium, "1", "0.2", null, "3")).manual())
+                    .isEqualTo("Cerrado: correção do solo e adubação, 2ª ed. (Sousa & Lobato, eds.; Embrapa "
+                            + "Informação Tecnológica, 2004)");
         }
 
         @ParameterizedTest(name = "Mg {0} cmolc → {1} (Anexo 6, Tabela 3)")
@@ -321,6 +324,7 @@ class SoilInterpretationServiceTest {
             assertThat(result.attributes()).hasSize(InterpretedAttribute.values().length)
                     .allMatch(a -> a.status() == InterpretationStatus.NOT_AVAILABLE);
             assertThat(result.attributes().get(0).reason()).contains("UF");
+            assertThat(result.manual()).isNull();
         }
 
         @Test

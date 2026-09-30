@@ -45,7 +45,7 @@ class SoilInterpretationControllerTest {
         InterpretationTable table = InterpretationTable.of("Anexo 6, Tabela 12", InterpretationUnit.MG_DM3,
                 InterpretationTable.upTo("Baixo", "25"), InterpretationTable.upTo("Médio", "50"),
                 InterpretationTable.upTo("Adequado", "80"), InterpretationTable.above("Alto"));
-        when(interpretService.interpret(14L, 11L, "user-1")).thenReturn(new SoilInterpretation(SoilRegion.CERRADO,
+        when(interpretService.interpret(14L, 11L, "user-1")).thenReturn(new SoilInterpretation(SoilRegion.CERRADO, "Cerrado: correção do solo e adubação, 2ª ed.",
                 List.of(AttributeInterpretation.available(InterpretedAttribute.POTASSIUM, new BigDecimal("94"), table,
                         List.of("Considera o K extraído por Mehlich-1.")),
                         AttributeInterpretation.notAvailable(InterpretedAttribute.MAGNESIUM, new BigDecimal("0.74"),
@@ -55,6 +55,7 @@ class SoilInterpretationControllerTest {
                         .with(jwt().jwt(t -> t.subject("user-1"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.region").value("CERRADO"))
+                .andExpect(jsonPath("$.manual").value("Cerrado: correção do solo e adubação, 2ª ed."))
                 .andExpect(jsonPath("$.attributes[0].attribute").value("POTASSIUM"))
                 .andExpect(jsonPath("$.attributes[0].label").value("Potássio (K)"))
                 .andExpect(jsonPath("$.attributes[0].status").value("AVAILABLE"))

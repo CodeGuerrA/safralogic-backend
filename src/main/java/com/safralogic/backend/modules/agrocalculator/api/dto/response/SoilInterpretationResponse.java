@@ -11,6 +11,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Classes de interpretação de uma camada do laudo pelo manual da região da fazenda")
 public record SoilInterpretationResponse(
         @Schema(description = "Região da fazenda", example = "CERRADO") String region,
+        @Schema(description = "Nome completo do manual da região; nulo sem região",
+                example = "Cerrado: correção do solo e adubação, 2ª ed. (Sousa & Lobato, eds.; Embrapa Informação Tecnológica, 2004)") String manual,
         List<AttributeResponse> attributes) {
 
     public record AttributeResponse(
@@ -36,7 +38,7 @@ public record SoilInterpretationResponse(
     }
 
     public static SoilInterpretationResponse from(SoilInterpretation interpretation) {
-        return new SoilInterpretationResponse(interpretation.region().name(),
+        return new SoilInterpretationResponse(interpretation.region().name(), interpretation.manual(),
                 interpretation.attributes().stream().map(AttributeResponse::from).toList());
     }
 }
