@@ -2,7 +2,9 @@ package com.safralogic.backend.modules.agrocalculator.application.service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -74,7 +76,9 @@ public class GenerateSoilDiagnosisService {
     public SoilDiagnosis generate(Long soilAnalysisId, String userId) {
         SoilAnalysis report = soilAnalysisFacade.findById(soilAnalysisId, userId);
         List<SoilAnalysisLayer> layers = soilAnalysisFacade.listLayers(soilAnalysisId, userId);
-        FieldContext context = fieldContext(report.getFieldId(), userId);
+        // Laudo de várias amostras sem profundidade: cada amostra pode ser de um talhão (EXT-09).
+        boolean multiSample = layers.size() > 1 && layers.stream().anyMatch(layer -> layer.getDepthFromCm() == null);
+        Map<Long, FieldContext> contexts = new HashMap<>();
 
         // Idempotente: os automáticos deste laudo são trocados; os salvos pelo agrônomo ficam.
         deletePort.deleteGeneratedAutomatically(soilAnalysisId);
@@ -82,16 +86,13 @@ public class GenerateSoilDiagnosisService {
         List<Generated> generated = new ArrayList<>();
         List<String> pending = new ArrayList<>();
 
-        if (layers.size() > 1 && layers.stream().anyMatch(layer -> layer.getDepthFromCm() == null)) {
-            pending.add("O laudo tem " + layers.size() + " amostras sem profundidade: cada uma pode ser de um "
-                    + "talhão diferente. Ligue cada amostra ao seu talhão para gerar o diagnóstico.");
-            return new SoilDiagnosis(generated, pending);
-        }
-
         List<SoilAnalysisLayer> usable = new ArrayList<>();
         for (SoilAnalysisLayer layer : layers) {
             String name = name(layer);
-            if (!isUsable(layer)) {
+            if (targetField(report, layer, multiSample) == null) {
+                pending.add("A " + name + " não está ligada a um talhão: o laudo tem várias amostras e cada uma "
+                        + "pode ser de um talhão. Ligue na revisão do laudo.");
+            } else if (!isUsable(layer)) {
                 pending.add("A " + name + " tem teores que não batem com o laudo ou fora do plausível: revise "
                         + "a camada antes de calcular.");
             } else if (sample(layer).isEmpty()) {
@@ -102,6 +103,8 @@ public class GenerateSoilDiagnosisService {
         }
 
         for (SoilAnalysisLayer layer : usable) {
+            FieldContext context = contexts.computeIfAbsent(targetField(report, layer, multiSample),
+                    fieldId -> fieldContext(fieldId, userId));
             SoilSample sample = sample(layer).orElseThrow();
             CalculationOrigin origin = CalculationOrigin.automatic(layer.getId());
             generated.add(saved(AgronomicMethod.SOIL_FERTILITY_INDICES, layer,
@@ -119,6 +122,14 @@ public class GenerateSoilDiagnosisService {
         log.info("Diagnóstico do laudo gerado: soilAnalysisId={}, cálculos={}, pendências={}",
                 soilAnalysisId, generated.size(), pending.size());
         return new SoilDiagnosis(generated, pending);
+    }
+
+    /** O talhão da amostra ligada; sem ligação, o do laudo — salvo em laudo de várias amostras. */
+    private static Long targetField(SoilAnalysis report, SoilAnalysisLayer layer, boolean multiSample) {
+        if (layer.getFieldId() != null) {
+            return layer.getFieldId();
+        }
+        return multiSample ? null : report.getFieldId();
     }
 
     private FieldContext fieldContext(Long fieldId, String userId) {

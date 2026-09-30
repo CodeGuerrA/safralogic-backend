@@ -423,4 +423,22 @@ class SaveSoilCalculationServiceTest {
         assertThat(captor.getValue().getReportOrigin().description()).isEqualTo(
                 "laudo.pdf, Lab X, camada de 0 a 20 cm, teores não conferidos pelos índices do laudo");
     }
+
+    /* EXT-09: a amostra ligada a outro talhão da fazenda vale para ele, e só para ele. */
+    @Test
+    void saveLiming_amostraLigada_valeParaOTalhaoDela() {
+        when(fieldModuleFacade.findFieldById(8L, "user-1")).thenReturn(Field.builder().id(8L).build());
+        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(cycleFindPort.findActiveByFieldId(8L)).thenReturn(Optional.empty());
+        when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(soilAnalysisModuleFacade.findLayer(30L, "user-1")).thenReturn(new LayerWithReport(
+                SoilAnalysisLayer.builder().id(30L).soilAnalysisId(3L).rowIndex(2).sampleLabel("122915/19")
+                        .fieldId(8L).build(),
+                SoilAnalysis.builder().id(3L).fieldId(7L).fileName("laudo.pdf").build()));
+
+        service.saveLiming(8L, limingRequest(), CalculationOrigin.manual(30L), "user-1");
+
+        assertThatThrownBy(() -> service.saveLiming(7L, limingRequest(), CalculationOrigin.manual(30L), "user-1"))
+                .isInstanceOf(AgroCalculationBusinessException.class);
+    }
 }

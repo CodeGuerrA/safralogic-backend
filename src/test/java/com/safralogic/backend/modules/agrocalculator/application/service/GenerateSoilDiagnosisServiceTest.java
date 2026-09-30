@@ -166,8 +166,9 @@ class GenerateSoilDiagnosisServiceTest {
         verify(saveService).saveLiming(eq(1L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER));
     }
 
+    /* EXT-09: amostra sem ligação não vai para talhão nenhum; vira pendência, uma por amostra. */
     @Test
-    void variasAmostrasSemProfundidade_esperaAExt09() {
+    void variasAmostrasSemLigacao_viramPendencia() {
         talhao("RS", "Soja", List.of(camada(11L, 0, null, null, ConsistencyStatus.OK),
                 camada(12L, 1, null, null, ConsistencyStatus.OK)));
 
@@ -176,7 +177,25 @@ class GenerateSoilDiagnosisServiceTest {
         verify(deletePort).deleteGeneratedAutomatically(14L);
         verify(saveService, never()).saveFertilityIndices(any(), any(), any(), any());
         assertThat(diagnosis.generated()).isEmpty();
-        assertThat(diagnosis.pending()).singleElement().asString().contains("2 amostras").contains("talhão");
+        assertThat(diagnosis.pending()).hasSize(2)
+                .allSatisfy(p -> assertThat(p).contains("não está ligada a um talhão"));
+    }
+
+    /* A amostra ligada vai para o talhão dela; a profundidade informada na ligação libera a calagem. */
+    @Test
+    void amostraLigada_geraNoTalhaoDela() {
+        SoilAnalysisLayer ligada = camada(11L, 0, 0, 20, ConsistencyStatus.OK).toBuilder().sampleLabel("122913/19")
+                .fieldId(2L).depthFromLink(true).smpIndex(d("5.7")).build();
+        talhao("RS", "Soja", List.of(ligada, camada(12L, 1, null, null, ConsistencyStatus.OK)));
+        when(fieldFacade.findFieldById(2L, USER)).thenReturn(Field.builder().id(2L).farmId(3L)
+                .area(d("30")).currentCrop("Soja").build());
+
+        SoilDiagnosis diagnosis = service.generate(14L, USER);
+
+        verify(saveService).saveFertilityIndices(eq(2L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER));
+        verify(saveService).saveSmpLiming(eq(2L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER));
+        verify(saveService, never()).saveFertilityIndices(eq(1L), any(), any(), any());
+        assertThat(diagnosis.pending()).singleElement().asString().contains("não está ligada");
     }
 
     /* Sem cultura reconhecida não há alvo: índices e balanço saem, a calagem vira pendência. */

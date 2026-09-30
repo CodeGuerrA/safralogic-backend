@@ -153,7 +153,9 @@ public class SaveSoilCalculationService {
         }
         LayerWithReport found = soilAnalysisModuleFacade.findLayer(soilAnalysisLayerId, userId);
         SoilAnalysis report = found.report();
-        if (!fieldId.equals(report.getFieldId())) {
+        // Amostra ligada a um talhão (EXT-09) vale para ele; as demais, para o talhão do laudo.
+        Long layerFieldId = found.layer().getFieldId() != null ? found.layer().getFieldId() : report.getFieldId();
+        if (!fieldId.equals(layerFieldId)) {
             throw new AgroCalculationBusinessException(AgroCalculationErrorCode.SOIL_CALCULATION_ORIGIN_MISMATCH,
                     "A camada " + soilAnalysisLayerId + " é de um laudo de outro talhão");
         }
