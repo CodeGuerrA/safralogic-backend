@@ -430,7 +430,7 @@ Limite conhecido: dois diagnósticos simultâneos do mesmo laudo (o automático 
 **Âncoras:** `SoilAnalysisUploadedListener` (padrão de evento a copiar), `SaveSoilCalculationService`, `SoilCalculation`.
 **Tamanho:** M · **Depende de:** CALC-01, EXT-01, EXT-02 · **Etiquetas:** integração, evento
 
-### INT-03 · Recomendação de adubação NPK por cultura (soja e milho primeiro)
+### INT-03 · Recomendação de adubação NPK por cultura (soja e milho primeiro) — ✅ concluída em 2026-09-30 (backend e tela)
 **Por quê:** é o que o produtor quer no fim; mas depende de classe de P/K por método (INT-01) e de tabela por cultura e expectativa de produtividade.
 **Critérios de aceite**
 - [ ] Só soja e milho, só Cerrado (Sousa & Lobato 2004) na primeira versão; demais culturas/regiões → `NOT_AVAILABLE`.
@@ -439,6 +439,8 @@ Limite conhecido: dois diagnósticos simultâneos do mesmo laudo (o automático 
 - [ ] N para soja = 0 (FBN) com premissa explícita; N para milho pela tabela do manual, sem estimar N pela MO.
 **Referência de mercado (2026-09-28):** o AdubaTec (Embrapa Mandioca e Fruticultura, 2021) recomenda NPK a partir da análise, sistema de cultivo e produtividade esperada, para mandioca e fruteiras. Superar: fita de cálculo com a tabela do manual em cada passo e o laudo lido automaticamente, como no resto da calculadora.
 **Tamanho:** G · **Depende de:** INT-01 · **Etiquetas:** calculadora, fórmula, backlog
+
+**Feito (30/09):** decisões do Carlos: as 4 regiões, soja e milho, N do milho pelas tabelas. RS/SC 6.1.14 e 6.1.18 (por classe e cultivo depois da análise, acréscimo por tonelada; N do milho pela MO e cultura antecedente); Cerrado Tabelas 5, 8, 10 e 11 (corretiva + manutenção proporcional aos exemplos do livro; N do milho = (RNC − SNS) × 1,33, oráculo p.143: 80 kg/ha); MG 18.4.13.1 e 18.4.15 (muito baixa = 1,25 × baixa pelo cap. 5; muito boa sem dose, só reposição); SP Boletim 100 13.7 e 19.12. O N do milho em SP ficou sem dose: as duas cópias legíveis do Boletim divergem nesses números e o impresso não foi conferido. `POST /soil-analyses/{id}/layers/{layerId}/fertilization`; tela "Adubação recomendada" na revisão da camada de superfície. Conferido na stack real (AGROLAB, MG, soja 3 t/ha): P2O5 80, K2O 40.
 
 ---
 
