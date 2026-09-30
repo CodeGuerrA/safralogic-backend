@@ -57,11 +57,12 @@ public class SoilCalculationHistoryController {
     public ResponseEntity<SoilCalculationResponse> saveFertilityIndices(
             @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
             @RequestBody @Valid SoilSampleRequest request,
+            @Parameter(description = "Camada do laudo de onde vieram os teores; ausente quando foram digitados") @RequestParam(required = false) Long soilAnalysisLayerId,
             @AuthenticationPrincipal Jwt jwt) {
 
         log.info("Gravando índices no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveFertilityIndices(fieldId, request.toDomain(), jwt.getSubject())));
+                saveService.saveFertilityIndices(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/cation-balance")
@@ -74,11 +75,12 @@ public class SoilCalculationHistoryController {
     public ResponseEntity<SoilCalculationResponse> saveCationBalance(
             @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
             @RequestBody @Valid SoilSampleRequest request,
+            @Parameter(description = "Camada do laudo de onde vieram os teores; ausente quando foram digitados") @RequestParam(required = false) Long soilAnalysisLayerId,
             @AuthenticationPrincipal Jwt jwt) {
 
         log.info("Gravando balanço de cátions no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveCationBalance(fieldId, request.toDomain(), jwt.getSubject())));
+                saveService.saveCationBalance(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/liming")
@@ -90,11 +92,12 @@ public class SoilCalculationHistoryController {
     public ResponseEntity<SoilCalculationResponse> saveLiming(
             @PathVariable Long fieldId,
             @RequestBody @Valid LimingRequirementRequest request,
+            @Parameter(description = "Camada do laudo de onde vieram os teores; ausente quando foram digitados") @RequestParam(required = false) Long soilAnalysisLayerId,
             @AuthenticationPrincipal Jwt jwt) {
 
         log.info("Gravando calagem no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveLiming(fieldId, request.toDomain(), jwt.getSubject())));
+                saveService.saveLiming(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/liming-aluminum-calcium-magnesium")
@@ -107,11 +110,12 @@ public class SoilCalculationHistoryController {
     public ResponseEntity<SoilCalculationResponse> saveAluminumCalciumMagnesiumLiming(
             @PathVariable Long fieldId,
             @RequestBody @Valid AluminumCalciumMagnesiumLimingRequest request,
+            @Parameter(description = "Camada do laudo de onde vieram os teores; ausente quando foram digitados") @RequestParam(required = false) Long soilAnalysisLayerId,
             @AuthenticationPrincipal Jwt jwt) {
 
         log.info("Gravando calagem pelo Al e Ca+Mg no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveAluminumCalciumMagnesiumLiming(fieldId, request.toDomain(), jwt.getSubject())));
+                saveService.saveAluminumCalciumMagnesiumLiming(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/liming-smp")
@@ -127,11 +131,12 @@ public class SoilCalculationHistoryController {
     public ResponseEntity<SoilCalculationResponse> saveSmpLiming(
             @PathVariable Long fieldId,
             @RequestBody @Valid SmpLimingRequest request,
+            @Parameter(description = "Camada do laudo de onde vieram os teores; ausente quando foram digitados") @RequestParam(required = false) Long soilAnalysisLayerId,
             @AuthenticationPrincipal Jwt jwt) {
 
         log.info("Gravando calagem pelo SMP no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveSmpLiming(fieldId, request.toDomain(), jwt.getSubject())));
+                saveService.saveSmpLiming(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/gypsum")
@@ -143,11 +148,12 @@ public class SoilCalculationHistoryController {
     public ResponseEntity<SoilCalculationResponse> saveGypsum(
             @PathVariable Long fieldId,
             @RequestBody @Valid GypsumRequirementRequest request,
+            @Parameter(description = "Camada do laudo de onde vieram os teores; ausente quando foram digitados") @RequestParam(required = false) Long soilAnalysisLayerId,
             @AuthenticationPrincipal Jwt jwt) {
 
         log.info("Gravando gessagem no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveGypsum(fieldId, request.toDomain(), jwt.getSubject())));
+                saveService.saveGypsum(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/gypsum-boletim-100")
@@ -160,11 +166,12 @@ public class SoilCalculationHistoryController {
     public ResponseEntity<SoilCalculationResponse> saveBoletim100Gypsum(
             @PathVariable Long fieldId,
             @RequestBody @Valid Boletim100GypsumRequest request,
+            @Parameter(description = "Camada do laudo de onde vieram os teores; ausente quando foram digitados") @RequestParam(required = false) Long soilAnalysisLayerId,
             @AuthenticationPrincipal Jwt jwt) {
 
         log.info("Gravando gessagem pelo Boletim 100 no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveBoletim100Gypsum(fieldId, request.toDomain(), jwt.getSubject())));
+                saveService.saveBoletim100Gypsum(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
     }
 
     @GetMapping("/fields/{fieldId}/agro-calculations")

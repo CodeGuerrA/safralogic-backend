@@ -8,13 +8,16 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrigin;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationSavePort;
 import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
@@ -26,6 +29,10 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCal
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
+import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService.LayerWithReport;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -62,6 +69,7 @@ public class SaveSoilCalculationService {
     private final FieldModuleFacade fieldModuleFacade;
     private final CycleFindPort cycleFindPort;
     private final SoilCalculationSavePort savePort;
+    private final SoilAnalysisModuleFacade soilAnalysisModuleFacade;
     private final SoilFertilityIndicesCalculator soilFertilityIndicesCalculator;
     private final LimingRequirementCalculator limingRequirementCalculator;
     private final GypsumRequirementCalculator gypsumRequirementCalculator;
@@ -70,46 +78,53 @@ public class SaveSoilCalculationService {
     private final CationBalanceCalculator cationBalanceCalculator;
     private final AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesiumLimingCalculator;
 
-    public SoilCalculation saveFertilityIndices(Long fieldId, SoilSample sample, String userId) {
-        return persist(fieldId, userId, AgronomicMethod.SOIL_FERTILITY_INDICES,
+    public SoilCalculation saveFertilityIndices(Long fieldId, SoilSample sample, Long soilAnalysisLayerId,
+            String userId) {
+        return persist(fieldId, soilAnalysisLayerId, userId, AgronomicMethod.SOIL_FERTILITY_INDICES,
                 sample, soilFertilityIndicesCalculator.calculate(sample));
     }
 
-    public SoilCalculation saveCationBalance(Long fieldId, SoilSample sample, String userId) {
-        return persist(fieldId, userId, AgronomicMethod.CATION_BALANCE,
+    public SoilCalculation saveCationBalance(Long fieldId, SoilSample sample, Long soilAnalysisLayerId,
+            String userId) {
+        return persist(fieldId, soilAnalysisLayerId, userId, AgronomicMethod.CATION_BALANCE,
                 sample, cationBalanceCalculator.calculate(sample));
     }
 
-    public SoilCalculation saveLiming(Long fieldId, LimingRequirementDomainRequest request, String userId) {
-        return persist(fieldId, userId, AgronomicMethod.LIMING_BASE_SATURATION,
+    public SoilCalculation saveLiming(Long fieldId, LimingRequirementDomainRequest request, Long soilAnalysisLayerId,
+            String userId) {
+        return persist(fieldId, soilAnalysisLayerId, userId, AgronomicMethod.LIMING_BASE_SATURATION,
                 request, limingRequirementCalculator.calculate(request));
     }
 
     public SoilCalculation saveAluminumCalciumMagnesiumLiming(Long fieldId,
-            AluminumCalciumMagnesiumLimingDomainRequest request, String userId) {
-        return persist(fieldId, userId, AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM,
+            AluminumCalciumMagnesiumLimingDomainRequest request, Long soilAnalysisLayerId,
+            String userId) {
+        return persist(fieldId, soilAnalysisLayerId, userId, AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM,
                 request, aluminumCalciumMagnesiumLimingCalculator.calculate(request));
     }
 
-    public SoilCalculation saveSmpLiming(Long fieldId, SmpLimingDomainRequest request, String userId) {
-        return persist(fieldId, userId, AgronomicMethod.LIMING_SMP_INDEX,
+    public SoilCalculation saveSmpLiming(Long fieldId, SmpLimingDomainRequest request, Long soilAnalysisLayerId,
+            String userId) {
+        return persist(fieldId, soilAnalysisLayerId, userId, AgronomicMethod.LIMING_SMP_INDEX,
                 request, smpLimingCalculator.calculate(request));
     }
 
-    public SoilCalculation saveGypsum(Long fieldId, GypsumRequirementDomainRequest request, String userId) {
-        return persist(fieldId, userId, AgronomicMethod.GYPSUM_CLAY_CONTENT,
+    public SoilCalculation saveGypsum(Long fieldId, GypsumRequirementDomainRequest request, Long soilAnalysisLayerId,
+            String userId) {
+        return persist(fieldId, soilAnalysisLayerId, userId, AgronomicMethod.GYPSUM_CLAY_CONTENT,
                 request, gypsumRequirementCalculator.calculate(request));
     }
 
-    public SoilCalculation saveBoletim100Gypsum(Long fieldId, Boletim100GypsumDomainRequest request,
+    public SoilCalculation saveBoletim100Gypsum(Long fieldId, Boletim100GypsumDomainRequest request, Long soilAnalysisLayerId,
             String userId) {
-        return persist(fieldId, userId, AgronomicMethod.GYPSUM_BOLETIM_100,
+        return persist(fieldId, soilAnalysisLayerId, userId, AgronomicMethod.GYPSUM_BOLETIM_100,
                 request, boletim100GypsumCalculator.calculate(request));
     }
 
-    private SoilCalculation persist(Long fieldId, String userId, AgronomicMethod method,
+    private SoilCalculation persist(Long fieldId, Long soilAnalysisLayerId, String userId, AgronomicMethod method,
             Object input, Object result) {
         fieldModuleFacade.findFieldById(fieldId, userId);
+        SoilReportOrigin reportOrigin = reportOrigin(fieldId, soilAnalysisLayerId, userId);
 
         // Sem ciclo ativo o cálculo continua válido; só perde o vínculo com a safra.
         Long cycleId = cycleFindPort.findActiveByFieldId(fieldId)
@@ -117,11 +132,31 @@ public class SaveSoilCalculationService {
                 .orElse(null);
 
         SoilCalculation saved = savePort.save(SoilCalculation.of(
-                fieldId, cycleId, method, toSnapshot(input), toResultSnapshot(result), userId));
+                fieldId, cycleId, method, toSnapshot(input), toResultSnapshot(result), reportOrigin, userId));
 
         log.info("Cálculo agronômico gravado: id={}, fieldId={}, método={}",
                 saved.getId(), fieldId, method);
         return saved;
+    }
+
+    /**
+     * A camada do laudo de onde vieram os teores, copiada para o cálculo. A posse é
+     * conferida pelo módulo de laudos; aqui, que o laudo é deste talhão — senão o
+     * documento atribuiria a recomendação ao laudo de outra área.
+     */
+    private SoilReportOrigin reportOrigin(Long fieldId, Long soilAnalysisLayerId, String userId) {
+        if (soilAnalysisLayerId == null) {
+            return null;
+        }
+        LayerWithReport found = soilAnalysisModuleFacade.findLayer(soilAnalysisLayerId, userId);
+        SoilAnalysis report = found.report();
+        if (!fieldId.equals(report.getFieldId())) {
+            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.SOIL_CALCULATION_ORIGIN_MISMATCH,
+                    "A camada " + soilAnalysisLayerId + " é de um laudo de outro talhão");
+        }
+        SoilAnalysisLayer layer = found.layer();
+        return new SoilReportOrigin(report.getId(), layer.getId(), report.getFileName(), report.getLabName(),
+                layer.getDepthFromCm(), layer.getDepthToCm(), layer.getSampleLabel(), layer.getRowIndex());
     }
 
     private static Map<String, Object> toSnapshot(Object value) {

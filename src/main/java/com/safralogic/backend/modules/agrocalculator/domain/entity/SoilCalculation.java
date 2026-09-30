@@ -1,9 +1,11 @@
 package com.safralogic.backend.modules.agrocalculator.domain.entity;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrigin;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,7 +18,9 @@ import lombok.NoArgsConstructor;
  * É um snapshot imutável: além do código do método, guarda o nome, a fórmula e
  * a fonte bibliográfica vigentes no momento do cálculo. Sem essa cópia, uma
  * futura correção do enum reescreveria a metodologia de recomendações já
- * assinadas pelo agrônomo - o oposto de rastreabilidade.
+ * assinadas pelo agrônomo - o oposto de rastreabilidade. Pelo mesmo motivo, as
+ * premissas do método e a origem dos teores (laudo e camada) são copiadas (CALC-11);
+ * cálculos gravados antes disso ficam sem elas, e o documento diz isso.
  */
 @Getter
 @Builder(toBuilder = true)
@@ -33,11 +37,16 @@ public class SoilCalculation {
     private String source;
     private Map<String, Object> input;
     private Map<String, Object> result;
+    /** Premissas do método no dia do cálculo; nulas nos gravados antes da CALC-11. */
+    private List<String> assumptions;
+    /** Laudo e camada de onde vieram os teores; nula com teores digitados ou antes da CALC-11. */
+    private SoilReportOrigin reportOrigin;
     private String createdBy;
     private LocalDateTime createdAt;
 
     public static SoilCalculation of(Long fieldId, Long cycleId, AgronomicMethod method,
-            Map<String, Object> input, Map<String, Object> result, String createdBy) {
+            Map<String, Object> input, Map<String, Object> result, SoilReportOrigin reportOrigin,
+            String createdBy) {
         return SoilCalculation.builder()
                 .fieldId(fieldId)
                 .cycleId(cycleId)
@@ -47,6 +56,8 @@ public class SoilCalculation {
                 .source(method.getSource())
                 .input(input)
                 .result(result)
+                .assumptions(method.getAssumptions())
+                .reportOrigin(reportOrigin)
                 .createdBy(createdBy)
                 .build();
     }

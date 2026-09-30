@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.agrocalculator.infrastructure.repository.adapter;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -45,6 +46,13 @@ public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePor
     @Override
     public Page<SoilCalculation> listByField(Long fieldId, Pageable pageable) {
         return repository.findAllByFieldIdOrderByCreatedAtDesc(fieldId, pageable).map(mapper::toDomainEntity);
+    }
+
+    @Override
+    public List<SoilCalculation> listAllByField(Long fieldId) {
+        return repository.findAllByFieldIdOrderByCreatedAtDescIdDesc(fieldId).stream()
+                .map(mapper::toDomainEntity)
+                .toList();
     }
 
     @Override

@@ -1,0 +1,70 @@
+package com.safralogic.backend.modules.agrocalculator.infrastructure.repository.adapter;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
+
+import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrigin;
+import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.SoilCalculationRepository;
+import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.mapper.SoilCalculationPersistenceMapperImpl;
+
+/**
+ * O snapshot do cálculo no banco (CALC-11): premissas e origem do laudo voltam iguais
+ * ao que foi gravado, e a exportação do talhão lê todos os cálculos, do mais novo ao
+ * mais antigo, sem paginação.
+ */
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:soil-calculations;DB_CLOSE_DELAY=-1;"
+        + "INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON")
+@Import({ SoilCalculationPersistenceAdapter.class, SoilCalculationPersistenceMapperImpl.class })
+class SoilCalculationPersistenceAdapterTest {
+
+    @Autowired private SoilCalculationPersistenceAdapter adapter;
+    @Autowired private SoilCalculationRepository repository;
+
+    @AfterEach
+    void clean() {
+        repository.deleteAll();
+    }
+
+    private SoilCalculation calculation(Long fieldId, SoilReportOrigin origin) {
+        return SoilCalculation.of(fieldId, null, AgronomicMethod.LIMING_BASE_SATURATION,
+                Map.of("targetBaseSaturation", new BigDecimal("70")),
+                Map.of("dosePerHectareTons", new BigDecimal("3.00")), origin, "user-1");
+    }
+
+    @Test
+    void assumptionsAndReportOrigin_roundTrip() {
+        SoilReportOrigin origin = new SoilReportOrigin(3L, 30L, "laudo.pdf", "Lab X", 0, 20, null, 0);
+
+        SoilCalculation saved = adapter.save(calculation(7L, origin));
+        SoilCalculation found = adapter.findById(saved.getId()).orElseThrow();
+
+        assertThat(found.getAssumptions()).isEqualTo(AgronomicMethod.LIMING_BASE_SATURATION.getAssumptions());
+        assertThat(found.getReportOrigin()).isEqualTo(origin);
+    }
+
+    @Test
+    void listAllByField_onlyThisField_newestFirst() {
+        SoilCalculation first = adapter.save(calculation(7L, null));
+        SoilCalculation second = adapter.save(calculation(7L, null));
+        adapter.save(calculation(8L, null));
+
+        List<SoilCalculation> all = adapter.listAllByField(7L);
+
+        assertThat(all).extracting(SoilCalculation::getId).containsExactly(second.getId(), first.getId());
+    }
+}

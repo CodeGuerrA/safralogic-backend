@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
@@ -47,6 +48,10 @@ import com.safralogic.backend.modules.field.application.exception.FieldNotFoundE
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
+import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
+import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService.LayerWithReport;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 
 @ExtendWith(MockitoExtension.class)
 class SaveSoilCalculationServiceTest {
@@ -59,6 +64,9 @@ class SaveSoilCalculationServiceTest {
 
     @Mock
     private SoilCalculationSavePort savePort;
+
+    @Mock
+    private SoilAnalysisModuleFacade soilAnalysisModuleFacade;
 
     @Spy
     private final LimingRequirementCalculator limingCalculator = new LimingRequirementCalculator();
@@ -99,7 +107,7 @@ class SaveSoilCalculationServiceTest {
         when(fieldModuleFacade.findFieldById(7L, "outro-user"))
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
-        assertThatThrownBy(() -> service.saveSmpLiming(7L, smpRequest(), "outro-user"))
+        assertThatThrownBy(() -> service.saveSmpLiming(7L, smpRequest(), null, "outro-user"))
                 .isInstanceOf(FieldNotFoundException.class);
 
         verify(savePort, never()).save(any());
@@ -112,7 +120,7 @@ class SaveSoilCalculationServiceTest {
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.saveSmpLiming(7L, smpRequest(), "user-1");
+        service.saveSmpLiming(7L, smpRequest(), null, "user-1");
 
         ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
         verify(savePort).save(captor.capture());
@@ -139,7 +147,7 @@ class SaveSoilCalculationServiceTest {
         when(fieldModuleFacade.findFieldById(7L, "outro-user"))
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
-        assertThatThrownBy(() -> service.saveBoletim100Gypsum(7L, boletim100GypsumRequest(), "outro-user"))
+        assertThatThrownBy(() -> service.saveBoletim100Gypsum(7L, boletim100GypsumRequest(), null, "outro-user"))
                 .isInstanceOf(FieldNotFoundException.class);
 
         verify(savePort, never()).save(any());
@@ -151,7 +159,7 @@ class SaveSoilCalculationServiceTest {
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.saveBoletim100Gypsum(7L, boletim100GypsumRequest(), "user-1");
+        service.saveBoletim100Gypsum(7L, boletim100GypsumRequest(), null, "user-1");
 
         ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
         verify(savePort).save(captor.capture());
@@ -186,7 +194,7 @@ class SaveSoilCalculationServiceTest {
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
         assertThatThrownBy(() -> service.saveAluminumCalciumMagnesiumLiming(
-                7L, aluminumCalciumMagnesiumRequest(), "outro-user"))
+                7L, aluminumCalciumMagnesiumRequest(), null, "outro-user"))
                 .isInstanceOf(FieldNotFoundException.class);
 
         verify(savePort, never()).save(any());
@@ -198,7 +206,7 @@ class SaveSoilCalculationServiceTest {
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.of(Cycle.builder().id(3L).build()));
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.saveAluminumCalciumMagnesiumLiming(7L, aluminumCalciumMagnesiumRequest(), "user-1");
+        service.saveAluminumCalciumMagnesiumLiming(7L, aluminumCalciumMagnesiumRequest(), null, "user-1");
 
         ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
         verify(savePort).save(captor.capture());
@@ -220,7 +228,7 @@ class SaveSoilCalculationServiceTest {
         when(fieldModuleFacade.findFieldById(7L, "outro-user"))
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
-        assertThatThrownBy(() -> service.saveLiming(7L, limingRequest(), "outro-user"))
+        assertThatThrownBy(() -> service.saveLiming(7L, limingRequest(), null, "outro-user"))
                 .isInstanceOf(FieldNotFoundException.class);
 
         verify(savePort, never()).save(any());
@@ -232,7 +240,7 @@ class SaveSoilCalculationServiceTest {
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.of(Cycle.builder().id(3L).build()));
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.saveLiming(7L, limingRequest(), "user-1");
+        service.saveLiming(7L, limingRequest(), null, "user-1");
 
         ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
         verify(savePort).save(captor.capture());
@@ -260,7 +268,7 @@ class SaveSoilCalculationServiceTest {
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.saveLiming(7L, limingRequest(), "user-1");
+        service.saveLiming(7L, limingRequest(), null, "user-1");
 
         ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
         verify(savePort).save(captor.capture());
@@ -284,7 +292,7 @@ class SaveSoilCalculationServiceTest {
                 new BigDecimal("0.4"), new BigDecimal("0.1"), BigDecimal.ZERO,
                 null, new BigDecimal("1.5"), new BigDecimal("5.2"), CationUnit.CMOLC_DM3);
 
-        service.saveCationBalance(7L, withoutPotassium, "user-1");
+        service.saveCationBalance(7L, withoutPotassium, null, "user-1");
 
         ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
         verify(savePort).save(captor.capture());
@@ -313,10 +321,68 @@ class SaveSoilCalculationServiceTest {
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.saveLiming(7L, limingRequest(), "user-1");
+        service.saveLiming(7L, limingRequest(), null, "user-1");
 
         ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
         verify(savePort).save(captor.capture());
         assertThat(captor.getValue().getCycleId()).isNull();
+    }
+
+    /*
+     * CALC-11: o PDF sai do snapshot, nunca do enum de hoje. As premissas do método e a
+     * origem dos teores (laudo, laboratório e camada) passam a ser gravadas no cálculo.
+     */
+    @Test
+    void saveLiming_comCamadaDoLaudo_gravaAsPremissasEAOrigemDosTeores() {
+        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
+        when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(soilAnalysisModuleFacade.findLayer(30L, "user-1")).thenReturn(new LayerWithReport(
+                SoilAnalysisLayer.builder().id(30L).soilAnalysisId(3L).rowIndex(0).depthFromCm(0).depthToCm(20).build(),
+                SoilAnalysis.builder().id(3L).fieldId(7L).fileName("laudo-2026.pdf").labName("Laboratório Solo Fértil")
+                        .build()));
+
+        service.saveLiming(7L, limingRequest(), 30L, "user-1");
+
+        ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
+        verify(savePort).save(captor.capture());
+        SoilCalculation saved = captor.getValue();
+        assertThat(saved.getAssumptions()).isEqualTo(AgronomicMethod.LIMING_BASE_SATURATION.getAssumptions());
+        assertThat(saved.getReportOrigin().soilAnalysisId()).isEqualTo(3L);
+        assertThat(saved.getReportOrigin().layerId()).isEqualTo(30L);
+        assertThat(saved.getReportOrigin().fileName()).isEqualTo("laudo-2026.pdf");
+        assertThat(saved.getReportOrigin().labName()).isEqualTo("Laboratório Solo Fértil");
+        assertThat(saved.getReportOrigin().description())
+                .isEqualTo("laudo-2026.pdf, Laboratório Solo Fértil, camada de 0 a 20 cm");
+    }
+
+    /* Sem camada (teores digitados), o cálculo grava as premissas e fica sem origem. */
+    @Test
+    void saveLiming_semCamada_gravaAsPremissasSemOrigem() {
+        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
+        when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.saveLiming(7L, limingRequest(), null, "user-1");
+
+        ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
+        verify(savePort).save(captor.capture());
+        assertThat(captor.getValue().getAssumptions()).isNotEmpty();
+        assertThat(captor.getValue().getReportOrigin()).isNull();
+        verify(soilAnalysisModuleFacade, never()).findLayer(any(), any());
+    }
+
+    /* Camada de laudo de outro talhão não vira origem: seria atribuir o cálculo ao laudo errado. */
+    @Test
+    void saveLiming_camadaDeOutroTalhao_recusaENaoGrava() {
+        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(soilAnalysisModuleFacade.findLayer(30L, "user-1")).thenReturn(new LayerWithReport(
+                SoilAnalysisLayer.builder().id(30L).soilAnalysisId(3L).rowIndex(0).build(),
+                SoilAnalysis.builder().id(3L).fieldId(8L).fileName("outro.pdf").build()));
+
+        assertThatThrownBy(() -> service.saveLiming(7L, limingRequest(), 30L, "user-1"))
+                .isInstanceOf(AgroCalculationBusinessException.class)
+                .hasMessageContaining("outro talhão");
+        verify(savePort, never()).save(any());
     }
 }

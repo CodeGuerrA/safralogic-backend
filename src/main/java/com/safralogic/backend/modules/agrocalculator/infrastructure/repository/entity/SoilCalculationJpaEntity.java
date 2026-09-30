@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.agrocalculator.infrastructure.repository.
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -11,6 +12,7 @@ import org.hibernate.type.SqlTypes;
 import jakarta.persistence.*;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrigin;
 import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.converter.AgronomicMethodConverter;
 
 import lombok.*;
@@ -67,6 +69,14 @@ public class SoilCalculationJpaEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "result", nullable = false, updatable = false)
     private Map<String, Object> result;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "assumptions", updatable = false)
+    private List<String> assumptions;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "report_origin", updatable = false)
+    private SoilReportOrigin reportOrigin;
 
     @Column(name = "created_by", nullable = false, length = 120, updatable = false)
     private String createdBy;
