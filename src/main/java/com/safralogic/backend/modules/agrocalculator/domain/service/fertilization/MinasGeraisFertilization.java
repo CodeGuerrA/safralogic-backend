@@ -58,7 +58,8 @@ public class MinasGeraisFertilization implements RegionalFertilization {
         String note = "Com 6 a 8 folhas bem desenvolvidas.";
         if (context.previousCrop() == PreviousCrop.LEGUME) {
             topDressing = topDressing.subtract(kg(20));
-            note = "Descontados 20 kg/ha: milho em sucessão ou rotação com soja. " + note;
+            note = "Descontados 20 kg/ha: leguminosa antecedente (o manual cita milho em sucessão ou rotação com "
+                    + "soja). " + note;
         }
         doses.add(NutrientDose.of(Nutrient.N, "Cobertura", topDressing, CORN, note));
         doses.add(byClass(Nutrient.P2O5, context.phosphorusClass(), context.phosphorusMissing(), CORN_P[band], CORN));
