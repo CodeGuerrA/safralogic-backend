@@ -17,6 +17,7 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequi
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SmpLimingRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilCalculationResponse;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationOrigin;
 import com.safralogic.backend.modules.agrocalculator.application.service.DeleteSoilCalculationService;
 import com.safralogic.backend.modules.agrocalculator.application.service.ListSoilCalculationsService;
 import com.safralogic.backend.modules.agrocalculator.application.service.SaveSoilCalculationService;
@@ -62,7 +63,7 @@ public class SoilCalculationHistoryController {
 
         log.info("Gravando índices no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveFertilityIndices(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
+                saveService.saveFertilityIndices(fieldId, request.toDomain(), CalculationOrigin.manual(soilAnalysisLayerId), jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/cation-balance")
@@ -80,7 +81,7 @@ public class SoilCalculationHistoryController {
 
         log.info("Gravando balanço de cátions no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveCationBalance(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
+                saveService.saveCationBalance(fieldId, request.toDomain(), CalculationOrigin.manual(soilAnalysisLayerId), jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/liming")
@@ -97,7 +98,7 @@ public class SoilCalculationHistoryController {
 
         log.info("Gravando calagem no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveLiming(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
+                saveService.saveLiming(fieldId, request.toDomain(), CalculationOrigin.manual(soilAnalysisLayerId), jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/liming-aluminum-calcium-magnesium")
@@ -115,7 +116,7 @@ public class SoilCalculationHistoryController {
 
         log.info("Gravando calagem pelo Al e Ca+Mg no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveAluminumCalciumMagnesiumLiming(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
+                saveService.saveAluminumCalciumMagnesiumLiming(fieldId, request.toDomain(), CalculationOrigin.manual(soilAnalysisLayerId), jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/liming-smp")
@@ -136,7 +137,7 @@ public class SoilCalculationHistoryController {
 
         log.info("Gravando calagem pelo SMP no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveSmpLiming(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
+                saveService.saveSmpLiming(fieldId, request.toDomain(), CalculationOrigin.manual(soilAnalysisLayerId), jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/gypsum")
@@ -153,7 +154,7 @@ public class SoilCalculationHistoryController {
 
         log.info("Gravando gessagem no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveGypsum(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
+                saveService.saveGypsum(fieldId, request.toDomain(), CalculationOrigin.manual(soilAnalysisLayerId), jwt.getSubject())));
     }
 
     @PostMapping("/fields/{fieldId}/agro-calculations/gypsum-boletim-100")
@@ -171,7 +172,7 @@ public class SoilCalculationHistoryController {
 
         log.info("Gravando gessagem pelo Boletim 100 no histórico: fieldId={}", fieldId);
         return created(SoilCalculationResponse.from(
-                saveService.saveBoletim100Gypsum(fieldId, request.toDomain(), soilAnalysisLayerId, jwt.getSubject())));
+                saveService.saveBoletim100Gypsum(fieldId, request.toDomain(), CalculationOrigin.manual(soilAnalysisLayerId), jwt.getSubject())));
     }
 
     @GetMapping("/fields/{fieldId}/agro-calculations")

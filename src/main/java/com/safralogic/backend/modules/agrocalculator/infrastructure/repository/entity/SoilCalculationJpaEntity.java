@@ -28,6 +28,7 @@ import lombok.*;
 @Entity
 @Table(name = "soil_calculations", indexes = {
         @Index(name = "idx_soil_calculations_field_id", columnList = "field_id"),
+        @Index(name = "idx_soil_calculations_soil_analysis_id", columnList = "soil_analysis_id"),
         @Index(name = "idx_soil_calculations_cycle_id", columnList = "cycle_id")
 })
 @Getter
@@ -78,6 +79,14 @@ public class SoilCalculationJpaEntity {
     @Column(name = "report_origin", updatable = false)
     private SoilReportOrigin reportOrigin;
 
+    // Boolean (não boolean): a coluna entra por ddl-auto em tabela com linhas; nulo = manual.
+    @Column(name = "generated_automatically", updatable = false)
+    private Boolean generatedAutomatically;
+
+    /** Cópia do laudo de origem só para consulta: reprocessar o laudo troca os automáticos dele. */
+    @Column(name = "soil_analysis_id", updatable = false)
+    private Long soilAnalysisId;
+
     @Column(name = "created_by", nullable = false, length = 120, updatable = false)
     private String createdBy;
 
@@ -87,5 +96,6 @@ public class SoilCalculationJpaEntity {
     @PrePersist
     protected void onCreate() {
         this.createdAt = nowDateTime();
+        this.soilAnalysisId = reportOrigin == null ? null : reportOrigin.soilAnalysisId();
     }
 }

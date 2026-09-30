@@ -78,4 +78,22 @@ class SoilCalculationPersistenceAdapterTest {
 
         assertThat(all).extracting(SoilCalculation::getId).containsExactly(second.getId(), first.getId());
     }
+
+    /* Reprocessar o laudo troca só os automáticos dele: o manual e os de outro laudo ficam. */
+    @Test
+    void deleteGeneratedAutomatically_onlyThisReportsAutomaticOnes() {
+        SoilReportOrigin laudo3 = new SoilReportOrigin(3L, 30L, "a.pdf", "Lab", 0, 20, null, 0);
+        SoilReportOrigin laudo4 = new SoilReportOrigin(4L, 40L, "b.pdf", "Lab", 0, 20, null, 0);
+        SoilCalculation automatico = adapter.save(
+                calculation(7L, laudo3).toBuilder().generatedAutomatically(true).build());
+        SoilCalculation manual = adapter.save(calculation(7L, laudo3));
+        SoilCalculation outroLaudo = adapter.save(
+                calculation(7L, laudo4).toBuilder().generatedAutomatically(true).build());
+
+        adapter.deleteGeneratedAutomatically(3L);
+
+        assertThat(adapter.listAllByField(7L)).extracting(SoilCalculation::getId)
+                .containsExactlyInAnyOrder(manual.getId(), outroLaudo.getId())
+                .doesNotContain(automatico.getId());
+    }
 }

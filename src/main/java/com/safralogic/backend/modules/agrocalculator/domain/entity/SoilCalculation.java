@@ -41,6 +41,8 @@ public class SoilCalculation {
     private List<String> assumptions;
     /** Laudo e camada de onde vieram os teores; nula com teores digitados ou antes da CALC-11. */
     private SoilReportOrigin reportOrigin;
+    /** Gerado pelo diagnóstico automático (INT-02): o único que reprocessar o laudo pode trocar. */
+    private boolean generatedAutomatically;
     private String createdBy;
     private LocalDateTime createdAt;
 

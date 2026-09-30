@@ -64,4 +64,10 @@ public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePor
     public void delete(Long id) {
         repository.deleteById(id);
     }
+
+    @Override
+    public void deleteGeneratedAutomatically(Long soilAnalysisId) {
+        long removed = repository.deleteBySoilAnalysisIdAndGeneratedAutomaticallyTrue(soilAnalysisId);
+        log.debug("Cálculos automáticos trocados: soilAnalysisId={}, removidos={}", soilAnalysisId, removed);
+    }
 }

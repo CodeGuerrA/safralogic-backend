@@ -3,7 +3,6 @@ package com.safralogic.backend.modules.agrocalculator.api.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -28,6 +27,7 @@ import com.safralogic.backend.modules.agrocalculator.application.service.ListSoi
 import com.safralogic.backend.modules.agrocalculator.application.service.SaveSoilCalculationService;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationOrigin;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrigin;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
@@ -60,7 +60,7 @@ class SoilCalculationHistoryControllerTest {
                 Map.of("calcium", new BigDecimal("0.4")),
                 Map.of("calciumMagnesiumRatio", Map.of("value", new BigDecimal("4.0"))),
                 null, "user-1").toBuilder().id(42L).build();
-        when(saveService.saveCationBalance(eq(7L), any(), isNull(), eq("user-1"))).thenReturn(saved);
+        when(saveService.saveCationBalance(eq(7L), any(), eq(CalculationOrigin.manual(null)), eq("user-1"))).thenReturn(saved);
 
         SoilSampleRequest request = new SoilSampleRequest(
                 new BigDecimal("0.4"), new BigDecimal("0.1"), new BigDecimal("0.05"),
@@ -83,7 +83,7 @@ class SoilCalculationHistoryControllerTest {
                 Map.of("clayContent", new BigDecimal("60")),
                 Map.of("requirementTons", new BigDecimal("4.94")),
                 null, "user-1").toBuilder().id(43L).build();
-        when(saveService.saveAluminumCalciumMagnesiumLiming(eq(7L), any(), isNull(), eq("user-1"))).thenReturn(saved);
+        when(saveService.saveAluminumCalciumMagnesiumLiming(eq(7L), any(), eq(CalculationOrigin.manual(null)), eq("user-1"))).thenReturn(saved);
 
         AluminumCalciumMagnesiumLimingRequest request = new AluminumCalciumMagnesiumLimingRequest(
                 new SoilSampleRequest(new BigDecimal("0.1"), new BigDecimal("0.1"), new BigDecimal("0.01"),
@@ -108,7 +108,7 @@ class SoilCalculationHistoryControllerTest {
                 Map.of("clayContent", new BigDecimal("600")),
                 Map.of("dosePerHectareKg", new BigDecimal("3600")),
                 null, "user-1").toBuilder().id(44L).build();
-        when(saveService.saveBoletim100Gypsum(eq(7L), any(), isNull(), eq("user-1"))).thenReturn(saved);
+        when(saveService.saveBoletim100Gypsum(eq(7L), any(), eq(CalculationOrigin.manual(null)), eq("user-1"))).thenReturn(saved);
 
         Boletim100GypsumRequest request = new Boletim100GypsumRequest(new BigDecimal("600"), ClayUnit.G_KG,
                 Boletim100GypsumCrop.COFFEE, new BigDecimal("45"), new BigDecimal("3"), CationUnit.MMOLC_DM3,
@@ -130,7 +130,7 @@ class SoilCalculationHistoryControllerTest {
                 Map.of("smpIndex", new BigDecimal("6.5")),
                 Map.of("dosePerHectareTons", new BigDecimal("1.1")),
                 null, "user-1").toBuilder().id(45L).build();
-        when(saveService.saveSmpLiming(eq(7L), any(), isNull(), eq("user-1"))).thenReturn(saved);
+        when(saveService.saveSmpLiming(eq(7L), any(), eq(CalculationOrigin.manual(null)), eq("user-1"))).thenReturn(saved);
 
         SmpLimingRequest request = new SmpLimingRequest(new BigDecimal("6.5"), TargetPh.PH_6_0,
                 new BigDecimal("100"), null, null, "RS", null, null, null, null);
@@ -153,7 +153,7 @@ class SoilCalculationHistoryControllerTest {
                 Map.of("dosePerHectareTons", new BigDecimal("1.1")),
                 new SoilReportOrigin(3L, 30L, "laudo.pdf", "Lab X", 0, 20, null, 0),
                 "user-1").toBuilder().id(46L).build();
-        when(saveService.saveSmpLiming(eq(7L), any(), eq(30L), eq("user-1"))).thenReturn(saved);
+        when(saveService.saveSmpLiming(eq(7L), any(), eq(CalculationOrigin.manual(30L)), eq("user-1"))).thenReturn(saved);
 
         SmpLimingRequest request = new SmpLimingRequest(new BigDecimal("6.5"), TargetPh.PH_6_0,
                 new BigDecimal("100"), null, null, "RS", null, null, null, null);
