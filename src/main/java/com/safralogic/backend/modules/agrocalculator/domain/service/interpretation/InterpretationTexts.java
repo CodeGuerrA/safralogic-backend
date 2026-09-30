@@ -4,7 +4,7 @@ package com.safralogic.backend.modules.agrocalculator.domain.service.interpretat
 final class InterpretationTexts {
 
     static final String SURFACE_ONLY =
-            "O manual da região só traz esta classe para a camada de 0 a 20 cm, e esta camada começa em 20 cm ou mais.";
+            "O manual da região só classifica a camada de 0 a 20 cm, e esta começa em 20 cm ou mais.";
     static final String NO_CLASS_IN_MANUAL = "O manual da região não classifica este atributo.";
     static final String MEHLICH_1 =
             "Considera o K extraído por Mehlich-1, o extrator padrão do manual: o laudo não informa o extrator.";
