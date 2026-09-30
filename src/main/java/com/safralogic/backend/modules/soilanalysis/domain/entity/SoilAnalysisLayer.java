@@ -6,6 +6,8 @@ import java.util.Map;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.OrganicMatterUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
@@ -49,6 +51,19 @@ public class SoilAnalysisLayer {
     private BigDecimal smpIndex;
     private BigDecimal organicMatter;
     private BigDecimal phosphorus;
+    // EXT-07: o que o laudo traz além dos teores de troca.
+    private NutrientExtractor phosphorusMethod;
+    private NutrientExtractor potassiumMethod;
+    private OrganicMatterUnit organicMatterUnit;
+    private BigDecimal phCacl2;
+    private BigDecimal sulfur;
+    private BigDecimal boron;
+    private BigDecimal copper;
+    private BigDecimal iron;
+    private BigDecimal manganese;
+    private BigDecimal zinc;
+    private BigDecimal sandPercent;
+    private BigDecimal siltPercent;
     private ConsistencyStatus consistencyStatus;
     private BigDecimal maxDivergencePct;
     private List<IndexCheck> indexChecks;

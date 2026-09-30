@@ -13,6 +13,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedClay;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedValue;
@@ -31,6 +32,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionQuality
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReadingConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
@@ -206,6 +208,18 @@ public class ExtractSoilAnalysisService {
                 .smpIndex(camada.smpIndex())
                 .organicMatter(camada.organicMatter())
                 .phosphorus(camada.phosphorus())
+                .phosphorusMethod(camada.phosphorus() == null ? null : methodOrUnknown(camada.phosphorusMethod()))
+                .potassiumMethod(camada.potassium() == null ? null : methodOrUnknown(camada.potassiumMethod()))
+                .organicMatterUnit(camada.organicMatter() == null ? null : camada.organicMatterUnit())
+                .phCacl2(camada.phCacl2())
+                .sulfur(camada.sulfur())
+                .boron(camada.boron())
+                .copper(camada.copper())
+                .iron(camada.iron())
+                .manganese(camada.manganese())
+                .zinc(camada.zinc())
+                .sandPercent(emPorcentagem(camada.sand()))
+                .siltPercent(emPorcentagem(camada.silt()))
                 .consistencyStatus(ConsistencyStatus.ofLayer(reconciliation.status(), !foraDaFaixa.isEmpty()))
                 .maxDivergencePct(reconciliation.maxDivergencePct())
                 .indexChecks(reconciliation.checks())
@@ -219,6 +233,16 @@ public class ExtractSoilAnalysisService {
         if (gravado != null) {
             leituras.put(campo, new LayerReading(lido.value(), LayerReadingConverter.of(lido.unit())));
         }
+    }
+
+    /** Teor lido sem extrator vira UNKNOWN: o método nunca é presumido (EXT-07). */
+    private static NutrientExtractor methodOrUnknown(NutrientExtractor method) {
+        return method == null ? NutrientExtractor.UNKNOWN : method;
+    }
+
+    /** Areia e silte vão para %, como a argila (10 g/kg = 1 %). */
+    private BigDecimal emPorcentagem(ExtractedClay fracao) {
+        return fracao == null ? null : converter.clayToPercent(fracao.value(), fracao.unit());
     }
 
     private BigDecimal emCmolc(ExtractedValue valor, ExchangeableCation cation) {

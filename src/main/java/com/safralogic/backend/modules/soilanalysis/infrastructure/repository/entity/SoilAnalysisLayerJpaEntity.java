@@ -8,11 +8,15 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.OrganicMatterUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.ConsistencyStatusConverter;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.NutrientExtractorConverter;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.OrganicMatterUnitConverter;
 
 import jakarta.persistence.*;
 
@@ -102,6 +106,46 @@ public class SoilAnalysisLayerJpaEntity {
 
     @Column(name = "phosphorus", precision = 10, scale = 3)
     private BigDecimal phosphorus;
+
+    // EXT-07: colunas novas, anuláveis (laudos lidos antes ficam sem elas).
+    @Convert(converter = NutrientExtractorConverter.class)
+    @Column(name = "phosphorus_method", length = 20)
+    private NutrientExtractor phosphorusMethod;
+
+    @Convert(converter = NutrientExtractorConverter.class)
+    @Column(name = "potassium_method", length = 20)
+    private NutrientExtractor potassiumMethod;
+
+    @Convert(converter = OrganicMatterUnitConverter.class)
+    @Column(name = "organic_matter_unit", length = 10)
+    private OrganicMatterUnit organicMatterUnit;
+
+    @Column(name = "ph_cacl2", precision = 4, scale = 2)
+    private BigDecimal phCacl2;
+
+    @Column(name = "sulfur", precision = 10, scale = 3)
+    private BigDecimal sulfur;
+
+    @Column(name = "boron", precision = 10, scale = 3)
+    private BigDecimal boron;
+
+    @Column(name = "copper", precision = 10, scale = 3)
+    private BigDecimal copper;
+
+    @Column(name = "iron", precision = 10, scale = 3)
+    private BigDecimal iron;
+
+    @Column(name = "manganese", precision = 10, scale = 3)
+    private BigDecimal manganese;
+
+    @Column(name = "zinc", precision = 10, scale = 3)
+    private BigDecimal zinc;
+
+    @Column(name = "sand_percent", precision = 6, scale = 3)
+    private BigDecimal sandPercent;
+
+    @Column(name = "silt_percent", precision = 6, scale = 3)
+    private BigDecimal siltPercent;
 
     @Convert(converter = ConsistencyStatusConverter.class)
     @Column(name = "consistency_status", length = 20)

@@ -144,7 +144,14 @@ public class LayerReviewer {
                 layer.getClayPercent() == null ? null
                         : new ExtractedClay(layer.getClayPercent(), ClayReportedUnit.PERCENT),
                 layer.getPhWater(), layer.getSmpIndex(), layer.getOrganicMatter(), layer.getPhosphorus(),
-                printed.sumOfBases(), printed.totalCec(), printed.baseSaturation(), printed.aluminumSaturation());
+                printed.sumOfBases(), printed.totalCec(), printed.baseSaturation(), printed.aluminumSaturation(),
+                layer.getPhosphorusMethod(), layer.getPotassiumMethod(), layer.getOrganicMatterUnit(),
+                layer.getPhCacl2(), layer.getSulfur(), layer.getBoron(), layer.getCopper(), layer.getIron(),
+                layer.getManganese(), layer.getZinc(), percent(layer.getSandPercent()), percent(layer.getSiltPercent()));
+    }
+
+    private static ExtractedClay percent(BigDecimal fraction) {
+        return fraction == null ? null : new ExtractedClay(fraction, ClayReportedUnit.PERCENT);
     }
 
     private static ExtractedValue charge(BigDecimal cmolcPerDm3) {

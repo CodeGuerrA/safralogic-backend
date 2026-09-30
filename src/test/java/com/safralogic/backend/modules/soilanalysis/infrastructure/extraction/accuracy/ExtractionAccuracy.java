@@ -22,7 +22,7 @@ public final class ExtractionAccuracy {
 
     /** Os grupos que o relatório separa; as metas são por grupo. */
     public enum FieldGroup {
-        CATIONS, UNITS, IDENTIFICATION, OTHER, DECLARED_INDICES
+        CATIONS, UNITS, IDENTIFICATION, OTHER, DECLARED_INDICES, EXTRACTORS
     }
 
     /** Um campo de uma camada: o esperado, o lido e se confere. */
@@ -54,7 +54,28 @@ public final class ExtractionAccuracy {
             new NumericField("declaredTotalCec", FieldGroup.DECLARED_INDICES, ExtractedLayer::declaredTotalCec),
             new NumericField("declaredBaseSaturation", FieldGroup.DECLARED_INDICES, ExtractedLayer::declaredBaseSaturation),
             new NumericField("declaredAluminumSaturation", FieldGroup.DECLARED_INDICES,
-                    ExtractedLayer::declaredAluminumSaturation));
+                    ExtractedLayer::declaredAluminumSaturation),
+            // EXT-07.
+            new NumericField("phCacl2", FieldGroup.OTHER, ExtractedLayer::phCacl2),
+            new NumericField("sulfur", FieldGroup.OTHER, ExtractedLayer::sulfur),
+            new NumericField("boron", FieldGroup.OTHER, ExtractedLayer::boron),
+            new NumericField("copper", FieldGroup.OTHER, ExtractedLayer::copper),
+            new NumericField("iron", FieldGroup.OTHER, ExtractedLayer::iron),
+            new NumericField("manganese", FieldGroup.OTHER, ExtractedLayer::manganese),
+            new NumericField("zinc", FieldGroup.OTHER, ExtractedLayer::zinc),
+            new NumericField("sand", FieldGroup.OTHER, layer -> layer.sand() == null ? null : layer.sand().value()),
+            new NumericField("silt", FieldGroup.OTHER, layer -> layer.silt() == null ? null : layer.silt().value()));
+
+    /** Campos comparados exatos (enum): unidades e extratores (EXT-07). */
+    private record ExactField(String name, FieldGroup group, Function<ExtractedLayer, Object> reader) {
+    }
+
+    private static final List<ExactField> EXACT = List.of(
+            new ExactField("organicMatter.unit", FieldGroup.UNITS, ExtractedLayer::organicMatterUnit),
+            new ExactField("sand.unit", FieldGroup.UNITS, layer -> layer.sand() == null ? null : layer.sand().unit()),
+            new ExactField("silt.unit", FieldGroup.UNITS, layer -> layer.silt() == null ? null : layer.silt().unit()),
+            new ExactField("phosphorusMethod", FieldGroup.EXTRACTORS, ExtractedLayer::phosphorusMethod),
+            new ExactField("potassiumMethod", FieldGroup.EXTRACTORS, ExtractedLayer::potassiumMethod));
 
     private ExtractionAccuracy() {
     }
@@ -110,6 +131,12 @@ public final class ExtractionAccuracy {
             BigDecimal got = read == null ? null : number.reader().apply(read);
             checks.add(check(caseId, index, number.name(), number.group(), want, got,
                     paired && numbersMatch(want, got)));
+        }
+        for (ExactField field : EXACT) {
+            Object want = wanted == null ? null : field.reader().apply(wanted);
+            Object got = read == null ? null : field.reader().apply(read);
+            checks.add(check(caseId, index, field.name(), field.group(), want, got,
+                    paired && Objects.equals(want, got)));
         }
         return checks;
     }

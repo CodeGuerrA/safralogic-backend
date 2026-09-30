@@ -2,6 +2,9 @@ package com.safralogic.backend.modules.soilanalysis.domain.dto;
 
 import java.math.BigDecimal;
 
+import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.OrganicMatterUnit;
+
 /**
  * Uma profundidade de amostragem do laudo. Os campos declared* são os índices
  * que o próprio laboratório imprime — servem de oráculo para reconferir a
@@ -27,5 +30,22 @@ public record ExtractedLayer(
         BigDecimal declaredSumOfBases,
         BigDecimal declaredTotalCec,
         BigDecimal declaredBaseSaturation,
-        BigDecimal declaredAluminumSaturation) {
+        BigDecimal declaredAluminumSaturation,
+        /** Extrator do P como o laudo diz; UNKNOWN quando não diz (EXT-07). */
+        NutrientExtractor phosphorusMethod,
+        /** Extrator do K como o laudo diz; UNKNOWN quando não diz. */
+        NutrientExtractor potassiumMethod,
+        /** Unidade da matéria orgânica como impressa; o número fica em organicMatter. */
+        OrganicMatterUnit organicMatterUnit,
+        BigDecimal phCacl2,
+        /** S, B, Cu, Fe, Mn e Zn só em mg/dm³ (ppm é o mesmo número); em outra unidade, nulos. */
+        BigDecimal sulfur,
+        BigDecimal boron,
+        BigDecimal copper,
+        BigDecimal iron,
+        BigDecimal manganese,
+        BigDecimal zinc,
+        /** Areia e silte como impressos, em % ou g/kg, como a argila. */
+        ExtractedClay sand,
+        ExtractedClay silt) {
 }

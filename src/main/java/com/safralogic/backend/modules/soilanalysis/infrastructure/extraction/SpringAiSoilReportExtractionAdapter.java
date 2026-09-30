@@ -58,6 +58,18 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
               smpIndex. Reports from other regions do not have it; leave it null.
             - A field that does not appear in the report is null. Never invent a value,
               never estimate, never fill a gap with a typical value.
+            - Phosphorus (P) and potassium (K) carry the extraction method the report
+              states: RESIN, MEHLICH_1, MEHLICH_3 or BRAY_1 in phosphorusMethod and
+              potassiumMethod. The method may be printed in the column header, in a
+              footnote or in a methods table. If it states a method outside this list
+              (e.g. NH4Cl), return OTHER. NEVER invent a method: if the report does not
+              state it, return UNKNOWN.
+            - Organic matter: return the value exactly as printed in organicMatter and its
+              unit in organicMatterUnit: G_DM3, PERCENT, G_KG or DAG_KG. NEVER convert it.
+            - pH in CaCl2 goes in phCacl2, separate from the pH in water (phWater).
+            - Sulfur, boron, copper, iron, manganese and zinc only in mg/dm3 (ppm is the
+              same number). If one is printed in another unit, or as "--", return null.
+            - Sand and silt, like clay, with the printed value and unit (PERCENT or G_KG).
             """;
 
     private final ChatClient ocrAgent;

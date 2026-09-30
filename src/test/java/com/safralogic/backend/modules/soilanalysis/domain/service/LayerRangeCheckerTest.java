@@ -34,7 +34,7 @@ class LayerRangeCheckerTest {
     @Test
     void check_camadaSemNenhumValor_naoMarcaNada() {
         assertThat(checker.check(new ExtractedLayer(null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null))).isEmpty();
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null))).isEmpty();
     }
 
     /*
@@ -218,7 +218,7 @@ class LayerRangeCheckerTest {
             return new ExtractedLayer(null, 0, 20, calcium, magnesium, potassium, sodium, aluminum,
                     potentialAcidity, clay, phWater, smpIndex, organicMatter, null,
                     new BigDecimal("4.0"), new BigDecimal("10.0"), declaredBaseSaturation,
-                    declaredAluminumSaturation);
+                    declaredAluminumSaturation, null, null, null, null, null, null, null, null, null, null, null, null);
         }
     }
 

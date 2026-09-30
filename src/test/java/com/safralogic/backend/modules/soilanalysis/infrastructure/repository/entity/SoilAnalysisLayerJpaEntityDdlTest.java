@@ -51,6 +51,10 @@ class SoilAnalysisLayerJpaEntityDdlTest {
         assertThat(ddl).containsIgnoringCase("create table soil_analysis_layers");
         assertThat(ddl).containsIgnoringCase("consistency_status varchar(20)");
         assertThat(ddl).containsIgnoringCase("out_of_range_values jsonb");
+        // EXT-07: os extratores e a unidade da MO também sem CHECK (valor novo no enum não quebra o insert).
+        assertThat(ddl).containsIgnoringCase("phosphorus_method varchar(20)");
+        assertThat(ddl).containsIgnoringCase("potassium_method varchar(20)");
+        assertThat(ddl).containsIgnoringCase("organic_matter_unit varchar(10)");
         // "check" solto casaria com a coluna index_checks; o que não pode existir é a cláusula.
         assertThat(ddl).doesNotContainPattern("(?i)\\bcheck\\s*\\(");
     }

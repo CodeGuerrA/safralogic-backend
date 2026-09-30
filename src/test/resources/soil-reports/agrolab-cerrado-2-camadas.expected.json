@@ -39,7 +39,19 @@
       "declaredSumOfBases": 2.93,
       "declaredTotalCec": 8.73,
       "declaredBaseSaturation": 33.6,
-      "declaredAluminumSaturation": 9.6
+      "declaredAluminumSaturation": 9.6,
+      "phosphorusMethod": "MEHLICH_1",
+      "potassiumMethod": "MEHLICH_1",
+      "organicMatterUnit": "G_KG",
+      "phCacl2": null,
+      "sulfur": null,
+      "boron": null,
+      "copper": null,
+      "iron": null,
+      "manganese": null,
+      "zinc": null,
+      "sand": null,
+      "silt": null
     },
     {
       "sampleLabel": null,
@@ -77,7 +89,19 @@
       "declaredSumOfBases": 1.29,
       "declaredTotalCec": 6.19,
       "declaredBaseSaturation": 20.8,
-      "declaredAluminumSaturation": 42.9
+      "declaredAluminumSaturation": 42.9,
+      "phosphorusMethod": "MEHLICH_1",
+      "potassiumMethod": "MEHLICH_1",
+      "organicMatterUnit": "G_KG",
+      "phCacl2": null,
+      "sulfur": null,
+      "boron": null,
+      "copper": null,
+      "iron": null,
+      "manganese": null,
+      "zinc": null,
+      "sand": null,
+      "silt": null
     }
   ]
 }
