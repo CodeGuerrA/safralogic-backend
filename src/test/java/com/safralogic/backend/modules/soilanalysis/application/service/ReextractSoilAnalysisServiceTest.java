@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -47,7 +48,7 @@ class ReextractSoilAnalysisServiceTest {
         assertThatThrownBy(() -> service.execute(1L, false, "agronomo-1"))
                 .isInstanceOfSatisfying(SoilAnalysisBusinessException.class,
                         e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT));
-        verify(extractService, never()).execute(anyLong());
+        verify(extractService, never()).execute(anyLong(), any());
     }
 
     @Test
@@ -57,7 +58,7 @@ class ReextractSoilAnalysisServiceTest {
         service.execute(1L, true, "agronomo-1");
 
         verify(guard).requireOwned(1L, "agronomo-1");
-        verify(extractService).execute(1L);
+        verify(extractService).execute(1L, "agronomo-1");
     }
 
     @Test
@@ -66,6 +67,6 @@ class ReextractSoilAnalysisServiceTest {
 
         service.execute(1L, false, "agronomo-1");
 
-        verify(extractService).execute(1L);
+        verify(extractService).execute(1L, "agronomo-1");
     }
 }

@@ -27,6 +27,6 @@ public class ReextractSoilAnalysisService {
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_ALREADY_REVIEWED,
                     "Laudo " + soilAnalysisId + " revisado: reprocessar apagaria a revisão");
         }
-        extractService.execute(soilAnalysisId);
+        extractService.execute(soilAnalysisId, userId);
     }
 }

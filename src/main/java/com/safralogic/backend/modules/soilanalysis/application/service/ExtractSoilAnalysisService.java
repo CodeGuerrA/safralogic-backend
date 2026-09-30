@@ -9,12 +9,14 @@ import java.util.Map;
 import java.util.EnumMap;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedValue;
+import com.safralogic.backend.modules.soilanalysis.application.event.SoilAnalysisExtractedEvent;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExchangeableCation;
@@ -70,11 +72,13 @@ public class ExtractSoilAnalysisService {
     private final ObjectMapper objectMapper;
     private final ExtractionMetricsPort metrics;
     private final ExtractionQualityPort quality;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${safralogic.ai.ocr-model:desconhecido}")
     private String ocrModel;
 
-    public void execute(Long soilAnalysisId) {
+    /** @param userId dono do pedido (upload ou reprocessamento); segue no evento do diagnóstico */
+    public void execute(Long soilAnalysisId, String userId) {
         SoilAnalysis analise = findSoilAnalysisService.execute(soilAnalysisId);
         long inicio = System.nanoTime();
 
@@ -102,6 +106,8 @@ public class ExtractSoilAnalysisService {
 
             log.info("Laudo extraído: analiseId={}, camadas={}", soilAnalysisId, camadas.size());
             observarLeitura(laudo.labName(), camadas, Duration.ofNanos(System.nanoTime() - inicio));
+            // INT-02: com as camadas gravadas, o diagnóstico do talhão pode nascer pronto.
+            eventPublisher.publishEvent(new SoilAnalysisExtractedEvent(soilAnalysisId, userId));
 
         } catch (Exception e) {
             // Roda em background: propagar não ajudaria ninguém e sumiria em silêncio.

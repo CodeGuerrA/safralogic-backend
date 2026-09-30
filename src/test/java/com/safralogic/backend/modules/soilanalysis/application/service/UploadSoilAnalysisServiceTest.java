@@ -88,7 +88,7 @@ class UploadSoilAnalysisServiceTest {
                 when(savePort.save(any())).thenReturn(expected);
 
                 // Ação (When)
-                SoilAnalysis result = service.execute(fieldId, file);
+                SoilAnalysis result = service.execute(fieldId, file, "agronomo-1");
 
                 // Validação (Then)
                 assertThat(result.getId()).isEqualTo(1L);
@@ -112,7 +112,7 @@ class UploadSoilAnalysisServiceTest {
                                 .when(pdfValidator).validate(file);
 
                 SoilAnalysisBusinessException ex = assertThrows(SoilAnalysisBusinessException.class,
-                                () -> service.execute(10L, file));
+                                () -> service.execute(10L, file, "agronomo-1"));
 
                 assertThat(ex.getSoilAnalysisErrorCode())
                                 .isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_INVALID_FILE_TYPE);
@@ -129,7 +129,7 @@ class UploadSoilAnalysisServiceTest {
                                 .thenThrow(new RuntimeException("MinIO indisponível"));
 
                 SoilAnalysisBusinessException ex = assertThrows(SoilAnalysisBusinessException.class,
-                                () -> service.execute(10L, file));
+                                () -> service.execute(10L, file, "agronomo-1"));
 
                 assertThat(ex.getSoilAnalysisErrorCode()).isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED);
                 verifyNoInteractions(savePort);
@@ -145,7 +145,7 @@ class UploadSoilAnalysisServiceTest {
 
                 // Ação e Validação
                 SoilAnalysisBusinessException ex = assertThrows(SoilAnalysisBusinessException.class,
-                                () -> service.execute(fieldId, file));
+                                () -> service.execute(fieldId, file, "agronomo-1"));
 
                 assertThat(ex.getSoilAnalysisErrorCode()).isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED);
                 verify(storageUploadPort).upload(any(byte[].class), anyString(), anyString());
@@ -170,8 +170,8 @@ class UploadSoilAnalysisServiceTest {
                 MockMultipartFile arquivo = new MockMultipartFile(
                                 "file", "analise.pdf", "application/pdf", "conteudo".getBytes());
 
-                service.execute(fieldId, arquivo);
-                service.execute(fieldId, arquivo);
+                service.execute(fieldId, arquivo, "agronomo-1");
+                service.execute(fieldId, arquivo, "agronomo-1");
 
                 ArgumentCaptor<String> chaves = ArgumentCaptor.forClass(String.class);
                 verify(storageUploadPort, times(2))

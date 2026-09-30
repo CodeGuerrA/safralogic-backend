@@ -58,7 +58,7 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     public SoilAnalysis upload(Long fieldId, MultipartFile file, String userId) {
         log.info("Facade: upload de análise de solo. fieldId={}", fieldId);
         guard.requireOwnedField(fieldId, userId);
-        return uploadService.execute(fieldId, file);
+        return uploadService.execute(fieldId, file, userId);
     }
 
     @Override

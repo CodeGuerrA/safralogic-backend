@@ -25,8 +25,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.safralogic.backend.modules.soilanalysis.application.event.SoilAnalysisExtractedEvent;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedClay;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
@@ -64,6 +66,7 @@ class ExtractSoilAnalysisServiceTest {
     @Mock private SoilAnalysisSavePort savePort;
     @Mock private ExtractionMetricsPort metrics;
     @Mock private ExtractionQualityPort quality;
+    @Mock private ApplicationEventPublisher eventPublisher;
 
     private ExtractSoilAnalysisService service;
 
@@ -72,7 +75,7 @@ class ExtractSoilAnalysisServiceTest {
         service = new ExtractSoilAnalysisService(
                 extractionPort, writer, findSoilAnalysisService, getPdfService,
                 savePort, new CationConcentrationConverter(), new LayerReconciler(),
-                new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper(), metrics, quality);
+                new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper(), metrics, quality, eventPublisher);
 
         given(findSoilAnalysisService.execute(1L))
                 .willReturn(SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").build());
@@ -107,7 +110,7 @@ class ExtractSoilAnalysisServiceTest {
                 .reviewedAt(LocalDateTime.of(2026, 9, 28, 10, 0)).build());
         given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         ArgumentCaptor<SoilAnalysis> salvo = ArgumentCaptor.forClass(SoilAnalysis.class);
         verify(writer).replace(eq(1L), anyList(), salvo.capture());
@@ -121,7 +124,7 @@ class ExtractSoilAnalysisServiceTest {
         given(extractionPort.extract(any())).willReturn(
                 laudo(new ExtractedValue(new BigDecimal("117"), ReportedUnit.MG_DM3), null, null, null));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         assertThat(camadasGravadas().get(0).getPotassium())
                 .isEqualByComparingTo(new BigDecimal("0.2992"));
@@ -133,7 +136,7 @@ class ExtractSoilAnalysisServiceTest {
         given(extractionPort.extract(any())).willReturn(
                 laudo(new ExtractedValue(new BigDecimal("117"), ReportedUnit.MG_DM3), null, null, null));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         Map<EditableLayerField, LayerReading> leituras = camadasGravadas().get(0).getReadings();
         assertThat(leituras)
@@ -154,7 +157,7 @@ class ExtractSoilAnalysisServiceTest {
                         cmolc("0.4"), new ExtractedValue(new BigDecimal("52"), ReportedUnit.MG_DM3), null,
                         null, null, null, null, null, null, null, null))));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
         assertThat(camada.getPotentialAcidity()).isNull();
@@ -165,7 +168,7 @@ class ExtractSoilAnalysisServiceTest {
     void execute_clayInGKg_gravaEmPercent() {
         given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         assertThat(camadasGravadas().get(0).getClayPercent())
                 .isEqualByComparingTo(new BigDecimal("35.0"));
@@ -177,7 +180,7 @@ class ExtractSoilAnalysisServiceTest {
         given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"),
                 new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0")));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         assertThat(camadasGravadas().get(0).getConsistencyStatus()).isEqualTo(ConsistencyStatus.OK);
     }
@@ -201,7 +204,7 @@ class ExtractSoilAnalysisServiceTest {
                         new BigDecimal("2.67"), new BigDecimal("7.40"),
                         new BigDecimal("36.1"), null))));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
         assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.OK);
@@ -214,7 +217,7 @@ class ExtractSoilAnalysisServiceTest {
         given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"),
                 new BigDecimal("9.9"), new BigDecimal("10.0"), new BigDecimal("40.0")));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         assertThat(camadasGravadas().get(0).getConsistencyStatus())
                 .isEqualTo(ConsistencyStatus.DIVERGENT);
@@ -236,7 +239,7 @@ class ExtractSoilAnalysisServiceTest {
                         new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0"),
                         new BigDecimal("9.1")))));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
         assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.DIVERGENT);
@@ -258,7 +261,7 @@ class ExtractSoilAnalysisServiceTest {
         given(extractionPort.extract(any())).willReturn(laudo(cmolc("117"),
                 new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0")));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
         assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.OUT_OF_RANGE);
@@ -273,7 +276,7 @@ class ExtractSoilAnalysisServiceTest {
         given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"),
                 new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0")));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
         assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.OK);
@@ -284,7 +287,7 @@ class ExtractSoilAnalysisServiceTest {
     void execute_noDeclaredIndices_marcaNotPossible() {
         given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         assertThat(camadasGravadas().get(0).getConsistencyStatus())
                 .isEqualTo(ConsistencyStatus.NOT_POSSIBLE);
@@ -296,7 +299,7 @@ class ExtractSoilAnalysisServiceTest {
         given(extractionPort.extract(any())).willReturn(laudo(null,
                 new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0")));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         List<SoilAnalysisLayerJpaEntity> camadas = camadasGravadas();
         assertThat(camadas).hasSize(1);
@@ -307,7 +310,7 @@ class ExtractSoilAnalysisServiceTest {
     void execute_success_marcaAnaliseComoExtracted() {
         given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
         verify(writer).replace(eq(1L), anyList(), captor.capture());
@@ -320,7 +323,7 @@ class ExtractSoilAnalysisServiceTest {
     void execute_extractionThrows_marcaAnaliseComoFailed() {
         given(extractionPort.extract(any())).willThrow(new RuntimeException("modelo fora do ar"));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
         verify(savePort).save(captor.capture());
@@ -332,7 +335,7 @@ class ExtractSoilAnalysisServiceTest {
     void execute_success_registraAsMetricasEConfereOLaboratorio() {
         given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         verify(metrics).recordSuccess(eq("Lab X"), any(), eq(List.of(ConsistencyStatus.NOT_POSSIBLE)), any());
         verify(quality).recentDivergence("Lab X", LabDivergenceWindow.SIZE);
@@ -342,7 +345,7 @@ class ExtractSoilAnalysisServiceTest {
     void execute_extractionThrows_registraAFalhaSemConferirOLaboratorio() {
         given(extractionPort.extract(any())).willThrow(new RuntimeException("modelo fora do ar"));
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         verify(metrics).recordFailure(any(), any());
         verifyNoInteractions(quality);
@@ -356,9 +359,29 @@ class ExtractSoilAnalysisServiceTest {
         willThrow(new RuntimeException("registry")).given(metrics)
                 .recordSuccess(any(), any(), any(), any());
 
-        service.execute(1L);
+        service.execute(1L, "agronomo-1");
 
         verify(writer).replace(eq(1L), anyList(), any());
         verify(savePort, never()).save(any());
+    }
+
+    /* INT-02: a leitura gravada dispara o diagnóstico automático, com o dono do laudo. */
+    @Test
+    void execute_sucesso_publicaOEventoDeLaudoLidoComOUsuario() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
+
+        service.execute(1L, "agronomo-1");
+
+        verify(eventPublisher).publishEvent(new SoilAnalysisExtractedEvent(1L, "agronomo-1"));
+    }
+
+    /* Leitura que falhou não tem camada para diagnosticar. */
+    @Test
+    void execute_falha_naoPublicaOEvento() {
+        given(extractionPort.extract(any())).willThrow(new IllegalStateException("fora do ar"));
+
+        service.execute(1L, "agronomo-1");
+
+        verify(eventPublisher, never()).publishEvent(any());
     }
 }
