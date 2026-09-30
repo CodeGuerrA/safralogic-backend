@@ -45,13 +45,16 @@ public class RecommendFertilizationService {
         LayerAnalysis analysis = interpretService.analyze(soilAnalysisId, layerId, userId);
         SoilAnalysisLayer layer = analysis.layer();
         List<String> assumptions = new ArrayList<>();
-        BigDecimal organicMatterPercent = layer.getOrganicMatter() == null || layer.getOrganicMatterUnit() == null
+        FieldCrop crop = FieldCrop.match(analysis.crop()).orElse(null);
+        // Só o N do milho usa a MO; converter para a soja poria uma premissa que não pesa na dose.
+        BigDecimal organicMatterPercent = crop != FieldCrop.CORN || layer.getOrganicMatter() == null
+                || layer.getOrganicMatterUnit() == null
                 ? null
                 : OrganicMatterConversion.convert(layer.getOrganicMatter(),
                         InterpretationUnit.valueOf(layer.getOrganicMatterUnit().name()), InterpretationUnit.PERCENT,
                         assumptions);
         FertilizationRecommendation recommendation = recommender.recommend(new FertilizationRequest(analysis.region(),
-                FieldCrop.match(analysis.crop()).orElse(null), input.expectedYield(), analysis.interpretation(),
+                crop, input.expectedYield(), analysis.interpretation(),
                 layer.getClayPercent(), totalCec(layer), organicMatterPercent, input.croppingOrder(),
                 input.previousCrop(), input.cropHistory()));
         if (assumptions.isEmpty()) {
