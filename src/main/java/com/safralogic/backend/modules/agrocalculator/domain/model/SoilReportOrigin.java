@@ -39,10 +39,13 @@ public record SoilReportOrigin(Long soilAnalysisId, Long layerId, String fileNam
 
     /** Como uma camada do laudo é chamada no documento e no diagnóstico. */
     public static String describeLayer(Integer depthFromCm, Integer depthToCm, String sampleLabel, Integer rowIndex) {
+        boolean hasSample = sampleLabel != null && !sampleLabel.isBlank();
         if (depthFromCm != null && depthToCm != null) {
-            return "camada de " + depthFromCm + " a " + depthToCm + " cm";
+            String layer = "camada de " + depthFromCm + " a " + depthToCm + " cm";
+            // Amostra ligada com a camada informada (EXT-09): o número dela continua sendo o nome.
+            return hasSample ? "amostra " + sampleLabel + ", " + layer : layer;
         }
-        if (sampleLabel != null && !sampleLabel.isBlank()) {
+        if (hasSample) {
             return "amostra " + sampleLabel;
         }
         return "linha " + (rowIndex == null ? "?" : rowIndex + 1) + " do laudo";

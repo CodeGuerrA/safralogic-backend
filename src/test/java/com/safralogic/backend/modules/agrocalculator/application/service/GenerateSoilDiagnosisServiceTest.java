@@ -196,6 +196,8 @@ class GenerateSoilDiagnosisServiceTest {
         verify(saveService).saveSmpLiming(eq(2L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER));
         verify(saveService, never()).saveFertilityIndices(eq(1L), any(), any(), any());
         assertThat(diagnosis.pending()).singleElement().asString().contains("não está ligada");
+        assertThat(diagnosis.generated()).first().extracting(SoilDiagnosis.Generated::layer)
+                .isEqualTo("amostra 122913/19, camada de 0 a 20 cm");
     }
 
     /* Sem cultura reconhecida não há alvo: índices e balanço saem, a calagem vira pendência. */
