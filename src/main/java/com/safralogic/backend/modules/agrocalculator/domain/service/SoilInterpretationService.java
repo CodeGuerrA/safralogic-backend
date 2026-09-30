@@ -88,7 +88,11 @@ public class SoilInterpretationService {
             case ALUMINUM_SATURATION -> regional.aluminumSaturation(context);
         };
         if (choice instanceof TableChoice.Unavailable unavailable) {
-            return AttributeInterpretation.notAvailable(attribute, stored, storedUnit, unavailable.reason());
+            // Sem classe, o teor ainda aparece como o laudo imprime (47 mg, não 0,1202 cmolc).
+            PrintedContent print = request.printed().get(attribute);
+            return print != null && print.value() != null && !isIndex(attribute)
+                    ? AttributeInterpretation.notAvailable(attribute, print.value(), print.unit(), unavailable.reason())
+                    : AttributeInterpretation.notAvailable(attribute, stored, storedUnit, unavailable.reason());
         }
         TableChoice.Use use = (TableChoice.Use) choice;
         List<String> assumptions = new ArrayList<>(use.assumptions());

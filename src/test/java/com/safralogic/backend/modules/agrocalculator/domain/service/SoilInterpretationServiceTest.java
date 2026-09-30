@@ -333,6 +333,19 @@ class SoilInterpretationServiceTest {
         }
 
         @Test
+        void withoutClassTheContentIsStillShownAsPrinted() {
+            // Camada de 20-40 cm em MG: sem classe, mas o K aparece como o laudo imprime (47 mg).
+            SoilInterpretationRequest subsoil = new SoilInterpretationRequest(SoilRegion.MINAS_GERAIS, 20, "Soja",
+                    d("0.88"), d("0.29"), d("0.1202"), null, d("0.97"), d("4.5"),
+                    Map.of(InterpretedAttribute.POTASSIUM, new PrintedContent(d("47"), InterpretationUnit.MG_DM3)));
+
+            AttributeInterpretation k = interpret(subsoil, InterpretedAttribute.POTASSIUM);
+            assertThat(k.status()).isEqualTo(InterpretationStatus.NOT_AVAILABLE);
+            assertThat(k.value()).isEqualByComparingTo("47");
+            assertThat(k.unit()).isEqualTo(InterpretationUnit.MG_DM3);
+        }
+
+        @Test
         void missingContentIsNotAvailableWithTheReason() {
             AttributeInterpretation v = interpret(layer(SoilRegion.CERRADO, "Soja", "3", "1", "0.2", null, null),
                     InterpretedAttribute.BASE_SATURATION);
