@@ -54,6 +54,7 @@ import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalys
 import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService.LayerWithReport;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 
 @ExtendWith(MockitoExtension.class)
 class SaveSoilCalculationServiceTest {
@@ -402,5 +403,24 @@ class SaveSoilCalculationServiceTest {
         verify(savePort, times(2)).save(captor.capture());
         assertThat(captor.getAllValues()).extracting(SoilCalculation::isGeneratedAutomatically)
                 .containsExactly(true, false);
+    }
+
+    /* INT-02: camada que o laudo não deixou conferir fica marcada no cálculo, não só na tela. */
+    @Test
+    void saveLiming_camadaNaoConferida_ficaDitaNaOrigem() {
+        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
+        when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(soilAnalysisModuleFacade.findLayer(30L, "user-1")).thenReturn(new LayerWithReport(
+                SoilAnalysisLayer.builder().id(30L).soilAnalysisId(3L).rowIndex(0).depthFromCm(0).depthToCm(20)
+                        .consistencyStatus(ConsistencyStatus.NOT_POSSIBLE).build(),
+                SoilAnalysis.builder().id(3L).fieldId(7L).fileName("laudo.pdf").labName("Lab X").build()));
+
+        service.saveLiming(7L, limingRequest(), CalculationOrigin.automatic(30L), "user-1");
+
+        ArgumentCaptor<SoilCalculation> captor = ArgumentCaptor.forClass(SoilCalculation.class);
+        verify(savePort).save(captor.capture());
+        assertThat(captor.getValue().getReportOrigin().description()).isEqualTo(
+                "laudo.pdf, Lab X, camada de 0 a 20 cm, teores não conferidos pelos índices do laudo");
     }
 }

@@ -34,6 +34,7 @@ import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalys
 import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService.LayerWithReport;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -157,8 +158,12 @@ public class SaveSoilCalculationService {
                     "A camada " + soilAnalysisLayerId + " é de um laudo de outro talhão");
         }
         SoilAnalysisLayer layer = found.layer();
+        // Conferida quando os índices impressos batem (OK); NOT_POSSIBLE: o laudo não trouxe o que conferir.
+        Boolean crossChecked = layer.getConsistencyStatus() == null ? null
+                : layer.getConsistencyStatus() == ConsistencyStatus.OK;
         return new SoilReportOrigin(report.getId(), layer.getId(), report.getFileName(), report.getLabName(),
-                layer.getDepthFromCm(), layer.getDepthToCm(), layer.getSampleLabel(), layer.getRowIndex());
+                layer.getDepthFromCm(), layer.getDepthToCm(), layer.getSampleLabel(), layer.getRowIndex(),
+                crossChecked);
     }
 
     private static Map<String, Object> toSnapshot(Object value) {
