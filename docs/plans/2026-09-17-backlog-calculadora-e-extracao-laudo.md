@@ -185,7 +185,7 @@
 **Âncoras:** `SmpLimingCalculator.java`, `SmpLimingDomainRequest.java`, `SmpLimingRequest.java`.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, fórmula
 
-### CALC-09 · Alvo da calagem e ciclo do gesso preenchidos pela cultura do talhão — ✅ concluída em 2026-09-29 (backend e tela; conferência visual na stack real pendente do login)
+### CALC-09 · Alvo da calagem e ciclo do gesso preenchidos pela cultura do talhão — ✅ concluída em 2026-09-29 (backend e tela; conferida na stack real em 2026-09-30, talhão de soja em MG)
 **Por quê:** o talhão já tem a cultura cadastrada, mas a calculadora abre com V2 em branco (desde a 3c, 28/09), pH 6,0 e "anual" fixos. O agrônomo redigita o que o sistema já sabe — e pode esquecer de trocar.
 **Cuidado (pedido do Carlos em 2026-09-25):** só o **alvo** vem da cultura. O **PRNT é do calcário** (PN × RE / 100, garantia do rótulo/nota) e nunca é preenchido automaticamente — desde a auditoria o campo nem tem valor padrão.
 **Critérios de aceite**
