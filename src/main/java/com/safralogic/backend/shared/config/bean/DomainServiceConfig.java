@@ -8,6 +8,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100Gy
 import com.safralogic.backend.modules.agrocalculator.application.document.SoilCalculationDocumentAssembler;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CropDefaultsResolver;
+import com.safralogic.backend.modules.agrocalculator.domain.service.FertilizationRecommender;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
@@ -43,6 +44,11 @@ public class DomainServiceConfig {
     @Bean
     public SoilFertilityIndicesCalculator soilFertilityIndicesCalculator() {
         return new SoilFertilityIndicesCalculator();
+    }
+
+    @Bean
+    public FertilizationRecommender fertilizationRecommender() {
+        return new FertilizationRecommender();
     }
 
     @Bean

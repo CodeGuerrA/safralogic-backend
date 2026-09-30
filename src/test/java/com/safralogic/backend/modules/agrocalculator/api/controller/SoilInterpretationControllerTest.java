@@ -1,5 +1,15 @@
 package com.safralogic.backend.modules.agrocalculator.api.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import org.springframework.http.MediaType;
+import com.safralogic.backend.modules.agrocalculator.application.service.RecommendFertilizationService;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.FieldCrop;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.Nutrient;
+import com.safralogic.backend.modules.agrocalculator.domain.model.FertilizationRecommendation;
+import com.safralogic.backend.modules.agrocalculator.domain.model.NutrientDose;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -39,6 +49,7 @@ class SoilInterpretationControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private InterpretSoilLayerService interpretService;
+    @MockitoBean private RecommendFertilizationService fertilizationService;
 
     @Test
     void devolveAClasseComAEscalaEAsPremissas_eOMotivoQuandoNaoHaClasse() throws Exception {
@@ -76,5 +87,35 @@ class SoilInterpretationControllerTest {
         mockMvc.perform(get("/api/v1/soil-analyses/14/layers/11/interpretation")
                         .with(jwt().jwt(t -> t.subject("outro"))))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void adubacao_devolveAsDosesEOMotivoQuandoNaoHaDose() throws Exception {
+        when(fertilizationService.recommend(eq(14L), eq(11L), any(), eq("user-1"))).thenReturn(
+                new FertilizationRecommendation(SoilRegion.CERRADO, "Cerrado: correção do solo e adubação, 2ª ed.",
+                        FieldCrop.CORN, List.of(NutrientDose.of(Nutrient.N, "1/5 a 1/3 no plantio", new BigDecimal("80"),
+                                "Sousa & Lobato (2004)", "RNC 200 − SNS 140"),
+                                NutrientDose.none(Nutrient.P2O5, "Manutenção (sulco)", "Sem classe de P.")),
+                        List.of("Considera sistema de sequeiro.")));
+
+        mockMvc.perform(post("/api/v1/soil-analyses/14/layers/11/fertilization").with(csrf())
+                        .with(jwt().jwt(t -> t.subject("user-1")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"expectedYield\": 10, \"previousCrop\": \"LEGUME\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cropLabel").value("Milho"))
+                .andExpect(jsonPath("$.doses[0].nutrientLabel").value("N"))
+                .andExpect(jsonPath("$.doses[0].minimum").value(80))
+                .andExpect(jsonPath("$.doses[1].reason").value("Sem classe de P."))
+                .andExpect(jsonPath("$.assumptions[0]").value("Considera sistema de sequeiro."));
+    }
+
+    @Test
+    void adubacao_semProdutividade_e400() throws Exception {
+        mockMvc.perform(post("/api/v1/soil-analyses/14/layers/11/fertilization").with(csrf())
+                        .with(jwt().jwt(t -> t.subject("user-1")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
     }
 }

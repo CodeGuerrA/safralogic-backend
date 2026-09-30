@@ -54,8 +54,18 @@ public class InterpretSoilLayerService {
     private final FarmModuleFacade farmFacade;
     private final SoilInterpretationService interpretationService;
 
+    /** A camada com a região, a cultura e as classes: o que a adubação (INT-03) parte de. */
+    public record LayerAnalysis(SoilAnalysisLayer layer, SoilRegion region, String crop,
+            SoilInterpretation interpretation) {
+    }
+
     @Transactional(readOnly = true)
     public SoilInterpretation interpret(Long soilAnalysisId, Long layerId, String userId) {
+        return analyze(soilAnalysisId, layerId, userId).interpretation();
+    }
+
+    @Transactional(readOnly = true)
+    public LayerAnalysis analyze(Long soilAnalysisId, Long layerId, String userId) {
         LayerWithReport found = soilAnalysisFacade.findLayer(layerId, userId);
         SoilAnalysisLayer layer = found.layer();
         if (!soilAnalysisId.equals(layer.getSoilAnalysisId())) {
@@ -72,10 +82,12 @@ public class InterpretSoilLayerService {
                 : sampleFieldId.equals(reportField.getId()) ? reportField.getCurrentCrop()
                         : fieldFacade.findFieldById(sampleFieldId, userId).getCurrentCrop();
 
-        return interpretationService.interpret(new SoilInterpretationRequest(SoilRegion.ofUf(farm.getState()),
+        SoilRegion region = SoilRegion.ofUf(farm.getState());
+        SoilInterpretation interpretation = interpretationService.interpret(new SoilInterpretationRequest(region,
                 layer.getDepthFromCm(), crop, layer.getCalcium(), layer.getMagnesium(), layer.getPotassium(),
                 layer.getSodium(), layer.getAluminum(), layer.getPotentialAcidity(), printed(layer),
                 extended(layer, layers)));
+        return new LayerAnalysis(layer, region, crop, interpretation);
     }
 
     /** O que a EXT-07 trouxe, com o S da camada de 20-40 cm do mesmo ponto (o Cerrado usa a média). */
