@@ -39,38 +39,8 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
      */
     private static final int MAX_SCHEMA_RETRIES = 2;
 
-    private static final String PROMPT = """
-            You read Brazilian soil analysis lab reports and return their values.
-
-            Rules:
-            - Return ONE ENTRY PER RESULT ROW of the report, in the order they appear.
-            - A row may be a sampling DEPTH (e.g. 0-20, 20-40 cm) or a numbered SAMPLE
-              (e.g. 122913/19). When the row is a depth, fill depthFromCm and depthToCm.
-              When the row is a sample, fill sampleLabel and leave both depths null.
-              NEVER invent a depth that the report does not state.
-            - For every cation concentration return the value EXACTLY as printed and the
-              unit as printed: CMOLC_DM3, MMOLC_DM3 or MG_DM3. NEVER convert a value.
-            - Clay is reported in PERCENT or G_KG; return the printed value and its unit.
-            - If the report prints the computed indices (SB, CTC/T, V%, m%), return them in
-              the declared* fields exactly as printed. If it does not print them, leave
-              those fields null.
-            - Southern Brazilian reports (RS/SC) print an "Índice SMP" column: return it in
-              smpIndex. Reports from other regions do not have it; leave it null.
-            - A field that does not appear in the report is null. Never invent a value,
-              never estimate, never fill a gap with a typical value.
-            - Phosphorus (P) and potassium (K) carry the extraction method the report
-              states: RESIN, MEHLICH_1, MEHLICH_3 or BRAY_1 in phosphorusMethod and
-              potassiumMethod. The method may be printed in the column header, in a
-              footnote or in a methods table. If it states a method outside this list
-              (e.g. NH4Cl), return OTHER. NEVER invent a method: if the report does not
-              state it, return UNKNOWN.
-            - Organic matter: return the value exactly as printed in organicMatter and its
-              unit in organicMatterUnit: G_DM3, PERCENT, G_KG or DAG_KG. NEVER convert it.
-            - pH in CaCl2 goes in phCacl2, separate from the pH in water (phWater).
-            - Sulfur, boron, copper, iron, manganese and zinc only in mg/dm3 (ppm is the
-              same number). If one is printed in another unit, or as "--", return null.
-            - Sand and silt, like clay, with the printed value and unit (PERCENT or G_KG).
-            """;
+    /** O prompt versionado em src/main/resources/prompts (EXT-06); o texto antigo está no changelog. */
+    private static final SoilReportExtractionPrompt PROMPT = SoilReportExtractionPrompt.load();
 
     private final ChatClient ocrAgent;
     private final PdfNormalizer normalizer;
@@ -97,7 +67,7 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
         byte[] normalizado = normalizer.normalize(pdfBytes);
 
         try {
-            return lerComoPdf(normalizado);
+            return lerComoPdf(normalizado).withPromptVersion(SoilReportExtractionPrompt.VERSION);
         } catch (RuntimeException falhaNoPdf) {
             // Se a API recusou o arquivo, retentar a MESMA chamada não adianta: a
             // segunda tentativa vai por outro caminho — cada página como imagem, que
@@ -106,13 +76,13 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
             // pelo SoilReportOutputValidationAdvisor; chega aqui só se não corrigiu.
             log.warn("Leitura como PDF falhou ({}); caindo para imagem por página",
                     falhaNoPdf.getMessage());
-            return lerComoImagens(normalizado);
+            return lerComoImagens(normalizado).withPromptVersion(SoilReportExtractionPrompt.VERSION);
         }
     }
 
     private ExtractedSoilReport lerComoPdf(byte[] pdfBytes) {
         return comUsoNoLog(ocrAgent.prompt()
-                .system(PROMPT)
+                .system(PROMPT.text())
                 .advisors(outputValidation)
                 .user(u -> u
                         .text("Extract every sampling depth from this soil analysis report.")
@@ -126,7 +96,7 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
         log.info("Lendo o laudo como {} imagem(ns)", paginas.size());
 
         return comUsoNoLog(ocrAgent.prompt()
-                .system(PROMPT)
+                .system(PROMPT.text())
                 .advisors(outputValidation)
                 .user(u -> {
                     u.text("Extract every sampling depth from this soil analysis report. "

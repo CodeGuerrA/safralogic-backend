@@ -53,6 +53,9 @@ public class SoilAnalysisJpaEntity {
     @Column(name = "extraction_model", length = 60)
     private String extractionModel;
 
+    @Column(name = "prompt_version", length = 20)
+    private String promptVersion;
+
     @Column(name = "lab_name", length = 120)
     private String labName;
 

@@ -94,7 +94,7 @@ class ExtractSoilAnalysisServiceTest {
                 List.of(new ExtractedLayer(null, 0, 20,
                         cmolc("2.5"), cmolc("1.2"), potassio, null, cmolc("0.4"), cmolc("6.0"),
                         new ExtractedClay(new BigDecimal("350"), ClayReportedUnit.G_KG),
-                        new BigDecimal("5.4"), null, null, null, sb, ctc, v, null, null, null, null, null, null, null, null, null, null, null, null, null)));
+                        new BigDecimal("5.4"), null, null, null, sb, ctc, v, null, null, null, null, null, null, null, null, null, null, null, null, null)), null, null);
     }
 
     @SuppressWarnings("unchecked")
@@ -119,6 +119,18 @@ class ExtractSoilAnalysisServiceTest {
         assertThat(salvo.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.EXTRACTED);
         assertThat(salvo.getValue().getReviewedBy()).isNull();
         assertThat(salvo.getValue().getReviewedAt()).isNull();
+    }
+
+    /* EXT-06: a versão do prompt que leu o laudo fica gravada ao lado do modelo. */
+    @Test
+    void execute_gravaAVersaoDoPrompt() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null).withPromptVersion("v2"));
+
+        service.execute(1L, "agronomo-1");
+
+        ArgumentCaptor<SoilAnalysis> salvo = ArgumentCaptor.forClass(SoilAnalysis.class);
+        verify(writer).replace(eq(1L), anyList(), salvo.capture());
+        assertThat(salvo.getValue().getPromptVersion()).isEqualTo("v2");
     }
 
     @Test
@@ -157,7 +169,7 @@ class ExtractSoilAnalysisServiceTest {
         given(extractionPort.extract(any())).willReturn(new ExtractedSoilReport("Lab X", "2026-08-01", "P-1",
                 List.of(new ExtractedLayer(null, 0, 20, cmolc("2.5"), cmolc("1.2"), cmolc("0.3"), null,
                         cmolc("0.4"), new ExtractedValue(new BigDecimal("52"), ReportedUnit.MG_DM3), null,
-                        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null))));
+                        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)), null, null));
 
         service.execute(1L, "agronomo-1");
 
@@ -185,7 +197,7 @@ class ExtractSoilAnalysisServiceTest {
                         new ExtractedClay(new BigDecimal("200"), ClayReportedUnit.G_KG)),
                         new ExtractedLayer("122914/19", null, null, cmolc("15.0"), cmolc("3.6"), cmolc("1.0"),
                                 null, cmolc("0.1"), cmolc("6.4"), null, null, null, null, null, null, null, null,
-                                null, null, null, null, null, null, null, null, null, null, null, null, null))));
+                                null, null, null, null, null, null, null, null, null, null, null, null, null)), null, null));
 
         service.execute(1L, "agronomo-1");
 
@@ -247,7 +259,7 @@ class ExtractSoilAnalysisServiceTest {
                         new ExtractedClay(new BigDecimal("28.4"), ClayReportedUnit.PERCENT),
                         new BigDecimal("4.8"), null, null, null,
                         new BigDecimal("2.67"), new BigDecimal("7.40"),
-                        new BigDecimal("36.1"), null, null, null, null, null, null, null, null, null, null, null, null, null))));
+                        new BigDecimal("36.1"), null, null, null, null, null, null, null, null, null, null, null, null, null)), null, null));
 
         service.execute(1L, "agronomo-1");
 
@@ -282,7 +294,7 @@ class ExtractSoilAnalysisServiceTest {
                         new ExtractedClay(new BigDecimal("350"), ClayReportedUnit.G_KG),
                         new BigDecimal("5.4"), null, null, null,
                         new BigDecimal("4.0"), new BigDecimal("10.0"), new BigDecimal("40.0"),
-                        new BigDecimal("9.1"), null, null, null, null, null, null, null, null, null, null, null, null))));
+                        new BigDecimal("9.1"), null, null, null, null, null, null, null, null, null, null, null, null)), null, null));
 
         service.execute(1L, "agronomo-1");
 

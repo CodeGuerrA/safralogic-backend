@@ -100,6 +100,7 @@ public class ExtractSoilAnalysisService {
                     .rawExtraction(serializar(laudo))
                     .extractionStatus(ExtractionStatus.EXTRACTED)
                     .extractionModel(ocrModel)
+                    .promptVersion(laudo.promptVersion())
                     .extractedAt(BrazilDateTime.nowDateTime())
                     // Leitura nova: a revisão anterior (se houve) foi apagada junto com as camadas.
                     .reviewedBy(null)

@@ -39,7 +39,7 @@ class ExtractionAccuracyTest {
     }
 
     private static ExtractedSoilReport laudo(ExtractedLayer... camadas) {
-        return new ExtractedSoilReport("AGROLAB", "25/08/2026", "2026-1177", List.of(camadas));
+        return new ExtractedSoilReport("AGROLAB", "25/08/2026", "2026-1177", List.of(camadas), null, null);
     }
 
     private static final ExtractedValue K_94_MG = new ExtractedValue(d("94"), ReportedUnit.MG_DM3);
