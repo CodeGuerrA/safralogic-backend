@@ -290,7 +290,7 @@
 **Âncoras:** `infrastructure/extraction/SoilReportOutputValidationAdvisor.java`, `SpringAiSoilReportExtractionAdapter.java`; `AiConfig.ocrAgent` fica intocado (compartilhado com o `OcrWorker`).
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** extração, qualidade, spring-ai
 
-### EXT-04 · Dataset-ouro de laudos e teste de acurácia campo a campo
+### EXT-04 · Dataset-ouro de laudos e teste de acurácia campo a campo — ✅ feito em 2026-09-30 com 3 casos (gabarito aguardando a conferência do Carlos)
 **Por quê:** sem oráculo, cada mudança de prompt ou de modelo é um chute. A prática de 2026 para extração é comparar contra ground truth curado por humano.
 **Critérios de aceite**
 - [ ] 8-12 laudos reais anonimizados cobrindo: SP em mmolc/dm³ + P resina + pH CaCl2; Cerrado em cmolc/dm³ + Mehlich-1; RS/SC com índice SMP; laudo por **amostra numerada** (sem profundidade); laudo escaneado (imagem); laudo com 2+ páginas.
@@ -300,6 +300,8 @@
 - [ ] Regra registrada: nenhuma mudança de prompt/modelo entra sem rodar este teste.
 **Âncoras:** `src/test/.../soilanalysis/infrastructure/extraction/`, `src/test/resources/soil-reports/` (novo).
 **Tamanho:** G · **Depende de:** laudos cedidos (Carlos/Yuri/Guilherme) · **Etiquetas:** extração, qualidade, teste
+
+**Feito (30/09):** decisão do Carlos de começar com os laudos do sistema: UNISC real (RS, 5 amostras, 2 páginas, redigido com remoção do texto pessoal), AGROLAB de teste (Cerrado) e o AGROLAB escaneado. `src/test/resources/soil-reports/` (README com a regra e a anonimização), comparador `ExtractionAccuracy`, teste `SoilReportExtractionAccuracyTest` com `@Tag("llm")` fora do build padrão. Linha de base com claude-sonnet-4-6: PDFs digitais 100 %; escaneado 84 % (K lido como 9,4 mmolc em vez de 94 mg, argila 42 em vez de 420, T trocado por t) — metas não atingidas por causa do escaneado, alvo da EXT-06. Faltam laudos de SP em mmolc e de outros layouts.
 
 ### EXT-05 · Rastreabilidade: de que página e coluna veio cada valor
 **Por quê:** é o argumento de auditoria do TCC (já anotado no plano anterior como evolução). Spring AI 1.1 expõe a **Citations API** da Anthropic com documento PDF: cada valor pode apontar o trecho e a localização de onde foi lido.
