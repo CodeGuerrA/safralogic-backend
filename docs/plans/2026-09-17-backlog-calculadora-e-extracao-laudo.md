@@ -389,13 +389,27 @@
 **Âncoras:** `SoilRegion`, `SoilAnalysisLayer`, novo `agrocalculator/domain/service/SoilInterpretationService`.
 **Tamanho:** G · **Depende de:** EXT-07, CALC-06 · **Etiquetas:** calculadora, interpretação
 
-### INT-02 · Diagnóstico automático do talhão após a extração
+### INT-02 · Diagnóstico automático do talhão após a extração — ✅ concluída em 2026-09-30 (backend e tela)
 **Por quê:** hoje o usuário precisa abrir a calculadora e escolher cada cálculo. Se a camada 0-20 está lida e consistente, os índices, o balanço de cátions e a calagem sugerida podem nascer prontos.
 **Critérios de aceite**
-- [ ] Listener pós-extração (`SoilAnalysisExtractedEvent`, novo) gera `SoilCalculation` de índices e balanço para cada camada `OK`; calagem só para 0-20 cm com V2 padrão da região; gesso só se houver camada 20-40.
-- [ ] Camada `DIVERGENT`/`OUT_OF_RANGE` **não** gera cálculo — gera pendência de revisão.
-- [ ] `SoilCalculation` ganha `soilAnalysisLayerId` (origem) e `generatedAutomatically = true`.
-- [ ] Idempotente: reprocessar a extração substitui os cálculos automáticos daquele laudo, sem tocar nos manuais.
+- [x] Listener pós-extração (`SoilAnalysisExtractedEvent`, novo) gera `SoilCalculation` de índices e balanço para cada camada `OK`; calagem só para 0-20 cm com V2 padrão da região; gesso só se houver camada 20-40.
+- [x] Camada `DIVERGENT`/`OUT_OF_RANGE` **não** gera cálculo — gera pendência de revisão.
+- [x] `SoilCalculation` ganha `soilAnalysisLayerId` (origem) e `generatedAutomatically = true`.
+- [x] Idempotente: reprocessar a extração substitui os cálculos automáticos daquele laudo, sem tocar nos manuais.
+**Como ficou:** decisões do Carlos (30/09):
+- calagem como NC do manual a PRNT 100% (o PRNT nunca é presumido);
+- alvo e ciclo pela cultura do talhão (CALC-09), no lugar de um V2 fixo por região;
+- camada NOT_POSSIBLE gera, marcada na origem "teores não conferidos pelos índices do laudo";
+- laudo com várias amostras sem profundidade não gera nada e espera a EXT-09;
+- automático e também manual (botão "Gerar diagnóstico" no laudo), pedido do Carlos.
+
+O evento leva o dono do upload ou do reprocessamento, e o diagnóstico passa pelas mesmas checagens de posse de uma requisição, sem leitura "de sistema". Os salvamentos recebem uma `CalculationOrigin` (camada mais automático ou manual). A troca dos automáticos usa a coluna indexada `soil_analysis_id`. O SMP vale no RS/SC, o V% (com Ve em MG) nas demais regiões, e o gesso segue a CT 32 ou o Boletim 100 conforme a região, com o m% da própria camada de 20–40 cm.
+
+Conferido na stack real com o laudo do Cerrado no talhão de soja em MG:
+- 6 cálculos gerados: calagem de 1,43 t/ha (= 1,4348 à mão) e gesso de 2.225 kg/ha (= 50 × 44,5);
+- gerar de novo mantém 6 automáticos e os 11 manuais intactos.
+
+Limite conhecido: dois diagnósticos simultâneos do mesmo laudo (o automático e o botão no mesmo segundo) podem duplicar. A tela dispara uma vez por abertura, e gerar de novo corrige a duplicação.
 **Âncoras:** `SoilAnalysisUploadedListener` (padrão de evento a copiar), `SaveSoilCalculationService`, `SoilCalculation`.
 **Tamanho:** M · **Depende de:** CALC-01, EXT-01, EXT-02 · **Etiquetas:** integração, evento
 
