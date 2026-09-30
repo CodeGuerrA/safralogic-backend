@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.soilanalysis.application.service.DeleteSoilAnalysisService;
+import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService;
+import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService.LayerWithReport;
 import com.safralogic.backend.modules.soilanalysis.application.service.GetSoilAnalysisPdfService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesByCycleService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesService;
@@ -41,6 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
 
     private final SoilAnalysisAccessGuard guard;
+    private final FindSoilAnalysisLayerService findLayerService;
     private final UploadSoilAnalysisService uploadService;
     private final ListSoilAnalysesByCycleService listSoilAnalysesByCycleService;
     private final ListSoilAnalysesService listService;
@@ -112,5 +115,11 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     @Override
     public List<ReportedRange> plausibleRanges(ReportedUnit unit) {
         return layerRangeChecker.rangesIn(unit);
+    }
+
+    @Override
+    public LayerWithReport findLayer(Long layerId, String userId) {
+        log.debug("Facade: buscando camada de análise de solo. layerId={}", layerId);
+        return findLayerService.execute(layerId, userId);
     }
 }

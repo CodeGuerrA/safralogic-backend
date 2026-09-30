@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService.LayerWithReport;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
@@ -40,6 +41,9 @@ public interface SoilAnalysisModuleFacade {
             Map<EditableLayerField, LayerReadingUnit> units, String userId);
 
     List<SoilAnalysisLayer> listLayers(Long id, String userId);
+
+    /** A camada com o laudo dela, conferida a posse: a origem dos teores de um cálculo. */
+    LayerWithReport findLayer(Long layerId, String userId);
 
     /** Tabela de referência, sem dado de ninguém: não há posse a conferir. */
     List<ReportedRange> plausibleRanges(ReportedUnit unit);
