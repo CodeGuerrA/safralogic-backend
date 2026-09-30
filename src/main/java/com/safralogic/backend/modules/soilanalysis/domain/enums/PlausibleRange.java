@@ -34,6 +34,8 @@ import lombok.Getter;
  * - H+Al 30: critério do card; Organossolos chegam a 57,5 e ficam marcados
  *   como atípicos, de propósito.
  * - Argila 0–100: é uma porcentagem.
+ * - Areia + silte + argila 98–102 (EXT-07): as três frações são a textura inteira e
+ *   somam 100 %; a folga de 2 pontos cobre o arredondamento de cada uma no laudo.
  * - MO 138: acima de 80 g/kg de C orgânico o SiBCS (Embrapa, 5. ed., 2018) chama
  *   de material orgânico; 80 × 1,724 (fator de van Bemmelen) ≈ 138.
  * - V% e m% 0–100: são porcentagens da CTC.
@@ -52,6 +54,7 @@ public enum PlausibleRange {
     ALUMINUM("0", "15"),
     POTENTIAL_ACIDITY("0", "30"),
     CLAY("0", "100"),
+    TEXTURE_SUM("98", "102"),
     ORGANIC_MATTER("0", "138"),
     BASE_SATURATION("0", "100"),
     ALUMINUM_SATURATION("0", "100");

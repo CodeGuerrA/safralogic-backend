@@ -8,6 +8,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedClay;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedLayer;
@@ -73,6 +74,7 @@ public class LayerRangeChecker {
         checkCation(found, PlausibleRange.ALUMINUM, layer.aluminum(), ExchangeableCation.ALUMINUM);
         checkPotentialAcidity(found, layer.potentialAcidity());
         checkClay(found, layer.clay());
+        checkTextureSum(found, layer);
         checkPlain(found, PlausibleRange.ORGANIC_MATTER, layer.organicMatter());
         checkPlain(found, PlausibleRange.BASE_SATURATION, layer.declaredBaseSaturation());
         checkPlain(found, PlausibleRange.ALUMINUM_SATURATION, layer.declaredAluminumSaturation());
@@ -108,6 +110,17 @@ public class LayerRangeChecker {
                 converter.potentialAcidityToCmolcPerDm3(printed.value(), printed.unit()),
                 finerThan(CATION_UNITS_COARSE_TO_FINE, printed.unit()),
                 unit -> converter.potentialAcidityToCmolcPerDm3(printed.value(), unit));
+    }
+
+    /** Só com as três frações lidas: areia + silte + argila têm de somar perto de 100 %. */
+    private void checkTextureSum(List<OutOfRangeValue> found, ExtractedLayer layer) {
+        if (layer.clay() == null || layer.sand() == null || layer.silt() == null) {
+            return;
+        }
+        BigDecimal sum = Stream.of(layer.clay(), layer.sand(), layer.silt())
+                .map(fraction -> converter.clayToPercent(fraction.value(), fraction.unit()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        checkPlain(found, PlausibleRange.TEXTURE_SUM, sum);
     }
 
     private void checkClay(List<OutOfRangeValue> found, ExtractedClay printed) {
