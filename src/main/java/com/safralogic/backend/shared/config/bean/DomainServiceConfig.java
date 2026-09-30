@@ -16,6 +16,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReviewer;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.SoilInterpretationService;
 import com.safralogic.backend.modules.cycle.domain.service.GenerateCycleName;
 import com.safralogic.backend.modules.user.domain.service.NameNormalizer;
 import com.safralogic.backend.modules.user.domain.service.UsernameGenerator;
@@ -42,6 +43,11 @@ public class DomainServiceConfig {
     @Bean
     public SoilFertilityIndicesCalculator soilFertilityIndicesCalculator() {
         return new SoilFertilityIndicesCalculator();
+    }
+
+    @Bean
+    public SoilInterpretationService soilInterpretationService(SoilFertilityIndicesCalculator indicesCalculator) {
+        return new SoilInterpretationService(indicesCalculator);
     }
 
     @Bean
