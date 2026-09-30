@@ -57,6 +57,17 @@ class SoilCalculationPersistenceAdapterTest {
         assertThat(found.getReportOrigin()).isEqualTo(origin);
     }
 
+    /* A escala faz parte da recomendação: 3.00 t/ha não pode voltar do banco como 3.0. */
+    @Test
+    void resultNumbers_keepTheirScale() {
+        SoilCalculation saved = adapter.save(calculation(7L, null));
+
+        Object dose = adapter.findById(saved.getId()).orElseThrow().getResult().get("dosePerHectareTons");
+
+        assertThat(dose).isInstanceOf(BigDecimal.class);
+        assertThat(dose.toString()).isEqualTo("3.00");
+    }
+
     @Test
     void listAllByField_onlyThisField_newestFirst() {
         SoilCalculation first = adapter.save(calculation(7L, null));
