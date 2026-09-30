@@ -210,13 +210,14 @@
 **Âncoras:** `LimingSteps`, `LimingRequirementCalculator`, `SmpLimingCalculator`, `GypsumRequirementCalculator`; tela Instrumento.
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** calculadora, recomendação
 
-### CALC-11 · Exportar a recomendação com a fita de cálculo (PDF para o produtor, CSV para planilha)
+### CALC-11 · Exportar a recomendação com a fita de cálculo (PDF para o produtor, CSV para planilha) — ✅ concluída em 2026-09-30 (backend e tela)
 **Por quê:** o resultado vira recomendação assinada entregue ao produtor (PRODUCT.md). Referência de mercado (SoilTune exporta CSV) não leva a fonte junto; aqui a fita vai no documento.
 **Critérios de aceite**
-- [ ] PDF com cabeçalho do talhão/fazenda/laudo de origem, entradas, resultado, **fita completa** (fórmula, substituição, fonte por passo), premissas do método e campo de assinatura/CREA do agrônomo.
-- [ ] CSV com as entradas e os resultados de cada cálculo salvo no histórico do talhão.
-- [ ] Gerado a partir do snapshot do histórico (o que foi calculado naquele dia), nunca recalculado na exportação.
-- [ ] Reaproveitar a geração de relatórios que o sistema já tem (módulo de relatórios).
+- [x] PDF com cabeçalho do talhão/fazenda/laudo de origem, entradas, resultado, **fita completa** (fórmula, substituição, fonte por passo), premissas do método e campo de assinatura/CREA do agrônomo.
+- [x] CSV com as entradas e os resultados de cada cálculo salvo no histórico do talhão.
+- [x] Gerado a partir do snapshot do histórico (o que foi calculado naquele dia), nunca recalculado na exportação.
+- [x] Reaproveitar a geração de relatórios que o sistema já tem (módulo de relatórios).
+**Como ficou:** decisões do Carlos (30/09): nome do login + linhas em branco para assinatura, nome e título, CREA nº/UF, ART e local e data (a Lei 5.194/1966, art. 14, exige título e registro no documento técnico; o sistema não guarda CREA); premissas e origem dos teores passam a ser gravadas no snapshot (cálculos antigos dizem "não registrado"); PDF gerado na hora, sem arquivar; CSV com uma linha por valor. O snapshot ganhou `assumptions` e `reportOrigin` (cópia do laudo, laboratório e camada; camada de outro talhão é recusada) e os POSTs do histórico aceitam `?soilAnalysisLayerId=`. `SoilCalculationDocument` (rótulos pt-BR na ordem do documento, escala gravada) sai pela `SoilCalculationExportFacade`; o `PdfPageWriter` foi extraído do `GerarPdf` com teste de caracterização antes e depois. Endpoints `GET /reports/soil-calculations/{id}/pdf` e `GET /reports/fields/{fieldId}/soil-calculations/csv` (";", vírgula decimal, UTF-8 com BOM, RFC 4180 e neutralização de CSV Injection pela OWASP). Tela: "Ver PDF" no visor por Blob (padrão de relatórios e laudos, pedido do Carlos), botão de baixar, "Exportar CSV", origem dos teores e **histórico paginado pelo servidor** (antes a tela só mostrava os 20 primeiros; pedido do Carlos). Achados na stack real: o título longo do PDF passava da margem, e o `getPagina` lia os totais fora do formato VIA_DTO do backend.
 **Âncoras:** `SoilCalculation` (snapshot), módulo de relatórios; tela Instrumento.
 **Tamanho:** M · **Depende de:** — · **Etiquetas:** calculadora, relatório
 
