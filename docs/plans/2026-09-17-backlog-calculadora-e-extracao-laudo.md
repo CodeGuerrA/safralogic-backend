@@ -290,7 +290,7 @@
 **Âncoras:** `infrastructure/extraction/SoilReportOutputValidationAdvisor.java`, `SpringAiSoilReportExtractionAdapter.java`; `AiConfig.ocrAgent` fica intocado (compartilhado com o `OcrWorker`).
 **Tamanho:** P · **Depende de:** — · **Etiquetas:** extração, qualidade, spring-ai
 
-### EXT-04 · Dataset-ouro de laudos e teste de acurácia campo a campo — ✅ feito em 2026-09-30 com 3 casos (gabarito aguardando a conferência do Carlos)
+### EXT-04 · Dataset-ouro de laudos e teste de acurácia campo a campo — ✅ feito em 2026-09-30 com 3 casos (gabarito conferido pelo Carlos em 2026-09-30)
 **Por quê:** sem oráculo, cada mudança de prompt ou de modelo é um chute. A prática de 2026 para extração é comparar contra ground truth curado por humano.
 **Critérios de aceite**
 - [ ] 8-12 laudos reais anonimizados cobrindo: SP em mmolc/dm³ + P resina + pH CaCl2; Cerrado em cmolc/dm³ + Mehlich-1; RS/SC com índice SMP; laudo por **amostra numerada** (sem profundidade); laudo escaneado (imagem); laudo com 2+ páginas.
@@ -303,7 +303,7 @@
 
 **Feito (30/09):** decisão do Carlos de começar com os laudos do sistema: UNISC real (RS, 5 amostras, 2 páginas, redigido com remoção do texto pessoal), AGROLAB de teste (Cerrado) e o AGROLAB escaneado. `src/test/resources/soil-reports/` (README com a regra e a anonimização), comparador `ExtractionAccuracy`, teste `SoilReportExtractionAccuracyTest` com `@Tag("llm")` fora do build padrão. Linha de base com claude-sonnet-4-6: PDFs digitais 100 %; escaneado 84 % (K lido como 9,4 mmolc em vez de 94 mg, argila 42 em vez de 420, T trocado por t) — metas não atingidas por causa do escaneado, alvo da EXT-06. Faltam laudos de SP em mmolc e de outros layouts.
 
-### EXT-05 · Rastreabilidade: de que página e coluna veio cada valor
+### EXT-05 · Rastreabilidade: de que página e coluna veio cada valor — ✅ fase 1 concluída em 2026-09-30 (backend e tela); fase 2 descartada pelo spike
 **Por quê:** é o argumento de auditoria do TCC (já anotado no plano anterior como evolução). Spring AI 1.1 expõe a **Citations API** da Anthropic com documento PDF: cada valor pode apontar o trecho e a localização de onde foi lido.
 **Critérios de aceite — fase 1 (KISS)**
 - [ ] `ExtractedLayer` ganha `pageNumber` e `sourceRowLabel` (texto da linha como impresso); prompt exige os dois.
@@ -315,15 +315,19 @@
 **Âncoras:** `SpringAiSoilReportExtractionAdapter.java`, `ExtractedLayer.java`, `SoilAnalysisLayer.java`.
 **Tamanho:** M (fase 1) + spike · **Depende de:** EXT-04 para medir se a citação não piora a acurácia · **Etiquetas:** extração, rastreabilidade, spring-ai
 
-### EXT-06 · Prompt versionado, confirmação de cabeçalho e exemplos por layout de laboratório
+**Feito (30/09):** fase 1 com o prompt `soil-report-extraction-v3.st`: cada camada grava `page_number` e `source_row_label` (até 200 caracteres), expostos em `SoilAnalysisLayerResponse`; a revisão mostra "No PDF: Página 1, linha "0-20 cm"" sob a camada. O comparador da EXT-04 pontua a página; medido com o v3: 100 % em todos os grupos e nos 3 laudos. Conferido na stack real relendo o laudo 15. **Spike da fase 2:** a Anthropic recusa citations junto de saída estruturada (erro 400), e em texto livre o JSON volta picado em blocos citados; só funcionaria com uma segunda chamada só para citar, o que dobra o custo. Descartada; a página e o rótulo da linha cobrem a auditoria.
+
+### EXT-06 · Prompt versionado, confirmação de cabeçalho e exemplos por layout de laboratório — ✅ concluída em 2026-09-30 (backend)
 **Por quê:** o erro típico do modelo é deslocar coluna (ler Mg na posição do Ca). Pedir que ele **liste os cabeçalhos que enxergou** antes dos valores reduz isso; versionar o prompt permite correlacionar acurácia com mudança.
 **Critérios de aceite**
 - [ ] `ExtractedSoilReport` ganha `columnHeaders` (lista de cabeçalhos lidos, na ordem) e `promptVersion`.
 - [ ] `soil_analyses.prompt_version` gravado junto de `extraction_model`.
 - [ ] Prompt sai da constante Java para `src/main/resources/prompts/soil-report-extraction-v2.st` (padrão de `PromptTemplate` do Spring AI), com changelog no topo.
 - [ ] 2-3 exemplos few-shot curtos (SP mmolc, Cerrado cmolc, RS/SC SMP) — medir com EXT-04 antes e depois; manter só se melhorar.
-**Âncoras:** `SpringAiSoilReportExtractionAdapter.PROMPT`, `SoilAnalysis`, `ExtractSoilAnalysisService`.
+**Âncoras:** `src/main/resources/prompts/soil-report-extraction-v*.st`, `SoilReportExtractionPrompt`, `SoilAnalysis`, `ExtractSoilAnalysisService` (a constante `SpringAiSoilReportExtractionAdapter.PROMPT` saiu).
 **Tamanho:** M · **Depende de:** EXT-04 · **Etiquetas:** extração, qualidade
+
+**Feito (30/09):** prompt em `soil-report-extraction-v2.st` com changelog no topo (o carregador tira o cabeçalho e recusa chaves, porque o `ChatClient` trata o texto como template); `columnHeaders` e `promptVersion` em `ExtractedSoilReport`; `soil_analyses.prompt_version` gravado. Três exemplos curtos (SP, Cerrado, RS/SC) com números diferentes dos do dataset-ouro. Medido na EXT-04: o escaneado passou de 84,6 % para 100 % e todos os grupos bateram a meta, então os exemplos ficaram. Sem tela: a versão é dado de auditoria.
 
 ---
 
