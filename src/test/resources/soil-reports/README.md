@@ -53,4 +53,5 @@ laboratório não identificam ninguém.
 
 Montado a partir do papel: texto do PDF da UNISC e imagem da página do AGROLAB, não da
 leitura do modelo. Os números da UNISC também batem com a revisão humana da EXT-08.
-Conferência do Carlos: pendente.
+Conferido pelo Carlos contra os PDFs em 30/09/2026. Os campos da EXT-07 (extratores, MO com unidade, S e
+micronutrientes) entraram no mesmo dia, lidos do papel da mesma forma.
