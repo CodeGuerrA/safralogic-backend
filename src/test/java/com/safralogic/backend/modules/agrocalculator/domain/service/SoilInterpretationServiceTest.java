@@ -13,9 +13,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretationStatus;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretedAttribute;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.ReportedExtractor;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AttributeInterpretation;
 import com.safralogic.backend.modules.agrocalculator.domain.model.PrintedContent;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilExtendedContents;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpretation;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpretationRequest;
 
@@ -364,6 +366,183 @@ class SoilInterpretationServiceTest {
             assertThat(ca.className()).isEqualTo("Bom");
             assertThat(ca.position()).isEqualTo(4);
             assertThat(ca.scale()).hasSize(5);
+        }
+    }
+
+    /**
+     * INT-01, resto (depois da EXT-07): P pelo extrator e pela argila, MO na unidade da tabela,
+     * S e micronutrientes com o extrator padrão como premissa. Camada de 0-20 cm.
+     */
+    @Nested
+    class DepoisDaEXT07 {
+
+        private SoilInterpretationRequest extended(SoilRegion region, String crop, SoilExtendedContents extended) {
+            return new SoilInterpretationRequest(region, 0, crop, d("3"), d("1"), d("0.2"), null, null, d("3"),
+                    Map.of(), extended);
+        }
+
+        private SoilExtendedContents phosphorus(String clay, String p, ReportedExtractor method) {
+            return new SoilExtendedContents(d(clay), d(p), method, null, null, null, null, null, null, null, null,
+                    null, null);
+        }
+
+        @ParameterizedTest(name = "Cerrado, argila {0} %, P Mehlich-1 {1} → {2} (Tabela 6, sequeiro)")
+        @CsvSource({ "15, 12.0, Baixo", "15, 12.1, Médio", "35, 20.1, Alto", "42, 8.0, Médio", "61, 6.0, Adequado",
+                "61, 6.1, Alto" })
+        void cerradoPhosphorusByClayRainfed(String clay, String p, String expected) {
+            AttributeInterpretation result = interpret(extended(SoilRegion.CERRADO, "Soja",
+                    phosphorus(clay, p, ReportedExtractor.MEHLICH_1)), InterpretedAttribute.PHOSPHORUS);
+            assertThat(result.className()).isEqualTo(expected);
+            assertThat(result.assumptions()).anyMatch(text -> text.contains("sequeiro"));
+        }
+
+        @Test
+        void phosphorusWithoutExtractorHasNoClass() {
+            AttributeInterpretation result = interpret(extended(SoilRegion.CERRADO, "Soja",
+                    phosphorus("42", "8", ReportedExtractor.UNKNOWN)), InterpretedAttribute.PHOSPHORUS);
+            assertThat(result.status()).isEqualTo(InterpretationStatus.NOT_AVAILABLE);
+            assertThat(result.reason()).contains("extrator");
+        }
+
+        @Test
+        void saoPauloPhosphorusNeedsResinAndUsesTheCropGroup() {
+            // Quadro 4.1, anuais: 16-40 é médio. Mehlich-1 em SP fica sem classe.
+            assertThat(interpret(extended(SoilRegion.SAO_PAULO, "Soja", phosphorus("30", "16", ReportedExtractor.RESIN)),
+                    InterpretedAttribute.PHOSPHORUS).className()).isEqualTo("Médio");
+            assertThat(interpret(extended(SoilRegion.SAO_PAULO, "Café", phosphorus("30", "16", ReportedExtractor.RESIN)),
+                    InterpretedAttribute.PHOSPHORUS).className()).isEqualTo("Médio");
+            assertThat(interpret(extended(SoilRegion.SAO_PAULO, "Tomate", phosphorus("30", "25", ReportedExtractor.RESIN)),
+                    InterpretedAttribute.PHOSPHORUS).className()).isEqualTo("Baixo");
+            assertThat(interpret(extended(SoilRegion.SAO_PAULO, "Soja", phosphorus("30", "16",
+                    ReportedExtractor.MEHLICH_1)), InterpretedAttribute.PHOSPHORUS).status())
+                    .isEqualTo(InterpretationStatus.NOT_AVAILABLE);
+        }
+
+        @ParameterizedTest(name = "MG, argila {0} %, P {1} → {2} (Quadro 5.3)")
+        @CsvSource({ "60, 2.7, Muito baixo", "59, 8.1, Médio", "35, 12.1, Bom", "14, 45.1, Muito bom" })
+        void minasGeraisPhosphorusByClay(String clay, String p, String expected) {
+            assertThat(interpret(extended(SoilRegion.MINAS_GERAIS, "Café", phosphorus(clay, p,
+                    ReportedExtractor.MEHLICH_1)), InterpretedAttribute.PHOSPHORUS).className()).isEqualTo(expected);
+        }
+
+        @ParameterizedTest(name = "RS/SC, {0}, argila {1} %, P {2} → {3}")
+        @CsvSource({ "Soja, 61, 9.0, Médio", "Soja, 20, 20.1, Médio", "Batata, 45, 42.0, Alto",
+                "Eucalipto, 30, 9.1, Alto", "Arroz irrigado, 30, 6.1, Alto" })
+        void southPhosphorusByGroupAndClay(String crop, String clay, String p, String expected) {
+            assertThat(interpret(extended(SoilRegion.SOUTH, crop, phosphorus(clay, p, ReportedExtractor.MEHLICH_1)),
+                    InterpretedAttribute.PHOSPHORUS).className()).isEqualTo(expected);
+        }
+
+        @Test
+        void southPhosphorusByMehlich3IsConvertedByTheManualEquation() {
+            // PM1 = 20 / (2 - 0,02 x 50) = 20; argila 50 % (classe 2), soja (Grupo 2): 12,1-24,0 é Alto.
+            AttributeInterpretation result = interpret(extended(SoilRegion.SOUTH, "Soja",
+                    phosphorus("50", "20", ReportedExtractor.MEHLICH_3)), InterpretedAttribute.PHOSPHORUS);
+            assertThat(result.value()).isEqualByComparingTo("20");
+            assertThat(result.className()).isEqualTo("Alto");
+            assertThat(result.assumptions()).anyMatch(text -> text.contains("PM1"));
+        }
+
+        private SoilExtendedContents organicMatter(String clay, String value, InterpretationUnit unit) {
+            return new SoilExtendedContents(d(clay), null, null, null, d(value), unit, null, null, null, null, null,
+                    null, null);
+        }
+
+        @Test
+        void organicMatterIsComparedInTheUnitOfTheTable() {
+            // Cerrado Tabela 1 em %, argila 42 % (argilosa): 3,1-4,5 é Adequada. 32 g/dm³ = 3,2 %.
+            AttributeInterpretation cerrado = interpret(extended(SoilRegion.CERRADO, "Soja",
+                    organicMatter("42", "32", InterpretationUnit.G_DM3)), InterpretedAttribute.ORGANIC_MATTER);
+            assertThat(cerrado.className()).isEqualTo("Adequada");
+            assertThat(cerrado.value()).isEqualByComparingTo("3.2");
+            assertThat(cerrado.assumptions()).noneMatch(text -> text.contains("densidade"));
+            // MG Quadro 5.2 em dag/kg: 24 g/kg = 2,4 dag/kg, Médio (2,01-4,00), mesma base de massa.
+            assertThat(interpret(extended(SoilRegion.MINAS_GERAIS, "Café",
+                    organicMatter("42", "24", InterpretationUnit.G_KG)), InterpretedAttribute.ORGANIC_MATTER)
+                    .className()).isEqualTo("Médio");
+        }
+
+        @Test
+        void organicMatterAcrossMassAndVolumeSaysTheDensityAssumption() {
+            // RS/SC Tabela 6.1 em %: 24 g/kg vira 2,4 % supondo densidade 1 → Baixo.
+            AttributeInterpretation result = interpret(extended(SoilRegion.SOUTH, "Soja",
+                    organicMatter("42", "24", InterpretationUnit.G_KG)), InterpretedAttribute.ORGANIC_MATTER);
+            assertThat(result.className()).isEqualTo("Baixo");
+            assertThat(result.assumptions()).anyMatch(text -> text.contains("densidade"));
+        }
+
+        @Test
+        void saoPauloDoesNotClassifyOrganicMatter() {
+            assertThat(interpret(extended(SoilRegion.SAO_PAULO, "Soja", organicMatter("30", "25",
+                    InterpretationUnit.G_DM3)), InterpretedAttribute.ORGANIC_MATTER).status())
+                    .isEqualTo(InterpretationStatus.NOT_AVAILABLE);
+        }
+
+        private SoilExtendedContents sulfur(String surface, String subsoil) {
+            return new SoilExtendedContents(null, null, null, null, null, null, d(surface), d(subsoil), null, null,
+                    null, null, null);
+        }
+
+        @Test
+        void cerradoSulfurUsesTheMeanOfBothLayers() {
+            // (6 + 14) / 2 = 10: Alto na Tabela 11 (≥ 10). Só a de 0-20 daria Médio.
+            AttributeInterpretation result = interpret(extended(SoilRegion.CERRADO, "Soja", sulfur("6", "14")),
+                    InterpretedAttribute.SULFUR);
+            assertThat(result.className()).isEqualTo("Alto");
+            assertThat(result.value()).isEqualByComparingTo("10");
+            assertThat(interpret(extended(SoilRegion.CERRADO, "Soja", sulfur("6", null)), InterpretedAttribute.SULFUR)
+                    .reason()).contains("20 a 40");
+        }
+
+        @Test
+        void southSulfurCriticalLevelDoublesForDemandingCrops() {
+            // Tabela 6.11: 8 mg/dm³ é Alto para trigo e Médio para soja (leguminosa, nota 1).
+            assertThat(interpret(extended(SoilRegion.SOUTH, "Trigo", sulfur("8", null)), InterpretedAttribute.SULFUR)
+                    .className()).isEqualTo("Alto");
+            assertThat(interpret(extended(SoilRegion.SOUTH, "Soja", sulfur("8", null)), InterpretedAttribute.SULFUR)
+                    .className()).isEqualTo("Médio");
+        }
+
+        @Test
+        void minasGeraisSulfurNeedsPRem() {
+            assertThat(interpret(extended(SoilRegion.MINAS_GERAIS, "Café", sulfur("8", null)),
+                    InterpretedAttribute.SULFUR).reason()).contains("P-rem");
+        }
+
+        private SoilExtendedContents micros(String boron, String copper, String iron, String manganese, String zinc) {
+            return new SoilExtendedContents(null, null, null, null, null, null, null, null, d(boron), d(copper),
+                    d(iron), d(manganese), d(zinc));
+        }
+
+        @Test
+        void micronutrientsUseTheRegionExtractorAsAnAssumption() {
+            SoilInterpretationRequest mg = extended(SoilRegion.MINAS_GERAIS, "Café", micros("0.68", "3.6", "40", "30",
+                    "5.3"));
+            // Quadro 5.5: Zn 5,3 > 2,2 é Alto; Fe 40 é Bom (31-45); B 0,68 é Bom (0,61-0,90).
+            assertThat(interpret(mg, InterpretedAttribute.ZINC).className()).isEqualTo("Alto");
+            assertThat(interpret(mg, InterpretedAttribute.IRON).className()).isEqualTo("Bom");
+            assertThat(interpret(mg, InterpretedAttribute.BORON).assumptions()).anyMatch(text -> text.contains("Mehlich-1"));
+            // SP (DTPA, Quadro 4.4): Fe 40 é Alto (> 12). Cerrado não classifica o Fe.
+            SoilInterpretationRequest sp = extended(SoilRegion.SAO_PAULO, "Cana-de-açúcar", micros("0.68", "3.6", "40",
+                    "30", "5.3"));
+            assertThat(interpret(sp, InterpretedAttribute.IRON).className()).isEqualTo("Alto");
+            assertThat(interpret(sp, InterpretedAttribute.IRON).assumptions()).anyMatch(text -> text.contains("DTPA"));
+            assertThat(interpret(extended(SoilRegion.CERRADO, "Soja", micros(null, null, "40", null, null)),
+                    InterpretedAttribute.IRON).status()).isEqualTo(InterpretationStatus.NOT_AVAILABLE);
+        }
+
+        @Test
+        void potassiumWithAStatedOtherExtractorHasNoClass() {
+            // UNISC: K por NH4Cl (OTHER). A tabela do RS/SC é de Mehlich-1.
+            SoilExtendedContents nh4cl = new SoilExtendedContents(null, null, null, ReportedExtractor.OTHER, null, null,
+                    null, null, null, null, null, null, null);
+            AttributeInterpretation k = interpret(extended(SoilRegion.SOUTH, "Soja", nh4cl), InterpretedAttribute.POTASSIUM);
+            assertThat(k.status()).isEqualTo(InterpretationStatus.NOT_AVAILABLE);
+            assertThat(k.reason()).contains("Mehlich-1");
+            SoilExtendedContents mehlich = new SoilExtendedContents(null, null, null, ReportedExtractor.MEHLICH_1, null,
+                    null, null, null, null, null, null, null, null);
+            assertThat(interpret(extended(SoilRegion.CERRADO, "Soja", mehlich), InterpretedAttribute.POTASSIUM)
+                    .assumptions()).noneMatch(text -> text.contains("Mehlich-1"));
         }
     }
 }

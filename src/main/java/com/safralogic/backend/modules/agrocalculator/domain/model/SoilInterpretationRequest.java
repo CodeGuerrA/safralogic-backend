@@ -21,9 +21,19 @@ public record SoilInterpretationRequest(
         BigDecimal sodium,
         BigDecimal aluminum,
         BigDecimal potentialAcidity,
-        Map<InterpretedAttribute, PrintedContent> printed) {
+        Map<InterpretedAttribute, PrintedContent> printed,
+        SoilExtendedContents extended) {
 
     public SoilInterpretationRequest {
         printed = printed == null ? Map.of() : Map.copyOf(printed);
+        extended = extended == null ? SoilExtendedContents.NONE : extended;
+    }
+
+    /** Só os teores de troca: a camada lida antes da EXT-07. */
+    public SoilInterpretationRequest(SoilRegion region, Integer depthFromCm, String crop, BigDecimal calcium,
+            BigDecimal magnesium, BigDecimal potassium, BigDecimal sodium, BigDecimal aluminum,
+            BigDecimal potentialAcidity, Map<InterpretedAttribute, PrintedContent> printed) {
+        this(region, depthFromCm, crop, calcium, magnesium, potassium, sodium, aluminum, potentialAcidity, printed,
+                SoilExtendedContents.NONE);
     }
 }

@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.domain.service.interpretation;
 
+import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretedAttribute;
+
 /**
  * As tabelas de interpretação de um manual regional (Strategy): cada região escolhe a sua por
  * atributo, com regras que não se repetem entre manuais — o K do Cerrado muda com a CTC, o do
@@ -19,4 +21,15 @@ public interface RegionalInterpretation {
     TableChoice baseSaturation(InterpretationContext context);
 
     TableChoice aluminumSaturation(InterpretationContext context);
+
+    /** P pelo extrator que o laudo diz; sem extrator conhecido, sem classe (EXT-07). */
+    TableChoice phosphorus(InterpretationContext context);
+
+    /** MO na unidade da tabela do manual; o serviço converte e avisa quando cruza massa e volume. */
+    TableChoice organicMatter(InterpretationContext context);
+
+    TableChoice sulfur(InterpretationContext context);
+
+    /** B, Cu, Fe, Mn ou Zn, com o extrator padrão do manual como premissa. */
+    TableChoice micronutrient(InterpretedAttribute attribute, InterpretationContext context);
 }

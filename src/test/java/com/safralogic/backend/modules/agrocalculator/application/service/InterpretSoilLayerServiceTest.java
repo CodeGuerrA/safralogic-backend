@@ -34,6 +34,7 @@ import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilA
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 
@@ -100,6 +101,21 @@ class InterpretSoilLayerServiceTest {
         assertThat(k.className()).isEqualTo("Alto");
         assertThat(k.assumptions()).noneMatch(text -> text.contains("convertido"));
         assertThat(atributo(result, InterpretedAttribute.CALCIUM).className()).isEqualTo("Adequado");
+    }
+
+    @Test
+    void cerrado_oSDaCamada0a20UsaAMediaComA20a40DoMesmoLaudo() {
+        laudo("GO", "Soja", List.of(camada(11L).depthFromCm(0).depthToCm(20).sulfur(d("6"))
+                .phosphorus(d("8.6")).phosphorusMethod(NutrientExtractor.MEHLICH_1).clayPercent(d("42")).build(),
+                camada(12L).rowIndex(1).depthFromCm(20).depthToCm(40).sulfur(d("14")).build()));
+
+        SoilInterpretation result = service.interpret(14L, 11L, USER);
+
+        AttributeInterpretation s = atributo(result, InterpretedAttribute.SULFUR);
+        assertThat(s.value()).isEqualByComparingTo("10");
+        assertThat(s.className()).isEqualTo("Alto");
+        // AGROLAB: P 8,6 por Mehlich-1 com argila 42 % cai em 8,1 a 12,0 da Tabela 6: Adequado.
+        assertThat(atributo(result, InterpretedAttribute.PHOSPHORUS).className()).isEqualTo("Adequado");
     }
 
     @Test

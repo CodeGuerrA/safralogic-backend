@@ -1,15 +1,20 @@
 package com.safralogic.backend.modules.agrocalculator.application.service;
 
+import java.math.BigDecimal;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretedAttribute;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.ReportedExtractor;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.agrocalculator.domain.model.PrintedContent;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilExtendedContents;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpretation;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpretationRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilInterpretationService;
@@ -23,6 +28,7 @@ import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilA
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.SoilAnalysisErrorCode;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 
@@ -57,8 +63,8 @@ public class InterpretSoilLayerService {
                     "Camada " + layerId + " não é do laudo " + soilAnalysisId);
         }
         SoilAnalysis report = found.report();
-        Long sampleFieldId = SampleField.of(report, layer,
-                SampleField.isMultiSample(soilAnalysisFacade.listLayers(soilAnalysisId, userId)));
+        List<SoilAnalysisLayer> layers = soilAnalysisFacade.listLayers(soilAnalysisId, userId);
+        Long sampleFieldId = SampleField.of(report, layer, SampleField.isMultiSample(layers));
 
         Field reportField = fieldFacade.findFieldById(report.getFieldId(), userId);
         Farm farm = farmFacade.findFarmById(reportField.getFarmId(), userId);
@@ -68,7 +74,40 @@ public class InterpretSoilLayerService {
 
         return interpretationService.interpret(new SoilInterpretationRequest(SoilRegion.ofUf(farm.getState()),
                 layer.getDepthFromCm(), crop, layer.getCalcium(), layer.getMagnesium(), layer.getPotassium(),
-                layer.getSodium(), layer.getAluminum(), layer.getPotentialAcidity(), printed(layer)));
+                layer.getSodium(), layer.getAluminum(), layer.getPotentialAcidity(), printed(layer),
+                extended(layer, layers)));
+    }
+
+    /** O que a EXT-07 trouxe, com o S da camada de 20-40 cm do mesmo ponto (o Cerrado usa a média). */
+    private static SoilExtendedContents extended(SoilAnalysisLayer layer, List<SoilAnalysisLayer> layers) {
+        return new SoilExtendedContents(layer.getClayPercent(), layer.getPhosphorus(),
+                extractor(layer.getPhosphorusMethod()), extractor(layer.getPotassiumMethod()),
+                layer.getOrganicMatter(),
+                layer.getOrganicMatterUnit() == null ? null
+                        : InterpretationUnit.valueOf(layer.getOrganicMatterUnit().name()),
+                layer.getSulfur(), subsoilSulfur(layer, layers), layer.getBoron(), layer.getCopper(), layer.getIron(),
+                layer.getManganese(), layer.getZinc());
+    }
+
+    private static ReportedExtractor extractor(NutrientExtractor extractor) {
+        return extractor == null ? null : ReportedExtractor.valueOf(extractor.name());
+    }
+
+    /** Só para a camada de 0-20 cm: a de 20-40 cm da mesma amostra, se o laudo a traz. */
+    private static BigDecimal subsoilSulfur(SoilAnalysisLayer layer, List<SoilAnalysisLayer> layers) {
+        if (!isDepth(layer, 0, 20)) {
+            return null;
+        }
+        return layers.stream()
+                .filter(other -> isDepth(other, 20, 40) && Objects.equals(other.getSampleLabel(), layer.getSampleLabel()))
+                .map(SoilAnalysisLayer::getSulfur)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static boolean isDepth(SoilAnalysisLayer layer, int from, int to) {
+        return Integer.valueOf(from).equals(layer.getDepthFromCm()) && Integer.valueOf(to).equals(layer.getDepthToCm());
     }
 
     private static Map<InterpretedAttribute, PrintedContent> printed(SoilAnalysisLayer layer) {
