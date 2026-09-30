@@ -147,6 +147,13 @@ public class SoilAnalysisLayerJpaEntity {
     @Column(name = "silt_percent", precision = 6, scale = 3)
     private BigDecimal siltPercent;
 
+    // EXT-05: rastreabilidade da linha no PDF.
+    @Column(name = "page_number")
+    private Integer pageNumber;
+
+    @Column(name = "source_row_label", length = 200)
+    private String sourceRowLabel;
+
     @Convert(converter = ConsistencyStatusConverter.class)
     @Column(name = "consistency_status", length = 20)
     private ConsistencyStatus consistencyStatus;

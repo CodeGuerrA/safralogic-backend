@@ -25,6 +25,12 @@ class SoilReportExtractionPromptTest {
     }
 
     @Test
+    void pedeAPaginaEORotuloDeCadaLinha() {
+        // EXT-05: para achar no PDF de onde veio cada linha.
+        assertThat(text).contains("pageNumber").contains("sourceRowLabel");
+    }
+
+    @Test
     void osExemplosNaoRepetemOsNumerosDoDatasetOuro() {
         // AGROLAB tem K 94 e argila 420; os exemplos não podem ensinar a resposta do teste.
         assertThat(text).doesNotContain(" 94 ").doesNotContain("420");

@@ -38,6 +38,8 @@ public record SoilAnalysisLayerResponse(
         @Schema(description = "Zinco, em mg/dm³") BigDecimal zinc,
         @Schema(description = "Areia, em %") BigDecimal sandPercent,
         @Schema(description = "Silte, em %") BigDecimal siltPercent,
+        @Schema(description = "Página do laudo em que a linha está, a partir de 1", example = "1") Integer pageNumber,
+        @Schema(description = "Rótulo da linha como impresso no laudo", example = "0-20 cm") String sourceRowLabel,
         @Schema(description = "Conferência da camada: OK, DIVERGENT, NOT_POSSIBLE ou OUT_OF_RANGE (vale o mais grave)", example = "OK") String consistencyStatus,
         @Schema(description = "Maior divergência relativa entre os índices conferidos, em %") BigDecimal maxDivergencePct,
         @Schema(description = "Conferência por índice (SB, T, V% e m%); ausente nas camadas extraídas antes desta conferência") List<IndexCheckResponse> indexChecks,

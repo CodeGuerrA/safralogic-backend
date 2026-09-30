@@ -51,7 +51,8 @@
       "manganese": null,
       "zinc": null,
       "sand": null,
-      "silt": null
+      "silt": null,
+      "pageNumber": 1
     },
     {
       "sampleLabel": null,
@@ -101,7 +102,8 @@
       "manganese": null,
       "zinc": null,
       "sand": null,
-      "silt": null
+      "silt": null,
+      "pageNumber": 1
     }
   ]
 }

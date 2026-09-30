@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 public final class SoilReportExtractionPrompt {
 
     /** A versão em uso; muda junto com o nome do arquivo. */
-    public static final String VERSION = "v2";
+    public static final String VERSION = "v3";
     private static final String RESOURCE = "/prompts/soil-report-extraction-" + VERSION + ".st";
     private static final String HEADER_END = "\n---\n";
 

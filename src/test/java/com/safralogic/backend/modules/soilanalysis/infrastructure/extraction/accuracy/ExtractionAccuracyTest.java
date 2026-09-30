@@ -35,7 +35,7 @@ class ExtractionAccuracyTest {
         return new ExtractedLayer(null, from, from == null ? null : from + 20, cmolc(calcium), cmolc("0.74"), potassium,
                 sodium == null ? null : cmolc(sodium), cmolc("0.31"), cmolc("5.8"),
                 new ExtractedClay(d("420"), ClayReportedUnit.G_KG), d("5.2"), null, d("24.0"), d("8.6"), d("2.93"),
-                d("8.73"), d("33.6"), d("9.6"), null, null, null, null, null, null, null, null, null, null, null, null);
+                d("8.73"), d("33.6"), d("9.6"), null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static ExtractedSoilReport laudo(ExtractedLayer... camadas) {
@@ -54,8 +54,8 @@ class ExtractionAccuracyTest {
                 laudo(camada("1.95", K_94_MG, 0, null)));
 
         assertThat(checks).isNotEmpty().allMatch(FieldCheck::correct);
-        // 6 teores + 10 unidades + identificação (3) + 14 outros + 4 índices impressos + 2 extratores.
-        assertThat(checks).hasSize(39);
+        // 6 teores + 10 unidades + identificação (4, com a página) + 14 outros + 4 índices + 2 extratores.
+        assertThat(checks).hasSize(40);
     }
 
     @Test
@@ -107,8 +107,8 @@ class ExtractionAccuracyTest {
         List<FieldCheck> faltou = ExtractionAccuracy.compare("a", duas, uma);
         List<FieldCheck> sobrou = ExtractionAccuracy.compare("a", uma, duas);
 
-        assertThat(faltou.stream().filter(c -> c.layer() == 1)).hasSize(39).noneMatch(FieldCheck::correct);
-        assertThat(sobrou.stream().filter(c -> c.layer() == 1)).hasSize(39).noneMatch(FieldCheck::correct);
+        assertThat(faltou.stream().filter(c -> c.layer() == 1)).hasSize(40).noneMatch(FieldCheck::correct);
+        assertThat(sobrou.stream().filter(c -> c.layer() == 1)).hasSize(40).noneMatch(FieldCheck::correct);
     }
 
     @Test

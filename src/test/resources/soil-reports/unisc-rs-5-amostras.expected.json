@@ -51,7 +51,8 @@
       "manganese": 30,
       "zinc": 5.3,
       "sand": null,
-      "silt": null
+      "silt": null,
+      "pageNumber": 1
     },
     {
       "sampleLabel": "122914/19",
@@ -101,7 +102,8 @@
       "manganese": 32,
       "zinc": 1.3,
       "sand": null,
-      "silt": null
+      "silt": null,
+      "pageNumber": 1
     },
     {
       "sampleLabel": "122915/19",
@@ -151,7 +153,8 @@
       "manganese": 32,
       "zinc": 1.2,
       "sand": null,
-      "silt": null
+      "silt": null,
+      "pageNumber": 1
     },
     {
       "sampleLabel": "122916/19",
@@ -201,7 +204,8 @@
       "manganese": 35,
       "zinc": 1.7,
       "sand": null,
-      "silt": null
+      "silt": null,
+      "pageNumber": 1
     },
     {
       "sampleLabel": "122917/19",
@@ -251,7 +255,8 @@
       "manganese": 30,
       "zinc": 0.9,
       "sand": null,
-      "silt": null
+      "silt": null,
+      "pageNumber": 1
     }
   ]
 }

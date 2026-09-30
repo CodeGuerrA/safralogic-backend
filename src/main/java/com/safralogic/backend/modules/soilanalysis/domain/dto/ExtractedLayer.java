@@ -47,5 +47,9 @@ public record ExtractedLayer(
         BigDecimal zinc,
         /** Areia e silte como impressos, em % ou g/kg, como a argila. */
         ExtractedClay sand,
-        ExtractedClay silt) {
+        ExtractedClay silt,
+        /** Página do laudo em que a linha está, a partir de 1 (EXT-05). */
+        Integer pageNumber,
+        /** O rótulo da linha como impresso ("0-20 cm", "122913/19"), para achar a linha no PDF. */
+        String sourceRowLabel) {
 }

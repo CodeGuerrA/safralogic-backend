@@ -221,6 +221,8 @@ public class ExtractSoilAnalysisService {
                 .zinc(camada.zinc())
                 .sandPercent(emPorcentagem(camada.sand()))
                 .siltPercent(emPorcentagem(camada.silt()))
+                .pageNumber(camada.pageNumber())
+                .sourceRowLabel(truncado(camada.sourceRowLabel()))
                 .consistencyStatus(ConsistencyStatus.ofLayer(reconciliation.status(), !foraDaFaixa.isEmpty()))
                 .maxDivergencePct(reconciliation.maxDivergencePct())
                 .indexChecks(reconciliation.checks())
@@ -234,6 +236,11 @@ public class ExtractSoilAnalysisService {
         if (gravado != null) {
             leituras.put(campo, new LayerReading(lido.value(), LayerReadingConverter.of(lido.unit())));
         }
+    }
+
+    /** O rótulo da linha cabe na coluna (200); o modelo não deveria mandar mais, mas não quebra a leitura. */
+    private static String truncado(String rotulo) {
+        return rotulo == null || rotulo.length() <= 200 ? rotulo : rotulo.substring(0, 200);
     }
 
     /** Teor lido sem extrator vira UNKNOWN: o método nunca é presumido (EXT-07). */

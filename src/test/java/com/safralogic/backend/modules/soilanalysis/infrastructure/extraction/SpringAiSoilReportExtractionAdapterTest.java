@@ -72,8 +72,8 @@ class SpringAiSoilReportExtractionAdapterTest {
         ExtractedSoilReport report = adapterOver(model).extract(onePagePdf());
 
         assertThat(report.layers()).hasSize(1);
-        // EXT-06: a leitura sai carimbada com a versão do prompt, e o sistema é o do arquivo v2.
-        assertThat(report.promptVersion()).isEqualTo("v2");
+        // EXT-06: a leitura sai carimbada com a versão do prompt em uso (v3 desde a EXT-05).
+        assertThat(report.promptVersion()).isEqualTo(SoilReportExtractionPrompt.VERSION);
         assertThat(model.prompts().get(0).getSystemMessage().getText()).contains("columnHeaders");
         assertThat(model.prompts()).hasSize(2);
         assertThat(model.prompts()).extracting(SpringAiSoilReportExtractionAdapterTest::mediaType)

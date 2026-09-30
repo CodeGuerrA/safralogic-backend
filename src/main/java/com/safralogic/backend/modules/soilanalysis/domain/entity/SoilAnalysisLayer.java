@@ -64,6 +64,9 @@ public class SoilAnalysisLayer {
     private BigDecimal zinc;
     private BigDecimal sandPercent;
     private BigDecimal siltPercent;
+    // EXT-05: de onde, no PDF, veio a linha.
+    private Integer pageNumber;
+    private String sourceRowLabel;
     private ConsistencyStatus consistencyStatus;
     private BigDecimal maxDivergencePct;
     private List<IndexCheck> indexChecks;

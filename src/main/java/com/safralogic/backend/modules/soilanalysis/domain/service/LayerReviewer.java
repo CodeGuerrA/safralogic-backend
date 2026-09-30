@@ -147,7 +147,8 @@ public class LayerReviewer {
                 printed.sumOfBases(), printed.totalCec(), printed.baseSaturation(), printed.aluminumSaturation(),
                 layer.getPhosphorusMethod(), layer.getPotassiumMethod(), layer.getOrganicMatterUnit(),
                 layer.getPhCacl2(), layer.getSulfur(), layer.getBoron(), layer.getCopper(), layer.getIron(),
-                layer.getManganese(), layer.getZinc(), percent(layer.getSandPercent()), percent(layer.getSiltPercent()));
+                layer.getManganese(), layer.getZinc(), percent(layer.getSandPercent()), percent(layer.getSiltPercent()),
+                layer.getPageNumber(), layer.getSourceRowLabel());
     }
 
     private static ExtractedClay percent(BigDecimal fraction) {

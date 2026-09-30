@@ -121,6 +121,10 @@ public final class ExtractionAccuracy {
         Integer gotFrom = read == null ? null : read.depthFromCm();
         checks.add(check(caseId, index, "depthFromCm", FieldGroup.IDENTIFICATION, wantFrom, gotFrom,
                 paired && Objects.equals(wantFrom, gotFrom)));
+        Integer wantPage = wanted == null ? null : wanted.pageNumber();
+        Integer gotPage = read == null ? null : read.pageNumber();
+        checks.add(check(caseId, index, "pageNumber", FieldGroup.IDENTIFICATION, wantPage, gotPage,
+                paired && Objects.equals(wantPage, gotPage)));
         Integer wantTo = wanted == null ? null : wanted.depthToCm();
         Integer gotTo = read == null ? null : read.depthToCm();
         checks.add(check(caseId, index, "depthToCm", FieldGroup.IDENTIFICATION, wantTo, gotTo,
