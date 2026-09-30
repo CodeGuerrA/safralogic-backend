@@ -1,0 +1,83 @@
+{
+  "labName": "AGROLAB CERRADO",
+  "reportDate": "25/08/2026",
+  "protocol": "2026-1177",
+  "layers": [
+    {
+      "sampleLabel": null,
+      "depthFromCm": 0,
+      "depthToCm": 20,
+      "calcium": {
+        "value": 1.95,
+        "unit": "CMOLC_DM3"
+      },
+      "magnesium": {
+        "value": 0.74,
+        "unit": "CMOLC_DM3"
+      },
+      "potassium": {
+        "value": 94,
+        "unit": "MG_DM3"
+      },
+      "sodium": null,
+      "aluminum": {
+        "value": 0.31,
+        "unit": "CMOLC_DM3"
+      },
+      "potentialAcidity": {
+        "value": 5.8,
+        "unit": "CMOLC_DM3"
+      },
+      "clay": {
+        "value": 420,
+        "unit": "G_KG"
+      },
+      "phWater": 5.2,
+      "smpIndex": null,
+      "organicMatter": 24.0,
+      "phosphorus": 8.6,
+      "declaredSumOfBases": 2.93,
+      "declaredTotalCec": 8.73,
+      "declaredBaseSaturation": 33.6,
+      "declaredAluminumSaturation": 9.6
+    },
+    {
+      "sampleLabel": null,
+      "depthFromCm": 20,
+      "depthToCm": 40,
+      "calcium": {
+        "value": 0.88,
+        "unit": "CMOLC_DM3"
+      },
+      "magnesium": {
+        "value": 0.29,
+        "unit": "CMOLC_DM3"
+      },
+      "potassium": {
+        "value": 47,
+        "unit": "MG_DM3"
+      },
+      "sodium": null,
+      "aluminum": {
+        "value": 0.97,
+        "unit": "CMOLC_DM3"
+      },
+      "potentialAcidity": {
+        "value": 4.9,
+        "unit": "CMOLC_DM3"
+      },
+      "clay": {
+        "value": 445,
+        "unit": "G_KG"
+      },
+      "phWater": 4.7,
+      "smpIndex": null,
+      "organicMatter": 15.0,
+      "phosphorus": 3.2,
+      "declaredSumOfBases": 1.29,
+      "declaredTotalCec": 6.19,
+      "declaredBaseSaturation": 20.8,
+      "declaredAluminumSaturation": 42.9
+    }
+  ]
+}

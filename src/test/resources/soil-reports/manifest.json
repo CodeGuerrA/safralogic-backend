@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "unisc-rs-5-amostras",
+      "pdf": "unisc-rs-5-amostras.pdf",
+      "expected": "unisc-rs-5-amostras.expected.json",
+      "covers": [
+        "RS/SC com índice SMP",
+        "amostra numerada sem profundidade",
+        "2 páginas",
+        "laudo real anonimizado"
+      ]
+    },
+    {
+      "id": "agrolab-cerrado-2-camadas",
+      "pdf": "agrolab-cerrado-2-camadas.pdf",
+      "expected": "agrolab-cerrado-2-camadas.expected.json",
+      "covers": [
+        "Cerrado em cmolc/dm³ e Mehlich-1",
+        "camadas por profundidade",
+        "argila em g/kg",
+        "laudo de teste (fictício)"
+      ]
+    },
+    {
+      "id": "agrolab-cerrado-2-camadas-escaneado",
+      "pdf": "agrolab-cerrado-2-camadas-escaneado.pdf",
+      "expected": "agrolab-cerrado-2-camadas.expected.json",
+      "covers": [
+        "laudo escaneado (só imagem, sem texto)"
+      ]
+    }
+  ]
+}
