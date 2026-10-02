@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.agrocalculator.infrastructure.repository.adapter;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -48,6 +49,13 @@ public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePor
     }
 
     @Override
+    public List<SoilCalculation> listAllByField(Long fieldId) {
+        return repository.findAllByFieldIdOrderByCreatedAtDescIdDesc(fieldId).stream()
+                .map(mapper::toDomainEntity)
+                .toList();
+    }
+
+    @Override
     public Optional<SoilCalculation> findById(Long id) {
         return repository.findById(id).map(mapper::toDomainEntity);
     }
@@ -55,5 +63,11 @@ public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePor
     @Override
     public void delete(Long id) {
         repository.deleteById(id);
+    }
+
+    @Override
+    public void deleteGeneratedAutomatically(Long soilAnalysisId) {
+        long removed = repository.deleteBySoilAnalysisIdAndGeneratedAutomaticallyTrue(soilAnalysisId);
+        log.debug("Cálculos automáticos trocados: soilAnalysisId={}, removidos={}", soilAnalysisId, removed);
     }
 }

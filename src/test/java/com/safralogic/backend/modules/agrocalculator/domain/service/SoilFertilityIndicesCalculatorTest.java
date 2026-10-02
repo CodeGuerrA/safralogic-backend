@@ -12,6 +12,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculatio
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AluminumSaturationClass;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SodiumSaturationClass;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 
@@ -43,6 +44,49 @@ class SoilFertilityIndicesCalculatorTest {
         assertThat(indices.totalCec()).isEqualByComparingTo("7.00");
         assertThat(indices.baseSaturation()).isEqualByComparingTo("42.9");
         assertThat(indices.aluminumSaturation()).isEqualByComparingTo("11.8");
+    }
+
+    /*
+     * Fita dos índices, cada passo com o item do Manual de Métodos (Embrapa, 2017).
+     * SB 3; t 3,4; T 7; V = 100 × 3 / 7 = 42,857… → 42,9; m = 100 × 0,4 / 3,4 =
+     * 11,764… → 11,8. Sem sódio no laudo, sem passo de PST.
+     */
+    @Test
+    void calculate_passoAPasso_citaOItemDoManualEmCadaIndice() {
+        SoilFertilityIndices indices = calculator.calculate(sampleInCmolc());
+
+        assertThat(indices.steps()).extracting(CalculationStep::label).containsExactly(
+                "Soma de bases (SB)", "CTC efetiva (t)", "CTC a pH 7,0 (T)",
+                "Saturação por bases (V%)", "Saturação por alumínio (m%)");
+        assertThat(indices.steps()).extracting(CalculationStep::substitution).containsExactly(
+                "2 + 0,8 + 0,2 = 3,00",
+                "3 + 0,4 = 3,40",
+                "3 + 4 = 7,00",
+                "100 × 3 / 7 = 42,8571 → 42,9",
+                "100 × 0,4 / 3,4 = 11,7647 → 11,8");
+        assertThat(indices.steps()).extracting(CalculationStep::reference).containsExactly(
+                "Embrapa (2017), item 6.2", "Embrapa (2017), item 6.3", "Embrapa (2017), item 6.4",
+                "Embrapa (2017), item 6.5", "Embrapa (2017), item 7.2");
+    }
+
+    /* Laudo em mmolc/dm³: a fita mostra a conversão antes da primeira conta. */
+    @Test
+    void calculate_passoAPasso_laudoEmMmolc_mostraAConversao() {
+        SoilSample inMmolc = new SoilSample(
+                new BigDecimal("20"), new BigDecimal("8"), new BigDecimal("2"),
+                new BigDecimal("0.5"), new BigDecimal("4"), new BigDecimal("40"), CationUnit.MMOLC_DM3);
+
+        SoilFertilityIndices indices = calculator.calculate(inMmolc);
+
+        assertThat(indices.steps().get(0).label()).isEqualTo("Teores em cmolc/dm³");
+        assertThat(indices.steps().get(0).substitution())
+                .isEqualTo("Ca 20 → 2; Mg 8 → 0,8; K 2 → 0,2; Na 0,5 → 0,05; Al 4 → 0,4; H+Al 40 → 4");
+        assertThat(indices.steps().get(1).substitution()).isEqualTo("2 + 0,8 + 0,2 + 0,05 = 3,05");
+        assertThat(indices.steps()).extracting(CalculationStep::label)
+                .contains("Saturação por sódio (PST)");
+        // PST = 100 × 0,05 / 7,05 = 0,7092… → 0,7 (Doc. 206)
+        assertThat(indices.steps().get(indices.steps().size() - 1).substitution())
+                .isEqualTo("100 × 0,05 / 7,05 = 0,7092 → 0,7");
     }
 
     @Test

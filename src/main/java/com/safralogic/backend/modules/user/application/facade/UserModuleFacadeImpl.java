@@ -97,11 +97,11 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
     }
 
     @Override
-    public void setPermanentPassword(String userId, String newPassword) {
+    public void setFirstAccessPassword(String userId, String temporaryPassword, String newPassword) {
         log.info("Facade: Solicitacao de definicao de senha permanente recebida.");
         log.debug(USER_ID_LOG, userId);
 
-        userPermanentPasswordService.setPermanentPassword(userId, newPassword);
+        userPermanentPasswordService.setFirstAccessPassword(userId, temporaryPassword, newPassword);
     }
 
     @Override

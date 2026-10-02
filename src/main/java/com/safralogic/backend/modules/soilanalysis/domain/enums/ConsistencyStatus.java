@@ -16,5 +16,13 @@ public enum ConsistencyStatus {
     /** O laudo não declara os índices, ou faltam teores para recalcular. */
     NOT_POSSIBLE,
     /** Algum valor lido está fora da faixa plausível (PlausibleRange): unidade ou coluna suspeita. */
-    OUT_OF_RANGE
+    OUT_OF_RANGE;
+
+    /**
+     * Status da camada: valor impossível explica a divergência dos índices, então
+     * prevalece sobre ela. Um lugar só para a leitura do laudo e para a revisão.
+     */
+    public static ConsistencyStatus ofLayer(ConsistencyStatus reconciliation, boolean anyOutOfRange) {
+        return anyOutOfRange ? OUT_OF_RANGE : reconciliation;
+    }
 }

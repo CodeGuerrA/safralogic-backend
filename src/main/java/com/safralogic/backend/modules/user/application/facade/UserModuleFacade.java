@@ -47,12 +47,14 @@ public interface UserModuleFacade {
     User updateUserEmail(String userId, String email);
 
     /**
-     * Define uma senha permanente para um usuário existente.
+     * Primeiro acesso: troca a senha temporária pela permanente, com a senha
+     * temporária como prova de posse da conta.
      *
-     * @param userId      ID do usuário
-     * @param newPassword nova senha permanente
+     * @param userId            ID do usuário
+     * @param temporaryPassword senha temporária recebida na criação
+     * @param newPassword       nova senha permanente
      */
-    void setPermanentPassword(String userId, String newPassword);
+    void setFirstAccessPassword(String userId, String temporaryPassword, String newPassword);
 
     /**
      * Atribui uma role a um usuario existente.

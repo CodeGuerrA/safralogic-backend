@@ -5,12 +5,16 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.SoilAnalysisErrorCode;
+import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionQualityPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisDeletePort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisFindPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
@@ -25,7 +29,12 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 public class SoilAnalysisPersistenceAdapter
-        implements SoilAnalysisSavePort, SoilAnalysisFindPort, SoilAnalysisListPort, SoilAnalysisDeletePort {
+        implements SoilAnalysisSavePort, SoilAnalysisFindPort, SoilAnalysisListPort, SoilAnalysisDeletePort,
+        ExtractionQualityPort {
+
+    /** Leitura suspeita de uma camada: índices que não batem ou valor fora da faixa. */
+    private static final List<ConsistencyStatus> SUSPECT = List.of(ConsistencyStatus.DIVERGENT,
+            ConsistencyStatus.OUT_OF_RANGE);
 
     private final SoilAnalysisRepository repository;
     private final SoilAnalysisPersistenceMapper mapper;
@@ -39,6 +48,17 @@ public class SoilAnalysisPersistenceAdapter
             log.error("Erro ao salvar análise de solo: {}", e.getMessage(), e);
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED,
                     "Erro ao salvar análise de solo", e);
+        }
+    }
+
+    @Override
+    public Optional<SoilAnalysis> findByObjectKey(String objectKey) {
+        try {
+            return repository.findFirstByObjectKey(objectKey).map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro ao buscar análise de solo pela chave do PDF", e);
+            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
+                    "Erro ao buscar análise de solo pela chave do PDF", e);
         }
     }
 
@@ -67,6 +87,11 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
+    public Page<SoilAnalysis> listByCycleOrLinkedField(Long cycleId, Long fieldId, Pageable pageable) {
+        return repository.findAllByCycleIdOrLinkedFieldId(cycleId, fieldId, pageable).map(mapper::toDomainEntity);
+    }
+
+    @Override
     public List<SoilAnalysis> listByCycle(Long cycleId) {
         log.debug("Listando todas as análises de solo por ciclo (List): cycleId={}", cycleId);
         try {
@@ -90,5 +115,14 @@ public class SoilAnalysisPersistenceAdapter
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_DELETE_FAILED,
                     "Erro ao deletar análise de solo: id=" + id, e);
         }
+    }
+
+    @Override
+    public List<Boolean> recentDivergence(String labName, int limit) {
+        if (labName == null || labName.isBlank()) {
+            return List.of();
+        }
+        return repository.findRecentLayerStatusMatches(labName, ExtractionStatus.EXTRACTED, SUSPECT,
+                PageRequest.of(0, limit));
     }
 }

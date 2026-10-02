@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.cycle.api.dto.response.CycleResponse;
@@ -43,11 +45,12 @@ public class CycleController {
                         @ApiResponse(responseCode = "422", description = "Talhão sem cultura definida", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<CycleResponse> createCycle(
-                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long fieldId) {
+                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long fieldId,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Recebida requisicao de criacao de ciclo: fieldId={}", fieldId);
 
-                Cycle saved = cycleModuleFacade.createCycle(new CreateCycleDomainRequest(fieldId));
+                Cycle saved = cycleModuleFacade.createCycle(new CreateCycleDomainRequest(fieldId), jwt.getSubject());
                 CycleResponse response = cycleApiMapper.toResponse(saved);
 
                 log.info("Ciclo criado: id={}, nome='{}'", saved.getId(), saved.getName());
@@ -62,11 +65,12 @@ public class CycleController {
                         @ApiResponse(responseCode = "409", description = "Ciclo já está encerrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<CycleResponse> finalizeCycle(
-                        @Parameter(description = "ID do ciclo", example = "1", required = true) @PathVariable Long id) {
+                        @Parameter(description = "ID do ciclo", example = "1", required = true) @PathVariable Long id,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Recebida requisicao de finalizacao de ciclo: id={}", id);
 
-                Cycle completed = cycleModuleFacade.completeCycle(new CompleteCycleDomainRequest(id));
+                Cycle completed = cycleModuleFacade.completeCycle(new CompleteCycleDomainRequest(id), jwt.getSubject());
                 CycleResponse response = cycleApiMapper.toResponse(completed);
 
                 log.info("Ciclo finalizado: id={}, endDate={}", id, completed.getEndDate());
@@ -80,10 +84,11 @@ public class CycleController {
                         @ApiResponse(responseCode = "404", description = "Ciclo não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<CycleResponse> findCycleById(
-                        @Parameter(description = "ID do ciclo", example = "1", required = true) @PathVariable Long cycleId) {
+                        @Parameter(description = "ID do ciclo", example = "1", required = true) @PathVariable Long cycleId,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.debug("Recebida requisicao de busca de ciclo: cycleId={}", cycleId);
-                CycleResponse response = cycleApiMapper.toResponse(cycleModuleFacade.findById(cycleId));
+                CycleResponse response = cycleApiMapper.toResponse(cycleModuleFacade.findById(cycleId, jwt.getSubject()));
                 return ResponseEntity.ok(response);
         }
 
@@ -94,11 +99,12 @@ public class CycleController {
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<List<CycleResponse>> listCyclesByField(
-                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long fieldId) {
+                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long fieldId,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.debug("Recebida requisicao de historico de ciclos: fieldId={}", fieldId);
 
-                List<Cycle> cycles = cycleModuleFacade.listCyclesByField(fieldId);
+                List<Cycle> cycles = cycleModuleFacade.listCyclesByField(fieldId, jwt.getSubject());
                 List<CycleResponse> response = cycles.stream().map(cycleApiMapper::toResponse).toList();
 
                 return ResponseEntity.ok(response);

@@ -75,23 +75,9 @@ public class ReportController {
         // busca sob demanda no preview ou no download. Trafegar o arquivo aqui
         // seria mandá-lo duas vezes para quem só quer ver a linha na lista.
         Report report = storeGeneratedReportService.archive(request, pdfContent, buildFileName(request), userId,
-                resolveUserName(jwt));
+                JwtDisplayName.of(jwt));
 
         return ResponseEntity.status(HttpStatus.CREATED).body(ReportResponseDTO.from(report));
-    }
-
-    /**
-     * Nome de exibição vindo do próprio token — sem consulta extra. Cai para o
-     * subject só para nunca gravar nulo; nesse caso a tela mostra o id, que é
-     * feio mas honesto, em vez de um nome inventado.
-     */
-    private String resolveUserName(Jwt jwt) {
-        String name = jwt.getClaimAsString("name");
-        if (name != null && !name.isBlank()) {
-            return name;
-        }
-        String username = jwt.getClaimAsString("preferred_username");
-        return (username != null && !username.isBlank()) ? username : jwt.getSubject();
     }
 
     @GetMapping

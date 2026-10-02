@@ -1,6 +1,5 @@
 package com.safralogic.backend.modules.ai.application.worker.agronomy;
 
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -10,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
@@ -120,7 +120,7 @@ public class SimpleAgroWorker {
     }
 
     public Flux<String> query(String message, String userId) {
-        String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
+        String prompt = SYSTEM_PROMPT;
         String requestId = UUID.randomUUID().toString();
         Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
         toolCallEventBus.register(requestId, toolEvents);
@@ -129,7 +129,7 @@ public class SimpleAgroWorker {
                 .system(prompt)
                 .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "SIMPLE_AGRO_" + userId))
                 .user(message)
-                .toolContext(Map.of("requestId", requestId, "userId", userId))
+                .toolContext(ExtractUtils.toolContext(requestId, userId))
                 .stream()
                 .content()
                 .doOnNext(chunk -> {

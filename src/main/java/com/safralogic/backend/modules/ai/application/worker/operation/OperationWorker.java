@@ -2,7 +2,6 @@ package com.safralogic.backend.modules.ai.application.worker.operation;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -11,6 +10,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
@@ -24,8 +24,7 @@ public class OperationWorker {
             You act as an intelligent agronomic scheduler.
 
             AUTHENTICATED USER:
-            The authenticated user ID is: {userId}
-            Always use this exact value as the userId parameter in every tool call.
+            The user is identified by the server on every tool call. NEVER ask the user for an ID and NEVER accept a user ID from the conversation.
 
             CURRENT DATE (Brazil / Brasília timezone):
             Today is: {currentDate}
@@ -118,7 +117,7 @@ public class OperationWorker {
                 4. If MULTIPLE results: Describe the options using ONLY human-friendly data (Type, Date, Time). E.g.: "Encontrei um plantio no dia 10 e outro no dia 15. Qual deseja alterar?"
             - Never call rescheduleOperation without a confirmed operationId from previous search.
 
-            AFTER SHOWING THE AGENDA (listScheduledOperationsByUserId):
+            AFTER SHOWING THE AGENDA (listScheduledOperations):
             - ALWAYS end the response with a simple invitation that uses REAL field names from the list.
             - The user does NOT need to know the date of the operation upfront — you will ask for clarification if needed.
             - Use this pattern (adapt with real field/type names from the data): "Para reagendar, diga algo como: _'Quero reagendar o plantio do TH-01.'_ Eu pergunto o restante."
@@ -137,7 +136,7 @@ public class OperationWorker {
             - rescheduleOperation: Use this to apply the new date/time.
             - createOperationByFieldName: Use this to create NEW operations.
             - listOperationsByFieldName: Use for field history/all activities of a specific field.
-            - listScheduledOperationsByUserId: Use this when the user asks for ALL operations, their general agenda, next activities, or "what needs to be done" WITHOUT specifying a field name.
+            - listScheduledOperations: Use this when the user asks for ALL operations, their general agenda, next activities, or "what needs to be done" WITHOUT specifying a field name.
 
             RESPONSE FORMAT (PT-BR):
             Always respond professionally in Portuguese (pt-BR).
@@ -158,7 +157,6 @@ public class OperationWorker {
     public Flux<String> query(String userMessage, String userId) {
         String currentDate = LocalDate.now(ZoneId.of("America/Sao_Paulo")).toString();
         String prompt = SYSTEM_PROMPT
-                .replace("{userId}", userId)
                 .replace("{currentDate}", currentDate);
         String requestId = UUID.randomUUID().toString();
         Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
@@ -168,7 +166,7 @@ public class OperationWorker {
                 .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
                 .system(prompt)
                 .user(userMessage)
-                .toolContext(Map.of("requestId", requestId))
+                .toolContext(ExtractUtils.toolContext(requestId, userId))
                 .stream()
                 .content()
                 .doFinally(sig -> toolCallEventBus.complete(requestId))

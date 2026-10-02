@@ -50,9 +50,14 @@ public record SoilSample(
         return aluminum == null ? null : sumOfBases().add(inCmolc(aluminum));
     }
 
+    /** Acidez potencial (H+Al) em cmolc/dm3, a unidade das contas. */
+    public BigDecimal potentialAcidityInCmolc() {
+        return inCmolc(potentialAcidity);
+    }
+
     /** CTC total a pH 7,0 (T). */
     public BigDecimal totalCec() {
-        return sumOfBases().add(inCmolc(potentialAcidity));
+        return sumOfBases().add(potentialAcidityInCmolc());
     }
 
     public BigDecimal baseSaturation() {

@@ -1,6 +1,9 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.extraction;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ResponseEntity;
+import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.content.Media;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ByteArrayResource;
@@ -36,26 +39,8 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
      */
     private static final int MAX_SCHEMA_RETRIES = 2;
 
-    private static final String PROMPT = """
-            You read Brazilian soil analysis lab reports and return their values.
-
-            Rules:
-            - Return ONE ENTRY PER RESULT ROW of the report, in the order they appear.
-            - A row may be a sampling DEPTH (e.g. 0-20, 20-40 cm) or a numbered SAMPLE
-              (e.g. 122913/19). When the row is a depth, fill depthFromCm and depthToCm.
-              When the row is a sample, fill sampleLabel and leave both depths null.
-              NEVER invent a depth that the report does not state.
-            - For every cation concentration return the value EXACTLY as printed and the
-              unit as printed: CMOLC_DM3, MMOLC_DM3 or MG_DM3. NEVER convert a value.
-            - Clay is reported in PERCENT or G_KG; return the printed value and its unit.
-            - If the report prints the computed indices (SB, CTC/T, V%, m%), return them in
-              the declared* fields exactly as printed. If it does not print them, leave
-              those fields null.
-            - Southern Brazilian reports (RS/SC) print an "Índice SMP" column: return it in
-              smpIndex. Reports from other regions do not have it; leave it null.
-            - A field that does not appear in the report is null. Never invent a value,
-              never estimate, never fill a gap with a typical value.
-            """;
+    /** O prompt versionado em src/main/resources/prompts (EXT-06); o texto antigo está no changelog. */
+    private static final SoilReportExtractionPrompt PROMPT = SoilReportExtractionPrompt.load();
 
     private final ChatClient ocrAgent;
     private final PdfNormalizer normalizer;
@@ -82,7 +67,7 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
         byte[] normalizado = normalizer.normalize(pdfBytes);
 
         try {
-            return lerComoPdf(normalizado);
+            return lerComoPdf(normalizado).withPromptVersion(SoilReportExtractionPrompt.VERSION);
         } catch (RuntimeException falhaNoPdf) {
             // Se a API recusou o arquivo, retentar a MESMA chamada não adianta: a
             // segunda tentativa vai por outro caminho — cada página como imagem, que
@@ -91,27 +76,27 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
             // pelo SoilReportOutputValidationAdvisor; chega aqui só se não corrigiu.
             log.warn("Leitura como PDF falhou ({}); caindo para imagem por página",
                     falhaNoPdf.getMessage());
-            return lerComoImagens(normalizado);
+            return lerComoImagens(normalizado).withPromptVersion(SoilReportExtractionPrompt.VERSION);
         }
     }
 
     private ExtractedSoilReport lerComoPdf(byte[] pdfBytes) {
-        return ocrAgent.prompt()
-                .system(PROMPT)
+        return comUsoNoLog(ocrAgent.prompt()
+                .system(PROMPT.text())
                 .advisors(outputValidation)
                 .user(u -> u
                         .text("Extract every sampling depth from this soil analysis report.")
                         .media(new Media(PDF, new ByteArrayResource(pdfBytes))))
                 .call()
-                .entity(ExtractedSoilReport.class);
+                .responseEntity(ExtractedSoilReport.class));
     }
 
     private ExtractedSoilReport lerComoImagens(byte[] pdfBytes) {
         List<byte[]> paginas = pageRenderer.renderPages(pdfBytes);
         log.info("Lendo o laudo como {} imagem(ns)", paginas.size());
 
-        return ocrAgent.prompt()
-                .system(PROMPT)
+        return comUsoNoLog(ocrAgent.prompt()
+                .system(PROMPT.text())
                 .advisors(outputValidation)
                 .user(u -> {
                     u.text("Extract every sampling depth from this soil analysis report. "
@@ -119,6 +104,23 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
                     paginas.forEach(pagina -> u.media(new Media(PNG, new ByteArrayResource(pagina))));
                 })
                 .call()
-                .entity(ExtractedSoilReport.class);
+                .responseEntity(ExtractedSoilReport.class));
+    }
+
+    /**
+     * Tokens da chamada que produziu o laudo, no log (EXT-10: custo por extração). As
+     * retentativas do advisor e a queda para imagens também gastam; o total de cada
+     * chamada fica na métrica gen_ai.client.token.usage do Spring AI.
+     */
+    private static ExtractedSoilReport comUsoNoLog(ResponseEntity<ChatResponse, ExtractedSoilReport> resposta) {
+        ChatResponse chatResponse = resposta.response();
+        Usage uso = chatResponse == null || chatResponse.getMetadata() == null
+                ? null
+                : chatResponse.getMetadata().getUsage();
+        if (uso != null) {
+            log.info("Laudo lido pelo modelo: tokens entrada={}, saída={}, total={}",
+                    uso.getPromptTokens(), uso.getCompletionTokens(), uso.getTotalTokens());
+        }
+        return resposta.entity();
     }
 }

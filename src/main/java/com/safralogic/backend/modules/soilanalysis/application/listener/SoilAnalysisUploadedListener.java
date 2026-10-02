@@ -40,6 +40,6 @@ public class SoilAnalysisUploadedListener {
     @TransactionalEventListener(fallbackExecution = true)
     public void onSoilAnalysisUploaded(SoilAnalysisUploadedEvent evento) {
         log.info("Iniciando extração do laudo: analiseId={}", evento.soilAnalysisId());
-        extractService.execute(evento.soilAnalysisId());
+        extractService.execute(evento.soilAnalysisId(), evento.userId());
     }
 }

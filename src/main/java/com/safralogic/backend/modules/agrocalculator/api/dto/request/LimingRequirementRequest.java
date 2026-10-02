@@ -22,10 +22,15 @@ public record LimingRequirementRequest(
 
         @Schema(description = "Área a corrigir, em hectares (opcional)", example = "120.5", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @DecimalMin(value = "0.0", inclusive = false, message = "A área deve ser maior que zero") BigDecimal areaHectares,
 
-        @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "GO", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf) {
+        @Schema(description = "Modo de aplicação (opcional): profundidade e superfície coberta", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid LimeApplicationRequest application,
+
+        @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "GO", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf,
+
+        @Schema(description = "Preço do calcário para o custo da correção (opcional)", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid ProductPriceRequest price) {
 
     public LimingRequirementDomainRequest toDomain() {
         return new LimingRequirementDomainRequest(
-                sample.toDomain(), targetBaseSaturation, limestonePrnt, areaHectares);
+                sample.toDomain(), targetBaseSaturation, limestonePrnt, areaHectares,
+                LimeApplicationRequest.toDomain(application), ProductPriceRequest.toDomain(price));
     }
 }

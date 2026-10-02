@@ -18,7 +18,9 @@ public record CationBalanceIndicator(
         CationBalanceClass interpretation,
         BigDecimal adequateLowerBound,
         BigDecimal adequateUpperBound,
-        String reason) {
+        String reason,
+        /** Fonte da faixa que classificou o valor. */
+        String reference) {
 
     public static CationBalanceIndicator of(BigDecimal roundedValue, CationBalanceRange range) {
         return new CationBalanceIndicator(
@@ -26,11 +28,12 @@ public record CationBalanceIndicator(
                 range.classify(roundedValue),
                 range.getLowerBound(),
                 range.getUpperBound(),
-                null);
+                null,
+                range.getReference());
     }
 
     public static CationBalanceIndicator undefined(CationBalanceRange range, String reason) {
         return new CationBalanceIndicator(
-                null, null, range.getLowerBound(), range.getUpperBound(), reason);
+                null, null, range.getLowerBound(), range.getUpperBound(), reason, range.getReference());
     }
 }

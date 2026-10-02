@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -27,7 +28,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Configuration
 @EnableWebSecurity
-// @EnableMethodSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -54,18 +55,12 @@ public class SecurityConfig {
                                                                 "/swagger-ui.html",
                                                                 "/api/v1/auth/**",
                                                                 "/api/v1/test/minio/**",
-                                                                "/api/v1/visits/photos/**",
-                                                                "/api/v1/soil-analyses/pdf/**",
                                                                 "/api/v1/reports/test-pdf",
                                                                 "/actuator/health")
                                                 .permitAll()
 
-                                                // Criação de usuário liberada para permitir o cadastro inicial sem
-                                                // autenticação prévia.
-                                                // Apenas o POST raiz é liberado; os demais verbos/sub-rotas continuam
-                                                // protegidos.
-                                                .requestMatchers(HttpMethod.POST, "/api/v1/users")
-                                                .permitAll()
+                                                // Primeiro acesso: ainda não há token; a prova é a senha temporária
+                                                // (SEC-03). Criar conta NÃO é público: só DEV, no controller.
                                                 .requestMatchers(HttpMethod.PUT, "/api/v1/users/*/set-password")
                                                 .permitAll()
                                                 .anyRequest().authenticated())

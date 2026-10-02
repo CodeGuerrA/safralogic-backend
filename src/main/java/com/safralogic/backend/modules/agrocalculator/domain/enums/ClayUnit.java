@@ -21,4 +21,9 @@ public enum ClayUnit {
     public BigDecimal toPercent(BigDecimal value) {
         return value == null ? null : value.multiply(factorToPercent);
     }
+
+    /** O Boletim 100 escreve a dose de gesso sobre a argila em g/kg. */
+    public BigDecimal toGramsPerKilogram(BigDecimal value) {
+        return value == null ? null : toPercent(value).multiply(BigDecimal.TEN);
+    }
 }

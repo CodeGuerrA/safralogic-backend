@@ -3,11 +3,13 @@ package com.safralogic.backend.modules.ai.infrastructure.tools.reports;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
@@ -38,10 +40,11 @@ public class ReportTools {
             @ToolParam(description = "ID da fazenda") Long farmId,
             @ToolParam(description = "Lista de IDs dos talhões") List<Long> fieldIds,
             @ToolParam(description = "ID do ciclo/safra") Long cycleId,
-            @ToolParam(description = "ID do usuário autenticado") String userId) {
+            ToolContext toolContext) {
+        String userId = ExtractUtils.requireUserId(toolContext);
 
         Farm farm = farmFacade.findFarmById(farmId, userId);
-        Cycle cycle = cycleFacade.findById(cycleId);
+        Cycle cycle = cycleFacade.findById(cycleId, userId);
         List<Field> fields = fieldIds.stream()
                 .map(id -> fieldFacade.findFieldById(id, userId))
                 .collect(Collectors.toList());
@@ -57,14 +60,21 @@ public class ReportTools {
 
     @Tool(description = "Busca o histórico de operações agrícolas realizadas no ciclo atual para os talhões selecionados.")
     public List<Operation> getOperationLogs(
-            @ToolParam(description = "ID do ciclo/safra") Long cycleId) {
+            @ToolParam(description = "ID do ciclo/safra") Long cycleId,
+            ToolContext toolContext) {
+        String userId = ExtractUtils.requireUserId(toolContext);
+        // SEC-04: a posse do ciclo é conferida antes de listar (404 para ciclo alheio).
+        cycleFacade.findById(cycleId, userId);
         // Busca as primeiras 50 operações para não sobrecarregar o contexto
         return operationFacade.listByCycle(cycleId, PageRequest.of(0, 50)).getContent();
     }
 
     @Tool(description = "Busca o histórico de visitas técnicas (diagnósticos e fotos) realizadas no ciclo atual.")
     public List<Visit> getVisitLogs(
-            @ToolParam(description = "ID do ciclo/safra") Long cycleId) {
-        return visitFacade.listByCycle(cycleId, PageRequest.of(0, 50)).getContent();
+            @ToolParam(description = "ID do ciclo/safra") Long cycleId,
+            ToolContext toolContext) {
+        String userId = ExtractUtils.requireUserId(toolContext);
+        // SEC-02: a posse do ciclo é conferida; o userId vem do contexto do servidor (SEC-04).
+        return visitFacade.listByCycle(cycleId, PageRequest.of(0, 50), userId).getContent();
     }
 }

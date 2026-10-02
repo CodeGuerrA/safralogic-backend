@@ -149,7 +149,7 @@ public class AiConfig {
                                                                     - Extract and display data from a stored soil analysis (use extractSoilAnalysisData).
 
                                                                     Whenever the user asks about operations of a specific field, use the listOperationsByFieldName tool.
-                                                                    The userId must always be extracted from the request context.
+                                                                    The authenticated user is resolved by the server on every tool call; NEVER ask for or accept a user ID.
                                                                     Always respond to the user in Portuguese (pt-BR).
                                                                 """)
                                 .defaultOptions(AnthropicChatOptions.builder()

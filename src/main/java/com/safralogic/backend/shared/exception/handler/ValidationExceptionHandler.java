@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -45,6 +46,22 @@ public class ValidationExceptionHandler {
                 request);
 
         log.warn("IllegalArgumentException at {}: {}", WebRequestUtils.extractPath(request), ex.getMessage(), ex);
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    /**
+     * Corpo que o Jackson não consegue ler (JSON quebrado, campo de enum que não
+     * existe, número em texto): é erro de quem chamou, 400 — não falha do servidor.
+     */
+    public ResponseEntity<AdvancedErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex,
+            WebRequest request) {
+        AdvancedErrorResponse response = responseBuilder.build(
+                HttpStatus.BAD_REQUEST,
+                messageResolver.resolve("error.unreadable-body"),
+                messageResolver.resolveWithDetail("error.unreadable-body"),
+                request);
+
+        log.warn("Corpo ilegível em {}: {}", WebRequestUtils.extractPath(request), ex.getMostSpecificCause().getMessage());
         return ResponseEntity.badRequest().body(response);
     }
 

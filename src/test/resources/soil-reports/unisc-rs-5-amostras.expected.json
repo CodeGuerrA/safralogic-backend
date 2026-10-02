@@ -1,0 +1,262 @@
+{
+  "labName": "UNISC / Central Analítica",
+  "reportDate": "30/08/2019",
+  "protocol": null,
+  "layers": [
+    {
+      "sampleLabel": "122913/19",
+      "depthFromCm": null,
+      "depthToCm": null,
+      "calcium": {
+        "value": 11.8,
+        "unit": "CMOLC_DM3"
+      },
+      "magnesium": {
+        "value": 4.7,
+        "unit": "CMOLC_DM3"
+      },
+      "potassium": {
+        "value": 236,
+        "unit": "MG_DM3"
+      },
+      "sodium": null,
+      "aluminum": {
+        "value": 0.1,
+        "unit": "CMOLC_DM3"
+      },
+      "potentialAcidity": {
+        "value": 6.0,
+        "unit": "CMOLC_DM3"
+      },
+      "clay": {
+        "value": 52,
+        "unit": "PERCENT"
+      },
+      "phWater": 5.4,
+      "smpIndex": 5.7,
+      "organicMatter": 4.5,
+      "phosphorus": 7.8,
+      "declaredSumOfBases": 17.1,
+      "declaredTotalCec": 23.1,
+      "declaredBaseSaturation": 74.0,
+      "declaredAluminumSaturation": 0.7,
+      "phosphorusMethod": "MEHLICH_1",
+      "potassiumMethod": "OTHER",
+      "organicMatterUnit": "PERCENT",
+      "phCacl2": null,
+      "sulfur": 18.8,
+      "boron": 0.68,
+      "copper": 3.6,
+      "iron": null,
+      "manganese": 30,
+      "zinc": 5.3,
+      "sand": null,
+      "silt": null,
+      "pageNumber": 1
+    },
+    {
+      "sampleLabel": "122914/19",
+      "depthFromCm": null,
+      "depthToCm": null,
+      "calcium": {
+        "value": 15.0,
+        "unit": "CMOLC_DM3"
+      },
+      "magnesium": {
+        "value": 3.6,
+        "unit": "CMOLC_DM3"
+      },
+      "potassium": {
+        "value": 410,
+        "unit": "MG_DM3"
+      },
+      "sodium": null,
+      "aluminum": {
+        "value": 0.1,
+        "unit": "CMOLC_DM3"
+      },
+      "potentialAcidity": {
+        "value": 6.4,
+        "unit": "CMOLC_DM3"
+      },
+      "clay": {
+        "value": 54,
+        "unit": "PERCENT"
+      },
+      "phWater": 5.3,
+      "smpIndex": 5.7,
+      "organicMatter": 4.1,
+      "phosphorus": 22.9,
+      "declaredSumOfBases": 19.7,
+      "declaredTotalCec": 26.1,
+      "declaredBaseSaturation": 75.3,
+      "declaredAluminumSaturation": 0.5,
+      "phosphorusMethod": "MEHLICH_1",
+      "potassiumMethod": "OTHER",
+      "organicMatterUnit": "PERCENT",
+      "phCacl2": null,
+      "sulfur": 13.5,
+      "boron": 0.2,
+      "copper": 1.2,
+      "iron": null,
+      "manganese": 32,
+      "zinc": 1.3,
+      "sand": null,
+      "silt": null,
+      "pageNumber": 1
+    },
+    {
+      "sampleLabel": "122915/19",
+      "depthFromCm": null,
+      "depthToCm": null,
+      "calcium": {
+        "value": 16.4,
+        "unit": "CMOLC_DM3"
+      },
+      "magnesium": {
+        "value": 5.2,
+        "unit": "CMOLC_DM3"
+      },
+      "potassium": {
+        "value": 284,
+        "unit": "MG_DM3"
+      },
+      "sodium": null,
+      "aluminum": {
+        "value": 0.1,
+        "unit": "CMOLC_DM3"
+      },
+      "potentialAcidity": {
+        "value": 6.5,
+        "unit": "CMOLC_DM3"
+      },
+      "clay": {
+        "value": 53,
+        "unit": "PERCENT"
+      },
+      "phWater": 5.3,
+      "smpIndex": 5.7,
+      "organicMatter": 4.2,
+      "phosphorus": 4.1,
+      "declaredSumOfBases": 22.4,
+      "declaredTotalCec": 28.9,
+      "declaredBaseSaturation": 77.4,
+      "declaredAluminumSaturation": 0.5,
+      "phosphorusMethod": "MEHLICH_1",
+      "potassiumMethod": "OTHER",
+      "organicMatterUnit": "PERCENT",
+      "phCacl2": null,
+      "sulfur": 12.3,
+      "boron": 0.21,
+      "copper": 1.7,
+      "iron": null,
+      "manganese": 32,
+      "zinc": 1.2,
+      "sand": null,
+      "silt": null,
+      "pageNumber": 1
+    },
+    {
+      "sampleLabel": "122916/19",
+      "depthFromCm": null,
+      "depthToCm": null,
+      "calcium": {
+        "value": 18.5,
+        "unit": "CMOLC_DM3"
+      },
+      "magnesium": {
+        "value": 5.6,
+        "unit": "CMOLC_DM3"
+      },
+      "potassium": {
+        "value": 320,
+        "unit": "MG_DM3"
+      },
+      "sodium": null,
+      "aluminum": {
+        "value": 0.1,
+        "unit": "CMOLC_DM3"
+      },
+      "potentialAcidity": {
+        "value": 5.7,
+        "unit": "CMOLC_DM3"
+      },
+      "clay": {
+        "value": 54,
+        "unit": "PERCENT"
+      },
+      "phWater": 5.4,
+      "smpIndex": 5.8,
+      "organicMatter": 4.3,
+      "phosphorus": 7.7,
+      "declaredSumOfBases": 25.0,
+      "declaredTotalCec": 30.6,
+      "declaredBaseSaturation": 81.5,
+      "declaredAluminumSaturation": 0.3,
+      "phosphorusMethod": "MEHLICH_1",
+      "potassiumMethod": "OTHER",
+      "organicMatterUnit": "PERCENT",
+      "phCacl2": null,
+      "sulfur": 18.9,
+      "boron": 0.27,
+      "copper": 1.9,
+      "iron": null,
+      "manganese": 35,
+      "zinc": 1.7,
+      "sand": null,
+      "silt": null,
+      "pageNumber": 1
+    },
+    {
+      "sampleLabel": "122917/19",
+      "depthFromCm": null,
+      "depthToCm": null,
+      "calcium": {
+        "value": 18.2,
+        "unit": "CMOLC_DM3"
+      },
+      "magnesium": {
+        "value": 4.9,
+        "unit": "CMOLC_DM3"
+      },
+      "potassium": {
+        "value": 250,
+        "unit": "MG_DM3"
+      },
+      "sodium": null,
+      "aluminum": {
+        "value": 0.0,
+        "unit": "CMOLC_DM3"
+      },
+      "potentialAcidity": {
+        "value": 5.4,
+        "unit": "CMOLC_DM3"
+      },
+      "clay": {
+        "value": 50,
+        "unit": "PERCENT"
+      },
+      "phWater": 5.6,
+      "smpIndex": 5.8,
+      "organicMatter": 4.2,
+      "phosphorus": 2.3,
+      "declaredSumOfBases": 23.7,
+      "declaredTotalCec": 29.1,
+      "declaredBaseSaturation": 81.4,
+      "declaredAluminumSaturation": 0.0,
+      "phosphorusMethod": "MEHLICH_1",
+      "potassiumMethod": "OTHER",
+      "organicMatterUnit": "PERCENT",
+      "phCacl2": null,
+      "sulfur": 11.5,
+      "boron": 0.24,
+      "copper": 1.8,
+      "iron": null,
+      "manganese": 30,
+      "zinc": 0.9,
+      "sand": null,
+      "silt": null,
+      "pageNumber": 1
+    }
+  ]
+}

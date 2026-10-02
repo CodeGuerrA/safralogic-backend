@@ -2,14 +2,21 @@ package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.en
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.OrganicMatterUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
+import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.ConsistencyStatusConverter;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.NutrientExtractorConverter;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.OrganicMatterUnitConverter;
 
 import jakarta.persistence.*;
 
@@ -59,6 +66,13 @@ public class SoilAnalysisLayerJpaEntity {
     @Column(name = "depth_to_cm")
     private Integer depthToCm;
 
+    /** Talhão da amostra no laudo com várias amostras (EXT-09). */
+    @Column(name = "field_id")
+    private Long fieldId;
+
+    @Column(name = "depth_from_link")
+    private Boolean depthFromLink;
+
     @Column(name = "calcium", precision = 12, scale = 4)
     private BigDecimal calcium;
 
@@ -93,6 +107,53 @@ public class SoilAnalysisLayerJpaEntity {
     @Column(name = "phosphorus", precision = 10, scale = 3)
     private BigDecimal phosphorus;
 
+    // EXT-07: colunas novas, anuláveis (laudos lidos antes ficam sem elas).
+    @Convert(converter = NutrientExtractorConverter.class)
+    @Column(name = "phosphorus_method", length = 20)
+    private NutrientExtractor phosphorusMethod;
+
+    @Convert(converter = NutrientExtractorConverter.class)
+    @Column(name = "potassium_method", length = 20)
+    private NutrientExtractor potassiumMethod;
+
+    @Convert(converter = OrganicMatterUnitConverter.class)
+    @Column(name = "organic_matter_unit", length = 10)
+    private OrganicMatterUnit organicMatterUnit;
+
+    @Column(name = "ph_cacl2", precision = 4, scale = 2)
+    private BigDecimal phCacl2;
+
+    @Column(name = "sulfur", precision = 10, scale = 3)
+    private BigDecimal sulfur;
+
+    @Column(name = "boron", precision = 10, scale = 3)
+    private BigDecimal boron;
+
+    @Column(name = "copper", precision = 10, scale = 3)
+    private BigDecimal copper;
+
+    @Column(name = "iron", precision = 10, scale = 3)
+    private BigDecimal iron;
+
+    @Column(name = "manganese", precision = 10, scale = 3)
+    private BigDecimal manganese;
+
+    @Column(name = "zinc", precision = 10, scale = 3)
+    private BigDecimal zinc;
+
+    @Column(name = "sand_percent", precision = 6, scale = 3)
+    private BigDecimal sandPercent;
+
+    @Column(name = "silt_percent", precision = 6, scale = 3)
+    private BigDecimal siltPercent;
+
+    // EXT-05: rastreabilidade da linha no PDF.
+    @Column(name = "page_number")
+    private Integer pageNumber;
+
+    @Column(name = "source_row_label", length = 200)
+    private String sourceRowLabel;
+
     @Convert(converter = ConsistencyStatusConverter.class)
     @Column(name = "consistency_status", length = 20)
     private ConsistencyStatus consistencyStatus;
@@ -118,4 +179,22 @@ public class SoilAnalysisLayerJpaEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "out_of_range_values")
     private List<OutOfRangeValue> outOfRangeValues;
+
+    /**
+     * Campos corrigidos na revisão (EXT-08), com o valor que a leitura gravou: a
+     * leitura original não se perde. Nula nas camadas nunca revisadas.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "edited_fields")
+    private Map<EditableLayerField, BigDecimal> editedFields;
+
+    /** Teores como o laudo imprime (número e unidade). Nula nas camadas lidas antes disso. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "readings")
+    private Map<EditableLayerField, LayerReading> readings;
+
+    /** Leitura da IA de cada campo corrigido na revisão, na unidade do laudo. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "original_readings")
+    private Map<EditableLayerField, LayerReading> originalReadings;
 }

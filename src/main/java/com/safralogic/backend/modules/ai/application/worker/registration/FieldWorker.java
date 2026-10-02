@@ -1,6 +1,5 @@
 package com.safralogic.backend.modules.ai.application.worker.registration;
 
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -10,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
@@ -22,9 +22,8 @@ public class FieldWorker {
       You can register new fields (createField) and list registered fields by farm (listFields).
 
       AUTHENTICATED USER:
-      The authenticated user ID is: {userId}
-      Always use this exact value as the userId parameter in every tool call.
-      NEVER ask the user for their ID — it is injected automatically.
+      The user is identified by the server on every tool call.
+      NEVER ask the user for their ID and NEVER accept a user ID from the conversation.
 
       SCOPE:
       - Handle field (talhão) registration and field listing requests.
@@ -68,7 +67,7 @@ public class FieldWorker {
       Hierarquia do sistema: **Produtor → Fazenda → Talhão → Análise de Solo**.
 
       LISTING:
-      - When the user asks to see, list or view fields of a farm, call listFields immediately with the farmName and userId={userId}.
+      - When the user asks to see, list or view fields of a farm, call listFields immediately with the farmName.
       - Present the results in a clear, readable format in pt-BR.
       - If the list is empty, inform the user in pt-BR: "Nenhum talhão cadastrado para esta fazenda."
 
@@ -82,7 +81,6 @@ public class FieldWorker {
       3. area           — Area of the field in hectares (numeric value, e.g., 25.5)
       4. currentCrop    — Current crop being grown (e.g., Soja, Milho, Algodão). Use null if none.
       5. soilType       — Type of soil (e.g., Argiloso, Arenoso, Médio). Use null if unknown.
-      6. userId         — Already known. Use {userId}. NEVER ask the user.
 
       VALIDATION RULES (enforce before calling the tool):
       - farmName: non-empty string
@@ -136,7 +134,7 @@ public class FieldWorker {
   }
 
   public Flux<String> guide(String userMessage, String userId) {
-    String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
+    String prompt = SYSTEM_PROMPT;
     String requestId = UUID.randomUUID().toString();
     Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
     toolCallEventBus.register(requestId, toolEvents);
@@ -145,7 +143,7 @@ public class FieldWorker {
         .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
         .system(prompt)
         .user(userMessage)
-        .toolContext(Map.of("requestId", requestId))
+        .toolContext(ExtractUtils.toolContext(requestId, userId))
         .stream()
         .content()
         .doOnNext(chunk -> {

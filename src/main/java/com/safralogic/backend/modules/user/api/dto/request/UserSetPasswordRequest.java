@@ -6,8 +6,13 @@ import jakarta.validation.constraints.Size;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-// DTO de requisição para definir senha do usuário
+// DTO do primeiro acesso: a senha temporária prova a posse da conta (SEC-03)
 public record UserSetPasswordRequest(
+        @Schema(description = "Senha temporária recebida na criação da conta (prova de posse)", example = "Temp@123")
+        @NotBlank(message = "A senha temporária é obrigatória")
+        @Size(max = 100, message = "A senha deve ter no maximo 100 caracteres")
+        String temporaryPassword,
+
         @Schema(description = "Nova senha permanente do usuario", example = "Senha@123")
         @NotBlank(message = "A nova senha é obrigatória")
         @Size(max = 100, message = "A senha deve ter no maximo 100 caracteres")

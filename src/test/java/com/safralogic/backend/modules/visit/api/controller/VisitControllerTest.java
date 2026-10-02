@@ -62,10 +62,10 @@ class VisitControllerTest {
                 LocalTime.now(), LocalDate.now(), LocalTime.now(), null, null, null, List.of(), "user-id",
                 VisitStatus.FINALIZED, null, null, null);
 
-        when(facade.finalizeVisit(any())).thenReturn(visit);
+        when(facade.finalizeVisit(any(), any())).thenReturn(visit);
         when(mapper.toResponse(visit)).thenReturn(response);
 
-        ResponseEntity<VisitResponse> result = controller.finalizeVisit(1L);
+        ResponseEntity<VisitResponse> result = controller.finalizeVisit(1L, jwt);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(result.getBody().status()).isEqualTo(VisitStatus.FINALIZED);
@@ -73,7 +73,7 @@ class VisitControllerTest {
 
     @Test
     void should_deleteVisit_andReturn204() {
-        ResponseEntity<Void> result = controller.deleteVisit(1L);
+        ResponseEntity<Void> result = controller.deleteVisit(1L, jwt);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
     }

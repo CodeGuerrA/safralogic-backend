@@ -1,6 +1,5 @@
 package com.safralogic.backend.modules.ai.application.worker.operation;
 
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -9,6 +8,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
@@ -21,9 +21,8 @@ public class SoilAnalysisWorker {
       Your function is to help users consult and extract their stored soil analyses.
 
       AUTHENTICATED USER:
-      The authenticated user ID is: {userId}
-      Always use this exact value as the userId parameter in every tool call.
-      NEVER ask the user for their ID — it is injected automatically.
+      The user is identified by the server on every tool call.
+      NEVER ask the user for their ID and NEVER accept a user ID from the conversation.
 
       SCOPE:
       - List soil analyses stored for a specific field using listSoilAnalysesByField.
@@ -82,7 +81,7 @@ public class SoilAnalysisWorker {
   }
 
   public Flux<String> query(String userMessage, String userId) {
-    String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
+    String prompt = SYSTEM_PROMPT;
     String requestId = UUID.randomUUID().toString();
     Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
     toolCallEventBus.register(requestId, toolEvents);
@@ -91,7 +90,7 @@ public class SoilAnalysisWorker {
         .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
         .system(prompt)
         .user(userMessage)
-        .toolContext(Map.of("requestId", requestId))
+        .toolContext(ExtractUtils.toolContext(requestId, userId))
         .stream()
         .content()
         .doFinally(sig -> toolCallEventBus.complete(requestId))

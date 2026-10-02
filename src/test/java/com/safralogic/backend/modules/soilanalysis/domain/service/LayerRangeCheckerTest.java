@@ -13,6 +13,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedValue;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ClayReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.PlausibleRange;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
+import com.safralogic.backend.modules.soilanalysis.domain.model.ReportedRange;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 
 /**
@@ -33,7 +34,7 @@ class LayerRangeCheckerTest {
     @Test
     void check_camadaSemNenhumValor_naoMarcaNada() {
         assertThat(checker.check(new ExtractedLayer(null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null))).isEmpty();
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null))).isEmpty();
     }
 
     /*
@@ -157,6 +158,39 @@ class LayerRangeCheckerTest {
     }
 
     /* Acima de 80 g/kg de C orgânico (≈ 138 g/kg de MO) o SiBCS já chama de material orgânico. */
+    // EXT-07: areia + silte + argila (35 % na camada típica) somam perto de 100 %.
+
+    private static ExtractedClay gKg(String value) {
+        return new ExtractedClay(new BigDecimal(value), ClayReportedUnit.G_KG);
+    }
+
+    @Test
+    void check_texturaQueSoma100_naoMarca() {
+        assertThat(checker.check(new Layer().sand(gKg("450")).silt(gKg("200")).build())).isEmpty();
+    }
+
+    @Test
+    void check_texturaNosLimitesDe98e102_naoMarca() {
+        assertThat(checker.check(new Layer().sand(gKg("430")).silt(gKg("200")).build())).isEmpty();
+        assertThat(checker.check(new Layer().sand(gKg("470")).silt(gKg("200")).build())).isEmpty();
+    }
+
+    @Test
+    void check_texturaQueNaoFecha_marcaASoma() {
+        // Areia lida da coluna vizinha: 35 + 30 + 20 = 85 %.
+        assertThat(checker.check(new Layer().sand(gKg("300")).silt(gKg("200")).build()))
+                .singleElement()
+                .satisfies(fora -> {
+                    assertThat(fora.attribute()).isEqualTo(PlausibleRange.TEXTURE_SUM);
+                    assertThat(fora.value()).isEqualByComparingTo("85");
+                });
+    }
+
+    @Test
+    void check_semAsTresFracoes_naoConfereATextura() {
+        assertThat(checker.check(new Layer().sand(gKg("100")).build())).isEmpty();
+    }
+
     @Test
     void check_materiaOrganicaAcimaDoLimiteMineral_marca() {
         assertThat(checker.check(new Layer().organicMatter(new BigDecimal("250")).build()))
@@ -196,6 +230,8 @@ class LayerRangeCheckerTest {
         private BigDecimal organicMatter = new BigDecimal("32");
         private BigDecimal declaredBaseSaturation = new BigDecimal("40.0");
         private BigDecimal declaredAluminumSaturation = new BigDecimal("9.1");
+        private ExtractedClay sand;
+        private ExtractedClay silt;
 
         private static ExtractedValue cmolc(String value) {
             return new ExtractedValue(new BigDecimal(value), ReportedUnit.CMOLC_DM3);
@@ -212,12 +248,41 @@ class LayerRangeCheckerTest {
         Layer organicMatter(BigDecimal v) { organicMatter = v; return this; }
         Layer declaredBaseSaturation(BigDecimal v) { declaredBaseSaturation = v; return this; }
         Layer declaredAluminumSaturation(BigDecimal v) { declaredAluminumSaturation = v; return this; }
+        Layer sand(ExtractedClay v) { sand = v; return this; }
+        Layer silt(ExtractedClay v) { silt = v; return this; }
 
         ExtractedLayer build() {
             return new ExtractedLayer(null, 0, 20, calcium, magnesium, potassium, sodium, aluminum,
                     potentialAcidity, clay, phWater, smpIndex, organicMatter, null,
                     new BigDecimal("4.0"), new BigDecimal("10.0"), declaredBaseSaturation,
-                    declaredAluminumSaturation);
+                    declaredAluminumSaturation, null, null, null, null, null, null, null, null, null, null, sand, silt, null, null);
         }
+    }
+
+    // A faixa que a calculadora mostra ao lado de cada teor, na unidade escolhida.
+    @Test
+    void rangesIn_mmolc_convertsOnlyTheChargeBasedAttributes() {
+        List<ReportedRange> ranges = checker.rangesIn(ReportedUnit.MMOLC_DM3);
+
+        assertThat(ranges).extracting(ReportedRange::attribute).containsExactly(PlausibleRange.values());
+        assertThat(maximumOf(ranges, PlausibleRange.CALCIUM)).isEqualTo("400");
+        assertThat(maximumOf(ranges, PlausibleRange.POTASSIUM)).isEqualTo("30");
+        assertThat(maximumOf(ranges, PlausibleRange.POTENTIAL_ACIDITY)).isEqualTo("300");
+        assertThat(maximumOf(ranges, PlausibleRange.SMP_INDEX)).isEqualTo("7.5");
+        assertThat(maximumOf(ranges, PlausibleRange.CLAY)).isEqualTo("100");
+    }
+
+    @Test
+    void rangesIn_cmolc_isTheCanonicalTable() {
+        List<ReportedRange> ranges = checker.rangesIn(ReportedUnit.CMOLC_DM3);
+
+        for (PlausibleRange range : PlausibleRange.values()) {
+            assertThat(maximumOf(ranges, range)).isEqualTo(range.getMaximum().toPlainString());
+        }
+    }
+
+    private static String maximumOf(List<ReportedRange> ranges, PlausibleRange attribute) {
+        return ranges.stream().filter(r -> r.attribute() == attribute).findFirst().orElseThrow()
+                .maximum().toPlainString();
     }
 }

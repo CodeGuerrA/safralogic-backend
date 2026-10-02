@@ -53,6 +53,9 @@ public class SoilAnalysisJpaEntity {
     @Column(name = "extraction_model", length = 60)
     private String extractionModel;
 
+    @Column(name = "prompt_version", length = 20)
+    private String promptVersion;
+
     @Column(name = "lab_name", length = 120)
     private String labName;
 
@@ -60,6 +63,13 @@ public class SoilAnalysisJpaEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "raw_extraction", columnDefinition = "jsonb")
     private String rawExtraction;
+
+    /** Quem revisou os valores lidos (sub do token do Keycloak) e quando. */
+    @Column(name = "reviewed_by", length = 64)
+    private String reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

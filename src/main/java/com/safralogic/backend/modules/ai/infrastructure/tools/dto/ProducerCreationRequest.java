@@ -13,8 +13,6 @@ public record ProducerCreationRequest(
 
                 @ToolParam(description = "The official document number (CPF or CNPJ).") String document,
 
-                @ToolParam(description = "The type of document provided (e.g., CPF, CNPJ).") DocumentType documentType,
-
-                @ToolParam(description = "The unique identifier of the user creating the producer.") String userId) {
+                @ToolParam(description = "The type of document provided (e.g., CPF, CNPJ).") DocumentType documentType) {
 
 }

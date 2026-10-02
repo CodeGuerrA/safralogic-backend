@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.agrocalculator.api.dto.request;
 
 import java.math.BigDecimal;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -16,7 +17,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Dados para o cálculo da necessidade de gesso agrícola")
 public record GypsumRequirementRequest(
 
-        @Schema(description = "Teor de argila da camada arável", example = "35") @NotNull(message = "O teor de argila é obrigatório") @DecimalMin(value = "0.0", message = "O teor de argila não pode ser negativo") BigDecimal clayContent,
+        @Schema(description = "Teor de argila das amostras de subsuperfície (a CT 32 pede a argila junto das de 20-40 cm)", example = "35") @NotNull(message = "O teor de argila é obrigatório") @DecimalMin(value = "0.0", message = "O teor de argila não pode ser negativo") BigDecimal clayContent,
 
         @Schema(description = "Unidade do teor de argila", example = "PERCENT") @NotNull(message = "A unidade do teor de argila é obrigatória") ClayUnit clayUnit,
 
@@ -30,11 +31,14 @@ public record GypsumRequirementRequest(
 
         @Schema(description = "Área a corrigir, em hectares (opcional)", example = "120.5", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @DecimalMin(value = "0.0", inclusive = false, message = "A área deve ser maior que zero") BigDecimal areaHectares,
 
-        @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "GO", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf) {
+        @Schema(description = "UF da propriedade, para o aviso de região (opcional)", example = "GO", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String stateUf,
+
+        @Schema(description = "Preço do gesso para o custo da correção (opcional)", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid ProductPriceRequest price) {
 
     public GypsumRequirementDomainRequest toDomain() {
         return new GypsumRequirementDomainRequest(
                 clayContent, clayUnit, cropCycleType,
-                subsurfaceAluminumSaturation, subsurfaceCalcium, calciumUnit, areaHectares);
+                subsurfaceAluminumSaturation, subsurfaceCalcium, calciumUnit, areaHectares,
+                ProductPriceRequest.toDomain(price));
     }
 }

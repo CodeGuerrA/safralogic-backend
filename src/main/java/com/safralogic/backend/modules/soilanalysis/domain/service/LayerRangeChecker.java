@@ -2,9 +2,13 @@ package com.safralogic.backend.modules.soilanalysis.domain.service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedClay;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedLayer;
@@ -14,6 +18,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.ExchangeableCati
 import com.safralogic.backend.modules.soilanalysis.domain.enums.PlausibleRange;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
+import com.safralogic.backend.modules.soilanalysis.domain.model.ReportedRange;
 
 /**
  * Confere cada valor lido do laudo contra a faixa plausível (PlausibleRange).
@@ -34,10 +39,28 @@ public class LayerRangeChecker {
     private static final List<ClayReportedUnit> CLAY_UNITS_COARSE_TO_FINE =
             List.of(ClayReportedUnit.PERCENT, ClayReportedUnit.G_KG);
 
+    /** Teores medidos em carga: a faixa acompanha a unidade escolhida (cmolc ou mmolc). */
+    private static final Set<PlausibleRange> CHARGE_BASED = EnumSet.of(PlausibleRange.CALCIUM,
+            PlausibleRange.MAGNESIUM, PlausibleRange.POTASSIUM, PlausibleRange.SODIUM, PlausibleRange.ALUMINUM,
+            PlausibleRange.POTENTIAL_ACIDITY);
+
     private final CationConcentrationConverter converter;
 
     public LayerRangeChecker(CationConcentrationConverter converter) {
         this.converter = converter;
+    }
+
+    /**
+     * A tabela de faixas na unidade em que o agrônomo digita, para a calculadora
+     * mostrar ao lado de cada campo o mesmo limite que a leitura do laudo confere.
+     */
+    public List<ReportedRange> rangesIn(ReportedUnit unit) {
+        return Arrays.stream(PlausibleRange.values())
+                .map(range -> CHARGE_BASED.contains(range)
+                        ? new ReportedRange(range, converter.fromCmolcPerDm3(range.getMinimum(), unit),
+                                converter.fromCmolcPerDm3(range.getMaximum(), unit))
+                        : new ReportedRange(range, range.getMinimum(), range.getMaximum()))
+                .toList();
     }
 
     public List<OutOfRangeValue> check(ExtractedLayer layer) {
@@ -51,6 +74,7 @@ public class LayerRangeChecker {
         checkCation(found, PlausibleRange.ALUMINUM, layer.aluminum(), ExchangeableCation.ALUMINUM);
         checkPotentialAcidity(found, layer.potentialAcidity());
         checkClay(found, layer.clay());
+        checkTextureSum(found, layer);
         checkPlain(found, PlausibleRange.ORGANIC_MATTER, layer.organicMatter());
         checkPlain(found, PlausibleRange.BASE_SATURATION, layer.declaredBaseSaturation());
         checkPlain(found, PlausibleRange.ALUMINUM_SATURATION, layer.declaredAluminumSaturation());
@@ -86,6 +110,17 @@ public class LayerRangeChecker {
                 converter.potentialAcidityToCmolcPerDm3(printed.value(), printed.unit()),
                 finerThan(CATION_UNITS_COARSE_TO_FINE, printed.unit()),
                 unit -> converter.potentialAcidityToCmolcPerDm3(printed.value(), unit));
+    }
+
+    /** Só com as três frações lidas: areia + silte + argila têm de somar perto de 100 %. */
+    private void checkTextureSum(List<OutOfRangeValue> found, ExtractedLayer layer) {
+        if (layer.clay() == null || layer.sand() == null || layer.silt() == null) {
+            return;
+        }
+        BigDecimal sum = Stream.of(layer.clay(), layer.sand(), layer.silt())
+                .map(fraction -> converter.clayToPercent(fraction.value(), fraction.unit()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        checkPlain(found, PlausibleRange.TEXTURE_SUM, sum);
     }
 
     private void checkClay(List<OutOfRangeValue> found, ExtractedClay printed) {

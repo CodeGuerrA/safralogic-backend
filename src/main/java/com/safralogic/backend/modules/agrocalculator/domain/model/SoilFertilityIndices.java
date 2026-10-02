@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.domain.model;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AluminumSaturationClass;
@@ -21,5 +22,7 @@ public record SoilFertilityIndices(
         AluminumSaturationClass aluminumSaturationClass,
         BigDecimal sodiumSaturation,
         SodiumSaturationClass sodiumSaturationClass,
+        /** Fita dos índices, com o item do manual em cada passo. */
+        List<CalculationStep> steps,
         AgronomicMethod method) {
 }

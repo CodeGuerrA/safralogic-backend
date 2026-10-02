@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.agrocalculator.infrastructure.repository.
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -11,6 +12,7 @@ import org.hibernate.type.SqlTypes;
 import jakarta.persistence.*;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrigin;
 import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.converter.AgronomicMethodConverter;
 
 import lombok.*;
@@ -26,6 +28,7 @@ import lombok.*;
 @Entity
 @Table(name = "soil_calculations", indexes = {
         @Index(name = "idx_soil_calculations_field_id", columnList = "field_id"),
+        @Index(name = "idx_soil_calculations_soil_analysis_id", columnList = "soil_analysis_id"),
         @Index(name = "idx_soil_calculations_cycle_id", columnList = "cycle_id")
 })
 @Getter
@@ -68,6 +71,22 @@ public class SoilCalculationJpaEntity {
     @Column(name = "result", nullable = false, updatable = false)
     private Map<String, Object> result;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "assumptions", updatable = false)
+    private List<String> assumptions;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "report_origin", updatable = false)
+    private SoilReportOrigin reportOrigin;
+
+    // Boolean (não boolean): a coluna entra por ddl-auto em tabela com linhas; nulo = manual.
+    @Column(name = "generated_automatically", updatable = false)
+    private Boolean generatedAutomatically;
+
+    /** Cópia do laudo de origem só para consulta: reprocessar o laudo troca os automáticos dele. */
+    @Column(name = "soil_analysis_id", updatable = false)
+    private Long soilAnalysisId;
+
     @Column(name = "created_by", nullable = false, length = 120, updatable = false)
     private String createdBy;
 
@@ -77,5 +96,6 @@ public class SoilCalculationJpaEntity {
     @PrePersist
     protected void onCreate() {
         this.createdAt = nowDateTime();
+        this.soilAnalysisId = reportOrigin == null ? null : reportOrigin.soilAnalysisId();
     }
 }

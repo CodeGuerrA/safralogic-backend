@@ -49,7 +49,7 @@ public class UploadSoilAnalysisService {
      * @throws SoilAnalysisBusinessException Caso a validação falhe ou ocorra erro
      *                                       no upload.
      */
-    public SoilAnalysis execute(Long fieldId, MultipartFile file) {
+    public SoilAnalysis execute(Long fieldId, MultipartFile file, String userId) {
         log.info("Upload de análise de solo: fieldId={}, fileName={}", fieldId, file.getOriginalFilename());
 
         pdfValidator.validate(file);
@@ -82,7 +82,7 @@ public class UploadSoilAnalysisService {
 
             // A leitura do laudo roda depois do commit: o upload não pode ficar
             // refém do modelo, que leva segundos e pode falhar.
-            eventPublisher.publishEvent(new SoilAnalysisUploadedEvent(saved.getId()));
+            eventPublisher.publishEvent(new SoilAnalysisUploadedEvent(saved.getId(), userId));
 
             return saved;
 

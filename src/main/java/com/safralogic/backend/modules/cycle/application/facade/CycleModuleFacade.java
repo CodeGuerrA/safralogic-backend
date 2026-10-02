@@ -6,12 +6,16 @@ import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainReques
 import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 
+/**
+ * Entrada do módulo de ciclos. Toda operação recebe o usuário e confere a posse
+ * do talhão (SEC-02): não há busca de ciclo sem dono.
+ */
 public interface CycleModuleFacade {
 
-    Cycle createCycle(CreateCycleDomainRequest request);
+    Cycle createCycle(CreateCycleDomainRequest request, String userId);
 
-    Cycle completeCycle(CompleteCycleDomainRequest request);
+    Cycle completeCycle(CompleteCycleDomainRequest request, String userId);
 
-    List<Cycle> listCyclesByField(Long fieldId);
-    Cycle findById(Long cycleId);
+    List<Cycle> listCyclesByField(Long fieldId, String userId);
+    Cycle findById(Long cycleId, String userId);
 }

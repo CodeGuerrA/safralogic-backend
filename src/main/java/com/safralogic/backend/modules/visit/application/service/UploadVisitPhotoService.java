@@ -43,7 +43,7 @@ public class UploadVisitPhotoService {
                     objectMapper.readValue(fotosJson, new TypeReference<List<String>>() {
                     }));
 
-            String objectKey = ObjectKeyUtils.generatePhoto(StorageFolder.FOTOS, file.getOriginalFilename(), fotos.size() + 1);
+            String objectKey = ObjectKeyUtils.generatePhoto(StorageFolder.FOTOS, file.getOriginalFilename());
             storageUploadPort.upload(file.getBytes(), file.getContentType(), objectKey);
 
             fotos.add(objectKey);

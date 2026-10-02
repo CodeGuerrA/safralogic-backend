@@ -24,11 +24,11 @@ import lombok.extern.slf4j.Slf4j;
  * em bloco de código eram retentados até o limite — 3 chamadas com o PDF
  * inteiro para um laudo que já estava certo. O builder da 1.1.3 não aceita
  * schema próprio. Aqui a validação é o próprio BeanOutputConverter que o
- * .entity() usa depois: inválido é exatamente o que faria a leitura falhar
+ * .responseEntity() do adapter usa depois: inválido é exatamente o que faria a leitura falhar
  * (JSON malformado, tipo errado, unidade fora do enum), mais a ausência de
  * layers, sem a qual não há o que gravar.
  *
- * Esgotadas as retentativas, devolve a última resposta como veio: o .entity()
+ * Esgotadas as retentativas, devolve a última resposta como veio: o .responseEntity()
  * falha com o erro de sempre e quem chamou decide (o adapter cai para imagens).
  * Erro da API não passa por aqui como resposta — propaga sem retentativa.
  */

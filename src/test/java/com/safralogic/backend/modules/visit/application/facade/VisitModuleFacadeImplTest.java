@@ -34,6 +34,9 @@ class VisitModuleFacadeImplTest {
     @Mock
     private UploadVisitPhotoService uploadVisitPhotoService;
 
+    @Mock
+    private VisitAccessGuard guard;
+
     @InjectMocks
     private VisitModuleFacadeImpl facade;
 
@@ -52,7 +55,7 @@ class VisitModuleFacadeImplTest {
 
     @Test
     void should_delegate_deleteVisit_to_service() {
-        facade.deleteVisit(1L);
+        facade.deleteVisit(1L, "user-id");
         verify(deleteVisitService).execute(1L);
     }
 }

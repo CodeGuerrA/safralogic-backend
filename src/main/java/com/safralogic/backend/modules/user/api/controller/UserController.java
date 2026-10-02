@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.user.api.dto.request.*;
@@ -38,7 +39,7 @@ public class UserController {
 
         @PostMapping
         @ResponseStatus(HttpStatus.CREATED)
-        // @PreAuthorize("hasRole('DEV')") // Removido temporariamente para testes
+        @PreAuthorize("hasRole('DEV')")
         @Operation(summary = "Criar usuário", description = "Cria um novo usuário no sistema e no Keycloak. O usuário receberá um email de boas-vindas com senha temporária. Requer role DEV.")
         @ApiResponses({
                         @ApiResponse(responseCode = "201", description = "Usuário criado com sucesso", content = @Content(schema = @Schema(implementation = UserResponse.class))),
@@ -64,6 +65,7 @@ public class UserController {
         }
 
         @DeleteMapping("/{id}")
+        @PreAuthorize("hasRole('DEV')")
         @ResponseStatus(HttpStatus.NO_CONTENT)
         @Operation(summary = "Deletar usuário", description = "Remove um usuário do sistema e do Keycloak permanentemente.")
         @ApiResponses({
@@ -84,7 +86,7 @@ public class UserController {
 
         @PatchMapping("/{id}/reactivate")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        // @PreAuthorize("hasRole('DEV')")
+        @PreAuthorize("hasRole('DEV')")
         @Operation(summary = "Reativar usuário", description = "Reativa um usuário que sofreu soft delete, restaurando seu acesso no sistema e no Keycloak. Requer role DEV.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Usuário reativado com sucesso"),
@@ -103,6 +105,7 @@ public class UserController {
         }
 
         @PutMapping("/{id}/email")
+        @PreAuthorize("@userAccess.isSelf(#id, authentication) or hasRole('DEV')")
         @ResponseStatus(HttpStatus.OK)
         @Operation(summary = "Atualizar email do usuário", description = "Atualiza o email de um usuário existente.")
         @ApiResponses({
@@ -126,11 +129,11 @@ public class UserController {
 
         @PutMapping("/{id}/set-password")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        @Operation(summary = "Definir senha permanente", description = "Define uma senha permanente para um usuário, substituindo a senha temporária gerada na criação.")
+        @Operation(summary = "Definir senha permanente", description = "Primeiro acesso: troca a senha temporária gerada na criação pela senha permanente. Exige a senha temporária como prova de posse da conta.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Senha permanente definida com sucesso"),
                         @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "404", description = "Usuário não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "401", description = "Senha temporária inválida ou sem troca pendente", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<Void> setPermanentPassword(
@@ -139,13 +142,14 @@ public class UserController {
 
                 log.info("Recebida requisicao de definicao de senha permanente: userId={}", id);
 
-                userModuleFacade.setPermanentPassword(id, request.newPassword());
+                userModuleFacade.setFirstAccessPassword(id, request.temporaryPassword(), request.newPassword());
 
                 log.info("Senha permanente definida com sucesso: userId={}", id);
                 return ResponseEntity.noContent().build();
         }
 
         @PatchMapping("/{id}/password")
+        @PreAuthorize("@userAccess.isSelf(#id, authentication) or hasRole('DEV')")
         @ResponseStatus(HttpStatus.NO_CONTENT)
         @Operation(summary = "Alterar senha", description = "Altera a senha do usuario logado, validando a senha atual.")
         @ApiResponses({
@@ -168,7 +172,7 @@ public class UserController {
 
         @PostMapping("/{id}/roles")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        // @PreAuthorize("hasRole('DEV')")
+        @PreAuthorize("hasRole('DEV')")
         @Operation(summary = "Atribuir role", description = "Atribui uma role específica ao usuário no Keycloak. Requer role DEV.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Role atribuída com sucesso"),
@@ -190,7 +194,7 @@ public class UserController {
 
         @DeleteMapping("/{id}/roles/{role}")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        // @PreAuthorize("hasRole('DEV')")
+        @PreAuthorize("hasRole('DEV')")
         @Operation(summary = "Remover role", description = "Remove uma role específica do usuário no Keycloak. Requer role DEV.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Role removida com sucesso"),

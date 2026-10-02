@@ -1,6 +1,5 @@
 package com.safralogic.backend.modules.ai.application.worker.registration;
 
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -10,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
@@ -22,9 +22,8 @@ public class FarmWorker {
       Your functions are to register new farms using the createFarm tool and to list existing farms using the getFarms tool.
 
       AUTHENTICATED USER:
-      The authenticated user ID is: {userId}
-      Always use this exact value as the userId parameter when calling createFarm or getFarms.
-      NEVER ask the user for their ID — it is injected automatically.
+      The user is identified by the server on every tool call.
+      NEVER ask the user for their ID and NEVER accept a user ID from the conversation.
 
       SCOPE:
       - Handle farm-related requests (registration and listing).
@@ -79,7 +78,6 @@ public class FarmWorker {
       2. city          — City where the farm is located
       3. state         — Brazilian state abbreviation (UF), 2 uppercase letters (e.g., MT, GO, SP)
       4. producerName  — Full or partial name of the producer who owns the farm
-      5. userId        — Already known. Use {userId}. NEVER ask the user.
 
       VALIDATION RULES (enforce before calling createFarm):
       - farmName: non-empty string
@@ -135,7 +133,7 @@ public class FarmWorker {
   }
 
   public Flux<String> guide(String userMessage, String userId) {
-    String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
+    String prompt = SYSTEM_PROMPT;
     String requestId = UUID.randomUUID().toString();
     Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
     toolCallEventBus.register(requestId, toolEvents);
@@ -144,7 +142,7 @@ public class FarmWorker {
         .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
         .system(prompt)
         .user(userMessage)
-        .toolContext(Map.of("requestId", requestId))
+        .toolContext(ExtractUtils.toolContext(requestId, userId))
         .stream()
         .content()
         .doOnNext(chunk -> {
