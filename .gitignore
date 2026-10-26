@@ -48,7 +48,7 @@ application-local.properties
 .claude/
 .serena/
 .planning/
-.gemini/
+.gemini
 .antigravity/
 tmp/
 GEMINI.md
