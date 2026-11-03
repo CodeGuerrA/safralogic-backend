@@ -24,6 +24,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     private final ListOperationService listService;
     private final UpdateOperationService updateService;
     private final FinalizeOperationService finalizeService;
+    private final ReopenOperationService reopenService;
     private final DeleteOperationService deleteService;
     private final RescheduleOperationService rescheduleService;
 
@@ -55,6 +56,11 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     @Override
     public Operation finalizeOperation(Long id, String userId) {
         return finalizeService.execute(id, userId);
+    }
+
+    @Override
+    public Operation reopenOperation(Long id, String userId) {
+        return reopenService.execute(id, userId);
     }
 
     @Override

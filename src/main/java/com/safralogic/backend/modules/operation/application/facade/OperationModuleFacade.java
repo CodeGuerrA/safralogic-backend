@@ -23,6 +23,9 @@ public interface OperationModuleFacade {
 
     Operation finalizeOperation(Long id, String userId);
 
+    /** Volta uma operação finalizada para pendente, para ser corrigida. */
+    Operation reopenOperation(Long id, String userId);
+
     /** Altera apenas data e hora, preservando o resto da operação. */
     Operation rescheduleOperation(Long id, String userId, LocalDate newDate, LocalTime newTime);
 

@@ -79,7 +79,17 @@ public class Operation {
         }
     }
 
+    /**
+     * Altera os dados de uma operação ainda pendente.
+     *
+     * <p>
+     * Recusa a finalizada pelo mesmo motivo do {@link #reschedule}: ela registra o
+     * que já aconteceu no campo. Para corrigir, a pessoa reabre ({@link #reopen}),
+     * edita e finaliza de novo. A regra fica aqui porque a tela e a ferramenta da
+     * IA chegam à edição por caminhos diferentes.
+     */
     public void update(UpdateOperationDomainRequest request) {
+        rejectIfCompleted("Operação finalizada não pode ser editada; reabra antes de corrigir.");
         this.fieldId = request.fieldId();
         this.type = request.type();
         this.cycleId = request.cycleId();
@@ -119,13 +129,29 @@ public class Operation {
      * precisam responder igual.
      */
     public void reschedule(LocalDate newDate, LocalTime newTime) {
-        if (this.status == OperationStatus.COMPLETED) {
-            throw new OperationBusinessException(
-                    OperationErrorCode.OPERATION_ALREADY_COMPLETED,
-                    "Operação já finalizada não pode ser reagendada.", this.id);
-        }
+        rejectIfCompleted("Operação já finalizada não pode ser reagendada.");
         this.date = newDate;
         this.time = newTime;
+    }
+
+    /**
+     * Volta uma operação finalizada para pendente, para que ela possa ser
+     * corrigida e finalizada de novo. Só a finalizada se reabre.
+     */
+    public void reopen() {
+        if (this.status != OperationStatus.COMPLETED) {
+            throw new OperationBusinessException(
+                    OperationErrorCode.OPERATION_NOT_COMPLETED,
+                    "Só operação finalizada pode ser reaberta.", this.id);
+        }
+        this.status = OperationStatus.PENDING;
+    }
+
+    private void rejectIfCompleted(String message) {
+        if (this.status == OperationStatus.COMPLETED) {
+            throw new OperationBusinessException(
+                    OperationErrorCode.OPERATION_ALREADY_COMPLETED, message, this.id);
+        }
     }
 
     public void deactivate() {
