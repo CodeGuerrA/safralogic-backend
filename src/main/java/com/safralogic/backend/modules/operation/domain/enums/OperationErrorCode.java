@@ -30,7 +30,8 @@ public enum OperationErrorCode {
     OPERATION_INVALID_AREA("operation.invalid.area"),
 
     /** Ação pedida não cabe no status atual (ex.: reagendar uma já concluída). */
-    OPERATION_ALREADY_COMPLETED("operation.already.completed");
+    OPERATION_ALREADY_COMPLETED("operation.already.completed"),
+    OPERATION_NOT_COMPLETED("operation.not.completed");
 
     private final String messageKey;
 }

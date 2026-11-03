@@ -170,6 +170,22 @@ public class OperationController {
                 return mapper.toResponse(facade.finalizeOperation(id, userId));
         }
 
+        @PutMapping("/operations/{id}/reopen")
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Reabrir operação", description = "Volta uma operação COMPLETED para PENDING, para ser corrigida e finalizada de novo.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Operation reopened", content = @Content(schema = @Schema(implementation = OperationResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Operation is not completed", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Operation not found", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public OperationResponse reopenOperation(
+                        @Parameter(description = "ID da operação", required = true) @PathVariable Long id,
+                        @AuthenticationPrincipal Jwt jwt) {
+                String userId = jwt.getSubject();
+                log.info("context=OperationController, action=reopenOperation, id={}, userId={}", id, userId);
+                return mapper.toResponse(facade.reopenOperation(id, userId));
+        }
+
         @DeleteMapping("/operations/{id}")
         @ResponseStatus(HttpStatus.NO_CONTENT)
         @Operation(summary = "Deletar operação", description = "Deleta uma operação fisicamente por ID")

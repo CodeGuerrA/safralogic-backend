@@ -5,7 +5,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -82,5 +84,18 @@ class OperationControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void should_ReopenForTheTokenUser_when_PutReopen() throws Exception {
+        // O dono vem do token, nunca do corpo: a facade recebe o subject do JWT.
+        when(facade.reopenOperation(7L, "user-test")).thenReturn(OperationFixture.validPlantingOperation());
+
+        mockMvc.perform(put("/api/v1/operations/7/reopen")
+                .with(csrf())
+                .with(jwt().jwt(builder -> builder.subject("user-test"))))
+                .andExpect(status().isOk());
+
+        verify(facade).reopenOperation(7L, "user-test");
     }
 }
