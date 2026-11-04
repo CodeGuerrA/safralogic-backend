@@ -29,7 +29,7 @@ modules/<modulo>/
 ├── api/            controller, dto (request/response), mapper  → borda HTTP
 ├── application/    facade, service, listener, exception        → casos de uso
 ├── domain/         entity, enums, port, service, dto           → regras puras (sem Spring/JPA)
-└── infrastructure/ repository/{entity,adapter,mapper}, external → JPA, MinIO, Keycloak, APIs
+└── infrastructure/ repository/{entity,adapter,mapper}, external → JPA, S3, Keycloak, APIs
 ```
 
 - **Domínio puro:** entidades e serviços de domínio são POJOs; `BigDecimal` criado a partir de
@@ -64,7 +64,7 @@ Todas as rotas ficam sob `/api/v1`. Documentação interativa em `/swagger-ui.ht
 | `agrilibrary` | Biblioteca de pragas, doenças e deficiências nutricionais por usuário | `/agricultural-libraries` |
 | `weather` | Risco climático de uma operação na data e local da fazenda | `/weather/operation-risk` |
 | `ai` | Assistente por chat com streaming SSE e *tool calling* | `POST /ai/stream` |
-| `storage` | Object storage (MinIO) para fotos e laudos — sem controller; portas usadas por `visit`, `soilanalysis` e `reports` | — |
+| `storage` | Object storage S3 (SeaweedFS, pelo SDK do MinIO) para fotos e laudos — sem controller; portas usadas por `visit`, `soilanalysis` e `reports` | — |
 
 ---
 
@@ -108,7 +108,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["POST /fields/{id}/soil-analyses<br/>PDF"] --> B["Valida e grava no MinIO"]
+    A["POST /fields/{id}/soil-analyses<br/>PDF"] --> B["Valida e grava no storage S3"]
     B --> C["Publica SoilAnalysisUploadedEvent"]
     C --> D["Listener assíncrono<br/>executor dedicado"]
     D --> E["PdfNormalizer<br/>descarta lixo antes de %PDF, remove proteção"]
@@ -188,7 +188,7 @@ consulta falha — nesses casos ausência de risco **não** significa operação
 | IA | Spring AI 1.1.3 · Anthropic Claude (`claude-haiku-4-5` no roteador, `claude-sonnet-4-6` na leitura de laudos) |
 | Identidade | Keycloak 26 (OAuth2 / OpenID Connect) + Keycloak Admin Client |
 | Persistência | PostgreSQL (aplicação) · MySQL (Keycloak) · Redis (códigos de recuperação) · Caffeine (estado do chat) |
-| Arquivos | MinIO (fotos de visitas, laudos, relatórios) · Apache PDFBox 3.0.7 |
+| Arquivos | SeaweedFS, S3 (fotos de visitas, laudos, relatórios) · Apache PDFBox 3.0.7 |
 | Integrações | Embrapa AgroAPI (RespondeAgro, AGROFIT) · Open-Meteo |
 | Qualidade | MapStruct · Lombok · SpringDoc OpenAPI 2.8 · Bucket4j · SonarCloud · JUnit 5 / H2 nos testes |
 | Infra | Docker multi-stage (usuário não-root, healthcheck) · Docker Compose |
@@ -215,7 +215,7 @@ consulta falha — nesses casos ausência de risco **não** significa operação
    ```
    Preencha as variáveis marcadas `[OBRIGATÓRIA]`. O `.env.example` cobre todas as variáveis
    lidas por `application.properties` e pelo `docker-compose.yml`, em 8 seções (portas,
-   PostgreSQL, Keycloak, SMTP, Anthropic, AgroAPI, Redis, MinIO, LGPD).
+   PostgreSQL, Keycloak, SMTP, Anthropic, AgroAPI, Redis, SeaweedFS, LGPD).
 
 3. **Suba a stack completa**
    ```bash
@@ -229,7 +229,7 @@ consulta falha — nesses casos ausência de risco **não** significa operação
    | `keycloak` | 8081 | console admin |
    | `keycloak-db` (MySQL) | 3310 | |
    | `redis` | 6382 | códigos de recuperação de senha |
-   | `minio` | 9010 / 9011 | API / console |
+   | `seaweedfs` | 9010 / 9011 | API S3 / painel (só em `127.0.0.1`) |
 
    As portas formam um bloco próprio para não colidir com outros projetos locais e são
    configuráveis pela seção 0 do `.env.example`.
@@ -251,7 +251,7 @@ consulta falha — nesses casos ausência de risco **não** significa operação
 
 6. **Alternativa — backend fora do Docker**
    ```bash
-   docker compose up -d postgres keycloak keycloak-db redis minio
+   docker compose up -d postgres keycloak keycloak-db redis seaweedfs seaweedfs-init
    ./mvnw spring-boot:run
    ```
    Nesse modo a API sobe em **8082** e as variáveis do `.env` precisam estar exportadas no shell.

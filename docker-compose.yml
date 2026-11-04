@@ -1,7 +1,8 @@
 volumes:
   mysql_data:
   postgres_data:
-  minio_data:
+  seaweedfs_data:
+  seaweedfs_admin:
   redis_data:
 
 
@@ -108,8 +109,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
-        condition: service_started
+      seaweedfs:
+        condition: service_healthy
+      # O bucket precisa existir antes: a credencial da API só lê, grava e lista.
+      seaweedfs-init:
+        condition: service_completed_successfully
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/safralogic
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
@@ -122,9 +126,10 @@ services:
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/safralogic-realm/protocol/openid-connect/certs
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${JWT_ISSUER_URI:-http://localhost:8081/realms/safralogic-realm}
-      MINIO_URL: http://minio:9000
+      MINIO_URL: http://seaweedfs:8333
       # O backend lê MINIO_ACCESS_KEY/MINIO_SECRET_KEY (application.properties),
-      # não MINIO_ROOT_*. Apontam para as mesmas credenciais do servidor MinIO.
+      # não MINIO_ROOT_*. Apontam para a mesma credencial do SeaweedFS, que é S3:
+      # os nomes MINIO_* ficam para não mudar o .env de quem já tem o projeto.
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-root}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-password123}
       SMTP_USERNAME: ${SMTP_USERNAME}
@@ -165,19 +170,75 @@ services:
       - safralogic-network
 
   # ============================================
-  # MinIO - Object Storage (S3 Compatible)
+  # SeaweedFS - Object Storage (S3 Compatible)
   # ============================================
-  minio:
-    image: minio/minio:RELEASE.2024-03-30T09-41-56Z
-    container_name: safralogic-minio
+  # Mesmo modelo do emater-api, na mesma versão fixa. Entrou no lugar do MinIO em
+  # 04/11/2026: o repositório minio/minio saiu do Docker Hub (404 na API do Hub) e
+  # quem clonava o projeto não subia mais a stack. Publica amd64 e arm64.
+  #
+  # O s3.json nasce aqui, do .env, e não de arquivo copiado à mão: assim
+  # `docker compose up` funciona logo depois do clone e o MINIO_ROOT_* que cada um
+  # já tem continua valendo. Sem "Admin" de propósito, como no emater-api: quem
+  # cria o bucket é o seaweedfs-init.
+  seaweedfs:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION:-4.40}
+    container_name: safralogic-seaweedfs
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-root}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-password123}
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-root}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-password123}
+      S3_BUCKET: ${MINIO_BUCKET_NAME:-safralogic}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        printf '{"identities":[{"name":"safralogic","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Read:%s","Write:%s","List:%s"]}]}' "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" "$$S3_BUCKET" "$$S3_BUCKET" "$$S3_BUCKET" > /tmp/s3.json
+        # Só para o boot não registrar "no signing key found for STS service": a
+        # autenticação é pela credencial estática acima, não usamos STS.
+        printf '{"sts":{"tokenDuration":"1h","maxSessionLength":"12h","issuer":"seaweedfs-sts","signingKey":"%s"}}' "$$(head -c 32 /dev/urandom | base64)" > /tmp/iam.json
+        exec weed server -s3 -s3.config=/tmp/s3.json -s3.iam.config=/tmp/iam.json -dir=/data
     ports:
-      - "${MINIO_PORT:-9010}:9000"
-      - "${MINIO_CONSOLE_PORT:-9011}:9001"
+      # Mesma porta de host do MinIO: quem roda a API fora do Docker não muda nada.
+      - "${MINIO_PORT:-9010}:8333"
     volumes:
-      - minio_data:/data
-    command: server /data --console-address ":9001"
+      - seaweedfs_data:/data
+    healthcheck:
+      # A porta do S3 é a que a API precisa, então é ela que define "pronto".
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8333 || nc -z $$(hostname -i) 8333 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    networks:
+      - safralogic-network
+
+  # Painel visual do storage, só para olhar. Sem senha e por isso preso ao
+  # loopback: sem o 127.0.0.1 o Docker publicaria em todas as interfaces.
+  seaweedfs-admin:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION:-4.40}
+    container_name: safralogic-seaweedfs-admin
+    command: admin -port=23646 -masters=seaweedfs:9333 -dataDir=/data
+    ports:
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9011}:23646"
+    volumes:
+      - seaweedfs_admin:/data
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    networks:
+      - safralogic-network
+
+  # Cria o bucket (roda uma vez e sai). `weed shell` fala com o master, sem
+  # credencial S3; criar bucket que já existe sai com código 0.
+  seaweedfs-init:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION:-4.40}
+    container_name: safralogic-seaweedfs-init
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - |
+        printf 's3.bucket.create -name %s\n' "${MINIO_BUCKET_NAME:-safralogic}" | weed shell -master=seaweedfs:9333
+    restart: "no"
     networks:
       - safralogic-network
