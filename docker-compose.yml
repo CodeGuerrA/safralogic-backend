@@ -132,6 +132,8 @@ services:
       # os nomes MINIO_* ficam para não mudar o .env de quem já tem o projeto.
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-root}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-password123}
+      # O mesmo bucket do seaweedfs: a credencial só vale nele.
+      MINIO_BUCKET_NAME: ${MINIO_BUCKET_NAME:-safralogic}
       SMTP_USERNAME: ${SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
