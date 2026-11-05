@@ -3,6 +3,7 @@ package com.safralogic.backend.shared.exception.handler;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -97,6 +98,22 @@ public class ValidationExceptionHandler {
                 request);
 
         log.warn("Parte multipart ausente em {}: {}", WebRequestUtils.extractPath(request), ex.getRequestPartName());
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    /**
+     * Ordenação por campo inexistente: erro de quem chamou, 400. O valor vem do cliente,
+     * então não vai nem para a resposta nem para o log.
+     */
+    public ResponseEntity<AdvancedErrorResponse> handleInvalidSort(PropertyReferenceException ex,
+            WebRequest request) {
+        AdvancedErrorResponse response = responseBuilder.build(
+                HttpStatus.BAD_REQUEST,
+                messageResolver.resolve("error.invalid-sort"),
+                messageResolver.resolveWithDetail("error.invalid-sort"),
+                request);
+
+        log.warn("Ordenação inválida em {}", WebRequestUtils.extractPath(request));
         return ResponseEntity.badRequest().body(response);
     }
 

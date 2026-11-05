@@ -4,6 +4,8 @@ import com.safralogic.backend.shared.exception.BusinessException;
 import jakarta.persistence.EntityNotFoundException;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
+import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -67,6 +69,23 @@ public class AdvancedGlobalExceptionHandler {
             MissingServletRequestPartException ex, WebRequest request) {
         log.debug("Delegando para ValidationHandler (parte multipart ausente)");
         return validationHandler.handleMissingPart(ex, request);
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleInvalidSort(
+            PropertyReferenceException ex, WebRequest request) {
+        log.debug("Delegando para ValidationHandler (ordenação inválida)");
+        return validationHandler.handleInvalidSort(ex, request);
+    }
+
+    /** O repositório do Spring Data pode embrulhar a ordenação inválida nesta exceção. */
+    @ExceptionHandler(InvalidDataAccessApiUsageException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleDataAccessUsage(
+            InvalidDataAccessApiUsageException ex, WebRequest request) {
+        if (ex.getCause() instanceof PropertyReferenceException invalidSort) {
+            return handleInvalidSort(invalidSort, request);
+        }
+        return genericHandler.handle(ex, request);
     }
 
     @ExceptionHandler(BusinessException.class)

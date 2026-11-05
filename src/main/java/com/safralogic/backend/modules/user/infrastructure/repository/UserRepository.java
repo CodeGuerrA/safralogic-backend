@@ -47,6 +47,12 @@ public interface UserRepository extends JpaRepository<UserJpaEntity, String> {
     Optional<UserJpaEntity> findByEmail(String email);
 
     /**
+     * Busca por e-mail em qualquer caixa. E-mail digitado à mão não pode depender de
+     * maiúsculas. O mais antigo vence se houver dois iguais fora da caixa.
+     */
+    Optional<UserJpaEntity> findFirstByEmailIgnoreCaseOrderByCreatedAtAsc(String email);
+
+    /**
      * Busca um usuário pelo ID ignorando o filtro @SQLRestriction("active = true").
      * Necessário para reativar usuários inativos (soft delete).
      */

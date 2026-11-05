@@ -63,7 +63,7 @@ public class UserQueryAdapter implements UserFindPort {
     public Optional<User> findByEmail(String email) {
         log.debug("Buscando usuario por email");
         try {
-            return userRepository.findByEmail(email).map(mapper::toDomain);
+            return userRepository.findFirstByEmailIgnoreCaseOrderByCreatedAtAsc(email.trim()).map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar usuario por email: {}", e.getMessage(), e);
             throw new UserBusinessException(UserErrorCode.USER_READ_FAILED, "Erro ao buscar usuário por email", email, e);
