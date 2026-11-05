@@ -20,6 +20,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMetho
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationOrigin;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrigin;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
+import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationFindPort;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationSavePort;
 import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100GypsumCalculator;
@@ -35,6 +36,8 @@ import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilA
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
+
+import com.safralogic.backend.shared.sync.IdempotentCreation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -71,6 +74,7 @@ public class SaveSoilCalculationService {
     private final FieldModuleFacade fieldModuleFacade;
     private final CycleFindPort cycleFindPort;
     private final SoilCalculationSavePort savePort;
+    private final SoilCalculationFindPort findPort;
     private final SoilAnalysisModuleFacade soilAnalysisModuleFacade;
     private final SoilFertilityIndicesCalculator soilFertilityIndicesCalculator;
     private final LimingRequirementCalculator limingRequirementCalculator;
@@ -133,9 +137,17 @@ public class SaveSoilCalculationService {
                 .map(cycle -> cycle.getId())
                 .orElse(null);
 
-        SoilCalculation saved = savePort.save(SoilCalculation.of(
-                fieldId, cycleId, method, toSnapshot(input), toResultSnapshot(result), reportOrigin, userId)
-                .toBuilder().generatedAutomatically(origin.generatedAutomatically()).build());
+        // Com clientRequestId o reenvio devolve o cálculo da primeira vez; em outro talhão, 409.
+        // O servidor já recalculou acima: o resultado que o app vê é sempre o gravado. Sem
+        // @Transactional de propósito (ver IdempotentCreation).
+        SoilCalculation saved = IdempotentCreation.run(origin.clientRequestId(),
+                () -> findPort.findByCreatorAndClientRequestId(userId, origin.clientRequestId()),
+                existing -> existing.isFromField(fieldId),
+                () -> savePort.save(SoilCalculation.of(
+                        fieldId, cycleId, method, toSnapshot(input), toResultSnapshot(result), reportOrigin, userId)
+                        .toBuilder().generatedAutomatically(origin.generatedAutomatically())
+                        .clientRequestId(origin.clientRequestId()).build()))
+                .value();
 
         log.info("Cálculo agronômico gravado: id={}, fieldId={}, método={}",
                 saved.getId(), fieldId, method);

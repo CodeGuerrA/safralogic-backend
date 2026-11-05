@@ -17,6 +17,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculation
 import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.SoilCalculationRepository;
 import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.mapper.SoilCalculationPersistenceMapper;
 
+import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -26,6 +29,8 @@ import lombok.extern.slf4j.Slf4j;
 public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePort, SoilCalculationListPort,
         SoilCalculationFindPort, SoilCalculationDeletePort {
 
+    private static final String CLIENT_REQUEST_CONSTRAINT = "uk_soil_calculations_created_by_client_request";
+
     private final SoilCalculationRepository repository;
     private final SoilCalculationPersistenceMapper mapper;
 
@@ -34,8 +39,12 @@ public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePor
         log.debug("Persistindo cálculo agronômico: fieldId={}, método={}",
                 calculation.getFieldId(), calculation.getMethod());
         try {
-            return mapper.toDomainEntity(repository.save(mapper.toJpaEntity(calculation)));
+            return mapper.toDomainEntity(repository.saveAndFlush(mapper.toJpaEntity(calculation)));
         } catch (Exception e) {
+            if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
+                log.info("Envio repetido barrado pela constraint: createdBy={}", calculation.getCreatedBy());
+                throw new DuplicateClientRequestException(e);
+            }
             log.error("Erro ao salvar cálculo agronômico: fieldId={}", calculation.getFieldId(), e);
             throw new AgroCalculationBusinessException(
                     AgroCalculationErrorCode.SOIL_CALCULATION_SAVE_FAILED,
@@ -53,6 +62,11 @@ public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePor
         return repository.findAllByFieldIdOrderByCreatedAtDescIdDesc(fieldId).stream()
                 .map(mapper::toDomainEntity)
                 .toList();
+    }
+
+    @Override
+    public Optional<SoilCalculation> findByCreatorAndClientRequestId(String createdBy, java.util.UUID clientRequestId) {
+        return repository.findByCreatedByAndClientRequestId(createdBy, clientRequestId).map(mapper::toDomainEntity);
     }
 
     @Override
