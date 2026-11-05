@@ -14,7 +14,8 @@ public enum VisitErrorCode {
     VISIT_CREATE_FAILED("visit.create-failed"),
     VISIT_READ_FAILED("visit.read-failed"),
     VISIT_UPDATE_FAILED("visit.update-failed"),
-    VISIT_PHOTO_UPLOAD_FAILED("visit.photo-upload-failed");
+    VISIT_PHOTO_UPLOAD_FAILED("visit.photo-upload-failed"),
+    VISIT_CLIENT_REQUEST_ID_CONFLICT("visit.client-request-id-conflict");
 
     private final String messageKey;
 }

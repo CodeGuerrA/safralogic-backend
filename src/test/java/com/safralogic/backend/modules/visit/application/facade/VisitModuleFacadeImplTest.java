@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.visit.application.service.*;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
+import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
 @ExtendWith(MockitoExtension.class)
@@ -45,11 +46,12 @@ class VisitModuleFacadeImplTest {
         CreateVisitDomainRequest request = new CreateVisitDomainRequest(
                 1L, "user-id", "Visita", LocalDate.now(), null, null, null, null);
         Visit visit = Visit.builder().id(1L).build();
-        when(createVisitService.execute(request)).thenReturn(visit);
+        when(createVisitService.execute(request)).thenReturn(new CreateVisitResult(visit, true));
 
-        Visit result = facade.createVisit(request);
+        CreateVisitResult result = facade.createVisit(request);
 
-        assertThat(result.getId()).isEqualTo(1L);
+        assertThat(result.visit().getId()).isEqualTo(1L);
+        assertThat(result.created()).isTrue();
         verify(createVisitService).execute(request);
     }
 

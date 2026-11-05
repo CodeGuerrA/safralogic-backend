@@ -10,12 +10,17 @@ import org.springframework.stereotype.Repository;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long> {
 
     @Query("SELECT v FROM VisitJpaEntity v WHERE v.cycleId = :cycleId ORDER BY v.date DESC, v.horaInicio DESC")
     Page<VisitJpaEntity> findAllByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
+
+    /** Só visitas ativas (@SQLRestriction); sempre restrita ao usuário que enviou. */
+    Optional<VisitJpaEntity> findByUsuarioIdAndClientRequestId(String usuarioId, UUID clientRequestId);
 
     boolean existsByCycleIdAndStatus(Long cycleId, VisitStatus status);
 

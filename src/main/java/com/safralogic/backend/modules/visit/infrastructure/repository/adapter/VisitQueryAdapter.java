@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
@@ -39,6 +40,19 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
             log.error("Erro ao buscar visita: id={}, erro={}", id, e.getMessage(), e);
             throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
                     "Erro ao buscar visita por ID", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Visit> findByUsuarioIdAndClientRequestId(String usuarioId, UUID clientRequestId) {
+        try {
+            return repository.findByUsuarioIdAndClientRequestId(usuarioId, clientRequestId)
+                    .map(mapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar visita por clientRequestId: erro={}", e.getMessage(), e);
+            throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
+                    "Erro ao buscar visita por identificador de envio", e);
         }
     }
 
