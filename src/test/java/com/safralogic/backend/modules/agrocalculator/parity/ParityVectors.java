@@ -1,20 +1,22 @@
 package com.safralogic.backend.modules.agrocalculator.parity;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.zip.GZIPOutputStream;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 
 /**
  * Saída dos vetores de paridade da calculadora offline (app mobile).
  *
  * Os testes {@code *VectorsTest} deste pacote gravam, em JSON, a entrada e a
  * resposta COMPLETA que o Java produz. O app Dart carrega esses arquivos e
- * compara o JSON inteiro (nada é ajustado para passar). Pasta de saída:
+ * compara o JSON inteiro (nada é ajustado para passar). Os arquivos saem comprimidos
+ * ({@code .json.gz}). Pasta de saída:
  * propriedade {@code calculator.vectors.dir}; sem ela, {@code target/calculator-vectors}.
  *
  * Para regerar no repositório do app:
@@ -25,7 +27,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
  */
 final class ParityVectors {
 
-    static final ObjectMapper MAPPER = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+    static final ObjectMapper MAPPER = new ObjectMapper();
 
     private ParityVectors() {
     }
@@ -36,8 +38,14 @@ final class ParityVectors {
         return dir;
     }
 
+    /**
+     * Grava {@code <fileName>.gz}: JSON compacto, comprimido. O GZIPOutputStream do Java escreve o
+     * cabeçalho sem data, então a mesma entrada gera os mesmos bytes (o diff mostra só o que mudou).
+     */
     static void write(String fileName, Object content) throws IOException {
-        Files.writeString(outputDir().resolve(fileName), MAPPER.writeValueAsString(content) + "\n",
-                StandardCharsets.UTF_8);
+        try (OutputStream file = Files.newOutputStream(outputDir().resolve(fileName + ".gz"));
+                GZIPOutputStream gzip = new GZIPOutputStream(file)) {
+            gzip.write((MAPPER.writeValueAsString(content) + "\n").getBytes(StandardCharsets.UTF_8));
+        }
     }
 }
