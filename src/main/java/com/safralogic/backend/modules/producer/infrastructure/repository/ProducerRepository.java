@@ -70,9 +70,15 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId AND LOWER(p.name) LIKE LOWER(CONCAT('%', :name, '%'))")
     List<ProducerJpaEntity> findByName(@Param("userId") String userId, @Param("name") String name);
 
-    // Verifica se um email já existe
-    boolean existsByEmail(String email);
+    // Verifica se um email já existe, inclusive em produtor excluído (active=false).
+    // Query nativa de propósito: o @SQLRestriction da entidade esconderia os
+    // inativos, mas o UNIQUE(email) do banco continua valendo para eles.
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM producers WHERE email = :email)", nativeQuery = true)
+    boolean existsByEmail(@Param("email") String email);
 
-    // Verifica se um documento já existe
-    boolean existsByDocument(String document);
+    // Verifica se um documento já existe, inclusive em produtor excluído
+    // (active=false). Mesma razão do e-mail: UNIQUE(document) vale para todas as
+    // linhas.
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM producers WHERE document = :document)", nativeQuery = true)
+    boolean existsByDocument(@Param("document") String document);
 }

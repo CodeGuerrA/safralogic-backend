@@ -18,7 +18,7 @@ public record CreateFarmRequest(
 
         @Schema(description = "Cidade onde a fazenda está localizada", example = "Uberlândia") @NotBlank(message = "A cidade é obrigatória") @Size(min = 2, max = 100, message = "A cidade deve ter entre 2 e 100 caracteres") String city,
 
-        @Schema(description = "Estado (UF) onde a fazenda está localizada", example = "MG") @NotBlank(message = "O estado é obrigatório") @Pattern(regexp = "^[A-Z]{2}$", message = "O estado deve ser uma UF válida com 2 letras maiúsculas") String state,
+        @Schema(description = "Estado (UF) onde a fazenda está localizada", example = "MG") @NotBlank(message = "O estado é obrigatório") @Pattern(regexp = BrazilianState.UF_REGEXP, message = BrazilianState.UF_MESSAGE) String state,
 
         @Schema(description = "ID do produtor dono da fazenda", example = "1") @NotNull(message = "O ID do produtor é obrigatório") Long producerId,
 

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
@@ -25,7 +26,7 @@ public record UpdateOperationRequest(
 
         @NotNull(message = "Time is mandatory") @Schema(description = "Time of the operation") LocalTime time,
 
-        @NotNull(message = "Area is mandatory") @Positive(message = "Area must be positive") @Schema(description = "Operating area in hectares", example = "150.0") BigDecimal area,
+        @NotNull(message = "Area is mandatory") @Positive(message = "Area must be positive") @DecimalMax(value = "99999999.99", message = "A área da operação é grande demais. O máximo é 99.999.999,99 ha.") @Schema(description = "Operating area in hectares", example = "150.0") BigDecimal area,
 
         @Schema(description = "Equipment used", example = "Uniport 3030") String equipment,
 
@@ -37,9 +38,9 @@ public record UpdateOperationRequest(
 
         @Schema(description = "Crop variety (if Harvesting)") String cropVariety,
 
-        @Schema(description = "Estimated yield (if Harvesting)", example = "60.5") BigDecimal estimatedYield,
+        @DecimalMax(value = "99999999.99", message = "A produtividade estimada é grande demais. O máximo é 99.999.999,99.") @Schema(description = "Estimated yield (if Harvesting)", example = "60.5") BigDecimal estimatedYield,
 
-        @Schema(description = "Grain moisture percentage (if Harvesting)", example = "13.5") BigDecimal grainMoisture,
+        @DecimalMax(value = "999.99", message = "A umidade do grão é grande demais. O máximo é 999,99%.") @Schema(description = "Grain moisture percentage (if Harvesting)", example = "13.5") BigDecimal grainMoisture,
 
         @Schema(description = "Destination or Storage (if Harvesting)") String destination,
 
