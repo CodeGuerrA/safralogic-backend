@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
-import com.safralogic.backend.modules.operation.application.exception.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
@@ -36,7 +36,7 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.entity.
  * duplicata, a busca é sempre do usuário que enviou (IDOR) e operação sem o campo (web) não colide.
  */
 @DataJpaTest
-@Import({ OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
+@Import({ com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED) // cada save() abre a própria transação, como em produção
 class OperationClientRequestIdTest {

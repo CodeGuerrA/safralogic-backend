@@ -3,12 +3,14 @@ package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.ent
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import jakarta.persistence.*;
 
 import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
+import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import lombok.*;
 
@@ -29,6 +31,9 @@ import lombok.*;
 @Entity
 @Table(name = "agricultural_library", indexes = {
         @Index(name = "idx_agricultural_library_user_id_active", columnList = "user_id, active")
+}, uniqueConstraints = {
+        // NULLs não colidem no Postgres: item sem clientRequestId (web) segue livre.
+        @UniqueConstraint(name = "uk_agri_library_user_client_request", columnNames = { "user_id", "client_request_id" })
 })
 @SQLRestriction("active = true")
 @Getter
@@ -36,7 +41,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(of = "id")
-public class AgriculturalLibraryJpaEntity {
+public class AgriculturalLibraryJpaEntity implements ChangeTracked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,6 +60,10 @@ public class AgriculturalLibraryJpaEntity {
 
     @Column(nullable = false, name = "active")
     private boolean active = true;
+
+    // Coluna anulável: com ddl-auto=update entra sem reescrever a tabela; linhas antigas ficam nulas.
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.domain.entity;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 
@@ -45,6 +46,12 @@ public class SoilCalculation {
     private boolean generatedAutomatically;
     private String createdBy;
     private LocalDateTime createdAt;
+    /** Identificador de envio do app offline (idempotência, por usuário); nulo no web. */
+    private UUID clientRequestId;
+
+    public boolean isFromField(Long fieldId) {
+        return this.fieldId != null && this.fieldId.equals(fieldId);
+    }
 
     public static SoilCalculation of(Long fieldId, Long cycleId, AgronomicMethod method,
             Map<String, Object> input, Map<String, Object> result, SoilReportOrigin reportOrigin,

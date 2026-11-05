@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,6 +45,19 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
         } catch (Exception e) {
             log.error("Erro na busca de talhao: erro={}", e.getMessage(), e);
             throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhao por ID", id, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Field> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId) {
+        try {
+            return repository.findByCreatedByAndClientRequestId(createdBy, clientRequestId)
+                    .map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro na busca de talhao por clientRequestId: erro={}", e.getMessage(), e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED,
+                    "Erro ao buscar talhao por identificador de envio", null, e);
         }
     }
 

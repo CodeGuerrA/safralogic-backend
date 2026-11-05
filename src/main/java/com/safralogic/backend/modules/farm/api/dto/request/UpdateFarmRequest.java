@@ -15,5 +15,5 @@ public record UpdateFarmRequest(
 
         @Schema(description = "Nova cidade onde a fazenda está localizada", example = "Araguari") @NotBlank(message = "A cidade é obrigatória") @Size(min = 2, max = 100, message = "A cidade deve ter entre 2 e 100 caracteres") String city,
 
-        @Schema(description = "Novo estado (UF) onde a fazenda está localizada", example = "GO") @NotBlank(message = "O estado é obrigatório") @Pattern(regexp = "^[A-Z]{2}$", message = "O estado deve ser uma UF válida com 2 letras maiúsculas") String state) {
+        @Schema(description = "Novo estado (UF) onde a fazenda está localizada", example = "GO") @NotBlank(message = "O estado é obrigatório") @Pattern(regexp = BrazilianState.UF_REGEXP, message = BrazilianState.UF_MESSAGE) String state) {
 }

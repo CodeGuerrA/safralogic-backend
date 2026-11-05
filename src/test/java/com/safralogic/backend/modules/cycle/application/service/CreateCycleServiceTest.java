@@ -90,4 +90,72 @@ class CreateCycleServiceTest {
         assertThrows(CycleBusinessException.class, () -> service.execute(request));
         verify(savePort, never()).save(any());
     }
+
+    // ---- app offline: clientRequestId e startedOn (Onda 1c) ----
+
+    private final java.util.UUID key = java.util.UUID.fromString("0b9d2c1e-6f64-4a53-8d1b-2a1f3c4d5e6f");
+
+    @Test
+    void should_returnTheExistingCycleWithoutCreating_when_theSameUserRepeatsTheKey() {
+        Cycle existing = Cycle.builder().id(7L).fieldId(1L).createdBy("ana").clientRequestId(key).build();
+        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).currentCrop("Soja").build()));
+        when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(Optional.of(existing));
+
+        Cycle result = service.execute(new CreateCycleDomainRequest(1L, "ana", key, null));
+
+        assertThat(result).isSameAs(existing);
+        verify(savePort, never()).save(any());
+        verify(findPort, never()).findActiveByFieldId(any()); // o reenvio nunca cai em "já existe safra ativa"
+    }
+
+    @Test
+    void should_answer409_when_theKeyBelongsToACycleOfAnotherField() {
+        Cycle existing = Cycle.builder().id(7L).fieldId(99L).createdBy("ana").clientRequestId(key).build();
+        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).currentCrop("Soja").build()));
+        when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(Optional.of(existing));
+
+        assertThrows(com.safralogic.backend.shared.sync.ClientRequestConflictException.class,
+                () -> service.execute(new CreateCycleDomainRequest(1L, "ana", key, null)));
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void should_rereadTheWinner_when_aSimultaneousRequestWinsTheRace() {
+        Cycle winner = Cycle.builder().id(8L).fieldId(1L).createdBy("ana").clientRequestId(key).build();
+        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).currentCrop("Soja").build()));
+        when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(Optional.empty(), Optional.of(winner));
+        when(findPort.findActiveByFieldId(1L)).thenReturn(Optional.empty());
+        when(generateCycleName.generate(anyString(), any(LocalDate.class))).thenReturn("Safra");
+        when(savePort.save(any(Cycle.class)))
+                .thenThrow(new com.safralogic.backend.shared.sync.DuplicateClientRequestException(null));
+
+        assertThat(service.execute(new CreateCycleDomainRequest(1L, "ana", key, null))).isSameAs(winner);
+    }
+
+    @Test
+    void should_startTheCycleOnTheDayTheFieldSent_andStoreTheOwnerAndKey() {
+        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).currentCrop("Soja").build()));
+        when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(Optional.empty());
+        when(findPort.findActiveByFieldId(1L)).thenReturn(Optional.empty());
+        when(generateCycleName.generate(anyString(), any(LocalDate.class))).thenReturn("Safra");
+        when(savePort.save(any(Cycle.class))).thenAnswer(inv -> inv.getArgument(0));
+        LocalDate twoDaysAgo = LocalDate.now().minusDays(2);
+
+        Cycle result = service.execute(new CreateCycleDomainRequest(1L, "ana", key, twoDaysAgo));
+
+        assertThat(result.getStartDate()).isEqualTo(twoDaysAgo);
+        assertThat(result.getCreatedBy()).isEqualTo("ana");
+        assertThat(result.getClientRequestId()).isEqualTo(key);
+        verify(generateCycleName).generate("Soja", twoDaysAgo);
+    }
+
+    @Test
+    void should_refuseAStartMoreThan24hInTheFuture() {
+        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).currentCrop("Soja").build()));
+        when(findPort.findActiveByFieldId(1L)).thenReturn(Optional.empty());
+
+        assertThrows(com.safralogic.backend.shared.sync.ClientDateInFutureException.class,
+                () -> service.execute(new CreateCycleDomainRequest(1L, "ana", null, LocalDate.now().plusDays(3))));
+        verify(savePort, never()).save(any());
+    }
 }

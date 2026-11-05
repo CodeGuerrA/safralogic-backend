@@ -4,6 +4,7 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 
@@ -17,6 +18,9 @@ import lombok.*;
         @Index(name = "idx_reports_field_id", columnList = "field_id"),
         // Casa com o ORDER BY do histórico paginado (dono, mais recente primeiro, desempate por id).
         @Index(name = "idx_reports_generated_by_created_at", columnList = "generated_by, created_at, id")
+}, uniqueConstraints = {
+        // NULLs não colidem no Postgres: relatório sem clientRequestId (web) segue livre.
+        @UniqueConstraint(name = "uk_reports_generated_by_client_request", columnNames = { "generated_by", "client_request_id" })
 })
 @Getter
 @Setter
@@ -66,6 +70,10 @@ public class ReportJpaEntity {
     private String generatedBy;
 
     /** Rótulo para exibição. A autorização usa generated_by, nunca este campo. */
+    // Coluna anulável: com ddl-auto=update entra sem reescrever a tabela; linhas antigas ficam nulas.
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
+
     @Column(name = "generated_by_name")
     private String generatedByName;
 

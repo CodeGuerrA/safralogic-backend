@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.producer.domain.entity;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
 
@@ -38,6 +39,9 @@ public class Producer {
     private DocumentType documentType;
     private String userId;
     private Integer farmCount;
+
+    /** Identificador de envio do app offline (idempotência da criação, por usuário); nulo no web. */
+    private UUID clientRequestId;
 
     // Controla se o produtor está ativo. Padrão: true (ativo ao criar).
     // Quando false, o produtor é considerado "deletado" (soft delete).

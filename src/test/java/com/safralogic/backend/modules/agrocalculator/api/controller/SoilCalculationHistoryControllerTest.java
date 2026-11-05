@@ -67,7 +67,7 @@ class SoilCalculationHistoryControllerTest {
                 null, new BigDecimal("1.5"), new BigDecimal("5.2"), CationUnit.CMOLC_DM3);
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
 
-        ResponseEntity<SoilCalculationResponse> result = controller.saveCationBalance(7L, request, null, jwt);
+        ResponseEntity<SoilCalculationResponse> result = controller.saveCationBalance(7L, request, null, null, jwt);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(result.getBody().id()).isEqualTo(42L);
@@ -93,7 +93,7 @@ class SoilCalculationHistoryControllerTest {
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
 
         ResponseEntity<SoilCalculationResponse> result =
-                controller.saveAluminumCalciumMagnesiumLiming(7L, request, null, jwt);
+                controller.saveAluminumCalciumMagnesiumLiming(7L, request, null, null, jwt);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(result.getBody().id()).isEqualTo(43L);
@@ -115,7 +115,7 @@ class SoilCalculationHistoryControllerTest {
                 null, "SP", null);
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
 
-        ResponseEntity<SoilCalculationResponse> result = controller.saveBoletim100Gypsum(7L, request, null, jwt);
+        ResponseEntity<SoilCalculationResponse> result = controller.saveBoletim100Gypsum(7L, request, null, null, jwt);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(result.getBody().id()).isEqualTo(44L);
@@ -136,7 +136,7 @@ class SoilCalculationHistoryControllerTest {
                 new BigDecimal("100"), null, null, "RS", null, null, null, null);
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
 
-        ResponseEntity<SoilCalculationResponse> result = controller.saveSmpLiming(7L, request, null, jwt);
+        ResponseEntity<SoilCalculationResponse> result = controller.saveSmpLiming(7L, request, null, null, jwt);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(result.getBody().id()).isEqualTo(45L);
@@ -159,7 +159,7 @@ class SoilCalculationHistoryControllerTest {
                 new BigDecimal("100"), null, null, "RS", null, null, null, null);
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("user-1").build();
 
-        ResponseEntity<SoilCalculationResponse> result = controller.saveSmpLiming(7L, request, 30L, jwt);
+        ResponseEntity<SoilCalculationResponse> result = controller.saveSmpLiming(7L, request, 30L, null, jwt);
 
         assertThat(result.getBody().reportOrigin()).isEqualTo("laudo.pdf, Lab X, camada de 0 a 20 cm");
         assertThat(result.getBody().assumptions()).isEqualTo(AgronomicMethod.LIMING_SMP_INDEX.getAssumptions());

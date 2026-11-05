@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.agrilibrary.domain.dto;
 
+import java.util.UUID;
+
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
 
 /**
@@ -8,5 +10,6 @@ import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibra
 public record CreateAgriLibraryDomainRequest(
         String name,
         AgriculturalLibraryType type,
-        String userId) {
+        String userId,
+        UUID clientRequestId) {
 }

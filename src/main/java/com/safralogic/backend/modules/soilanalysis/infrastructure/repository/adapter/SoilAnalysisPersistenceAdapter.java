@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -19,8 +21,14 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisDelet
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisFindPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisPersistenceMapper;
+
+import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
+import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,15 +44,23 @@ public class SoilAnalysisPersistenceAdapter
     private static final List<ConsistencyStatus> SUSPECT = List.of(ConsistencyStatus.DIVERGENT,
             ConsistencyStatus.OUT_OF_RANGE);
 
+    private static final String CLIENT_REQUEST_CONSTRAINT = "uk_soil_analyses_created_by_client_request";
+
     private final SoilAnalysisRepository repository;
     private final SoilAnalysisPersistenceMapper mapper;
+    private final SoilAnalysisLayerRepository layerRepository;
+    private final SyncDeletionRecorder syncDeletions;
 
     @Override
     public SoilAnalysis save(SoilAnalysis soilAnalysis) {
         log.debug("Persistindo análise de solo: fieldId={}", soilAnalysis.getFieldId());
         try {
-            return mapper.toDomainEntity(repository.save(mapper.toJpaEntity(soilAnalysis)));
+            return mapper.toDomainEntity(repository.saveAndFlush(mapper.toJpaEntity(soilAnalysis)));
         } catch (Exception e) {
+            if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
+                log.info("Envio repetido barrado pela constraint: createdBy={}", soilAnalysis.getCreatedBy());
+                throw new DuplicateClientRequestException(e);
+            }
             log.error("Erro ao salvar análise de solo: {}", e.getMessage(), e);
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED,
                     "Erro ao salvar análise de solo", e);
@@ -59,6 +75,18 @@ public class SoilAnalysisPersistenceAdapter
             log.error("Erro ao buscar análise de solo pela chave do PDF", e);
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
                     "Erro ao buscar análise de solo pela chave do PDF", e);
+        }
+    }
+
+    @Override
+    public Optional<SoilAnalysis> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId) {
+        try {
+            return repository.findByCreatedByAndClientRequestId(createdBy, clientRequestId)
+                    .map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro ao buscar análise de solo por clientRequestId", e);
+            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
+                    "Erro ao buscar análise de solo por identificador de envio", e);
         }
     }
 
@@ -106,10 +134,17 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
         log.debug("Deletando análise de solo do banco: id={}", id);
         try {
+            // Lápides antes da exclusão, na mesma transação: o laudo e as camadas dele (que a exclusão deixa
+            // órfãs) saem do app. Com o laudo apagado o feed não entrega mais as camadas dele.
+            syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS_LAYER, layerRepository.findIdsBySoilAnalysisId(id));
+            syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS, List.of(id));
             repository.deleteById(id);
+            // Sem o flush a falha só apareceria no commit, fora deste try, e perderia o erro de negócio de antes.
+            repository.flush();
         } catch (Exception e) {
             log.error("Erro ao deletar análise de solo: id={}", id, e);
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_DELETE_FAILED,

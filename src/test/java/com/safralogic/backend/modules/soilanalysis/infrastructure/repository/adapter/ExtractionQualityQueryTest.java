@@ -7,7 +7,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
@@ -38,6 +40,7 @@ class ExtractionQualityQueryTest {
 
     private static final LocalDateTime BASE = LocalDateTime.of(2026, 9, 1, 8, 0);
 
+    @MockitoBean private SyncDeletionRecorder syncDeletions; // a lápide tem teste próprio, no Postgres
     @Autowired private SoilAnalysisPersistenceAdapter adapter;
     @Autowired private SoilAnalysisRepository analysisRepository;
     @Autowired private SoilAnalysisLayerRepository layerRepository;

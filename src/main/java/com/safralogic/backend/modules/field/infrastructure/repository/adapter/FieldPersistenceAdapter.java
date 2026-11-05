@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,10 +10,17 @@ import com.safralogic.backend.modules.field.application.exception.FieldBusinessE
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
+import com.safralogic.backend.modules.field.domain.port.FieldRestorePort;
 import com.safralogic.backend.modules.field.domain.port.FieldUpdatePort;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapper;
+
+import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.IfMatchPrecondition;
+import com.safralogic.backend.shared.sync.PreconditionFailedException;
+import com.safralogic.backend.shared.util.BrazilDateTime;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,10 +32,13 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort {
+public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort, FieldRestorePort {
+
+    private static final String CLIENT_REQUEST_CONSTRAINT = "uk_fields_created_by_client_request";
 
     private final FieldRepository repository;
     private final FieldPersistenceMapper mapper;
+    private final IfMatchPrecondition ifMatch;
 
     @Override
     @Transactional
@@ -35,9 +46,13 @@ public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort {
         log.debug("Persistindo novo talhao/soft delete: identification={}", field.getIdentification());
         try {
             FieldJpaEntity entity = mapper.toJpaEntity(field);
-            FieldJpaEntity savedEntity = repository.save(entity);
+            FieldJpaEntity savedEntity = repository.saveAndFlush(entity); // a constraint estoura aqui
             return mapper.toDomainEntity(savedEntity);
         } catch (Exception e) {
+            if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
+                log.info("Envio repetido barrado pela constraint: createdBy={}", field.getCreatedBy());
+                throw new DuplicateClientRequestException(e);
+            }
             log.error("Erro ao salvar talhao no banco: erro={}", e.getMessage(), e);
             throw new FieldBusinessException(
                     FieldErrorCode.FIELD_CREATION_FAILED,
@@ -52,9 +67,14 @@ public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort {
     public Field update(Field field) {
         log.debug("Atualizando talhao no banco: id={}", field.getId());
         try {
+            // PUT com If-Match: trava a linha e confere a versão na mesma transação da gravação.
+            ifMatch.verify(repository.lockById(field.getId()));
             FieldJpaEntity entity = mapper.toJpaEntity(field);
-            FieldJpaEntity updatedEntity = repository.save(entity);
+            // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
+            FieldJpaEntity updatedEntity = repository.saveAndFlush(entity);
             return mapper.toDomainEntity(updatedEntity);
+        } catch (PreconditionFailedException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Erro ao atualizar talhao no banco: id={}, erro={}", field.getId(), e.getMessage(), e);
             throw new FieldBusinessException(
@@ -63,6 +83,16 @@ public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort {
                     field.getId(),
                     e);
         }
+    }
+
+    @Override
+    @Transactional
+    public Optional<Field> restore(Long id, String userId) {
+        if (repository.countRestorable(id, userId) == 0) {
+            return Optional.empty();
+        }
+        repository.reactivate(id, BrazilDateTime.nowDateTime());
+        return repository.findById(id).map(mapper::toDomainEntity);
     }
 
     @Override

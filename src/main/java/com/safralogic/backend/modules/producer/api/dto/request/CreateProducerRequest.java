@@ -5,6 +5,8 @@ import org.hibernate.validator.constraints.br.CPF;
 
 import com.safralogic.backend.modules.producer.application.validator.DocumentUtils;
 
+import java.util.UUID;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
@@ -24,7 +26,15 @@ public record CreateProducerRequest(
 
                 @Schema(description = "CPF do produtor (preencher se pessoa física)", example = "123.456.789-09") @CPF(message = "CPF inválido") String cpf,
 
-                @Schema(description = "CNPJ do produtor (preencher se pessoa jurídica)", example = "11.222.333/0001-81") @CNPJ(message = "CNPJ inválido") String cnpj) {
+                @Schema(description = "CNPJ do produtor (preencher se pessoa jurídica)", example = "11.222.333/0001-81") @CNPJ(message = "CNPJ inválido") String cnpj,
+
+                @Schema(description = "Identificador de envio gerado pelo app (UUID), opcional. Reenviar o mesmo valor não cria outro produtor: devolve o já criado, com a mesma resposta da primeira vez. Vale por usuário.") UUID clientRequestId) {
+
+        /** Forma anterior, sem identificador de envio (cliente web). */
+        public CreateProducerRequest(String name, String email, String whatsapp, String cpf, String cnpj) {
+                this(name, email, whatsapp, cpf, cnpj, null);
+        }
+
 
         @AssertTrue(message = "Informe CPF ou CNPJ, não ambos")
         public boolean isDocumentValid() {

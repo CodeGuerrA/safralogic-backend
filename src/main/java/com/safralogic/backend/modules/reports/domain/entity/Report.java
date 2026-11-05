@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.reports.domain.entity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 
@@ -45,4 +46,11 @@ public class Report {
     private String generatedByName;
 
     private LocalDateTime createdAt;
+
+    /** Identificador de envio do app offline (idempotência, por usuário); nulo no web. */
+    private UUID clientRequestId;
+
+    public boolean isFromField(Long fieldId) {
+        return this.fieldId != null && this.fieldId.equals(fieldId);
+    }
 }

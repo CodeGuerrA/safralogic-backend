@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.farm.infrastructure.repository.entity;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +14,7 @@ import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
+import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import lombok.*;
 
@@ -35,6 +37,9 @@ import lombok.*;
 @Entity
 @Table(name = "farms", indexes = {
         @Index(name = "idx_farms_producer_id_active", columnList = "producer_id, active")
+}, uniqueConstraints = {
+        // NULLs não colidem no Postgres: fazenda sem clientRequestId (web) segue livre.
+        @UniqueConstraint(name = "uk_farms_user_client_request", columnNames = { "user_id", "client_request_id" })
 })
 @SQLRestriction("active = true")
 @Getter
@@ -42,7 +47,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class FarmJpaEntity {
+public class FarmJpaEntity implements ChangeTracked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -64,6 +69,10 @@ public class FarmJpaEntity {
 
     @Column(nullable = false, name = "user_id")
     private String userId;
+
+    // Coluna anulável: com ddl-auto=update entra sem reescrever a tabela; linhas antigas ficam nulas.
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
 
     @Formula("(SELECT COUNT(f.id) FROM fields f WHERE f.farm_id = id AND f.active = true)")
     private Integer fieldCount;

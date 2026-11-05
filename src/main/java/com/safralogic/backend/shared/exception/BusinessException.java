@@ -31,6 +31,11 @@ public abstract class BusinessException extends RuntimeException {
         this.httpStatus = httpStatus;
     }
 
+    /** Código estável para o app decidir sem ler texto; nulo na maioria das exceções (e então fora do corpo). */
+    public String getPublicCode() {
+        return null;
+    }
+
     public void addMetadata(String key, Object value) {
         if (value != null) {
             metadata.put(key, value);

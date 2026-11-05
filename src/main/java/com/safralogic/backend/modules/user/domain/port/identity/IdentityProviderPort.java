@@ -48,4 +48,14 @@ public interface IdentityProviderPort {
      */
     void setPermanentPassword(String userId, String newPassword);
 
+    /**
+     * Encerra todas as sessões do usuário, inclusive as offline do app. Não lança: falhar é
+     * registrado no log e devolvido como falso, para quem chama decidir (o pedido de limpeza
+     * remota é gravado antes e não se perde).
+     *
+     * @param userId ID do usuário no provedor de identidade
+     * @return se o provedor confirmou o encerramento
+     */
+    boolean endAllSessions(String userId);
+
 }

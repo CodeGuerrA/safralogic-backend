@@ -49,6 +49,9 @@ public class UpdateVisitService {
             photoSyncService.sync(visit, request.fotos());
         }
 
+        // Só os itens podem ter mudado: sem isto o updated_at ficaria parado (F10 do estudo de offline).
+        visit.touch();
+
         Visit saved = savePort.save(visit);
         log.info("Visita atualizada: id={}", saved.getId());
         return saved;

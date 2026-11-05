@@ -1,8 +1,10 @@
 package com.safralogic.backend.modules.visit.api.controller;
 
+import java.time.Instant;
 import jakarta.validation.Valid;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.io.InputStreamResource;
@@ -21,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.storage.domain.util.MediaTypeUtils;
 import com.safralogic.backend.modules.visit.api.dto.request.CreateVisitRequest;
+import com.safralogic.backend.modules.visit.api.dto.request.FinalizeVisitRequest;
 import com.safralogic.backend.modules.visit.api.dto.request.UpdateVisitRequest;
 import com.safralogic.backend.modules.visit.api.dto.response.VisitResponse;
 import com.safralogic.backend.modules.visit.api.mapper.VisitApiMapper;
@@ -72,7 +75,8 @@ public class VisitController {
                 CreateVisitDomainRequest domainRequest = new CreateVisitDomainRequest(
                                 fieldId, userId, request.title(), request.date(),
                                 request.diagnostico(), request.atividades(), request.proximasEtapas(),
-                                mapper.toDomainRequests(request.diagnosticItems()), request.clientRequestId());
+                                mapper.toDomainRequests(request.diagnosticItems()), request.clientRequestId(),
+                                request.cycleId(), request.startedAt() == null ? null : request.startedAt().toInstant());
 
                 CreateVisitResult result = facade.createVisit(domainRequest);
                 Visit visit = result.visit();
@@ -144,17 +148,20 @@ public class VisitController {
         }
 
         @PutMapping("/visits/{id}/finalize")
-        @Operation(summary = "Finalizar visita", description = "Encerra a visita técnica. horaFim é registrado automaticamente. Idempotente: reenviar para visita já finalizada devolve 200 com a visita como está, sem alterá-la.")
+        @Operation(summary = "Finalizar visita", description = "Encerra a visita técnica. horaFim é registrado automaticamente, ou vem de finishedAt (hora do aparelho, corpo opcional). Aceita If-Match (412 se a visita mudou). Idempotente: reenviar para visita já finalizada devolve 200 com a visita como está, sem alterá-la.")
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Visita finalizada (ou já estava finalizada)"),
                         @ApiResponse(responseCode = "404", description = "Visita não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<VisitResponse> finalizeVisit(
                         @Parameter(description = "ID da visita", required = true) @PathVariable Long id,
+                        @RequestBody(required = false) @Valid FinalizeVisitRequest request,
                         @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Finalizando visita: id={}", id);
-                Visit finalized = facade.finalizeVisit(new FinalizeVisitDomainRequest(id), jwt.getSubject());
+                Instant finishedAt = request == null || request.finishedAt() == null ? null
+                                : request.finishedAt().toInstant();
+                Visit finalized = facade.finalizeVisit(new FinalizeVisitDomainRequest(id, finishedAt), jwt.getSubject());
                 log.info("Visita finalizada: id={}, horaFim={}", id, finalized.getHoraFim());
                 return ResponseEntity.ok(mapper.toResponse(finalized));
         }
@@ -207,10 +214,11 @@ public class VisitController {
         public ResponseEntity<VisitResponse> uploadPhoto(
                         @Parameter(description = "ID da visita", required = true) @PathVariable Long id,
                         @RequestParam("file") MultipartFile file,
+                        @Parameter(description = "Identificador da foto gerado pelo app (UUID), opcional. Reenviar o mesmo valor não duplica a foto na visita.") @RequestParam(value = "clientPhotoId", required = false) UUID clientPhotoId,
                         @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Upload de foto: visitId={}, fileName={}", id, file.getOriginalFilename());
-                Visit updated = facade.uploadPhoto(id, file, jwt.getSubject());
+                Visit updated = facade.uploadPhoto(id, file, clientPhotoId, jwt.getSubject());
                 return ResponseEntity.ok(mapper.toResponse(updated));
         }
 

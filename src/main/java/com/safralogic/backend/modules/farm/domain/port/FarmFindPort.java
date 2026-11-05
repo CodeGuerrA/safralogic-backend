@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.farm.domain.port;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 
@@ -21,6 +22,9 @@ public interface FarmFindPort {
      * @return Optional com a fazenda, ou vazio
      */
     Optional<Farm> findById(Long id, String userId);
+
+    /** Reenvio do app: a fazenda que ESTE usuário criou com este clientRequestId (nunca só pelo UUID). */
+    Optional<Farm> findByUserIdAndClientRequestId(String userId, UUID clientRequestId);
 
     List<Farm> findByProducerId(Long producerId, String userId);
 

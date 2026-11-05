@@ -1,5 +1,9 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -45,7 +49,15 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
     // Busca um produtor pelo ID garantindo que pertence ao usuário (isolamento de
     // dados)
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.id = :id AND p.userId = :userId")
-    java.util.Optional<ProducerJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+    Optional<ProducerJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+
+    /** Só produtores ativos (@SQLRestriction); sempre restrita ao usuário que enviou. */
+    Optional<ProducerJpaEntity> findByUserIdAndClientRequestId(String userId, UUID clientRequestId);
+
+    /** Trava a linha até o fim da transação: o If-Match e a gravação não deixam outro PUT passar no meio. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM ProducerJpaEntity p WHERE p.id = :id AND p.userId = :userId")
+    Optional<ProducerJpaEntity> lockByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
     // Lista todos os produtores ativos do usuário (sem paginação — usado na cascata
     // de soft delete)
@@ -58,9 +70,15 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId AND LOWER(p.name) LIKE LOWER(CONCAT('%', :name, '%'))")
     List<ProducerJpaEntity> findByName(@Param("userId") String userId, @Param("name") String name);
 
-    // Verifica se um email já existe
-    boolean existsByEmail(String email);
+    // Verifica se um email já existe, inclusive em produtor excluído (active=false).
+    // Query nativa de propósito: o @SQLRestriction da entidade esconderia os
+    // inativos, mas o UNIQUE(email) do banco continua valendo para eles.
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM producers WHERE email = :email)", nativeQuery = true)
+    boolean existsByEmail(@Param("email") String email);
 
-    // Verifica se um documento já existe
-    boolean existsByDocument(String document);
+    // Verifica se um documento já existe, inclusive em produtor excluído
+    // (active=false). Mesma razão do e-mail: UNIQUE(document) vale para todas as
+    // linhas.
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM producers WHERE document = :document)", nativeQuery = true)
+    boolean existsByDocument(@Param("document") String document);
 }

@@ -14,7 +14,8 @@ public class VisitBusinessException extends BusinessException {
 
     private static HttpStatus resolveStatus(VisitErrorCode code) {
         return switch (code) {
-            case VISIT_NO_ACTIVE_CYCLE -> HttpStatus.UNPROCESSABLE_ENTITY;
+            case VISIT_NO_ACTIVE_CYCLE, VISIT_DIAGNOSTIC_ITEM_UNRESOLVED, VISIT_DATE_OUTSIDE_CYCLE ->
+                HttpStatus.UNPROCESSABLE_ENTITY;
             case VISIT_ALREADY_FINALIZED, VISIT_CLIENT_REQUEST_ID_CONFLICT -> HttpStatus.CONFLICT;
             case VISIT_AGRILIBRARY_ITEM_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case VISIT_PHOTO_TOO_LARGE -> HttpStatus.PAYLOAD_TOO_LARGE;

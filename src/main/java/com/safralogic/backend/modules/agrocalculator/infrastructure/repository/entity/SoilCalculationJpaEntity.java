@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.agrocalculator.infrastructure.repository.
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 
@@ -30,6 +31,9 @@ import lombok.*;
         @Index(name = "idx_soil_calculations_field_id", columnList = "field_id"),
         @Index(name = "idx_soil_calculations_soil_analysis_id", columnList = "soil_analysis_id"),
         @Index(name = "idx_soil_calculations_cycle_id", columnList = "cycle_id")
+}, uniqueConstraints = {
+        // NULLs não colidem no Postgres: cálculo sem clientRequestId (web) segue livre.
+        @UniqueConstraint(name = "uk_soil_calculations_created_by_client_request", columnNames = { "created_by", "client_request_id" })
 })
 @Getter
 @Setter
@@ -89,6 +93,10 @@ public class SoilCalculationJpaEntity {
 
     @Column(name = "created_by", nullable = false, length = 120, updatable = false)
     private String createdBy;
+
+    // Coluna anulável: com ddl-auto=update entra sem reescrever a tabela; linhas antigas ficam nulas.
+    @Column(name = "client_request_id", updatable = false)
+    private UUID clientRequestId;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

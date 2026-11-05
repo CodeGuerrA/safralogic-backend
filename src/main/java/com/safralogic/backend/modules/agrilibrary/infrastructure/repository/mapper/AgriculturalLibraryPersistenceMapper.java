@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper;
 
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.entity.AgriculturalLibraryJpaEntity;
@@ -13,8 +12,6 @@ import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.enti
 @Mapper(componentModel = "spring")
 public interface AgriculturalLibraryPersistenceMapper {
 
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
     AgriculturalLibraryJpaEntity toJpaEntity(AgriculturalLibrary domain);
 
     AgriculturalLibrary toDomainEntity(AgriculturalLibraryJpaEntity jpaEntity);

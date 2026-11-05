@@ -8,6 +8,8 @@ import java.util.Set;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
+import com.safralogic.backend.shared.sync.Versioned;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Dados de uma visita técnica")
@@ -30,4 +32,4 @@ public record VisitResponse(
         @Schema(description = "Itens diagnósticos vinculados à visita") Set<DiagnosticItemResponse> diagnosticItems,
         @Schema(description = "Data de criação") LocalDateTime createdAt,
         @Schema(description = "Data de atualização") LocalDateTime updatedAt
-) {}
+) implements Versioned {}

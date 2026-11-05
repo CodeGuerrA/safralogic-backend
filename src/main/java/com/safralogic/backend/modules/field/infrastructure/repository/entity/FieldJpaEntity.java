@@ -4,6 +4,7 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +14,7 @@ import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
+import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import lombok.*;
 
@@ -31,6 +33,9 @@ import lombok.*;
 @Entity
 @Table(name = "fields", indexes = {
         @Index(name = "idx_fields_farm_id_active", columnList = "farm_id, active")
+}, uniqueConstraints = {
+        // NULLs não colidem no Postgres: talhão sem clientRequestId (web) segue livre.
+        @UniqueConstraint(name = "uk_fields_created_by_client_request", columnNames = { "created_by", "client_request_id" })
 })
 @SQLRestriction("active = true")
 @Getter
@@ -38,7 +43,7 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class FieldJpaEntity {
+public class FieldJpaEntity implements ChangeTracked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -68,6 +73,13 @@ public class FieldJpaEntity {
     @Builder.Default
     @Column(name = "active", nullable = false)
     private boolean active = true;
+
+    // Colunas anuláveis: com ddl-auto=update entram sem reescrever a tabela; linhas antigas ficam nulas.
+    @Column(name = "created_by")
+    private String createdBy;
+
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

@@ -15,6 +15,10 @@ import com.safralogic.backend.modules.farm.infrastructure.repository.entity.Farm
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmRepository;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
 
+import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.IfMatchPrecondition;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -35,8 +39,11 @@ import lombok.extern.slf4j.Slf4j;
 @Transactional
 public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
 
+    private static final String CLIENT_REQUEST_CONSTRAINT = "uk_farms_user_client_request";
+
     private final FarmRepository farmRepository;
     private final FarmPersistenceMapper mapper;
+    private final IfMatchPrecondition ifMatch;
 
     /**
      * Salva ou atualiza uma fazenda no banco.
@@ -50,10 +57,14 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
             // Converte domínio para JPA (dispara o método default do mapper para vincular o
             // producerId)
             FarmJpaEntity entity = mapper.toJpaEntity(farm);
-            FarmJpaEntity saved = farmRepository.save(entity);
+            FarmJpaEntity saved = farmRepository.saveAndFlush(entity); // a constraint estoura aqui
             log.info("Fazenda salva no banco com sucesso: id={}", saved.getId());
             return mapper.toDomain(saved);
         } catch (DataAccessException e) {
+            if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
+                log.info("Envio repetido barrado pela constraint: userId={}", farm.getUserId());
+                throw new DuplicateClientRequestException(e);
+            }
             log.error("Erro ao salvar fazenda no banco: producerId={}, erro={}", farm.getProducerId(), e.getMessage(),
                     e);
             throw new FarmBusinessException(
@@ -73,8 +84,11 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
         try {
             // Converte domínio para JPA (dispara o método default do mapper para vincular o
             // producerId)
+            // PUT/PATCH com If-Match: trava a linha e confere a versão na mesma transação da gravação.
+            ifMatch.verify(farmRepository.lockByIdAndUserId(farm.getId(), farm.getUserId()));
             FarmJpaEntity entity = mapper.toJpaEntity(farm);
-            FarmJpaEntity updated = farmRepository.save(entity);
+            // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
+            FarmJpaEntity updated = farmRepository.saveAndFlush(entity);
             log.info("Fazenda atualizada no banco com sucesso: id={}", updated.getId());
             return mapper.toDomain(updated);
         } catch (DataAccessException e) {

@@ -69,7 +69,7 @@ public class ProducerController {
                                 request.whatsapp(),
                                 DocumentUtils.resolveDocument(request.cpf(), request.cnpj()),
                                 DocumentUtils.resolveDocumentType(request.cpf(), request.cnpj()),
-                                userId);
+                                userId, request.clientRequestId());
 
                 Producer savedProducer = producerModuleFacade.createProducer(domainRequest);
                 ProducerResponse response = producerApiMapper.toResponse(savedProducer);

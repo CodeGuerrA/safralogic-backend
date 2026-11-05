@@ -4,6 +4,7 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowTime;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
+import com.safralogic.backend.shared.util.BrazilDateTime;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -42,6 +44,12 @@ public class Visit {
     /** Identificador de envio do cliente (idempotência da criação); null no cliente web. */
     private UUID clientRequestId;
 
+    /** Início informado pelo relógio do aparelho (null no web); a hora de negócio é a de horaInicio. */
+    private Instant occurredAtClient;
+
+    /** Fim informado pelo relógio do aparelho (null no web). */
+    private Instant finishedAtClient;
+
     /**
      * Itens diagnósticos da visita técnica: praga/doença + nível de severidade.
      */
@@ -65,6 +73,14 @@ public class Visit {
         this.proximasEtapas = proximasEtapas;
     }
 
+    /**
+     * Marca a visita como alterada. Itens diagnósticos ficam numa coleção inversa (mappedBy): trocar só
+     * eles não suja a linha da visita e o @PreUpdate não roda, então o feed de sincronização não os veria.
+     */
+    public void touch() {
+        this.updatedAt = nowDateTime();
+    }
+
     public void addFoto(String fotosJson) {
         this.fotos = fotosJson;
     }
@@ -82,6 +98,21 @@ public class Visit {
         this.status = VisitStatus.FINALIZED;
         this.dataFim = nowDate();
         this.horaFim = nowTime();
+    }
+
+    /**
+     * Finaliza com a hora do campo (app offline, F8): o fim vale a hora em que a pessoa terminou, não a
+     * do envio. O instante original fica em finishedAtClient.
+     */
+    public void finish(Instant finishedAt) {
+        if (finishedAt == null) {
+            finish();
+            return;
+        }
+        this.status = VisitStatus.FINALIZED;
+        this.finishedAtClient = finishedAt;
+        this.dataFim = finishedAt.atZone(BrazilDateTime.ZONE).toLocalDate();
+        this.horaFim = finishedAt.atZone(BrazilDateTime.ZONE).toLocalTime();
     }
 
     public void addDiagnosticItem(VisitDiagnosticItem item) {

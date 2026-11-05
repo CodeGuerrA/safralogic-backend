@@ -72,6 +72,12 @@ public class ReportController {
             @AuthenticationPrincipal Jwt jwt) throws IOException {
         String userId = jwt.getSubject();
 
+        // Reenvio do app (clientRequestId): devolve o já arquivado, sem montar o PDF nem chamar a IA.
+        Optional<Report> replay = storeGeneratedReportService.findReplay(request, userId);
+        if (replay.isPresent()) {
+            return ResponseEntity.status(HttpStatus.CREATED).body(ReportResponseDTO.from(replay.get()));
+        }
+
         byte[] pdfContent = request.isUseAi()
                 ? generateWithAi(request, userId)
                 : gerarPdf.gerarPdfRelatorio(request, userId);

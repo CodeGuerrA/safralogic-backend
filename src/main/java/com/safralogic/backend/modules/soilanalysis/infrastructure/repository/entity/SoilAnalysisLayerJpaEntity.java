@@ -1,6 +1,9 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -17,6 +20,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.ConsistencyStatusConverter;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.NutrientExtractorConverter;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.OrganicMatterUnitConverter;
+import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import jakarta.persistence.*;
 
@@ -38,7 +42,7 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class SoilAnalysisLayerJpaEntity {
+public class SoilAnalysisLayerJpaEntity implements ChangeTracked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -197,4 +201,21 @@ public class SoilAnalysisLayerJpaEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "original_readings")
     private Map<EditableLayerField, LayerReading> originalReadings;
+
+    // Anuláveis (ddl-auto=update): camada antiga fica sem data até o preenchimento em SQL (docs/sql).
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = nowDateTime();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = nowDateTime();
+    }
 }

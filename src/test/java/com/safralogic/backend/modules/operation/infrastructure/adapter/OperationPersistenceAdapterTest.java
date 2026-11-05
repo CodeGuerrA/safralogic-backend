@@ -20,6 +20,7 @@ import com.safralogic.backend.modules.operation.fixture.OperationFixture;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
+import com.safralogic.backend.shared.sync.IfMatchPrecondition;
 
 @ExtendWith(MockitoExtension.class)
 class OperationPersistenceAdapterTest {
@@ -29,6 +30,9 @@ class OperationPersistenceAdapterTest {
 
     @Mock
     private OperationPersistenceMapper mapper;
+
+    @Mock
+    private IfMatchPrecondition ifMatch;
 
     @InjectMocks
     private OperationPersistenceAdapter adapter;
@@ -40,7 +44,7 @@ class OperationPersistenceAdapterTest {
         OperationJpaEntity entity = OperationFixture.validJpaEntity();
 
         when(mapper.toJpaEntity(operation)).thenReturn(entity);
-        when(repository.save(entity)).thenReturn(entity);
+        when(repository.saveAndFlush(entity)).thenReturn(entity);
         when(mapper.toDomain(entity)).thenReturn(operation);
 
         // Act
@@ -48,7 +52,7 @@ class OperationPersistenceAdapterTest {
 
         // Assert
         assertThat(saved).isNotNull();
-        verify(repository).save(entity);
+        verify(repository).saveAndFlush(entity);
     }
 
     @Test
@@ -58,7 +62,7 @@ class OperationPersistenceAdapterTest {
         OperationJpaEntity entity = OperationFixture.validJpaEntity();
 
         when(mapper.toJpaEntity(operation)).thenReturn(entity);
-        when(repository.save(entity)).thenThrow(new DataIntegrityViolationException("DB Error"));
+        when(repository.saveAndFlush(entity)).thenThrow(new DataIntegrityViolationException("DB Error"));
 
         // Act & Assert
         assertThatThrownBy(() -> adapter.save(operation))

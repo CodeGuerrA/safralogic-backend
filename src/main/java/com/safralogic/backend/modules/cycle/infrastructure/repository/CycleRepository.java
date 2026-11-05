@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.cycle.infrastructure.repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -18,6 +19,9 @@ public interface CycleRepository extends JpaRepository<CycleJpaEntity, Long> {
     Optional<CycleJpaEntity> findByFieldIdAndStatus(
             @Param("fieldId") Long fieldId,
             @Param("status") CycleStatus status);
+
+    /** Sempre restrita a quem enviou: o UUID sozinho nunca localiza a safra de outra pessoa. */
+    Optional<CycleJpaEntity> findByCreatedByAndClientRequestId(String createdBy, UUID clientRequestId);
 
     @Query("SELECT c FROM CycleJpaEntity c WHERE c.field.id = :fieldId ORDER BY c.startDate DESC")
     List<CycleJpaEntity> findAllByFieldId(@Param("fieldId") Long fieldId);

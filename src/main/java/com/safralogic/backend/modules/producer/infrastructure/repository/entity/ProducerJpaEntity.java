@@ -5,6 +5,7 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.persistence.*;
 
@@ -13,6 +14,7 @@ import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
+import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import lombok.*;
 
@@ -35,6 +37,9 @@ import lombok.*;
 @Entity
 @Table(name = "producers", indexes = {
         @Index(name = "idx_producers_user_id_active", columnList = "user_id, active")
+}, uniqueConstraints = {
+        // NULLs não colidem no Postgres: produtor sem clientRequestId (web) segue livre.
+        @UniqueConstraint(name = "uk_producers_user_client_request", columnNames = { "user_id", "client_request_id" })
 })
 @SQLRestriction("active = true")
 @Getter
@@ -42,7 +47,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ProducerJpaEntity {
+public class ProducerJpaEntity implements ChangeTracked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,6 +72,10 @@ public class ProducerJpaEntity {
 
     @Column(nullable = false, name = "user_id")
     private String userId;
+
+    // Coluna anulável: com ddl-auto=update entra sem reescrever a tabela; linhas antigas ficam nulas.
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
 
     @Builder.Default
     @OneToMany(mappedBy = "producer", fetch = FetchType.LAZY)

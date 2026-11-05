@@ -4,6 +4,7 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import jakarta.persistence.*;
 
@@ -15,6 +16,9 @@ import lombok.*;
 @Entity
 @Table(name = "cycles", indexes = {
         @Index(name = "idx_cycles_field_id_status", columnList = "field_id, status")
+}, uniqueConstraints = {
+        // NULLs não colidem no Postgres: safra sem clientRequestId (web) segue livre.
+        @UniqueConstraint(name = "uk_cycles_created_by_client_request", columnNames = { "created_by", "client_request_id" })
 })
 @Getter
 @Setter
@@ -47,6 +51,13 @@ public class CycleJpaEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private CycleStatus status;
+
+    // Colunas anuláveis: com ddl-auto=update entram sem reescrever a tabela.
+    @Column(name = "created_by")
+    private String createdBy;
+
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

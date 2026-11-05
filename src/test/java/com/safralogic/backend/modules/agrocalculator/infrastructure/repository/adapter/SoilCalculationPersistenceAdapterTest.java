@@ -8,7 +8,9 @@ import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
@@ -32,6 +34,7 @@ import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.m
 @Import({ SoilCalculationPersistenceAdapter.class, SoilCalculationPersistenceMapperImpl.class })
 class SoilCalculationPersistenceAdapterTest {
 
+    @MockitoBean private SyncDeletionRecorder syncDeletions; // a lápide tem teste próprio, no Postgres
     @Autowired private SoilCalculationPersistenceAdapter adapter;
     @Autowired private SoilCalculationRepository repository;
 

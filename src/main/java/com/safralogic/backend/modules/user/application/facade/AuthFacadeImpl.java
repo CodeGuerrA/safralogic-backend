@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.user.application.facade;
 
 import org.springframework.stereotype.Component;
 
+import org.springframework.http.HttpStatus;
+
 import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.application.exception.UserNotFoundException;
 import com.safralogic.backend.modules.user.application.service.auth.UserAuthenticator;
@@ -13,6 +15,10 @@ import com.safralogic.backend.modules.user.application.service.user.UserPermanen
 import com.safralogic.backend.modules.user.domain.dto.AuthLoginResult;
 import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
+
+import com.safralogic.backend.modules.user.application.exception.RemoteWipeRequestedException;
+import com.safralogic.backend.modules.user.application.service.user.RemoteWipeService;
+import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +39,7 @@ public class AuthFacadeImpl implements AuthFacade {
     private final UserFindPort userFindPort;
     private final UserPermanentPasswordService userPermanentPasswordService;
     private final UserLogout userLogout;
+    private final RemoteWipeService remoteWipeService;
 
     @Override
     public AuthLoginResult login(String username, String password, boolean offlineAccess) {
@@ -54,7 +61,21 @@ public class AuthFacadeImpl implements AuthFacade {
     @Override
     public AuthTokenResult refreshToken(String refreshToken) {
         log.info("Facade: Executando operação de refresh token");
-        return userTokenRefresher.refresh(refreshToken);
+        // Antes de chamar o Keycloak: token emitido antes de um pedido de limpeza remota nunca renova,
+        // nem com o Keycloak fora do ar.
+        if (remoteWipeService.blocksRefresh(refreshToken)) {
+            throw new RemoteWipeRequestedException();
+        }
+        try {
+            return userTokenRefresher.refresh(refreshToken);
+        } catch (BusinessException refused) {
+            // Keycloak recusou (grant inválido, sessão revogada): se foi por causa da limpeza, o app precisa
+            // do código estável, não de um 401 genérico.
+            if (refused.getHttpStatus() == HttpStatus.UNAUTHORIZED && remoteWipeService.blocksRefresh(refreshToken)) {
+                throw new RemoteWipeRequestedException();
+            }
+            throw refused;
+        }
     }
 
     @Override

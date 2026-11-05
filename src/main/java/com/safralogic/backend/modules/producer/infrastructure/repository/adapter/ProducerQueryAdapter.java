@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
@@ -51,6 +52,18 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
      * Retorna Optional.empty() se não existir ou estiver inativo
      * (via @SQLRestriction).
      */
+    @Override
+    public Optional<Producer> findByUserIdAndClientRequestId(String userId, UUID clientRequestId) {
+        log.debug("Buscando produtor por clientRequestId, userId={}", userId);
+        try {
+            return producerRepository.findByUserIdAndClientRequestId(userId, clientRequestId).map(mapper::toDomain);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar produtor por clientRequestId: erro={}", e.getMessage(), e);
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_READ_FAILED,
+                    "Erro ao buscar produtor por identificador de envio", null, e);
+        }
+    }
+
     @Override
     public Optional<Producer> findById(Long id, String userId) {
         log.debug("Buscando produtor por id={} e userId={}", id, userId);

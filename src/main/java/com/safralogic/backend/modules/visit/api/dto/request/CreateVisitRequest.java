@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.visit.api.dto.request;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,5 +33,18 @@ public record CreateVisitRequest(
         List<DiagnosticItemRequest> diagnosticItems,
 
         @Schema(description = "Identificador de envio gerado pelo cliente (UUID), opcional. Reenviar o mesmo valor não cria outra visita: a resposta é 200 com a visita já criada. Vale por usuário.", example = "0b9d2c1e-6f64-4a53-8d1b-2a1f3c4d5e6f", nullable = true)
-        UUID clientRequestId
-) {}
+        UUID clientRequestId,
+
+        @Schema(description = "Safra (ciclo) em que a visita foi feita, opcional. Precisa ser do talhão e do usuário e a data da visita precisa caber no período dela. Sem ele vale a safra ativa do talhão.", example = "10")
+        Long cycleId,
+
+        @Schema(description = "Instante em que a visita começou, no relógio do aparelho (ISO-8601 com fuso), opcional. Vira a hora de início; mais de 24 h no futuro é recusado (422). Sem ele vale a hora do envio.", example = "2026-11-03T08:15:00-03:00")
+        OffsetDateTime startedAt
+) {
+
+    /** Forma anterior (sem safra nem hora do campo): clientes que não conhecem os campos novos. */
+    public CreateVisitRequest(String title, LocalDate date, String diagnostico, String atividades,
+            String proximasEtapas, List<DiagnosticItemRequest> diagnosticItems, UUID clientRequestId) {
+        this(title, date, diagnostico, atividades, proximasEtapas, diagnosticItems, clientRequestId, null, null);
+    }
+}

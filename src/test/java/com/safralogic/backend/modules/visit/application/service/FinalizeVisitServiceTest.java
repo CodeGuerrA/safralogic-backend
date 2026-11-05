@@ -70,4 +70,41 @@ class FinalizeVisitServiceTest {
         assertThat(result.getDataFim()).isEqualTo(dataFim);
         verify(savePort, never()).save(any());
     }
+
+    @Test
+    void should_useTheDeviceClockForTheEnd_andKeepTheInstant() {
+        Visit visit = Visit.builder().id(1L).status(VisitStatus.OPEN).build();
+        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        java.time.Instant finished = java.time.Instant.parse("2026-11-03T13:40:00Z"); // 10:40 em Brasília
+
+        Visit result = service.execute(new FinalizeVisitDomainRequest(1L, finished));
+
+        assertThat(result.getHoraFim()).isEqualTo(LocalTime.of(10, 40));
+        assertThat(result.getDataFim()).isEqualTo(LocalDate.of(2026, 11, 3));
+        assertThat(result.getFinishedAtClient()).isEqualTo(finished);
+    }
+
+    @Test
+    void should_refuseAnEndMoreThan24hInTheFuture_andSaveNothing() {
+        Visit visit = Visit.builder().id(1L).status(VisitStatus.OPEN).build();
+        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        FinalizeVisitDomainRequest request = new FinalizeVisitDomainRequest(1L,
+                java.time.Instant.now().plus(java.time.Duration.ofHours(30)));
+
+        assertThrows(com.safralogic.backend.shared.sync.ClientDateInFutureException.class,
+                () -> service.execute(request));
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void should_ignoreTheDeviceClock_whenTheVisitWasAlreadyFinalized() {
+        Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).horaFim(LocalTime.of(9, 0)).build();
+        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+
+        Visit result = service.execute(new FinalizeVisitDomainRequest(1L, java.time.Instant.now()));
+
+        assertThat(result.getHoraFim()).isEqualTo(LocalTime.of(9, 0));
+        verify(savePort, never()).save(any());
+    }
 }

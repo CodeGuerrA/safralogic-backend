@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.visit.infrastructure.repository.entity;
 
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -14,6 +15,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
+import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import lombok.*;
 
@@ -31,7 +33,7 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class VisitJpaEntity {
+public class VisitJpaEntity implements ChangeTracked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -76,6 +78,14 @@ public class VisitJpaEntity {
 
     @Column(name = "client_request_id")
     private UUID clientRequestId;
+
+    /** Instante informado pelo aparelho para o início (relógio do app); auditoria, não regra. Nulo no web. */
+    @Column(name = "occurred_at_client")
+    private Instant occurredAtClient;
+
+    /** Instante informado pelo aparelho para o fim da visita; nulo no web. */
+    @Column(name = "finished_at_client")
+    private Instant finishedAtClient;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)

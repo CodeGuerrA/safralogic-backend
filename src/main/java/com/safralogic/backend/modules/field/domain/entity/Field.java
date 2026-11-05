@@ -4,6 +4,7 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
@@ -36,6 +37,16 @@ public class Field {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime deactivatedAt;
+
+    /** Quem criou o talhão (sub do token); nulo nos antigos. Dono da chave de idempotência. */
+    private String createdBy;
+
+    /** Identificador de envio do app offline (idempotência da criação); nulo no web. */
+    private UUID clientRequestId;
+
+    public boolean isFromFarm(Long farmId) {
+        return this.farmId != null && this.farmId.equals(farmId);
+    }
 
     public void update(String identification, BigDecimal area, String currentCrop, String soilType) {
         if (area != null && area.compareTo(BigDecimal.ZERO) < 0) {

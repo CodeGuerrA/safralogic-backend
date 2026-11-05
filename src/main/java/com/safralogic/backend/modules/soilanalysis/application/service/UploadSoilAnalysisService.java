@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.application.service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -16,10 +17,15 @@ import com.safralogic.backend.modules.soilanalysis.application.validator.SoilAna
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.SoilAnalysisErrorCode;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisFindPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
 import com.safralogic.backend.modules.storage.domain.util.StorageFolder;
+
+import com.safralogic.backend.shared.sync.ClientRequestConflictException;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.IdempotentCreation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +37,7 @@ public class UploadSoilAnalysisService {
 
     private final SoilAnalysisPdfValidator pdfValidator;
     private final SoilAnalysisSavePort savePort;
+    private final SoilAnalysisFindPort findPort;
     private final StorageUploadPort storageUploadPort;
     private final CycleFindPort cycleFindPort;
     private final ApplicationEventPublisher eventPublisher;
@@ -50,9 +57,28 @@ public class UploadSoilAnalysisService {
      *                                       no upload.
      */
     public SoilAnalysis execute(Long fieldId, MultipartFile file, String userId) {
+        return execute(fieldId, file, userId, null);
+    }
+
+    /**
+     * Com clientRequestId o upload é idempotente por usuário: o reenvio é reconhecido ANTES de subir o
+     * arquivo e de publicar o evento que dispara a leitura por IA (custo). Mesma chave em outro talhão
+     * é 409. Quem perde a corrida devolve o vencedor; o PDF que subiu fica órfão no storage.
+     */
+    public SoilAnalysis execute(Long fieldId, MultipartFile file, String userId, UUID clientRequestId) {
         log.info("Upload de análise de solo: fieldId={}, fileName={}", fieldId, file.getOriginalFilename());
 
         pdfValidator.validate(file);
+
+        if (clientRequestId != null) {
+            Optional<SoilAnalysis> replay = findPort.findByCreatorAndClientRequestId(userId, clientRequestId)
+                    .map(existing -> IdempotentCreation.requireSameTarget(existing,
+                                analysis -> analysis.isFromField(fieldId), clientRequestId));
+            if (replay.isPresent()) {
+                log.info("Envio repetido: devolvendo o laudo existente id={}", replay.get().getId());
+                return replay.get();
+            }
+        }
 
         try {
             // O UUID no nome é o que garante chave única: só a data prefixada fazia
@@ -74,9 +100,20 @@ public class UploadSoilAnalysisService {
                     .fileName(file.getOriginalFilename())
                     .objectKey(objectKey)
                     .extractionStatus(ExtractionStatus.PENDING)
+                    .createdBy(userId)
+                    .clientRequestId(clientRequestId)
                     .build();
 
-            SoilAnalysis saved = savePort.save(soilAnalysis);
+            SoilAnalysis saved;
+            try {
+                saved = savePort.save(soilAnalysis);
+            } catch (DuplicateClientRequestException raceLost) {
+                log.info("Envio simultâneo com o mesmo clientRequestId: relendo o laudo existente");
+                return findPort.findByCreatorAndClientRequestId(userId, clientRequestId)
+                        .map(existing -> IdempotentCreation.requireSameTarget(existing,
+                                analysis -> analysis.isFromField(fieldId), clientRequestId))
+                        .orElseThrow(() -> new ClientRequestConflictException(clientRequestId));
+            }
             log.info("Análise de solo salva: id={}, fieldId={}, cycleId={}", saved.getId(), fieldId,
                     activeCycle.getId());
 
@@ -86,7 +123,7 @@ public class UploadSoilAnalysisService {
 
             return saved;
 
-        } catch (SoilAnalysisBusinessException e) {
+        } catch (SoilAnalysisBusinessException | ClientRequestConflictException e) {
             throw e;
         } catch (Exception e) {
             log.error("Erro ao fazer upload da análise de solo: fieldId={}", fieldId, e);

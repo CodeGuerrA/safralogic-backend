@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.field.api.dto.response;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import com.safralogic.backend.shared.sync.Versioned;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -25,5 +27,5 @@ public record FieldResponse(
 
                 @Schema(description = "Data de criação do registro") LocalDateTime createdAt,
 
-                @Schema(description = "Data da última atualização do registro") LocalDateTime updatedAt) {
+                @Schema(description = "Data da última atualização do registro") LocalDateTime updatedAt) implements Versioned {
 }
