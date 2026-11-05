@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.soilanalysis.domain.entity;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -86,4 +87,7 @@ public class SoilAnalysisLayer {
     /** A leitura da IA de cada campo corrigido, na unidade do laudo ("Lido: 150 mmolc/dm³"). */
     @Builder.Default
     private Map<EditableLayerField, LayerReading> originalReadings = Map.of();
+    /** Datas de gravação, preenchidas pela persistência; nulas em camada antiga ainda sem preenchimento. */
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

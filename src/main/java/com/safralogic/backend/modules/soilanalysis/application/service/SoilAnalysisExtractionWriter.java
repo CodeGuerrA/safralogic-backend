@@ -13,6 +13,9 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSaveP
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
 
+import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
+import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
+
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -27,10 +30,15 @@ public class SoilAnalysisExtractionWriter {
 
     private final SoilAnalysisLayerRepository layerRepository;
     private final SoilAnalysisSavePort savePort;
+    private final SyncDeletionRecorder syncDeletions;
 
     @Transactional
     public void replace(Long soilAnalysisId, List<SoilAnalysisLayerJpaEntity> layers, SoilAnalysis analysis) {
-        keepSampleLinks(layerRepository.findAllBySoilAnalysisId(soilAnalysisId), layers);
+        List<SoilAnalysisLayerJpaEntity> previous = layerRepository.findAllBySoilAnalysisId(soilAnalysisId);
+        keepSampleLinks(previous, layers);
+        // A releitura apaga as camadas e cria outras com id novo: o app precisa saber que as antigas sumiram.
+        syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS_LAYER,
+                previous.stream().map(SoilAnalysisLayerJpaEntity::getId).toList());
         layerRepository.deleteAllBySoilAnalysisId(soilAnalysisId);
         // O Hibernate executa inserts antes de deletes no flush: sem isto, a linha
         // nova colide com a apagada na chave (laudo, linha).
