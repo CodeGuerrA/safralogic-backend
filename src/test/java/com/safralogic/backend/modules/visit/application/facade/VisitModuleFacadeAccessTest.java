@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.visit.application.facade;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -25,6 +26,7 @@ import com.safralogic.backend.modules.visit.application.service.CreateVisitServi
 import com.safralogic.backend.modules.visit.application.service.DeleteVisitService;
 import com.safralogic.backend.modules.visit.application.service.FinalizeVisitService;
 import com.safralogic.backend.modules.visit.application.service.GetVisitPhotoService;
+import com.safralogic.backend.modules.visit.application.service.ListOwnerVisitsService;
 import com.safralogic.backend.modules.visit.application.service.ListVisitsByCycleService;
 import com.safralogic.backend.modules.visit.application.service.ListVisitsService;
 import com.safralogic.backend.modules.visit.application.service.UpdateVisitService;
@@ -48,6 +50,7 @@ class VisitModuleFacadeAccessTest {
     @Mock private ListVisitsByCycleService listVisitsByCycleService;
     @Mock private FinalizeVisitService finalizeVisitService;
     @Mock private ListVisitsService listVisitsService;
+    @Mock private ListOwnerVisitsService listOwnerVisitsService;
     @Mock private UpdateVisitService updateVisitService;
     @Mock private DeleteVisitService deleteVisitService;
     @Mock private UploadVisitPhotoService uploadVisitPhotoService;
@@ -95,6 +98,23 @@ class VisitModuleFacadeAccessTest {
         InOrder order = inOrder(guard, deleteVisitService);
         order.verify(guard).requireOwned(1L, "dono");
         order.verify(deleteVisitService).execute(1L);
+    }
+
+    @Test
+    void ownerList_withAnotherUsersField_readsNothing() {
+        doThrow(notTheOwner()).when(guard).requireOwnedField(7L, "outro");
+
+        assertThatThrownBy(() -> facade.listByOwner("outro", 7L, null, null, Pageable.unpaged()))
+                .isInstanceOf(FarmNotFoundException.class);
+        verifyNoInteractions(listOwnerVisitsService);
+    }
+
+    @Test
+    void ownerList_withoutFieldFilter_goesStraightToTheUsersScope() {
+        facade.listByOwner("dono", null, null, null, Pageable.unpaged());
+
+        verify(listOwnerVisitsService).execute("dono", null, null, null, Pageable.unpaged());
+        verifyNoInteractions(guard);
     }
 
     @Test

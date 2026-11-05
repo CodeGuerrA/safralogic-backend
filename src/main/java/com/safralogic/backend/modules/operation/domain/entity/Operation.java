@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.UUID;
 
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
@@ -39,6 +40,12 @@ public class Operation {
 
     private Long visitaVinculada;
 
+    /** Usuário que criou. Escopo da deduplicação por {@code clientRequestId}; nulo nas operações antigas. */
+    private String createdBy;
+
+    /** Identificador de envio do cliente (app offline); nulo quando o cliente não manda. */
+    private UUID clientRequestId;
+
     // Default Fields
     private LocalDate date;
     private LocalTime time;
@@ -60,6 +67,10 @@ public class Operation {
     private boolean active = true;
 
     private LocalDateTime deactivatedAt;
+
+    public boolean isFromField(Long fieldId) {
+        return this.fieldId != null && this.fieldId.equals(fieldId);
+    }
 
     /**
      * Valida formalmente a consistência do objeto mantendo

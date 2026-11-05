@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.operation.application.service.*;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     private final RescheduleOperationService rescheduleService;
 
     @Override
-    public Operation createOperation(CreateOperationDomainRequest request) {
+    public CreateOperationResult createOperation(CreateOperationDomainRequest request) {
         guard.requireOwnedTarget(request.fieldId(), request.cycleId(), request.userId());
         return createService.execute(request);
     }

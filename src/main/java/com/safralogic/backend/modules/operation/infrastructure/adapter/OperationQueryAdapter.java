@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.operation.infrastructure.adapter;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
@@ -49,6 +50,18 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             log.error("Erro na busca de operacao: id={}, erro={}", id, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED, "Erro ao buscar operacao",
                     id, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Operation> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId) {
+        try {
+            return repository.findByCreatedByAndClientRequestId(createdBy, clientRequestId).map(mapper::toDomain);
+        } catch (DataAccessException e) {
+            log.error("Erro na busca de operacao por clientRequestId: erro={}", e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao buscar operacao por identificador de envio", null, e);
         }
     }
 

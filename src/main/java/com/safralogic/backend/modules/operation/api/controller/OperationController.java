@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,7 @@ import com.safralogic.backend.modules.operation.api.dto.request.UpdateOperationR
 import com.safralogic.backend.modules.operation.api.dto.response.OperationResponse;
 import com.safralogic.backend.modules.operation.api.mapper.OperationApiMapper;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -41,22 +43,28 @@ public class OperationController {
         private final OperationApiMapper mapper;
 
         @PostMapping("/operations")
-        @ResponseStatus(HttpStatus.CREATED)
-        @Operation(summary = "Criar operação", description = "Cria uma nova operação planejada ou realizada para um talhão.")
+        @Operation(summary = "Criar operação", description = "Cria uma nova operação planejada ou realizada para um talhão. Com clientRequestId, o reenvio não duplica: devolve 200 com a operação já criada.")
         @ApiResponses({
                         @ApiResponse(responseCode = "201", description = "Operation created successfully", content = @Content(schema = @Schema(implementation = OperationResponse.class))),
+                        @ApiResponse(responseCode = "200", description = "clientRequestId já usado por este usuário: devolve a operação existente, sem criar outra", content = @Content(schema = @Schema(implementation = OperationResponse.class))),
+                        @ApiResponse(responseCode = "409", description = "clientRequestId já usado por operação de outro talhão ou já excluída", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "400", description = "Invalid request data", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "404", description = "Field not found", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "500", description = "Internal Server Error", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
-        public OperationResponse create(
+        public ResponseEntity<OperationResponse> create(
                         @Valid @RequestBody CreateOperationRequest request,
                         @AuthenticationPrincipal Jwt jwt) {
                 String userId = jwt.getSubject();
                 log.info("context=OperationController, action=create, fieldId={}, userId={}", request.fieldId(),
                                 userId);
-                return mapper.toResponse(
-                                facade.createOperation(mapper.toDomainRequest(request, userId)));
+                CreateOperationResult result = facade.createOperation(mapper.toDomainRequest(request, userId));
+                OperationResponse response = mapper.toResponse(result.operation());
+                if (!result.created()) {
+                        log.info("context=OperationController, action=create, replay=true, id={}", result.operation().getId());
+                        return ResponseEntity.ok(response);
+                }
+                return ResponseEntity.status(HttpStatus.CREATED).body(response);
         }
 
         @GetMapping("/operations/{id}")

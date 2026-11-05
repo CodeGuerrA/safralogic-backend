@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,9 +26,12 @@ import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.application.exception.DuplicateClientRequestException;
+import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
 import com.safralogic.backend.modules.operation.fixture.OperationFixture;
 
@@ -36,6 +40,8 @@ class CreateOperationServiceTest {
 
     @Mock
     private OperationSavePort savePort;
+    @Mock
+    private OperationFindPort findPort;
     @Mock
     private FieldFindPort fieldFindPort;
     @Mock
@@ -64,7 +70,7 @@ class CreateOperationServiceTest {
         when(cycleFindPort.findById(10L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(savePort.save(any(Operation.class))).thenReturn(savedOperation);
 
-        Operation result = service.execute(request);
+        Operation result = service.execute(request).operation();
 
         assertThat(result).isNotNull();
         verify(fieldFindPort).findById(request.fieldId());
@@ -97,7 +103,7 @@ class CreateOperationServiceTest {
         when(cycleFindPort.findById(5L)).thenReturn(Optional.of(activeCycle));
         when(savePort.save(any(Operation.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Operation saved = service.execute(buildRequest(null));
+        Operation saved = service.execute(buildRequest(null)).operation();
 
         assertThat(saved.getCycleId()).isEqualTo(5L);
     }
@@ -120,8 +126,90 @@ class CreateOperationServiceTest {
         when(cycleFindPort.findById(99L)).thenReturn(Optional.of(Cycle.builder().id(99L).build()));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        Operation result = service.execute(buildRequest(99L));
+        Operation result = service.execute(buildRequest(99L)).operation();
 
         assertThat(result.getCycleId()).isEqualTo(99L);
+    }
+
+    // ---- idempotência (app offline): clientRequestId por usuário ----
+
+    private final UUID clientRequestId = UUID.randomUUID();
+
+    private CreateOperationDomainRequest requestWithClientId(Long fieldId) {
+        return new CreateOperationDomainRequest(
+                fieldId, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0), BigDecimal.TEN,
+                null, null, null, null, null, null, null, null, "user-1", clientRequestId);
+    }
+
+    private void fieldAndCycleExist() {
+        lenient().when(fieldFindPort.findById(1L))
+                .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
+        lenient().when(cycleFindPort.findById(10L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
+    }
+
+    @Test
+    void should_CreateAndMarkCreated_when_ClientRequestIdIsNew() {
+        fieldAndCycleExist();
+        when(findPort.findByCreatorAndClientRequestId("user-1", clientRequestId)).thenReturn(Optional.empty());
+        when(savePort.save(any(Operation.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        CreateOperationResult result = service.execute(requestWithClientId(1L));
+
+        assertThat(result.created()).isTrue();
+        assertThat(result.operation().getClientRequestId()).isEqualTo(clientRequestId);
+        assertThat(result.operation().getCreatedBy()).isEqualTo("user-1");
+    }
+
+    @Test
+    void should_ReturnTheExistingOperationWithoutSaving_when_ClientRequestIdWasAlreadySent() {
+        fieldAndCycleExist();
+        Operation first = Operation.builder().id(55L).fieldId(1L).clientRequestId(clientRequestId).build();
+        when(findPort.findByCreatorAndClientRequestId("user-1", clientRequestId)).thenReturn(Optional.of(first));
+
+        CreateOperationResult result = service.execute(requestWithClientId(1L));
+
+        assertThat(result.created()).isFalse();
+        assertThat(result.operation()).isSameAs(first);
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void should_ThrowConflict409_when_ClientRequestIdBelongsToAnotherField() {
+        fieldAndCycleExist();
+        Operation other = Operation.builder().id(55L).fieldId(2L).clientRequestId(clientRequestId).build();
+        when(findPort.findByCreatorAndClientRequestId("user-1", clientRequestId)).thenReturn(Optional.of(other));
+
+        assertThatThrownBy(() -> service.execute(requestWithClientId(1L)))
+                .isInstanceOfSatisfying(OperationBusinessException.class, e -> {
+                    assertThat(e.getOperationErrorCode())
+                            .isEqualTo(OperationErrorCode.OPERATION_CLIENT_REQUEST_ID_CONFLICT);
+                    assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT);
+                });
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void should_ReadTheWinnerBack_when_TwoSendsRaceOnTheSameClientRequestId() {
+        fieldAndCycleExist();
+        Operation winner = Operation.builder().id(55L).fieldId(1L).clientRequestId(clientRequestId).build();
+        when(findPort.findByCreatorAndClientRequestId("user-1", clientRequestId))
+                .thenReturn(Optional.empty(), Optional.of(winner));
+        when(savePort.save(any(Operation.class))).thenThrow(new DuplicateClientRequestException());
+
+        CreateOperationResult result = service.execute(requestWithClientId(1L));
+
+        assertThat(result.created()).isFalse();
+        assertThat(result.operation()).isSameAs(winner);
+    }
+
+    @Test
+    void should_NotLookForDuplicates_when_ThereIsNoClientRequestId() {
+        fieldAndCycleExist();
+        when(savePort.save(any(Operation.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        CreateOperationResult result = service.execute(buildRequest(10L));
+
+        assertThat(result.created()).isTrue();
+        verifyNoInteractions(findPort);
     }
 }

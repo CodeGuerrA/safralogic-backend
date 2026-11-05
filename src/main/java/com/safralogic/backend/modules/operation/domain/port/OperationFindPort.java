@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.operation.domain.port;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
@@ -46,6 +47,9 @@ public interface OperationFindPort {
      * @return lista de operações ativas vinculadas ao talhão
      */
     List<Operation> findByFieldId(Long fieldId);
+
+    /** Operação ativa que este usuário criou com este identificador de envio; nunca a de outro usuário. */
+    Optional<Operation> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId);
 
     boolean existsPendingByCycleId(Long cycleId);
 

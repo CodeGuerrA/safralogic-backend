@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 import java.time.LocalDate;
@@ -12,7 +13,7 @@ import java.time.LocalTime;
 
 public interface OperationModuleFacade {
 
-    Operation createOperation(CreateOperationDomainRequest request);
+    CreateOperationResult createOperation(CreateOperationDomainRequest request);
 
     Operation findOperationById(Long id, String userId);
 
