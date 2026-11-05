@@ -3,6 +3,7 @@ package com.safralogic.backend.shared.config.security;
 import java.util.Arrays;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -70,6 +71,19 @@ public class SecurityConfig {
                                                         jwt.decoder(jwtDecoder());
                                                 }));
                 return http.build();
+        }
+
+        /**
+         * O Spring Boot registra todo bean Filter no contêiner de servlet. O RateLimitingFilter já roda
+         * dentro da cadeia do Spring Security (addFilterBefore acima); sem desligar o registro do contêiner,
+         * ele executaria duas vezes por requisição e gastaria duas fichas do mesmo balde (limite efetivo
+         * pela metade). Fonte: Spring Boot, "Disable Registration of a Servlet or Filter".
+         */
+        @Bean
+        public FilterRegistrationBean<RateLimitingFilter> rateLimitingFilterRegistration(RateLimitingFilter filter) {
+                FilterRegistrationBean<RateLimitingFilter> registration = new FilterRegistrationBean<>(filter);
+                registration.setEnabled(false);
+                return registration;
         }
 
         @Bean

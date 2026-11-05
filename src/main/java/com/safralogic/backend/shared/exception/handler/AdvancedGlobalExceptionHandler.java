@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
@@ -59,6 +60,13 @@ public class AdvancedGlobalExceptionHandler {
             MaxUploadSizeExceededException ex, WebRequest request) {
         log.debug("Delegando para ValidationHandler (upload grande demais)");
         return validationHandler.handleUploadTooLarge(ex, request);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleMissingRequestPart(
+            MissingServletRequestPartException ex, WebRequest request) {
+        log.debug("Delegando para ValidationHandler (parte multipart ausente)");
+        return validationHandler.handleMissingPart(ex, request);
     }
 
     @ExceptionHandler(BusinessException.class)
