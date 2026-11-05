@@ -65,6 +65,14 @@ public class Visit {
         this.proximasEtapas = proximasEtapas;
     }
 
+    /**
+     * Marca a visita como alterada. Itens diagnósticos ficam numa coleção inversa (mappedBy): trocar só
+     * eles não suja a linha da visita e o @PreUpdate não roda, então o feed de sincronização não os veria.
+     */
+    public void touch() {
+        this.updatedAt = nowDateTime();
+    }
+
     public void addFoto(String fotosJson) {
         this.fotos = fotosJson;
     }
