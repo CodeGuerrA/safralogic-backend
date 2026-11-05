@@ -2,7 +2,9 @@ package com.safralogic.backend.modules.operation.application.service;
 
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
@@ -38,7 +40,8 @@ public class UpdateOperationService {
 
         // Validação de Área: Busca o talhão para verificar limite
         Field field = fieldFindPort.findById(request.fieldId())
-                .orElseThrow(() -> new RuntimeException("Talhão não encontrado: " + request.fieldId()));
+                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
+                        "Talhão não encontrado", request.fieldId()));
 
         if (request.area().compareTo(field.getArea()) > 0) {
             String errMsg = String.format(
