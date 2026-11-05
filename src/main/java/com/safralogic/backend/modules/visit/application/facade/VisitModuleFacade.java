@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.application.facade;
 
+import java.time.LocalDate;
 import java.io.InputStream;
 
 import org.springframework.data.domain.Page;
@@ -21,6 +22,8 @@ public interface VisitModuleFacade {
     Visit finalizeVisit(FinalizeVisitDomainRequest request, String userId);
     Visit findById(Long id, String userId);
     Page<Visit> listByField(Long fieldId, Pageable pageable, String userId);
+    /** Todas as visitas do usuário; {@code fieldId}, {@code from} e {@code to} são filtros opcionais. */
+    Page<Visit> listByOwner(String userId, Long fieldId, LocalDate from, LocalDate to, Pageable pageable);
     Page<Visit> listByCycle(Long cycleId, Pageable pageable, String userId);
     Visit updateVisit(UpdateVisitDomainRequest request, String usuarioId);
     void deleteVisit(Long id, String userId);

@@ -2,9 +2,15 @@ package com.safralogic.backend.modules.visit.api.controller;
 
 import jakarta.validation.Valid;
 
+import java.time.LocalDate;
+
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -78,7 +84,26 @@ public class VisitController {
                 return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(visit));
         }
 
-        @GetMapping("/cycles/{cycleId}/visits")
+        @GetMapping("/visits")
+    @Operation(summary = "Listar visitas do usuário", description = "Lista paginada (20 por página, da mais recente para a mais antiga) das visitas de todos os talhões do usuário. Filtros opcionais: fieldId, from e to (datas inclusivas, yyyy-MM-dd).")
+    @ApiResponses({
+                    @ApiResponse(responseCode = "200", description = "Lista retornada"),
+                    @ApiResponse(responseCode = "404", description = "fieldId de talhão que não é do usuário", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+    })
+    public ResponseEntity<Page<VisitResponse>> listVisits(
+                    @Parameter(description = "Filtra por talhão (opcional)") @RequestParam(required = false) Long fieldId,
+                    @Parameter(description = "Data inicial, inclusiva (opcional)") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                    @Parameter(description = "Data final, inclusiva (opcional)") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                    @ParameterObject @PageableDefault(size = 20, sort = { "date", "horaInicio", "id" }, direction = Sort.Direction.DESC) Pageable pageable,
+                    @AuthenticationPrincipal Jwt jwt) {
+
+            log.debug("Listando visitas do usuário: fieldId={}, from={}, to={}", fieldId, from, to);
+            Page<VisitResponse> response = facade.listByOwner(jwt.getSubject(), fieldId, from, to, pageable)
+                            .map(mapper::toResponse);
+            return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/cycles/{cycleId}/visits")
         @Operation(summary = "Listar visitas do ciclo", description = "Lista paginada de visitas de um ciclo de cultura.")
         @ApiResponse(responseCode = "200", description = "Lista retornada")
         public ResponseEntity<Page<VisitResponse>> listVisitsByCycle(

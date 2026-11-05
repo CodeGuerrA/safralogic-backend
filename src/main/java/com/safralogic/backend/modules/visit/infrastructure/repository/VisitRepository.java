@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.visit.infrastructure.repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -14,7 +15,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long> {
+public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long>, JpaSpecificationExecutor<VisitJpaEntity> {
+
+    /**
+     * Carrega, em uma consulta só, os itens diagnósticos (e a biblioteca de cada um) das visitas de uma
+     * página. Roda dentro da mesma sessão: o Hibernate completa as coleções das visitas já carregadas,
+     * trocando uma consulta por visita por uma consulta por página.
+     */
+    @Query("SELECT DISTINCT v FROM VisitJpaEntity v LEFT JOIN FETCH v.diagnosticItems di LEFT JOIN FETCH di.agriLibrary WHERE v.id IN :ids")
+    List<VisitJpaEntity> fetchDiagnosticItems(@Param("ids") List<Long> ids);
 
     @Query("SELECT v FROM VisitJpaEntity v WHERE v.cycleId = :cycleId ORDER BY v.date DESC, v.horaInicio DESC")
     Page<VisitJpaEntity> findAllByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);

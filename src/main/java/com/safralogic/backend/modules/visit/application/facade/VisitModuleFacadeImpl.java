@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.application.facade;
 
+import java.time.LocalDate;
 import java.io.InputStream;
 
 import org.springframework.data.domain.Page;
@@ -28,6 +29,7 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     private final ListVisitsByCycleService listVisitsByCycleService;
     private final FinalizeVisitService finalizeVisitService;
     private final ListVisitsService listVisitsService;
+    private final ListOwnerVisitsService listOwnerVisitsService;
     private final UpdateVisitService updateVisitService;
     private final DeleteVisitService deleteVisitService;
     private final UploadVisitPhotoService uploadVisitPhotoService;
@@ -58,6 +60,15 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
         guard.requireOwnedField(fieldId, userId);
         log.debug("Facade: listando visitas. fieldId={}", fieldId);
         return listVisitsService.execute(fieldId, pageable);
+    }
+
+    @Override
+    public Page<Visit> listByOwner(String userId, Long fieldId, LocalDate from, LocalDate to, Pageable pageable) {
+        if (fieldId != null) {
+            guard.requireOwnedField(fieldId, userId); // talhão de outro usuário: 404, como nas demais rotas
+        }
+        log.debug("Facade: listando visitas do usuário. fieldId={}", fieldId);
+        return listOwnerVisitsService.execute(userId, fieldId, from, to, pageable);
     }
 
     @Override
