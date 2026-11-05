@@ -1,9 +1,11 @@
 package com.safralogic.backend.modules.user.infrastructure.repository.adapter;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 
 import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 public class RemoteWipePersistenceAdapter implements RemoteWipePort {
 
     private final RemoteWipeRequestRepository repository;
+    private final JdbcTemplate jdbc;
 
     @Override
     @Transactional
@@ -35,11 +38,17 @@ public class RemoteWipePersistenceAdapter implements RemoteWipePort {
         }
     }
 
+    /**
+     * Leitura sem transação e sem EntityManager: o OSIV prenderia a conexão até o fim da requisição, e o refresh
+     * chama o Keycloak (sem timeout) logo depois. Com JdbcTemplate a conexão volta ao pool assim que a consulta acaba.
+     */
     @Override
-    @Transactional(readOnly = true)
     public Optional<Instant> latestRequest(String keycloakId) {
         try {
-            return repository.findById(keycloakId).map(RemoteWipeRequestJpaEntity::getRequestedAt);
+            return jdbc.query(
+                    "select requested_at from user_remote_wipe_requests where user_keycloak_id = ?",
+                    (rs, row) -> rs.getObject("requested_at", OffsetDateTime.class).toInstant(),
+                    keycloakId).stream().findFirst();
         } catch (DataAccessException e) {
             log.error("Erro ao ler pedido de limpeza remota: erro={}", e.getClass().getSimpleName());
             throw new UserBusinessException(UserErrorCode.USER_READ_FAILED,
