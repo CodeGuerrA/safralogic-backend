@@ -212,4 +212,21 @@ class CreateOperationServiceTest {
         assertThat(result.created()).isTrue();
         verifyNoInteractions(findPort);
     }
+
+    @Test
+    void should_RefuseAreaAboveTheFieldArea_when_OperationIs999HaInA120Point5HaField() {
+        when(fieldFindPort.findById(1L))
+                .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
+                        .area(new BigDecimal("120.5")).build()));
+        CreateOperationDomainRequest request = new CreateOperationDomainRequest(
+                1L, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
+                new BigDecimal("999"), null, null, null, null, null, null, null, null, "user-1");
+
+        assertThatThrownBy(() -> service.execute(request))
+                .isInstanceOfSatisfying(OperationBusinessException.class, e -> {
+                    assertThat(e.getOperationErrorCode()).isEqualTo(OperationErrorCode.OPERATION_INVALID_AREA);
+                    assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                });
+        verify(savePort, never()).save(any());
+    }
 }
