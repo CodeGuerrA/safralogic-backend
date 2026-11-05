@@ -66,7 +66,7 @@ public class ReportTools {
         // SEC-04: a posse do ciclo é conferida antes de listar (404 para ciclo alheio).
         cycleFacade.findById(cycleId, userId);
         // Busca as primeiras 50 operações para não sobrecarregar o contexto
-        return operationFacade.listByCycle(cycleId, PageRequest.of(0, 50)).getContent();
+        return operationFacade.listByCycle(cycleId, PageRequest.of(0, 50), userId).getContent();
     }
 
     @Tool(description = "Busca o histórico de visitas técnicas (diagnósticos e fotos) realizadas no ciclo atual.")

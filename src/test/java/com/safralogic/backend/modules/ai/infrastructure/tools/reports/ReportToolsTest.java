@@ -57,7 +57,7 @@ class ReportToolsTest {
     @Test
     void getOperationLogs_checksCycleOwnershipBeforeListing() {
         Operation operation = new Operation();
-        when(operationFacade.listByCycle(10L, PageRequest.of(0, 50)))
+        when(operationFacade.listByCycle(10L, PageRequest.of(0, 50), "kc-dono"))
                 .thenReturn(new PageImpl<>(List.of(operation)));
 
         List<Operation> result = tools.getOperationLogs(10L, contextOf("kc-dono"));
@@ -65,7 +65,7 @@ class ReportToolsTest {
         assertThat(result).containsExactly(operation);
         InOrder order = inOrder(cycleFacade, operationFacade);
         order.verify(cycleFacade).findById(10L, "kc-dono");
-        order.verify(operationFacade).listByCycle(10L, PageRequest.of(0, 50));
+        order.verify(operationFacade).listByCycle(10L, PageRequest.of(0, 50), "kc-dono");
     }
 
     @Test
