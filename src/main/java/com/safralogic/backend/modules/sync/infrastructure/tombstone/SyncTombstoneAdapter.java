@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
 import com.safralogic.backend.modules.sync.domain.port.SyncTombstonePort;
-import com.safralogic.backend.modules.sync.infrastructure.feed.SyncFeedSources;
+import com.safralogic.backend.modules.sync.infrastructure.feed.SyncFeedSource;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -23,7 +23,7 @@ class SyncTombstoneAdapter implements SyncTombstonePort {
     @Transactional
     public void recordDeleted(SyncEntity entity, Collection<Long> ids, LocalDateTime deletedAt) {
         // O dono sai da própria linha (mesma junção do feed), não de um parâmetro que o chamador mande.
-        entityManager.createNativeQuery(SyncFeedSources.tombstoneInsertSql(entity))
+        entityManager.createNativeQuery(SyncFeedSource.of(entity).tombstoneInsertSql())
                 .setParameter("entity", entity.getPath())
                 .setParameter("deletedAt", deletedAt)
                 .setParameter("ids", ids)

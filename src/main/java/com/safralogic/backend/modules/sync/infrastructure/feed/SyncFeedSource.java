@@ -19,6 +19,8 @@ import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
  * {@code ReportRepository.findByIdAndGeneratedBy}). Os papéis AGRONOMO e DEV não furam o filtro: nenhum
  * controller atual os trata como "ver tudo".
  *
+ * <p>Público porque o SQL da lápide (pacote tombstone) parte da mesma regra de posse: {@link #tombstoneInsertSql()}.
+ *
  * @param from        tabela alvo ({@code t}) e as junções até quem guarda o dono
  * @param ownerColumn coluna que carrega o dono
  * @param extra       condição adicional de posse (vazia na maioria)
@@ -26,7 +28,7 @@ import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
  *                    a linha antiga sem nenhuma das duas
  * @param deleted     expressão booleana de exclusão lógica
  */
-record SyncFeedSource(String from, String ownerColumn, String extra, String changedAt, String deleted) {
+public record SyncFeedSource(String from, String ownerColumn, String extra, String changedAt, String deleted) {
 
     private static final String EPOCH = "TIMESTAMP '1970-01-01 00:00:00'";
     private static final String UPDATED_OR_CREATED = "COALESCE(t.updated_at, t.created_at, " + EPOCH + ")";
@@ -69,11 +71,23 @@ record SyncFeedSource(String from, String ownerColumn, String extra, String chan
                 new SyncFeedSource("reports t", "t.generated_by", "", CREATED_ONLY, NEVER));
     }
 
-    static SyncFeedSource of(SyncEntity entity) {
+    public static SyncFeedSource of(SyncEntity entity) {
         SyncFeedSource source = SOURCES.get(entity);
         if (source == null) {
             throw new IllegalStateException("Entidade de sincronização sem fonte: " + entity);
         }
         return source;
+    }
+
+    /**
+     * INSERT ... SELECT que grava a lápide das linhas vivas com os ids dados, resolvendo o dono pela
+     * própria linha. Parâmetros: entity, deletedAt, ids.
+     */
+    public String tombstoneInsertSql() {
+        return "INSERT INTO sync_tombstones (entity, entity_id, owner_id, deleted_at)"
+                + " SELECT CAST(:entity AS VARCHAR(40)), t.id, " + ownerColumn
+                + ", CAST(:deletedAt AS TIMESTAMP)"
+                + " FROM " + from
+                + " WHERE t.id IN (:ids)";
     }
 }
