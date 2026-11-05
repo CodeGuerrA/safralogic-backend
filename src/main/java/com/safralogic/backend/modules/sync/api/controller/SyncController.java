@@ -60,7 +60,7 @@ public class SyncController {
         SyncEntity syncEntity = SyncEntity.fromPath(entity).orElseThrow(
                 () -> new SyncBusinessException(SyncErrorCode.SYNC_ENTITY_UNKNOWN, "Entidade desconhecida"));
         SyncChanges changes = facade.changes(syncEntity, jwt.getSubject(), cursor, parseLimit(limit));
-        return new SyncChangesResponse(changes.items(), changes.deletedIds(), changes.nextCursor(), changes.hasMore());
+        return new SyncChangesResponse(changes.items(), changes.etags(), changes.deletedIds(), changes.nextCursor(), changes.hasMore());
     }
 
     // O limit chega como texto para o erro de formato sair como o 400 do módulo, e não o genérico do Spring.

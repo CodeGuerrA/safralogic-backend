@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +21,9 @@ import com.safralogic.backend.modules.sync.domain.model.SyncCursor;
 import com.safralogic.backend.modules.sync.domain.model.SyncPosition;
 import com.safralogic.backend.modules.sync.domain.port.SyncChangeFeedPort;
 import com.safralogic.backend.modules.sync.domain.port.SyncItemLoader;
+
+import com.safralogic.backend.shared.sync.ETags;
+import com.safralogic.backend.shared.sync.Versioned;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -90,10 +94,15 @@ public class SyncChangesService {
         }
         Map<Long, Object> loaded = liveIds.isEmpty() ? Map.of() : loaders.get(entity).load(liveIds);
         List<Object> items = new ArrayList<>(liveIds.size());
+        // O app guarda o ETag para mandar If-Match na primeira edição; sem ele o 412 nunca atua.
+        Map<Long, String> etags = new LinkedHashMap<>();
         for (Long id : liveIds) {
             Object item = loaded.get(id); // sumiu entre o feed e a leitura: volta como exclusão na próxima
             if (item != null) {
                 items.add(item);
+                if (item instanceof Versioned versioned) {
+                    ETags.of(versioned.createdAt(), versioned.updatedAt()).ifPresent(tag -> etags.put(id, tag));
+                }
             }
         }
 
@@ -102,7 +111,7 @@ public class SyncChangesService {
         String nextCursor = codec.encode(entity, new SyncCursor(next, now));
         log.info("context=SyncChangesService, action=changes, entity={}, items={}, deleted={}, hasMore={}",
                 entity, items.size(), deletedIds.size(), hasMore);
-        return new SyncChanges(items, deletedIds, nextCursor, hasMore);
+        return new SyncChanges(items, etags, deletedIds, nextCursor, hasMore);
     }
 
     /** Fim da leitura: o cursor não passa de (agora - 5 min) nem anda para trás do que o app já tinha. */

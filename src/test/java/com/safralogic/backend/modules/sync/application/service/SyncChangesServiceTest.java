@@ -24,6 +24,8 @@ import com.safralogic.backend.modules.sync.domain.model.SyncCursor;
 import com.safralogic.backend.modules.sync.domain.model.SyncPosition;
 import com.safralogic.backend.modules.sync.domain.port.SyncChangeFeedPort;
 import com.safralogic.backend.modules.sync.domain.port.SyncItemLoader;
+import com.safralogic.backend.shared.sync.ETags;
+import com.safralogic.backend.shared.sync.Versioned;
 import com.safralogic.backend.shared.util.BrazilDateTime;
 
 /** Regras do cursor e da janela, sem banco: o feed é um fake em memória, o relógio é fixo. */
@@ -169,5 +171,45 @@ class SyncChangesServiceTest {
                 }).toList());
 
         assertThat(withEmptyLoader.changes(SyncEntity.OPERATION, "ana", null, null).items()).isEmpty();
+    }
+
+    @Test
+    void etagsCoverOnlyVersionedItemsAndMatchTheRouteEtag() {
+        row(1, NOW.minusDays(2), false);
+        row(2, NOW.minusDays(1), false);
+        LocalDateTime created = LocalDateTime.of(2026, 11, 1, 8, 0);
+        LocalDateTime updated = LocalDateTime.of(2026, 11, 2, 9, 30, 15);
+        Versioned versioned = new Versioned() {
+            @Override
+            public LocalDateTime createdAt() {
+                return created;
+            }
+
+            @Override
+            public LocalDateTime updatedAt() {
+                return updated;
+            }
+        };
+        SyncChangesService withVersioned = new SyncChangesService(feed, codec, clock,
+                Arrays.stream(SyncEntity.values()).map(e -> (SyncItemLoader) new SyncItemLoader() {
+                    @Override
+                    public SyncEntity entity() {
+                        return e;
+                    }
+
+                    @Override
+                    public Map<Long, Object> load(Collection<Long> ids) {
+                        Map<Long, Object> out = new LinkedHashMap<>();
+                        out.put(1L, versioned);
+                        out.put(2L, "plain");
+                        return out;
+                    }
+                }).toList());
+
+        SyncChanges page = withVersioned.changes(SyncEntity.OPERATION, "ana", null, null);
+
+        assertThat(page.items()).hasSize(2);
+        assertThat(page.etags()).containsOnlyKeys(1L)
+                .containsEntry(1L, ETags.of(created, updated).orElseThrow());
     }
 }

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,11 +34,12 @@ class SyncControllerTest {
     void theOwnerComesFromTheTokenAndTheShapeIsTheContractTheAppExpects() {
         when(jwt.getSubject()).thenReturn("ana-sub");
         when(facade.changes(SyncEntity.SOIL_ANALYSIS_LAYER, "ana-sub", "abc", 50))
-                .thenReturn(new SyncChanges(List.of("x"), List.of(7L), "next", true));
+                .thenReturn(new SyncChanges(List.of("x"), Map.of(3L, "\"9\""), List.of(7L), "next", true));
 
         SyncChangesResponse response = controller.changes("soil-analysis-layers", "abc", "50", jwt);
 
         assertThat(response.items()).containsExactly("x");
+        assertThat(response.etags()).containsEntry(3L, "\"9\"");
         assertThat(response.deletedIds()).containsExactly(7L);
         assertThat(response.nextCursor()).isEqualTo("next");
         assertThat(response.hasMore()).isTrue();
@@ -47,7 +49,7 @@ class SyncControllerTest {
     void withoutCursorAndLimitTheFacadeGetsNulls() {
         when(jwt.getSubject()).thenReturn("ana-sub");
         when(facade.changes(SyncEntity.LIBRARY, "ana-sub", null, null))
-                .thenReturn(new SyncChanges(List.of(), List.of(), "n", false));
+                .thenReturn(new SyncChanges(List.of(), Map.of(), List.of(), "n", false));
 
         controller.changes("library", null, null, jwt);
 
