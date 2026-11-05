@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 
+import com.safralogic.backend.shared.sync.Versioned;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Resposta contendo os dados de um ciclo de cultura")
@@ -28,4 +30,4 @@ public record CycleResponse(
         @Schema(description = "Data de criação do registro") LocalDateTime createdAt,
 
         @Schema(description = "Data da última atualização do registro") LocalDateTime updatedAt
-) {}
+) implements Versioned {}

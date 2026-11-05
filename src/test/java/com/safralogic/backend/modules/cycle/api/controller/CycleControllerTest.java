@@ -44,7 +44,7 @@ class CycleControllerTest {
         when(facade.createCycle(any(), any())).thenReturn(cycle);
         when(mapper.toResponse(cycle)).thenReturn(response);
 
-        ResponseEntity<CycleResponse> result = controller.createCycle(5L, jwt);
+        ResponseEntity<CycleResponse> result = controller.createCycle(5L, null, jwt);
 
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
         assertEquals("Safra Soja 2025/26", result.getBody().name());

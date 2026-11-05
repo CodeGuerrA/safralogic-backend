@@ -8,6 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import com.safralogic.backend.modules.cycle.api.dto.request.CreateCycleRequest;
 import com.safralogic.backend.modules.cycle.api.dto.response.CycleResponse;
 import com.safralogic.backend.modules.cycle.api.mapper.CycleApiMapper;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
@@ -23,6 +24,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,7 +39,7 @@ public class CycleController {
         private final CycleApiMapper cycleApiMapper;
 
         @PostMapping("/fields/{fieldId}/cycles")
-        @Operation(summary = "Iniciar ciclo", description = "Inicia um novo ciclo de cultura para um talhão. O nome é gerado automaticamente a partir da cultura e data de início. Apenas um ciclo pode estar ativo por talhão.")
+        @Operation(summary = "Iniciar ciclo", description = "Corpo opcional: clientRequestId (reenvio idempotente: devolve a safra já criada, mesma resposta da primeira vez) e startedOn (dia em que a safra foi iniciada no campo; mais de 24 h no futuro é recusado). Inicia um novo ciclo de cultura para um talhão. O nome é gerado automaticamente a partir da cultura e data de início. Apenas um ciclo pode estar ativo por talhão.")
         @ApiResponses({
                         @ApiResponse(responseCode = "201", description = "Ciclo criado com sucesso", content = @Content(schema = @Schema(implementation = CycleResponse.class))),
                         @ApiResponse(responseCode = "404", description = "Talhão não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
@@ -46,11 +48,15 @@ public class CycleController {
         })
         public ResponseEntity<CycleResponse> createCycle(
                         @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long fieldId,
+                        @RequestBody(required = false) @Valid CreateCycleRequest request,
                         @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Recebida requisicao de criacao de ciclo: fieldId={}", fieldId);
 
-                Cycle saved = cycleModuleFacade.createCycle(new CreateCycleDomainRequest(fieldId), jwt.getSubject());
+                CreateCycleDomainRequest domainRequest = new CreateCycleDomainRequest(fieldId, jwt.getSubject(),
+                                request == null ? null : request.clientRequestId(),
+                                request == null ? null : request.startedOn());
+                Cycle saved = cycleModuleFacade.createCycle(domainRequest, jwt.getSubject());
                 CycleResponse response = cycleApiMapper.toResponse(saved);
 
                 log.info("Ciclo criado: id={}, nome='{}'", saved.getId(), saved.getName());
