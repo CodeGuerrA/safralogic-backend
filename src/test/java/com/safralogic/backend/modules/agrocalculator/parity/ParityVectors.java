@@ -9,6 +9,7 @@ import java.nio.file.Paths;
 import java.util.zip.GZIPOutputStream;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 
 /**
  * Saída dos vetores de paridade da calculadora offline (app mobile).
@@ -27,7 +28,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  */
 final class ParityVectors {
 
-    static final ObjectMapper MAPPER = new ObjectMapper();
+    /** Chaves em ordem alfabética: {@code Map.of} embaralha a ordem a cada execução da JVM, e a saída tem de ser estável. */
+    static final ObjectMapper MAPPER = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
 
     private ParityVectors() {
     }
