@@ -18,10 +18,10 @@ public class ProducerExistenceAdapter implements ProducerExistencePort {
     private final ProducerRepository producerRepository;
 
     @Override
-    public boolean existsByEmail(String email) {
-        log.debug("Verificando existência de produtor com email={}", email);
+    public boolean existsByEmailAndUserId(String email, String userId) {
+        log.debug("Verificando existência de produtor com email={}, userId={}", email, userId);
         try {
-            return producerRepository.existsByEmail(email);
+            return producerRepository.existsByEmailAndUserId(email, userId);
         } catch (DataAccessException e) {
             log.error("Erro ao verificar existência de produtor com email={}: {}", email, e.getMessage(), e);
             throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_READ_FAILED,
@@ -30,10 +30,10 @@ public class ProducerExistenceAdapter implements ProducerExistencePort {
     }
 
     @Override
-    public boolean existsByDocument(String document) {
-        log.debug("Verificando existência de produtor com documento={}", document);
+    public boolean existsByDocumentAndUserId(String document, String userId) {
+        log.debug("Verificando existência de produtor com documento={}, userId={}", document, userId);
         try {
-            return producerRepository.existsByDocument(document);
+            return producerRepository.existsByDocumentAndUserId(document, userId);
         } catch (DataAccessException e) {
             log.error("Erro ao verificar existência de produtor com documento={}: {}", document, e.getMessage(), e);
             throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_READ_FAILED,

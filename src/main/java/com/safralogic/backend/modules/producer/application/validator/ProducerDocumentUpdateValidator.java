@@ -28,11 +28,11 @@ public class ProducerDocumentUpdateValidator {
         }
 
         log.debug("Validando novo documento para produtor {}: {}", producer.getId(), newDocument);
-        if (producerExistencePort.existsByDocument(newDocument)) {
+        if (producerExistencePort.existsByDocumentAndUserId(newDocument, producer.getUserId())) {
             log.warn("Validação falhou: documento já cadastrado para outro produtor");
             throw new ProducerBusinessException(
                     ProducerErrorCode.DOCUMENT_ALREADY_EXISTS,
-                    "Documento já cadastrado no sistema",
+                    "Documento já cadastrado na sua carteira",
                     newDocument);
         }
     }

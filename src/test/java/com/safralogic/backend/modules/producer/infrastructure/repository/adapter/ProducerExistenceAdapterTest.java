@@ -17,9 +17,10 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.Produce
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
 /**
- * Document and e-mail are UNIQUE across the whole table, including soft-deleted
+ * Document and e-mail are UNIQUE per account (user_id), including soft-deleted
  * rows (active=false). The existence check must see them too, otherwise the
  * INSERT fails with a duplicate-key error (HTTP 500) instead of a business 409.
+ * Another account's data must never be reported (no cross-account probing).
  */
 @DataJpaTest
 @Import({ SafraLogicBackendApplication.class, ProducerExistenceAdapter.class })
@@ -52,7 +53,7 @@ class ProducerExistenceAdapterTest {
     void should_report_document_of_inactive_producer_as_existing() {
         saveProducer("excluido@test.com", "hash-doc-inativo", false);
 
-        assertTrue(existenceAdapter.existsByDocument("hash-doc-inativo"));
+        assertTrue(existenceAdapter.existsByDocumentAndUserId("hash-doc-inativo", "user-1"));
     }
 
     @Test
@@ -60,7 +61,7 @@ class ProducerExistenceAdapterTest {
     void should_report_email_of_inactive_producer_as_existing() {
         saveProducer("excluido@test.com", "hash-doc-inativo", false);
 
-        assertTrue(existenceAdapter.existsByEmail("excluido@test.com"));
+        assertTrue(existenceAdapter.existsByEmailAndUserId("excluido@test.com", "user-1"));
     }
 
     @Test
@@ -68,14 +69,23 @@ class ProducerExistenceAdapterTest {
     void should_report_active_producer_as_existing() {
         saveProducer("ativo@test.com", "hash-doc-ativo", true);
 
-        assertTrue(existenceAdapter.existsByDocument("hash-doc-ativo"));
-        assertTrue(existenceAdapter.existsByEmail("ativo@test.com"));
+        assertTrue(existenceAdapter.existsByDocumentAndUserId("hash-doc-ativo", "user-1"));
+        assertTrue(existenceAdapter.existsByEmailAndUserId("ativo@test.com", "user-1"));
     }
 
     @Test
     @DisplayName("Valores inexistentes não contam como cadastrados")
     void should_not_report_unknown_values() {
-        assertFalse(existenceAdapter.existsByDocument("nao-existe"));
-        assertFalse(existenceAdapter.existsByEmail("nao-existe@test.com"));
+        assertFalse(existenceAdapter.existsByDocumentAndUserId("nao-existe", "user-1"));
+        assertFalse(existenceAdapter.existsByEmailAndUserId("nao-existe@test.com", "user-1"));
+    }
+
+    @Test
+    @DisplayName("Documento e e-mail da carteira de outra conta nao contam como cadastrados")
+    void should_not_report_values_from_another_account() {
+        saveProducer("alheio@test.com", "hash-doc-alheio", true);
+
+        assertFalse(existenceAdapter.existsByDocumentAndUserId("hash-doc-alheio", "user-2"));
+        assertFalse(existenceAdapter.existsByEmailAndUserId("alheio@test.com", "user-2"));
     }
 }

@@ -39,7 +39,11 @@ import lombok.*;
         @Index(name = "idx_producers_user_id_active", columnList = "user_id, active")
 }, uniqueConstraints = {
         // NULLs não colidem no Postgres: produtor sem clientRequestId (web) segue livre.
-        @UniqueConstraint(name = "uk_producers_user_client_request", columnNames = { "user_id", "client_request_id" })
+        @UniqueConstraint(name = "uk_producers_user_client_request", columnNames = { "user_id", "client_request_id" }),
+        // Único POR CONTA, não no sistema inteiro: dois agrônomos podem atender o mesmo produtor. Vale também para
+        // linhas excluídas (active=false). Constraint antiga (document / email sozinhos) sai pelo SQL em docs/sql.
+        @UniqueConstraint(name = "uk_producers_user_document", columnNames = { "user_id", "document" }),
+        @UniqueConstraint(name = "uk_producers_user_email", columnNames = { "user_id", "email" })
 })
 @SQLRestriction("active = true")
 @Getter
@@ -57,13 +61,13 @@ public class ProducerJpaEntity implements ChangeTracked {
     @Column(nullable = false, name = "name")
     private String name;
 
-    @Column(nullable = false, unique = true, name = "email")
+    @Column(nullable = false, name = "email")
     private String email;
 
     @Column(name = "whatsapp")
     private String whatsapp;
 
-    @Column(nullable = false, unique = true, name = "document")
+    @Column(nullable = false, name = "document")
     private String document;
 
     @Enumerated(EnumType.STRING)

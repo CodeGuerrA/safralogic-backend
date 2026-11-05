@@ -48,9 +48,9 @@ class CreateProducerServiceTest {
         CreateProducerDomainRequest request = ProducerFixture.validCreateDomainRequest();
         Producer expectedProducer = ProducerFixture.validProducerWithId();
 
-        when(emailValidator.validate(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(emailValidator.validate(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         when(documentHashingUtil.hash(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(documentValidator.validate(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(documentValidator.validate(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         when(savePort.save(any(Producer.class))).thenReturn(expectedProducer);
 
         // Act
@@ -63,8 +63,27 @@ class CreateProducerServiceTest {
         assertEquals(expectedProducer.getDocument(), result.getDocument());
         assertTrue(result.isActive());
 
-        verify(emailValidator, times(1)).validate(anyString());
-        verify(documentValidator, times(1)).validate(anyString());
+        verify(emailValidator, times(1)).validate(anyString(), anyString());
+        verify(documentValidator, times(1)).validate(anyString(), anyString());
         verify(savePort, times(1)).save(any(Producer.class));
+    }
+
+    @Test
+    @DisplayName("Normaliza o e-mail antes de validar e de gravar, dentro da carteira do dono")
+    void should_normalize_email_and_validate_in_owner_scope() {
+        CreateProducerDomainRequest base = ProducerFixture.validCreateDomainRequest();
+        CreateProducerDomainRequest request = new CreateProducerDomainRequest(base.name(), "  Joao.Silva@Email.COM ",
+                base.whatsapp(), base.document(), base.documentType(), base.userId());
+
+        when(emailValidator.validate(anyString(), anyString())).thenAnswer(i -> i.getArgument(0));
+        when(documentHashingUtil.hash(anyString())).thenAnswer(i -> i.getArgument(0));
+        when(documentValidator.validate(anyString(), anyString())).thenAnswer(i -> i.getArgument(0));
+        when(savePort.save(any(Producer.class))).thenAnswer(i -> i.getArgument(0));
+
+        Producer saved = createProducerService.execute(request);
+
+        assertEquals("joao.silva@email.com", saved.getEmail());
+        verify(emailValidator).validate("joao.silva@email.com", base.userId());
+        verify(documentValidator).validate(request.document(), base.userId());
     }
 }

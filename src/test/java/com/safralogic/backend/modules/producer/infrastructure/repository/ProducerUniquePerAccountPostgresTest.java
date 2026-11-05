@@ -1,0 +1,70 @@
+package com.safralogic.backend.modules.producer.infrastructure.repository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import com.safralogic.backend.SafraLogicBackendApplication;
+import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
+import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
+
+/**
+ * As constraints por conta no Postgres de verdade (nome e colunas), e a consulta nativa de existência
+ * que o H2 só imita. Pulado sem SYNC_PG_URL. Banco novo: com ddl-auto=update as constraints antigas de um
+ * banco existente só saem pelo script docs/sql/2026-11-producer-unique-per-account.sql.
+ */
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@EnabledIfEnvironmentVariable(named = "SYNC_PG_URL", matches = "jdbc:postgresql://.+")
+@Import(SafraLogicBackendApplication.class)
+class ProducerUniquePerAccountPostgresTest {
+
+    @DynamicPropertySource
+    static void postgres(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> System.getenv("SYNC_PG_URL"));
+        registry.add("spring.datasource.username", () -> System.getenv("SYNC_PG_USER"));
+        registry.add("spring.datasource.password", () -> System.getenv("SYNC_PG_PASSWORD"));
+        registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "update");
+        registry.add("spring.jpa.properties.hibernate.dialect", () -> "org.hibernate.dialect.PostgreSQLDialect");
+    }
+
+    @Autowired
+    private ProducerRepository repository;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private ProducerJpaEntity producer(String userId, String email, String document) {
+        return ProducerJpaEntity.builder().name("P").email(email).document(document)
+                .documentType(DocumentType.CPF).userId(userId).build();
+    }
+
+    @Test
+    void createsOnlyThePerAccountUniqueConstraints_andAcceptsTheSameDocumentInTwoAccounts() {
+        List<String> names = jdbc.queryForList(
+                "select conname from pg_constraint where conrelid = 'producers'::regclass and contype = 'u'",
+                String.class);
+        assertThat(names).contains("uk_producers_user_document", "uk_producers_user_email");
+
+        repository.saveAndFlush(producer("agro-a", "pg-a@fazenda.com", "pg-hash-cpf"));
+        repository.saveAndFlush(producer("agro-b", "pg-a@fazenda.com", "pg-hash-cpf"));
+
+        assertThat(repository.existsByDocumentAndUserId("pg-hash-cpf", "agro-a")).isTrue();
+        assertThat(repository.existsByDocumentAndUserId("pg-hash-cpf", "agro-c")).isFalse();
+        assertThatThrownBy(() -> repository.saveAndFlush(producer("agro-a", "outro@fazenda.com", "pg-hash-cpf")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+}
