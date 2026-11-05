@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
@@ -51,6 +52,13 @@ public class AdvancedGlobalExceptionHandler {
             HttpMessageNotReadableException ex, WebRequest request) {
         log.debug("Delegando para ValidationHandler (corpo ilegível): {}", ex.getMessage());
         return validationHandler.handleUnreadableBody(ex, request);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleMaxUploadSizeExceeded(
+            MaxUploadSizeExceededException ex, WebRequest request) {
+        log.debug("Delegando para ValidationHandler (upload grande demais)");
+        return validationHandler.handleUploadTooLarge(ex, request);
     }
 
     @ExceptionHandler(BusinessException.class)

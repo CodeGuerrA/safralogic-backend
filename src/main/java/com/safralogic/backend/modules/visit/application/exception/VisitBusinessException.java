@@ -17,6 +17,7 @@ public class VisitBusinessException extends BusinessException {
             case VISIT_NO_ACTIVE_CYCLE -> HttpStatus.UNPROCESSABLE_ENTITY;
             case VISIT_ALREADY_FINALIZED, VISIT_CLIENT_REQUEST_ID_CONFLICT -> HttpStatus.CONFLICT;
             case VISIT_AGRILIBRARY_ITEM_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case VISIT_PHOTO_TOO_LARGE -> HttpStatus.PAYLOAD_TOO_LARGE;
             case VISIT_CREATE_FAILED, VISIT_READ_FAILED,
                  VISIT_UPDATE_FAILED, VISIT_PHOTO_UPLOAD_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
             default -> HttpStatus.BAD_REQUEST;

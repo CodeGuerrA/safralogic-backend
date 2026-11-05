@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.visit.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -14,13 +15,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
+import com.safralogic.backend.modules.visit.application.validator.VisitPhotoValidator;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
@@ -38,13 +42,18 @@ class UploadVisitPhotoServiceTest {
     @Mock
     private ObjectMapper objectMapper;
 
+    @Spy
+    private VisitPhotoValidator photoValidator = new VisitPhotoValidator();
+
     @InjectMocks
     private UploadVisitPhotoService service;
+
+    private static final byte[] JPEG = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F' };
 
     @Test
     void should_upload_photo_and_append_objectKey_to_fotos() throws Exception {
         Visit visit = Visit.builder().id(1L).fotos("[]").build();
-        MultipartFile file = new MockMultipartFile("foto", "foto.jpg", "image/jpeg", new byte[] { 1, 2, 3 });
+        MultipartFile file = new MockMultipartFile("foto", "foto.jpg", "image/jpeg", JPEG);
 
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
         when(storageUploadPort.upload(any(byte[].class), eq("image/jpeg"), anyString()))
@@ -64,7 +73,7 @@ class UploadVisitPhotoServiceTest {
     @Test
     void should_use_index_based_on_existing_fotos_count() throws Exception {
         Visit visit = Visit.builder().id(1L).fotos("[\"fotos/21-03-2026-1.jpg\"]").build();
-        MultipartFile file = new MockMultipartFile("foto", "foto2.jpg", "image/jpeg", new byte[] { 1, 2, 3 });
+        MultipartFile file = new MockMultipartFile("foto", "foto2.jpg", "image/jpeg", JPEG);
 
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
         when(storageUploadPort.upload(any(byte[].class), anyString(), anyString()))
@@ -87,5 +96,35 @@ class UploadVisitPhotoServiceTest {
         when(findPort.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(VisitNotFoundException.class, () -> service.execute(99L, file));
+    }
+
+    @Test
+    void should_reject_a_file_that_is_not_an_image_even_declared_as_image_jpeg() {
+        Visit visit = Visit.builder().id(1L).fotos("[]").build();
+        MultipartFile file = new MockMultipartFile("foto", "foto.jpg", "image/jpeg",
+                "<html></html>".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+
+        assertThrows(VisitBusinessException.class, () -> service.execute(1L, file));
+
+        verify(storageUploadPort, never()).upload(any(byte[].class), anyString(), anyString());
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void should_name_and_type_the_stored_object_by_the_detected_format_not_by_the_client() throws Exception {
+        Visit visit = Visit.builder().id(1L).fotos("[]").build();
+        MultipartFile file = new MockMultipartFile("foto", "foto.html", "text/html", JPEG);
+        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(objectMapper.readValue(eq("[]"), any(com.fasterxml.jackson.core.type.TypeReference.class)))
+                .thenReturn(new ArrayList<>());
+        when(objectMapper.writeValueAsString(any())).thenReturn("[]");
+        when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.execute(1L, file);
+
+        org.mockito.ArgumentCaptor<String> key = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(storageUploadPort).upload(any(byte[].class), eq("image/jpeg"), key.capture());
+        assertThat(key.getValue()).endsWith(".jpg");
     }
 }
