@@ -47,6 +47,14 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.id = :id AND p.userId = :userId")
     java.util.Optional<ProducerJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
+    /** Só produtores ativos (@SQLRestriction); sempre restrita ao usuário que enviou. */
+    java.util.Optional<ProducerJpaEntity> findByUserIdAndClientRequestId(String userId, java.util.UUID clientRequestId);
+
+    /** Trava a linha até o fim da transação: o If-Match e a gravação não deixam outro PUT passar no meio. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM ProducerJpaEntity p WHERE p.id = :id AND p.userId = :userId")
+    java.util.Optional<ProducerJpaEntity> lockByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+
     // Lista todos os produtores ativos do usuário (sem paginação — usado na cascata
     // de soft delete)
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId")

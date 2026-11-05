@@ -15,6 +15,10 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.Produce
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapper;
 
+import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.IfMatchPrecondition;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,8 +41,11 @@ import lombok.extern.slf4j.Slf4j;
 @Transactional
 public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpdatePort {
 
+    private static final String CLIENT_REQUEST_CONSTRAINT = "uk_producers_user_client_request";
+
     private final ProducerRepository producerRepository;
     private final ProducerPersistenceMapper mapper;
+    private final IfMatchPrecondition ifMatch;
 
     /**
      * Salva ou atualiza um produtor no banco.
@@ -50,10 +57,14 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
         log.debug("Salvando produtor no banco: id={}", producer.getId());
         try {
             ProducerJpaEntity entity = mapper.toJpaEntity(producer);
-            ProducerJpaEntity saved = producerRepository.save(entity);
+            ProducerJpaEntity saved = producerRepository.saveAndFlush(entity); // a constraint estoura aqui
             log.info("Produtor salvo no banco com sucesso: id={}", saved.getId());
             return mapper.toDomain(saved);
         } catch (DataAccessException e) {
+            if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
+                log.info("Envio repetido barrado pela constraint: userId={}", producer.getUserId());
+                throw new DuplicateClientRequestException(e);
+            }
             log.error("Erro ao salvar produtor no banco: id={}, erro={}", producer.getId(), e.getMessage(), e);
             throw new ProducerBusinessException(
                     ProducerErrorCode.PRODUCER_CREATION_FAILED,
@@ -72,8 +83,12 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
     public Producer update(Producer producer) {
         log.debug("Atualizando produtor no banco: id={}", producer.getId());
         try {
+            // PUT com If-Match: trava a linha e confere a versão na mesma transação da gravação.
+            producerRepository.lockByIdAndUserId(producer.getId(), producer.getUserId())
+                    .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
             ProducerJpaEntity entity = mapper.toJpaEntity(producer);
-            ProducerJpaEntity updated = producerRepository.save(entity);
+            // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
+            ProducerJpaEntity updated = producerRepository.saveAndFlush(entity);
             log.info("Produtor atualizado no banco com sucesso: id={}", updated.getId());
             return mapper.toDomain(updated);
         } catch (DataAccessException e) {

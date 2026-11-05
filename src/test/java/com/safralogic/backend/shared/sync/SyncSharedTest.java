@@ -186,4 +186,25 @@ class SyncSharedTest {
             throw new DuplicateClientRequestException(null);
         })).isInstanceOf(ClientRequestConflictException.class);
     }
+
+    @Test
+    void failureWhileCreating_butTheKeyAlreadyHasARecord_isAReplay() {
+        AtomicInteger lookups = new AtomicInteger();
+
+        ClientRequestResult<String> result = IdempotentCreation.run(UUID.randomUUID(),
+                () -> lookups.incrementAndGet() == 1 ? Optional.empty() : Optional.of("winner"), s -> true,
+                () -> {
+                    throw new IllegalStateException("e-mail já cadastrado");
+                });
+
+        assertThat(result.created()).isFalse();
+        assertThat(result.value()).isEqualTo("winner");
+    }
+
+    @Test
+    void failureWhileCreating_withNoRecordForTheKey_propagates() {
+        assertThatThrownBy(() -> IdempotentCreation.run(UUID.randomUUID(), Optional::empty, s -> true, () -> {
+            throw new IllegalStateException("e-mail já cadastrado");
+        })).isInstanceOf(IllegalStateException.class);
+    }
 }

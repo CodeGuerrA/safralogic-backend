@@ -42,6 +42,15 @@ public final class IdempotentCreation {
             return findExisting.get()
                     .map(existing -> replay(existing, sameTarget, clientRequestId))
                     .orElseThrow(() -> new ClientRequestConflictException(clientRequestId));
+        } catch (RuntimeException failure) {
+            // Perdeu a corrida de outro jeito (validador de e-mail ou documento viu a linha do vencedor):
+            // se a chave já tem registro, o reenvio é um replay e não um erro.
+            Optional<T> winner = findExisting.get();
+            if (winner.isPresent()) {
+                log.info("Falha na criação, mas a chave já tem registro: devolvendo o existente");
+                return replay(winner.get(), sameTarget, clientRequestId);
+            }
+            throw failure;
         }
     }
 

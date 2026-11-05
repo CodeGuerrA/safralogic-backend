@@ -6,8 +6,11 @@ import com.safralogic.backend.modules.producer.application.validator.ProducerDoc
 import com.safralogic.backend.modules.producer.application.validator.ProducerEmailValidator;
 import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 import com.safralogic.backend.shared.util.DocumentHashingUtil;
+
+import com.safralogic.backend.shared.sync.IdempotentCreation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CreateProducerService {
 
     private final ProducerSavePort savePort;
+    private final ProducerFindPort findPort;
     private final ProducerEmailValidator emailValidator;
     private final ProducerDocumentValidator documentValidator;
     private final DocumentHashingUtil documentHashingUtil;
@@ -33,7 +37,15 @@ public class CreateProducerService {
      */
     public Producer execute(CreateProducerDomainRequest request) {
         log.info("Iniciando criação de produtor: {}", request.name());
+        // Com clientRequestId o reenvio devolve o produtor da primeira vez ANTES dos validadores de
+        // e-mail e documento, que recusariam o próprio reenvio. Sem @Transactional (ver IdempotentCreation).
+        return IdempotentCreation.run(request.clientRequestId(),
+                () -> findPort.findByUserIdAndClientRequestId(request.userId(), request.clientRequestId()),
+                existing -> true, // o alvo é o próprio usuário: não há outro pai a comparar
+                () -> create(request)).value();
+    }
 
+    private Producer create(CreateProducerDomainRequest request) {
         String email = emailValidator.validate(request.email());
         String hashedDocument = documentHashingUtil.hash(request.document());
         String document = documentValidator.validate(hashedDocument);
@@ -44,6 +56,7 @@ public class CreateProducerService {
                 .document(document)
                 .documentType(request.documentType())
                 .userId(request.userId())
+                .clientRequestId(request.clientRequestId())
                 .build();
 
         Producer savedProducer = savePort.save(producer);
