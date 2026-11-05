@@ -22,5 +22,9 @@ public interface SoilAnalysisLayerRepository extends JpaRepository<SoilAnalysisL
     /** Todas as camadas de uma análise em uma consulta só — sem N+1. */
     List<SoilAnalysisLayerJpaEntity> findAllBySoilAnalysisId(Long soilAnalysisId);
 
+    /** Só os ids das camadas de uma análise: a lápide do sincronizador sai antes da exclusão, sem hidratar a linha. */
+    @Query("SELECT l.id FROM SoilAnalysisLayerJpaEntity l WHERE l.soilAnalysisId = :soilAnalysisId")
+    List<Long> findIdsBySoilAnalysisId(@Param("soilAnalysisId") Long soilAnalysisId);
+
     void deleteAllBySoilAnalysisId(Long soilAnalysisId);
 }

@@ -23,7 +23,6 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListP
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisRepository;
-import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisPersistenceMapper;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
@@ -141,8 +140,7 @@ public class SoilAnalysisPersistenceAdapter
         try {
             // Lápides antes da exclusão, na mesma transação: o laudo e as camadas dele (que a exclusão deixa
             // órfãs) saem do app. Com o laudo apagado o feed não entrega mais as camadas dele.
-            syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS_LAYER,
-                    layerRepository.findAllBySoilAnalysisId(id).stream().map(SoilAnalysisLayerJpaEntity::getId).toList());
+            syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS_LAYER, layerRepository.findIdsBySoilAnalysisId(id));
             syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS, List.of(id));
             repository.deleteById(id);
             // Sem o flush a falha só apareceria no commit, fora deste try, e perderia o erro de negócio de antes.
