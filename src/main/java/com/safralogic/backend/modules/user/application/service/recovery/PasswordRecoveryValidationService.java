@@ -13,6 +13,11 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class PasswordRecoveryValidationService {
 
+    // Código de 6 dígitos tem 1 milhão de combinações: sem teto, dá para adivinhar
+    // trocando o IP. 5 tentativas por e-mail na janela (1 h) valem entre códigos
+    // diferentes, deixando o ataque em 5 em 1.000.000 por hora.
+    private static final int MAX_ATTEMPTS = 5;
+
     private final PasswordRecoveryCodePort passwordRecoveryCodePort;
 
     public boolean validate(String email, String code) {
@@ -25,6 +30,16 @@ public class PasswordRecoveryValidationService {
             return false;
         }
 
+        // Conta ANTES de comparar: o incremento é atômico, então requisições simultâneas
+        // também esbarram no teto, e a tentativa do código certo também gasta cota.
+        if (passwordRecoveryCodePort.incrementAttempts(normalizedEmail) > MAX_ATTEMPTS) {
+            // Só o código morre; o contador fica até a janela expirar (não reabre tentativas)
+            passwordRecoveryCodePort.delete(normalizedEmail);
+            log.warn("Código de recuperação invalidado por excesso de tentativas");
+            log.debug("Email afetado: {}", normalizedEmail);
+            return false;
+        }
+
         if (!storedCode.equals(code)) {
             log.warn("Código de recuperação inválido fornecido");
             log.debug("Email afetado: {}", normalizedEmail);
@@ -32,6 +47,7 @@ public class PasswordRecoveryValidationService {
         }
 
         passwordRecoveryCodePort.delete(normalizedEmail);
+        passwordRecoveryCodePort.clearAttempts(normalizedEmail);
         return true;
     }
 }

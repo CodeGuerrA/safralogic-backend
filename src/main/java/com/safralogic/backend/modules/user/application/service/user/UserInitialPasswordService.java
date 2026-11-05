@@ -20,7 +20,7 @@ public class UserInitialPasswordService {
         log.info("Definindo senha inicial para usuario.");
         log.debug("Processando definicao de senha inicial para username={}", username);
 
-        String keycloakId = userFindPort.findIdByUsername(username);
+        String keycloakId = userFindPort.findIdByLogin(username);
 
         identityProviderPort.setPermanentPassword(keycloakId, newPassword);
         log.info("Senha inicial definida com sucesso.");

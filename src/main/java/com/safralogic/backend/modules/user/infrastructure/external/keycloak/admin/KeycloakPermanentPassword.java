@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin;
 
+import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.WebApplicationException;
 
 import org.keycloak.admin.client.Keycloak;
@@ -37,10 +38,19 @@ public class KeycloakPermanentPassword {
 
             log.info("Senha permanente definida com sucesso para o usuario com keycloakId={}", keycloakId);
         } catch (WebApplicationException e) {
-            log.error("Erro ao definir senha permanente para usuario com keycloakId={}, erro={}", keycloakId,
-                    e.getMessage(), e);
-            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_PASSWORD_UPDATE_FAILED,
-                    "Erro ao definir senha permanente", keycloakId, e);
+            int status = e.getResponse().getStatus();
+            log.error("Erro ao definir senha permanente para usuario com keycloakId={}, status={}", keycloakId,
+                    status, e);
+            // 400 é a política de senha do Keycloak recusando a senha nova; qualquer outro
+            // status (5xx, 401/403 do cliente admin, 404) é falha do servidor, nunca de quem digitou
+            KeycloakErrorCode errorCode = status == 400
+                    ? KeycloakErrorCode.KEYCLOAK_PASSWORD_REJECTED
+                    : KeycloakErrorCode.KEYCLOAK_PASSWORD_UPDATE_FAILED;
+            throw new KeycloakException(errorCode, "Erro ao definir senha permanente", keycloakId, e);
+        } catch (ProcessingException e) {
+            log.error("Keycloak inacessivel ao definir senha permanente do usuario com keycloakId={}", keycloakId, e);
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_CONNECTIVITY_ERROR,
+                    "Keycloak inacessível ao definir senha permanente", keycloakId, e);
         }
 
         endAllSessions(keycloakId);
