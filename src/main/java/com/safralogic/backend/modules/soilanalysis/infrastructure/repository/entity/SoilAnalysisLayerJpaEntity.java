@@ -20,6 +20,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.ConsistencyStatusConverter;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.NutrientExtractorConverter;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.converter.OrganicMatterUnitConverter;
+import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import jakarta.persistence.*;
 
@@ -41,7 +42,7 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class SoilAnalysisLayerJpaEntity {
+public class SoilAnalysisLayerJpaEntity implements ChangeTracked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -20,6 +20,7 @@ import com.safralogic.backend.modules.operation.fixture.OperationFixture;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
+import com.safralogic.backend.shared.sync.IfMatchPrecondition;
 
 @ExtendWith(MockitoExtension.class)
 class OperationPersistenceAdapterTest {
@@ -29,6 +30,9 @@ class OperationPersistenceAdapterTest {
 
     @Mock
     private OperationPersistenceMapper mapper;
+
+    @Mock
+    private IfMatchPrecondition ifMatch;
 
     @InjectMocks
     private OperationPersistenceAdapter adapter;

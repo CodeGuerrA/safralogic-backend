@@ -10,6 +10,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
+import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import lombok.*;
 
@@ -40,7 +41,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(of = "id")
-public class AgriculturalLibraryJpaEntity {
+public class AgriculturalLibraryJpaEntity implements ChangeTracked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -68,8 +68,7 @@ public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort, 
         log.debug("Atualizando talhao no banco: id={}", field.getId());
         try {
             // PUT com If-Match: trava a linha e confere a versão na mesma transação da gravação.
-            repository.lockById(field.getId())
-                    .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
+            ifMatch.verify(repository.lockById(field.getId()));
             FieldJpaEntity entity = mapper.toJpaEntity(field);
             // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
             FieldJpaEntity updatedEntity = repository.saveAndFlush(entity);

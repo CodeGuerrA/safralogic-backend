@@ -15,6 +15,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
+import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import lombok.*;
 
@@ -32,7 +33,7 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class VisitJpaEntity {
+public class VisitJpaEntity implements ChangeTracked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

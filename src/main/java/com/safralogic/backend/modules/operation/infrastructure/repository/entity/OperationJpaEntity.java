@@ -15,6 +15,7 @@ import org.hibernate.annotations.SQLRestriction;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import lombok.*;
 
@@ -42,7 +43,7 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class OperationJpaEntity {
+public class OperationJpaEntity implements ChangeTracked {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -84,8 +84,7 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
         log.debug("Atualizando produtor no banco: id={}", producer.getId());
         try {
             // PUT com If-Match: trava a linha e confere a versão na mesma transação da gravação.
-            producerRepository.lockByIdAndUserId(producer.getId(), producer.getUserId())
-                    .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
+            ifMatch.verify(producerRepository.lockByIdAndUserId(producer.getId(), producer.getUserId()));
             ProducerJpaEntity entity = mapper.toJpaEntity(producer);
             // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
             ProducerJpaEntity updated = producerRepository.saveAndFlush(entity);

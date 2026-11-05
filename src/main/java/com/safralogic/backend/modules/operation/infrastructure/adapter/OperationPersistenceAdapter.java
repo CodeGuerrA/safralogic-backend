@@ -21,7 +21,6 @@ import com.safralogic.backend.shared.sync.ClientRequestConstraints;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.shared.sync.IfMatchPrecondition;
 import com.safralogic.backend.shared.util.BrazilDateTime;
-import com.safralogic.backend.shared.sync.PreconditionFailedException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,8 +54,6 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
             // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
             OperationJpaEntity saved = repository.saveAndFlush(entity);
             return mapper.toDomain(saved);
-        } catch (PreconditionFailedException e) {
-            throw e;
         } catch (DataAccessException e) {
             if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
                 log.info("Envio repetido barrado pela constraint: createdBy={}", operation.getCreatedBy());
@@ -74,8 +71,7 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
     /** PUT/PATCH com If-Match: trava a linha e confere a versão na mesma transação da gravação. */
     private void verifyIfMatch(Operation operation) {
         if (operation.getId() != null) {
-            repository.lockById(operation.getId())
-                    .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
+            ifMatch.verify(repository.lockById(operation.getId()));
         }
     }
 
@@ -98,8 +94,6 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
             OperationJpaEntity entity = mapper.toJpaEntity(operation);
             OperationJpaEntity saved = repository.saveAndFlush(entity);
             return mapper.toDomain(saved);
-        } catch (PreconditionFailedException e) {
-            throw e;
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar operacao no banco: id={}, erro={}", operation.getId(), e.getMessage(), e);
             throw new OperationBusinessException(

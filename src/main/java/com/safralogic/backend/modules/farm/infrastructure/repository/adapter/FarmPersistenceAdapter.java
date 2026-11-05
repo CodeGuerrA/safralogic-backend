@@ -85,8 +85,7 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
             // Converte domínio para JPA (dispara o método default do mapper para vincular o
             // producerId)
             // PUT/PATCH com If-Match: trava a linha e confere a versão na mesma transação da gravação.
-            farmRepository.lockByIdAndUserId(farm.getId(), farm.getUserId())
-                    .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
+            ifMatch.verify(farmRepository.lockByIdAndUserId(farm.getId(), farm.getUserId()));
             FarmJpaEntity entity = mapper.toJpaEntity(farm);
             // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
             FarmJpaEntity updated = farmRepository.saveAndFlush(entity);

@@ -1,6 +1,7 @@
 package com.safralogic.backend.shared.sync;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
@@ -17,6 +18,11 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 @Component
 public class IfMatchPrecondition {
+
+    /** Confere a linha recém-travada; sem linha (id inexistente), a gravação segue e falha como antes. */
+    public void verify(Optional<? extends ChangeTracked> locked) {
+        locked.ifPresent(current -> verify(current.getCreatedAt(), current.getUpdatedAt()));
+    }
 
     public void verify(LocalDateTime createdAt, LocalDateTime updatedAt) {
         String ifMatch = currentIfMatch();

@@ -38,8 +38,7 @@ public class VisitPersistenceAdapter implements VisitSavePort {
         try {
             if (visit.getId() != null) {
                 // PUT/PATCH com If-Match: trava a linha e confere a versão na mesma transação da gravação.
-                repository.lockById(visit.getId())
-                        .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
+                ifMatch.verify(repository.lockById(visit.getId()));
             }
             VisitJpaEntity jpaEntity = mapper.toJpaEntity(visit);
             if (jpaEntity.getDiagnosticItems() != null) {

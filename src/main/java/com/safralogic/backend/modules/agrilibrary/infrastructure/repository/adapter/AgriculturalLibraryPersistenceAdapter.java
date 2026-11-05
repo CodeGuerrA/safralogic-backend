@@ -74,8 +74,7 @@ public class AgriculturalLibraryPersistenceAdapter
         log.debug("Atualizando item na biblioteca agricola: id={}, name={}", entity.getId(), entity.getName());
         try {
             // PUT com If-Match: trava a linha e confere a versão na mesma transação da gravação.
-            repository.lockByIdAndUserId(entity.getId(), entity.getUserId())
-                    .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
+            ifMatch.verify(repository.lockByIdAndUserId(entity.getId(), entity.getUserId()));
             AgriculturalLibraryJpaEntity jpaEntity = persistenceMapper.toJpaEntity(entity);
             // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
             AgriculturalLibraryJpaEntity saved = repository.saveAndFlush(jpaEntity);

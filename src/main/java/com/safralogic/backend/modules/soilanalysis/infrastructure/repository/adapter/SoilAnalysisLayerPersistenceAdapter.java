@@ -45,8 +45,7 @@ public class SoilAnalysisLayerPersistenceAdapter implements SoilAnalysisLayerLis
     @Transactional
     public SoilAnalysisLayer save(SoilAnalysisLayer layer) {
         if (layer.getId() != null) {
-            repository.lockById(layer.getId())
-                    .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
+            ifMatch.verify(repository.lockById(layer.getId()));
         }
         return mapper.toDomainEntity(repository.saveAndFlush(mapper.toJpaEntity(layer)));
     }
