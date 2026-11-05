@@ -28,6 +28,7 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.response.Boletim100
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.CationBalanceResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.CropDefaultsResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingCropResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilInterpretationResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilRegionResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
@@ -35,7 +36,13 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.response.SmpLimingR
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertilityIndicesResponse;
 import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretedAttribute;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.ReportedExtractor;
+import com.safralogic.backend.modules.agrocalculator.domain.model.PrintedContent;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilExtendedContents;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpretationRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100GypsumCalculator;
@@ -44,6 +51,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.CropDefaults
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.SoilInterpretationService;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 
 /**
@@ -68,9 +76,44 @@ final class CalculatorHarness {
     private final SmpLimingCalculator smp = new SmpLimingCalculator();
     private final GypsumRequirementCalculator gypsum = new GypsumRequirementCalculator();
     private final Boletim100GypsumCalculator boletim100 = new Boletim100GypsumCalculator();
+    private final SoilInterpretationService interpretation = new SoilInterpretationService(indices);
     private final CropDefaultsResolver cropDefaults = new CropDefaultsResolver();
     private final AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesium =
             new AluminumCalciumMagnesiumLimingCalculator();
+
+    /**
+     * Entrada da interpretação de uma camada: o que o InterpretSoilLayerService monta a partir do
+     * laudo gravado (aqui vem direto do vetor, com os números como texto).
+     */
+    @SuppressWarnings("unchecked")
+    private static SoilInterpretationRequest interpretationRequest(Map<String, Object> in) {
+        Map<String, Object> ext = (Map<String, Object>) in.getOrDefault("extended", Map.of());
+        SoilExtendedContents extended = new SoilExtendedContents(dec(ext.get("clayPercent")), dec(ext.get("phosphorus")),
+                enumOf(ReportedExtractor.class, ext.get("phosphorusMethod")),
+                enumOf(ReportedExtractor.class, ext.get("potassiumMethod")), dec(ext.get("organicMatter")),
+                enumOf(InterpretationUnit.class, ext.get("organicMatterUnit")), dec(ext.get("sulfur")),
+                dec(ext.get("subsoilSulfur")), dec(ext.get("boron")), dec(ext.get("copper")), dec(ext.get("iron")),
+                dec(ext.get("manganese")), dec(ext.get("zinc")));
+        Map<InterpretedAttribute, PrintedContent> printed = new java.util.EnumMap<>(InterpretedAttribute.class);
+        Map<String, Object> printedIn = (Map<String, Object>) in.getOrDefault("printed", Map.of());
+        printedIn.forEach((attribute, item) -> {
+            Map<String, Object> content = (Map<String, Object>) item;
+            printed.put(InterpretedAttribute.valueOf(attribute), new PrintedContent(dec(content.get("value")),
+                    InterpretationUnit.valueOf((String) content.get("unit"))));
+        });
+        return new SoilInterpretationRequest(SoilRegion.ofUf((String) in.get("uf")),
+                in.get("depthFromCm") == null ? null : ((Number) in.get("depthFromCm")).intValue(),
+                (String) in.get("crop"), dec(in.get("calcium")), dec(in.get("magnesium")), dec(in.get("potassium")),
+                dec(in.get("sodium")), dec(in.get("aluminum")), dec(in.get("potentialAcidity")), printed, extended);
+    }
+
+    private static java.math.BigDecimal dec(Object value) {
+        return value == null ? null : new java.math.BigDecimal(value.toString());
+    }
+
+    private static <E extends Enum<E>> E enumOf(Class<E> type, Object value) {
+        return value == null ? null : Enum.valueOf(type, value.toString());
+    }
 
     /** Um caso de vetor: endpoint, corpo do pedido e a saída do Java. */
     Map<String, Object> run(String name, String endpoint, Map<String, Object> request) {
@@ -153,6 +196,8 @@ final class CalculatorHarness {
                 return dto == null ? null : GypsumRequirementResponse.from(boletim100.calculate(dto.toDomain()),
                         SoilRegion.ofUf(dto.stateUf()));
             }
+            case "interpretation":
+                return SoilInterpretationResponse.from(interpretation.interpret(interpretationRequest(request)));
             case "get:regions":
                 return SoilRegionResponse.from(SoilRegion.ofUf((String) request.get("uf")));
             case "get:crop-defaults":
