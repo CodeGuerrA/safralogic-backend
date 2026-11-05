@@ -19,6 +19,14 @@ public interface AgriculturalLibraryRepository extends JpaRepository<Agricultura
         @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.id = :id AND a.userId = :userId")
         Optional<AgriculturalLibraryJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
+        /** Só itens ativos (@SQLRestriction); sempre restrita ao usuário que enviou. */
+        Optional<AgriculturalLibraryJpaEntity> findByUserIdAndClientRequestId(String userId, java.util.UUID clientRequestId);
+
+        /** Trava a linha até o fim da transação: o If-Match e a gravação não deixam outro PUT passar no meio. */
+        @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.id = :id AND a.userId = :userId")
+        Optional<AgriculturalLibraryJpaEntity> lockByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+
         // Lista todas as bibliotecas ativas do usuário (sem paginação — usado na
         // cascata de soft delete)
         List<AgriculturalLibraryJpaEntity> findByUserId(String userId);

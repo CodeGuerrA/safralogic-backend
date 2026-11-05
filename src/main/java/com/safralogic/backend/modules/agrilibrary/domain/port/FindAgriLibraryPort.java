@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.agrilibrary.domain.port;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 
@@ -32,6 +33,9 @@ public interface FindAgriLibraryPort {
      * @return lista de itens ativos vinculados ao usuário
      */
     List<AgriculturalLibrary> findByUserId(String userId);
+
+    /** Reenvio do app: o item que ESTE usuário criou com este clientRequestId (nunca só pelo UUID). */
+    Optional<AgriculturalLibrary> findByUserIdAndClientRequestId(String userId, UUID clientRequestId);
 
     /**
      * Recupera o ID de um item da biblioteca agrícola buscando pelo seu nome exato.

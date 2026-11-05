@@ -41,7 +41,7 @@ class AgriculturalLibraryPersistenceAdapterTest {
         AgriculturalLibraryJpaEntity entity = new AgriculturalLibraryJpaEntity();
 
         when(mapper.toJpaEntity(library)).thenReturn(entity);
-        when(repository.save(entity)).thenReturn(entity);
+        when(repository.saveAndFlush(entity)).thenReturn(entity);
         when(mapper.toDomainEntity(entity)).thenReturn(library);
 
         // Act
@@ -49,7 +49,7 @@ class AgriculturalLibraryPersistenceAdapterTest {
 
         // Assert
         assertThat(saved).isNotNull();
-        verify(repository).save(entity);
+        verify(repository).saveAndFlush(entity);
     }
 
     @Test
@@ -60,7 +60,7 @@ class AgriculturalLibraryPersistenceAdapterTest {
         AgriculturalLibraryJpaEntity entity = new AgriculturalLibraryJpaEntity();
 
         when(mapper.toJpaEntity(library)).thenReturn(entity);
-        when(repository.save(entity)).thenThrow(new DataIntegrityViolationException("DB Error"));
+        when(repository.saveAndFlush(entity)).thenThrow(new DataIntegrityViolationException("DB Error"));
 
         // Act & Assert
         assertThatThrownBy(() -> adapter.save(library))
