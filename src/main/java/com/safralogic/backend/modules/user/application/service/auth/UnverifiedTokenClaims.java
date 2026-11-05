@@ -37,7 +37,8 @@ public final class UnverifiedTokenClaims {
             if (token == null || token.length() > MAX_TOKEN_LENGTH) {
                 return Optional.empty();
             }
-            String[] parts = token.split("\\.", -1);
+            // Sem limite no split, como o Keycloak: pontos no fim não mudam o token.
+            String[] parts = token.split("\\.");
             if (parts.length != 3) {
                 return Optional.empty();
             }

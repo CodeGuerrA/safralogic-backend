@@ -110,6 +110,15 @@ class RemoteWipeServiceTest {
         assertThat(service.blocksRefresh(tokenOf("kc-1", 2_000))).isFalse(); // mesmo segundo: tolerância de 1 s
     }
 
+    /** O Keycloak ignora pontos no fim do token: ler diferente dele pularia o bloqueio. */
+    @Test
+    void trailingDotsDoNotEscapeTheBlock() {
+        when(wipes.latestRequest("kc-1")).thenReturn(Optional.of(Instant.ofEpochSecond(2_000)));
+
+        assertThat(service.blocksRefresh(tokenOf("kc-1", 1_000) + ".")).isTrue();
+        assertThat(service.blocksRefresh(tokenOf("kc-1", 1_000) + "...")).isTrue();
+    }
+
     @Test
     void anAccountWithoutRequestIsNeverAffected() {
         when(wipes.latestRequest("kc-2")).thenReturn(Optional.empty());
