@@ -48,6 +48,23 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
     private final IfMatchPrecondition ifMatch;
 
     /**
+     * O banco barrou uma duplicata que o validador não viu: outra escrita simultânea, ou a unicidade
+     * global antiga ainda sem a troca de docs/sql/2026-11-producer-unique-per-account.sql. É recusa do
+     * pedido (409), não falha do servidor: com 500, o app repetiria o envio para sempre.
+     */
+    private static void rejectDuplicate(DataAccessException e, Producer producer) {
+        String detail = String.valueOf(e.getMostSpecificCause().getMessage());
+        if (detail.contains("document)")) {
+            throw new ProducerBusinessException(ProducerErrorCode.DOCUMENT_ALREADY_EXISTS,
+                    "Documento já cadastrado", String.valueOf(producer.getId()), e);
+        }
+        if (detail.contains("email)")) {
+            throw new ProducerBusinessException(ProducerErrorCode.EMAIL_ALREADY_EXISTS,
+                    "E-mail já cadastrado", String.valueOf(producer.getId()), e);
+        }
+    }
+
+    /**
      * Salva ou atualiza um produtor no banco.
      * Usado tanto para criação quanto para soft delete (producer.deactivate() →
      * save()).
@@ -65,6 +82,7 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
                 log.info("Envio repetido barrado pela constraint: userId={}", producer.getUserId());
                 throw new DuplicateClientRequestException(e);
             }
+            rejectDuplicate(e, producer);
             log.error("Erro ao salvar produtor no banco: id={}, erro={}", producer.getId(), e.getMessage(), e);
             throw new ProducerBusinessException(
                     ProducerErrorCode.PRODUCER_CREATION_FAILED,
