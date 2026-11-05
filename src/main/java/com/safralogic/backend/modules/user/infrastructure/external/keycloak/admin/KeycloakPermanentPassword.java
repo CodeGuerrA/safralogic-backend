@@ -42,5 +42,28 @@ public class KeycloakPermanentPassword {
             throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_PASSWORD_UPDATE_FAILED,
                     "Erro ao definir senha permanente", keycloakId, e);
         }
+
+        endAllSessions(keycloakId);
+    }
+
+    /**
+     * Encerra as sessões do usuário, inclusive as offline do app, depois da troca de
+     * senha. A senha já mudou: falhar aqui não desfaz a troca nem vira erro para a
+     * pessoa (ela repetiria o fluxo, e a prova de primeiro acesso e o código de
+     * recuperação já foram consumidos). O erro vai para o log em nível ERROR, sem
+     * senha nem token, para o alerta de operação tratar.
+     */
+    private void endAllSessions(String keycloakId) {
+        try {
+            keycloakAdminClient
+                    .realm(keycloakPropertiesClient.realm())
+                    .users()
+                    .get(keycloakId)
+                    .logout();
+            log.info("Sessoes encerradas apos troca de senha do usuario com keycloakId={}", keycloakId);
+        } catch (RuntimeException e) {
+            log.error("Senha trocada, mas falhou ao encerrar as sessoes do usuario com keycloakId={}, erro={}",
+                    keycloakId, e.getClass().getSimpleName());
+        }
     }
 }

@@ -40,7 +40,8 @@ public interface IdentityProviderPort {
     void updateUser(String userId, String email);
 
     /**
-     * Define uma senha permanente para o usuário.
+     * Define uma senha permanente para o usuário e encerra todas as sessões dele,
+     * inclusive as offline do app. Falha ao encerrar as sessões não desfaz a troca.
      *
      * @param userId      ID do usuário no provedor de identidade
      * @param newPassword nova senha permanente
