@@ -394,7 +394,7 @@ public class GerarPdf {
 
         for (Operation operation : data.operations()) {
             pw.writeSpacing(4);
-            pw.writeLine(operation.getType() != null ? operation.getType().name() : "Manejo sem tipo", 11, bold);
+            pw.writeLine(operation.getType() != null ? operation.getType().getDescription() : "Manejo sem tipo", 11, bold);
             pw.writeLine("Data: " + formatDate(operation.getDate()), 10, regular);
             pw.writeLine("Produto: " + defaultText(operation.getProductDescription(), "-"), 10, regular);
             pw.writeLine("Dosagem: " + defaultText(operation.getDosage(), "-"), 10, regular);
@@ -435,7 +435,7 @@ public class GerarPdf {
         }
         for (Operation operation : data.operations()) {
             timeline.add(new TimelineEntry(operation.getDate(), "Manejo",
-                    operation.getType() != null ? operation.getType().name() : "Manejo sem tipo"));
+                    operation.getType() != null ? operation.getType().getDescription() : "Manejo sem tipo"));
         }
 
         timeline.sort(Comparator.comparing(TimelineEntry::date, Comparator.nullsLast(Comparator.naturalOrder())));
