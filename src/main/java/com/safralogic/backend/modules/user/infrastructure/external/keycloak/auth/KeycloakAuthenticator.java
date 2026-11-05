@@ -32,10 +32,10 @@ public class KeycloakAuthenticator {
     private final KeycloakResponseHandler responseHandler;
     private final KeycloakHttpExecutor httpExecutor;
 
-    public AccessTokenResponse authenticate(String username, String password) {
+    public AccessTokenResponse authenticate(String username, String password, boolean offlineAccess) {
         log.debug("Iniciando autenticação");
 
-        HttpEntity<MultiValueMap<String, String>> request = requestFactory.createLoginRequest(username, password);
+        HttpEntity<MultiValueMap<String, String>> request = requestFactory.createLoginRequest(username, password, offlineAccess);
         String tokenUrl = urlProvider.getTokenUrl();
 
         ResponseEntity<AccessTokenResponse> response = httpExecutor.execute(

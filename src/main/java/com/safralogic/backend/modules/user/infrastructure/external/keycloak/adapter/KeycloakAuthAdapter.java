@@ -33,11 +33,11 @@ public class KeycloakAuthAdapter implements AuthPort {
     private final KeycloakAuthMapper keycloakAuthMapper;
 
     @Override
-    public AuthTokenResult authenticate(String username, String password) {
+    public AuthTokenResult authenticate(String username, String password, boolean offlineAccess) {
         log.info("Tentando autenticar usuario");
 
         try {
-            AccessTokenResponse response = keycloakAuthenticate.authenticate(username, password);
+            AccessTokenResponse response = keycloakAuthenticate.authenticate(username, password, offlineAccess);
             return keycloakAuthMapper.toAuthTokenResult(response);
         } catch (Exception e) {
             if (keycloakErrorAnalyzer.isPasswordChangeRequired(e)) {

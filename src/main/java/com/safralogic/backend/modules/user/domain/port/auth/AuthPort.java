@@ -13,9 +13,10 @@ public interface AuthPort {
      *
      * @param username nome de usuário
      * @param password senha
+     * @param offlineAccess quando true, solicita refresh token offline (sessão longa, sem sinal)
      * @return resultado da autenticação
      */
-    AuthTokenResult authenticate(String username, String password);
+    AuthTokenResult authenticate(String username, String password, boolean offlineAccess);
 
     /**
      * Atualiza o token de acesso usando um refresh token.

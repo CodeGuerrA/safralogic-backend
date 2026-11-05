@@ -25,12 +25,13 @@ public class KeycloakRequestFactory {
 
     private final KeycloakPropertiesClient keycloakPropertiesClient;
 
-    public HttpEntity<MultiValueMap<String, String>> createLoginRequest(String username, String password) {
+    public HttpEntity<MultiValueMap<String, String>> createLoginRequest(String username, String password, boolean offlineAccess) {
         MultiValueMap<String, String> formData = createBaseFormData();
         formData.add("grant_type", OAuth2Constants.PASSWORD);
         formData.add("username", username);
         formData.add("password", password);
-        formData.add("scope", "email profile");
+        // offline_access gera refresh token offline, que sobrevive sem sinal por dias (app mobile)
+        formData.add("scope", offlineAccess ? "email profile offline_access" : "email profile");
 
         return buildRequest(formData);
     }

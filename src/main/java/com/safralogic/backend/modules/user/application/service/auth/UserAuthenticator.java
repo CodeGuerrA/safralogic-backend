@@ -18,8 +18,15 @@ public class UserAuthenticator {
 
     private final AuthPort authPort;
 
+    /**
+     * Autentica com sessão normal (verificação de senha atual, troca de senha).
+     */
     public AuthTokenResult authenticate(String username, String password) {
+        return authenticate(username, password, false);
+    }
+
+    public AuthTokenResult authenticate(String username, String password, boolean offlineAccess) {
         log.info("Executando serviço de autenticação");
-        return authPort.authenticate(username, password);
+        return authPort.authenticate(username, password, offlineAccess);
     }
 }

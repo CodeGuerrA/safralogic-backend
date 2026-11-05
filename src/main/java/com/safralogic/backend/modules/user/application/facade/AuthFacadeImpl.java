@@ -37,10 +37,10 @@ public class AuthFacadeImpl implements AuthFacade {
     private final UserLogout userLogout;
 
     @Override
-    public AuthLoginResult login(String username, String password) {
+    public AuthLoginResult login(String username, String password, boolean offlineAccess) {
         log.info("Facade: Executando operação de login");
         try {
-            AuthTokenResult tokens = userAuthenticator.authenticate(username, password);
+            AuthTokenResult tokens = userAuthenticator.authenticate(username, password, offlineAccess);
             return new AuthLoginResult.Success(tokens.accessToken(), tokens.refreshToken(), tokens.expiresIn());
         } catch (UserBusinessException ex) {
             if (ex.getUserErrorCode() == UserErrorCode.MANDATORY_PASSWORD_CHANGE) {
