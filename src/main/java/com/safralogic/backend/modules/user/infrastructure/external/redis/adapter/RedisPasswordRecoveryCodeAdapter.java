@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.user.infrastructure.external.redis.adapter;
 
 import java.time.Duration;
-import java.util.concurrent.TimeUnit;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
@@ -34,9 +33,10 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
     // Exemplo de chave resultante: "password-recovery:joao@email.com"
     private static final String KEY_PREFIX = "password-recovery:";
 
-    // Contador de tentativas de validação, guardado ao lado do código (mesma vida útil).
+    // Contador de tentativas por e-mail, independente do código: pedir código novo não
+    // devolve tentativas. Janela fixa de 1 hora, que só o acerto ou o TTL encerram.
     private static final String ATTEMPTS_KEY_PREFIX = "password-recovery-attempts:";
-    private static final Duration FALLBACK_ATTEMPTS_TTL = Duration.ofMinutes(10);
+    private static final Duration ATTEMPTS_WINDOW = Duration.ofHours(1);
 
     /**
      * Salva o código de recuperação de senha no Redis.
@@ -56,8 +56,6 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
             // O set(key, value, timeout) guarda o código e diz ao Redis para apagar sozinho
             // após o tempo (ttl).
             redisTemplate.opsForValue().set(key, code, ttl);
-            // Código novo, tentativas novas
-            redisTemplate.delete(ATTEMPTS_KEY_PREFIX + email);
 
             log.debug("Código de recuperação salvo no Redis para: {}", email);
         } catch (Exception e) {
@@ -92,7 +90,8 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
 
     /**
      * INCR é atômico no Redis: duas tentativas simultâneas nunca leem o mesmo valor.
-     * O contador herda o tempo que falta do código; sem código, usa o prazo padrão.
+     * A janela começa na primeira tentativa. Se o contador existir sem TTL (queda entre
+     * o INCR e o EXPIRE), o TTL é restaurado para o e-mail não ficar travado para sempre.
      */
     @Override
     public int incrementAttempts(String email) {
@@ -102,18 +101,30 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
             if (attempts == null) {
                 throw new IllegalStateException("Redis não devolveu o contador de tentativas");
             }
-            if (attempts == 1L) {
-                Long remainingSeconds = redisTemplate.getExpire(KEY_PREFIX + email, TimeUnit.SECONDS);
-                Duration ttl = remainingSeconds != null && remainingSeconds > 0
-                        ? Duration.ofSeconds(remainingSeconds)
-                        : FALLBACK_ATTEMPTS_TTL;
-                redisTemplate.expire(attemptsKey, ttl);
+            if (attempts == 1L || hasNoExpiry(attemptsKey)) {
+                redisTemplate.expire(attemptsKey, ATTEMPTS_WINDOW);
             }
             return attempts.intValue();
         } catch (Exception e) {
             log.error("Erro ao contar tentativa de recuperação no Redis para: {}", email, e);
             throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED,
                     "Erro ao contar tentativa de recuperação no Redis", email, e);
+        }
+    }
+
+    private boolean hasNoExpiry(String key) {
+        Long ttlSeconds = redisTemplate.getExpire(key);
+        return ttlSeconds != null && ttlSeconds < 0;
+    }
+
+    @Override
+    public void clearAttempts(String email) {
+        try {
+            redisTemplate.delete(ATTEMPTS_KEY_PREFIX + email);
+        } catch (Exception e) {
+            log.error("Erro ao zerar tentativas de recuperação no Redis para: {}", email, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED,
+                    "Erro ao zerar tentativas de recuperação no Redis", email, e);
         }
     }
 
@@ -130,7 +141,6 @@ public class RedisPasswordRecoveryCodeAdapter implements PasswordRecoveryCodePor
 
             // Executa o comando explícito de apagar a chave no banco do Redis
             redisTemplate.delete(key);
-            redisTemplate.delete(ATTEMPTS_KEY_PREFIX + email);
 
             log.debug("Código de recuperação removido do Redis para: {}", email);
         } catch (Exception e) {

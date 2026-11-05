@@ -57,14 +57,33 @@ class PasswordRecoveryValidationServiceTest {
     }
 
     @Test
-    void should_StartWithFreshAttempts_when_NewCodeIsGenerated() {
+    void should_KeepCounting_when_NewCodeIsGenerated() {
         for (int i = 0; i < 5; i++) {
             service.validate(EMAIL, "000000");
         }
 
+        // Pedir código novo não devolve tentativas: o certo também é recusado
         port.save(EMAIL, "654321", Duration.ofMinutes(10));
 
-        assertThat(service.validate(EMAIL, "654321")).isTrue();
+        assertThat(service.validate(EMAIL, "654321")).isFalse();
+    }
+
+    @Test
+    void should_KeepCounter_when_LimitInvalidatesCode() {
+        for (int i = 0; i < 6; i++) {
+            service.validate(EMAIL, "000000");
+        }
+
+        assertThat(port.get(EMAIL)).isNull();
+        assertThat(port.attempts.get(EMAIL)).isGreaterThanOrEqualTo(6);
+    }
+
+    @Test
+    void should_ResetCounter_when_CodeIsAccepted() {
+        service.validate(EMAIL, "000000");
+        service.validate(EMAIL, "123456");
+
+        assertThat(port.attempts).doesNotContainKey(EMAIL);
     }
 
     @Test
@@ -85,7 +104,6 @@ class PasswordRecoveryValidationServiceTest {
         @Override
         public void save(String email, String code, Duration ttl) {
             codes.put(email, code);
-            attempts.remove(email);
         }
 
         @Override
@@ -99,9 +117,13 @@ class PasswordRecoveryValidationServiceTest {
         }
 
         @Override
+        public void clearAttempts(String email) {
+            attempts.remove(email);
+        }
+
+        @Override
         public void delete(String email) {
             codes.remove(email);
-            attempts.remove(email);
         }
     }
 }
