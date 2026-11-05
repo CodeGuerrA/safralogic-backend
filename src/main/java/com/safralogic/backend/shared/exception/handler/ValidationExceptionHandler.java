@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
@@ -81,6 +82,22 @@ public class ValidationExceptionHandler {
         // Sem o tamanho na mensagem: pelo Tomcat, ex.getMaxUploadSize() chega como -1.
         log.warn("Upload acima do limite em {}", WebRequestUtils.extractPath(request));
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(response);
+    }
+
+    /**
+     * Envio multipart sem a parte esperada (ex.: "foto" no lugar de "file"): erro de quem chamou, 400.
+     * Sem o nome da parte na resposta, para não devolver ao cliente o que ele mesmo mandou.
+     */
+    public ResponseEntity<AdvancedErrorResponse> handleMissingPart(MissingServletRequestPartException ex,
+            WebRequest request) {
+        AdvancedErrorResponse response = responseBuilder.build(
+                HttpStatus.BAD_REQUEST,
+                messageResolver.resolve("error.missing-request-part"),
+                messageResolver.resolveWithDetail("error.missing-request-part"),
+                request);
+
+        log.warn("Parte multipart ausente em {}: {}", WebRequestUtils.extractPath(request), ex.getRequestPartName());
+        return ResponseEntity.badRequest().body(response);
     }
 
     private List<String> extractFieldErrors(MethodArgumentNotValidException ex) {

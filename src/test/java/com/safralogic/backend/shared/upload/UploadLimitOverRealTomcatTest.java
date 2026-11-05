@@ -72,16 +72,29 @@ class UploadLimitOverRealTomcatTest {
         assertThat(response).contains(String.valueOf(19 * MB));
     }
 
-    /** Um IOException na escrita é a falha que este teste existe para pegar: não é tratado aqui. */
+    @Test
+    void multipartWithWrongPartName_answers400_inPortuguese() throws Exception {
+        String response = sendMultipart("foto", 1024);
+
+        assertThat(response).startsWith("HTTP/1.1 400");
+        assertThat(response).contains("Parte do envio ausente");
+    }
+
     private String sendMultipart(int fileBytes) throws IOException {
+        return sendMultipart("file", fileBytes);
+    }
+
+    /** Um IOException na escrita é a falha que este teste existe para pegar: não é tratado aqui. */
+    private String sendMultipart(String partName, int fileBytes) throws IOException {
         String boundary = "----limite";
-        byte[] partHead = ("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.jpg\"\r\n"
+        byte[] partHead = ("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + partName + "\"; filename=\"a.jpg\"\r\n"
                 + "Content-Type: image/jpeg\r\n\r\n").getBytes(StandardCharsets.UTF_8);
         byte[] partTail = ("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8);
         long contentLength = partHead.length + (long) fileBytes + partTail.length;
         String requestHead = "POST /probe HTTP/1.1\r\nHost: localhost\r\nContent-Type: multipart/form-data; boundary="
                 + boundary + "\r\nContent-Length: " + contentLength + "\r\nConnection: close\r\n\r\n";
 
+        // nosemgrep: java.lang.security.audit.crypto.unencrypted-socket.unencrypted-socket - teste fala só com o Tomcat embutido em localhost, sem dado sensível
         try (Socket socket = new Socket("localhost", port)) {
             OutputStream out = socket.getOutputStream();
             out.write(requestHead.getBytes(StandardCharsets.UTF_8));
