@@ -14,6 +14,9 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +36,8 @@ import com.safralogic.backend.shared.sync.SyncTestSupport;
 @Import({ SoilCalculationPersistenceAdapter.class, SoilCalculationPersistenceMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SoilCalculationClientRequestIdTest {
+
+    @MockitoBean private SyncDeletionRecorder syncDeletions; // a lápide tem teste próprio
 
     private final UUID key = UUID.randomUUID();
 

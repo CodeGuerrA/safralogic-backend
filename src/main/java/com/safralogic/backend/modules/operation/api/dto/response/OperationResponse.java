@@ -2,10 +2,13 @@ package com.safralogic.backend.modules.operation.api.dto.response;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+
+import com.safralogic.backend.shared.sync.Versioned;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -42,5 +45,9 @@ public record OperationResponse(
 
         @Schema(description = "Destination or Storage (if Harvesting)") String destination,
 
-        @Schema(description = "ID of linked visit", example = "1") Long visitaVinculada) {
+        @Schema(description = "ID of linked visit", example = "1") Long visitaVinculada,
+
+        @Schema(description = "Data de criação; ausente em operação antiga", nullable = true) LocalDateTime createdAt,
+
+        @Schema(description = "Data da última alteração; ausente se nunca alterada", nullable = true) LocalDateTime updatedAt) implements Versioned {
 }

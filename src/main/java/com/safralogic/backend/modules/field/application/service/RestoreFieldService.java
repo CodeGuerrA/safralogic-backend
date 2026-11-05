@@ -2,8 +2,6 @@ package com.safralogic.backend.modules.field.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -35,8 +33,8 @@ public class RestoreFieldService {
         if (active.isPresent()) {
             Field field = active.get();
             farmFindPort.findById(field.getFarmId(), userId)
-                    .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND,
-                            "Fazenda não encontrada", field.getFarmId()));
+                    .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
+                            "Talhão não encontrado", id));
             return field;
         }
         return restorePort.restore(id, userId)

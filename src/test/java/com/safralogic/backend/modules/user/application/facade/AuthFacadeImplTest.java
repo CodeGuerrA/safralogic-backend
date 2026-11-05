@@ -42,6 +42,7 @@ class AuthFacadeImplTest {
     @Mock private UserFindPort userFindPort;
     @Mock private UserPermanentPasswordService userPermanentPasswordService;
     @Mock private UserLogout userLogout;
+    @Mock private com.safralogic.backend.modules.user.application.service.user.RemoteWipeService remoteWipeService;
 
     @InjectMocks
     private AuthFacadeImpl authFacade;

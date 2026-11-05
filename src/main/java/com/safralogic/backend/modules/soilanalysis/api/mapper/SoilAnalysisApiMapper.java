@@ -25,6 +25,7 @@ public interface SoilAnalysisApiMapper {
 
     SoilAnalysisResponse toResponse(SoilAnalysis soilAnalysis);
 
+    @Mapping(target = "analysisId", source = "soilAnalysisId")
     @Mapping(target = "editedFields",
             expression = "java(toEditedFieldResponses(layer.getEditedFields(), layer.getOriginalReadings()))")
     SoilAnalysisLayerResponse toLayerResponse(SoilAnalysisLayer layer);

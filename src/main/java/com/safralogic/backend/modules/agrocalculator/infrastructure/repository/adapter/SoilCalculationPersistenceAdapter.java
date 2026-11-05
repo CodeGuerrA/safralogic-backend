@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
@@ -20,6 +21,8 @@ import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.m
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
+import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +37,7 @@ public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePor
 
     private final SoilCalculationRepository repository;
     private final SoilCalculationPersistenceMapper mapper;
+    private final SyncDeletionRecorder syncDeletions;
 
     @Override
     public SoilCalculation save(SoilCalculation calculation) {
@@ -76,12 +80,17 @@ public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePor
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
+        // Exclusão definitiva: o app só sabe que o id sumiu se a lápide sair antes, na mesma transação.
+        syncDeletions.recordDeleted(SyncEntity.SOIL_CALCULATION, List.of(id));
         repository.deleteById(id);
     }
 
     @Override
+    @Transactional
     public void deleteGeneratedAutomatically(Long soilAnalysisId) {
+        syncDeletions.recordDeleted(SyncEntity.SOIL_CALCULATION, repository.findGeneratedAutomaticallyIds(soilAnalysisId));
         long removed = repository.deleteBySoilAnalysisIdAndGeneratedAutomaticallyTrue(soilAnalysisId);
         log.debug("Cálculos automáticos trocados: soilAnalysisId={}, removidos={}", soilAnalysisId, removed);
     }

@@ -33,7 +33,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 
 /** Restaurar operação excluída: a posse (dono do talhão) vai na consulta; talhão excluído bloqueia. */
 @DataJpaTest
-@Import({ OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
+@Import({ com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class OperationRestoreTest {
@@ -71,6 +71,7 @@ class OperationRestoreTest {
 
         assertThat(restored.isActive()).isTrue();
         assertThat(restored.getDeactivatedAt()).isNull();
+        assertThat(restored.getUpdatedAt()).isNotNull(); // entra no feed de mudanças
         assertThat(query.findByIdAndUserId(excluded.getId(), "ana")).isPresent();
     }
 

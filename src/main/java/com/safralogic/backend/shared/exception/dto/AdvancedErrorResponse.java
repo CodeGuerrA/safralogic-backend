@@ -30,4 +30,7 @@ public class AdvancedErrorResponse {
     private final List<String> messages;
 
     private final String path;
+
+    /** Código estável de máquina (ex.: REMOTE_WIPE_REQUESTED); ausente quando o erro não define um. */
+    private final String code;
 }

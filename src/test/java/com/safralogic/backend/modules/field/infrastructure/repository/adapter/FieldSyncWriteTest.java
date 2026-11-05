@@ -211,6 +211,6 @@ class FieldSyncWriteTest {
 
         assertThat(service.execute(saved.getId(), "ana").getId()).isEqualTo(saved.getId());
         assertThatThrownBy(() -> service.execute(saved.getId(), "bruno"))
-                .isInstanceOf(com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException.class);
+                .isInstanceOf(FieldNotFoundException.class);
     }
 }

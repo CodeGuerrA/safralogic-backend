@@ -1,13 +1,17 @@
 package com.safralogic.backend.modules.operation.infrastructure.repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -30,6 +34,11 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
 
        List<OperationJpaEntity> findByFieldId(Long fieldId);
 
+       /** Trava a linha até o fim da transação: o If-Match e a gravação não deixam outro PUT passar no meio. */
+       @Lock(LockModeType.PESSIMISTIC_WRITE)
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.id = :id")
+       Optional<OperationJpaEntity> lockById(@Param("id") Long id);
+
        /**
         * Quantas operações EXCLUÍDAS deste id o usuário pode restaurar. Nativa porque o @SQLRestriction
         * esconde as linhas inativas de todo JPQL; o dono é filtrado aqui, na mesma consulta, pelo talhão
@@ -41,10 +50,11 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
                       + "AND fa.user_id = :userId", nativeQuery = true)
        long countRestorable(@Param("id") Long id, @Param("userId") String userId);
 
-       /** Sem updated_at ainda: a coluna chega com a Onda 1a (feat/sync-dados); o integrador acrescenta lá. */
+       /** Grava updated_at, com o fuso de BrazilDateTime como o @PreUpdate, para a restaurada entrar no feed. */
        @Modifying(flushAutomatically = true, clearAutomatically = true)
-       @Query(value = "UPDATE operations SET active = true, deactivated_at = NULL WHERE id = :id AND active = false", nativeQuery = true)
-       int reactivate(@Param("id") Long id);
+       @Query(value = "UPDATE operations SET active = true, deactivated_at = NULL, updated_at = :now "
+                      + "WHERE id = :id AND active = false", nativeQuery = true)
+       int reactivate(@Param("id") Long id, @Param("now") LocalDateTime now);
 
        /** Só operações ativas (@SQLRestriction); sempre restrita ao usuário que enviou. */
        Optional<OperationJpaEntity> findByCreatedByAndClientRequestId(String createdBy, UUID clientRequestId);
