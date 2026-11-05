@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.operation.api.dto.request.CreateOperationRequest;
 import com.safralogic.backend.modules.operation.api.mapper.OperationApiMapper;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.operation.fixture.OperationFixture;
@@ -70,10 +71,10 @@ class OperationControllerTest {
         // Arrange
         CreateOperationRequest request = new CreateOperationRequest(
                 1L, null, OperationType.PLANTING, null, LocalDate.now(), LocalTime.of(8, 0),
-                new BigDecimal("150.0"), null, null, null, null, null, null, null, null, null);
+                new BigDecimal("150.0"), null, null, null, null, null, null, null, null, null, null);
         Operation operation = OperationFixture.validPlantingOperation();
 
-        when(facade.createOperation(any())).thenReturn(operation);
+        when(facade.createOperation(any())).thenReturn(new CreateOperationResult(operation, true));
         when(mapper.toDomainRequest(any(), anyString())).thenReturn(OperationFixture.validCreatePlantingRequest());
 
         // Act & Assert
@@ -84,6 +85,25 @@ class OperationControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void should_ReturnOk_when_PostOperationWithAClientRequestIdAlreadyUsed() throws Exception {
+        // Reenvio do app offline: nada é criado, o app recebe 200 com a operação da primeira vez.
+        CreateOperationRequest request = new CreateOperationRequest(
+                1L, null, OperationType.PLANTING, null, LocalDate.now(), LocalTime.of(8, 0),
+                new BigDecimal("150.0"), null, null, null, null, null, null, null, null, null,
+                java.util.UUID.randomUUID());
+        when(facade.createOperation(any()))
+                .thenReturn(new CreateOperationResult(OperationFixture.validPlantingOperation(), false));
+        when(mapper.toDomainRequest(any(), anyString())).thenReturn(OperationFixture.validCreatePlantingRequest());
+
+        mockMvc.perform(post("/api/v1/operations")
+                .with(csrf())
+                .with(jwt().jwt(builder -> builder.subject("user-test")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk());
     }
 
     @Test

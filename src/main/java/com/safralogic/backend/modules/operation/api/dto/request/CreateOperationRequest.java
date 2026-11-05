@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.operation.api.dto.request;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -43,5 +44,7 @@ public record CreateOperationRequest(
 
         @Schema(description = "Destination or Storage (if Harvesting)") String destination,
         
-        @Schema(description = "ID of linked visit", example = "1") Long visitaVinculada) {
+        @Schema(description = "ID of linked visit", example = "1") Long visitaVinculada,
+
+        @Schema(description = "Identificador de envio gerado pelo cliente (UUID). Opcional. Com ele, reenviar a mesma criação (app offline) não duplica: devolve 200 com a operação já criada.", nullable = true) UUID clientRequestId) {
 }

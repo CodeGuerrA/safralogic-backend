@@ -2,10 +2,12 @@ package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
 import java.util.List;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.operation.application.exception.DuplicateClientRequestException;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -31,6 +33,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class OperationPersistenceAdapter implements OperationSavePort, OperationUpdatePort {
 
+    private static final String CLIENT_REQUEST_CONSTRAINT = "uk_operations_created_by_client_request";
+
     private final OperationRepository repository;
     private final OperationPersistenceMapper mapper;
 
@@ -43,6 +47,10 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
             OperationJpaEntity saved = repository.save(entity);
             return mapper.toDomain(saved);
         } catch (DataAccessException e) {
+            if (violatesClientRequestConstraint(e)) {
+                log.info("Envio repetido barrado pela constraint: createdBy={}", operation.getCreatedBy());
+                throw new DuplicateClientRequestException(e);
+            }
             log.error("Erro ao salvar operacao no banco: erro={}", e.getMessage(), e);
             throw new OperationBusinessException(
                     OperationErrorCode.OPERATION_CREATION_FAILED,
@@ -50,6 +58,16 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
                     operation.getId(),
                     e);
         }
+    }
+
+    private static boolean violatesClientRequestConstraint(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException cve && cve.getConstraintName() != null
+                    && cve.getConstraintName().toLowerCase().contains(CLIENT_REQUEST_CONSTRAINT)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

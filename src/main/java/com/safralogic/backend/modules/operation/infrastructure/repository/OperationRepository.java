@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.operation.infrastructure.repository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +28,9 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        Optional<OperationJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
        List<OperationJpaEntity> findByFieldId(Long fieldId);
+
+       /** Só operações ativas (@SQLRestriction); sempre restrita ao usuário que enviou. */
+       Optional<OperationJpaEntity> findByCreatedByAndClientRequestId(String createdBy, UUID clientRequestId);
 
        @Query("SELECT op FROM OperationJpaEntity op WHERE op.cycleId = :cycleId ORDER BY op.date DESC")
        Page<OperationJpaEntity> findByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);

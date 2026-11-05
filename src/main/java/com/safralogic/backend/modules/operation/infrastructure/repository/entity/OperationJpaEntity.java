@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.UUID;
 
 import jakarta.persistence.*;
 
@@ -29,6 +30,9 @@ import lombok.*;
 @Entity
 @Table(name = "operations", indexes = {
         @Index(name = "idx_operations_field_id_active", columnList = "field_id, active")
+}, uniqueConstraints = {
+        // NULLs não colidem no Postgres: operação sem clientRequestId (web) segue livre.
+        @UniqueConstraint(name = "uk_operations_created_by_client_request", columnNames = { "created_by", "client_request_id" })
 })
 @SQLRestriction("active = true")
 @Getter
@@ -93,6 +97,13 @@ public class OperationJpaEntity {
 
     @Column(name = "visita_vinculada")
     private Long visitaVinculada;
+
+    // Colunas anuláveis: com ddl-auto=update entram sem reescrever a tabela e as linhas antigas ficam nulas.
+    @Column(name = "created_by")
+    private String createdBy;
+
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
 
     @Builder.Default
     @Column(name = "active", nullable = false)
