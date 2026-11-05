@@ -16,6 +16,7 @@ public enum KeycloakErrorCode {
     KEYCLOAK_USER_UPDATE_FAILED("keycloak.user.update.failed"),
     KEYCLOAK_INTEGRATION_ERROR("keycloak.integration.error"),
     KEYCLOAK_CONNECTIVITY_ERROR("keycloak.connectivity.error"),
+    KEYCLOAK_INVALID_GRANT("keycloak.invalid.grant"), // Keycloak recusou o grant: credencial ou refresh token inválido/expirado
     KEYCLOAK_ROLE_ERROR("keycloak.role.error"); // Falha ao gerenciar roles no Keycloak
 
     private final String errorCode;

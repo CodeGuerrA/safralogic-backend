@@ -50,7 +50,7 @@ public class KeycloakTokenRefresher {
                 e -> {
                     if (errorAnalyzer.isInvalidGrant(e)) {
                         log.warn("Refresh token expirado ou já utilizado: {}", e.getResponseBodyAsString());
-                        throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR, "Sessão expirada ou Token inválido. Por favor, faça login novamente.", null);
+                        throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_INVALID_GRANT, "Sessão expirada ou Token inválido. Por favor, faça login novamente.", null);
                     }
                 });
 

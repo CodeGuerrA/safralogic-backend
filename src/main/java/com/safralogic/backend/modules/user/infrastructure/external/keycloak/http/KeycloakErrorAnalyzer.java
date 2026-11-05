@@ -66,6 +66,22 @@ public class KeycloakErrorAnalyzer {
     }
 
     /**
+     * Verifica se a falha de login é recusa de credencial do Keycloak: o endpoint
+     * /token responde 400 ou 401 com "invalid_grant" para senha errada, conta
+     * desativada ou bloqueada por tentativas. Qualquer outra falha (rede, 5xx,
+     * cliente mal configurado, resposta inesperada) NÃO é credencial inválida.
+     */
+    public boolean isCredentialRejection(Exception e) {
+        Throwable cause = e instanceof KeycloakException && e.getCause() != null ? e.getCause() : e;
+        if (!(cause instanceof HttpClientErrorException httpError)) {
+            return false;
+        }
+        HttpStatus status = HttpStatus.resolve(httpError.getStatusCode().value());
+        return (status == HttpStatus.BAD_REQUEST || status == HttpStatus.UNAUTHORIZED)
+                && httpError.getResponseBodyAsString().contains("invalid_grant");
+    }
+
+    /**
      * Analisa o body da resposta HTTP do Keycloak para verificar se exige troca de
      * senha.
      * Procura por palavras-chave como "update_password" ou "account is not fully

@@ -16,7 +16,7 @@ public class KeycloakTokenValidator {
 
     public void validate(String refreshToken) {
         if (refreshToken == null || refreshToken.isBlank()) {
-            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_INTEGRATION_ERROR, "Refresh token inválido. Faça login novamente.", null);
+            throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_INVALID_GRANT, "Refresh token inválido. Faça login novamente.", null);
         }
     }
 }

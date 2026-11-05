@@ -23,7 +23,7 @@ public class KeycloakException extends BusinessException {
      */
     private static HttpStatus resolveStatus(KeycloakErrorCode errorCode) {
         return switch (errorCode) {
-            case KEYCLOAK_PASSWORD_UPDATE_FAILED -> HttpStatus.UNAUTHORIZED;
+            case KEYCLOAK_INVALID_GRANT, KEYCLOAK_PASSWORD_UPDATE_FAILED -> HttpStatus.UNAUTHORIZED;
             case KEYCLOAK_USER_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case KEYCLOAK_CONNECTIVITY_ERROR, KEYCLOAK_INTEGRATION_ERROR, KEYCLOAK_ROLLBACK_FAILED ->
                 HttpStatus.SERVICE_UNAVAILABLE;

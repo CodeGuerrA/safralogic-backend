@@ -9,6 +9,8 @@ import com.safralogic.backend.modules.user.domain.port.auth.AuthPort;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.auth.KeycloakAuthenticator;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.auth.KeycloakLogout;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.auth.KeycloakTokenRefresher;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.http.KeycloakErrorAnalyzer;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.mapper.KeycloakAuthMapper;
 
@@ -45,8 +47,14 @@ public class KeycloakAuthAdapter implements AuthPort {
                 throw new UserBusinessException(UserErrorCode.MANDATORY_PASSWORD_CHANGE, "Usuário precisa definir senha permanente no primeiro acesso.", username);
             }
 
-            log.error("Falha na autenticacao do usuario: {}", e.getMessage(), e);
-            throw new UserBusinessException(UserErrorCode.AUTHENTICATION_FAILED, "Credenciais inválidas", username, e);
+            if (keycloakErrorAnalyzer.isCredentialRejection(e)) {
+                log.warn("Keycloak recusou as credenciais do usuario");
+                throw new UserBusinessException(UserErrorCode.AUTHENTICATION_FAILED, "Credenciais inválidas", username, e);
+            }
+
+            // Keycloak fora do ar ou resposta inesperada não é senha errada: 503, nunca 401
+            log.error("Falha ao autenticar por indisponibilidade ou erro do Keycloak: {}", e.getMessage(), e);
+            throw asKeycloakFailure(e, "autenticar");
         }
     }
 
@@ -58,9 +66,24 @@ public class KeycloakAuthAdapter implements AuthPort {
             AccessTokenResponse response = keycloakTokenRefresh.refreshAccessToken(refreshToken);
             return keycloakAuthMapper.toAuthTokenResult(response);
         } catch (Exception e) {
-            log.error("Falha ao renovar token: {}", e.getMessage(), e);
-            throw new UserBusinessException(UserErrorCode.TOKEN_REFRESH_FAILED, "Erro ao renovar token", (String) null, e);
+            if (e instanceof KeycloakException keycloakException
+                    && keycloakException.getKeycloakErrorCode() == KeycloakErrorCode.KEYCLOAK_INVALID_GRANT) {
+                // Só o invalid_grant prova que a sessão acabou: o app apaga a sessão de 30 dias no 401
+                log.warn("Refresh token recusado pelo Keycloak (expirado, revogado ou invalido)");
+                throw new UserBusinessException(UserErrorCode.TOKEN_REFRESH_FAILED, "Erro ao renovar token", (String) null, e);
+            }
+
+            // Keycloak fora do ar não pode derrubar a sessão: 503 e o app tenta de novo depois
+            log.error("Falha ao renovar token por indisponibilidade ou erro do Keycloak: {}", e.getMessage(), e);
+            throw asKeycloakFailure(e, "renovar token");
         }
+    }
+
+    private static KeycloakException asKeycloakFailure(Exception e, String operation) {
+        if (e instanceof KeycloakException keycloakException) {
+            return keycloakException;
+        }
+        return new KeycloakException("Falha inesperada ao " + operation + " no Keycloak.", null, e);
     }
 
     @Override
