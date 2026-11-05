@@ -14,10 +14,6 @@ import java.util.UUID;
  */
 public record CalculationOrigin(Long soilAnalysisLayerId, boolean generatedAutomatically, UUID clientRequestId) {
 
-    public CalculationOrigin(Long soilAnalysisLayerId, boolean generatedAutomatically) {
-        this(soilAnalysisLayerId, generatedAutomatically, null);
-    }
-
     /** Salvo pelo agrônomo, com ou sem camada de laudo. */
     public static CalculationOrigin manual(Long soilAnalysisLayerId) {
         return new CalculationOrigin(soilAnalysisLayerId, false, null);

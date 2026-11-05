@@ -271,7 +271,7 @@ class CreateVisitServiceTest {
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(agriLibraryPort.findByNameAndUserId("Ferrugem", userId)).thenReturn(Optional.empty());
         var items = java.util.List.of(new com.safralogic.backend.modules.visit.domain.dto.DiagnosticItemDomainRequest(
-                "Ferrugem", com.safralogic.backend.modules.visit.domain.enums.SeverityLevel.values()[0]));
+                "Ferrugem", com.safralogic.backend.modules.visit.domain.enums.SeverityLevel.values()[0], null));
 
         assertThatThrownBy(() -> service.execute(request(LocalDate.now(), clientRequestId, null, null, items)))
                 .isInstanceOfSatisfying(VisitBusinessException.class, e -> {
@@ -288,7 +288,7 @@ class CreateVisitServiceTest {
         when(agriLibraryPort.findByNameAndUserId("Ferrugem", userId)).thenReturn(Optional.empty());
         when(savePort.save(any(Visit.class))).thenAnswer(inv -> inv.getArgument(0));
         var items = java.util.List.of(new com.safralogic.backend.modules.visit.domain.dto.DiagnosticItemDomainRequest(
-                "Ferrugem", com.safralogic.backend.modules.visit.domain.enums.SeverityLevel.values()[0]));
+                "Ferrugem", com.safralogic.backend.modules.visit.domain.enums.SeverityLevel.values()[0], null));
 
         Visit visit = service.execute(request(LocalDate.now(), null, null, null, items)).visit();
 

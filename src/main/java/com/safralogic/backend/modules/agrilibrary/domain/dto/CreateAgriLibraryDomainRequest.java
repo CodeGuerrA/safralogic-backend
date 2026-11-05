@@ -12,9 +12,4 @@ public record CreateAgriLibraryDomainRequest(
         AgriculturalLibraryType type,
         String userId,
         UUID clientRequestId) {
-
-    /** Criação sem identificador de envio (cliente web). */
-    public CreateAgriLibraryDomainRequest(String name, AgriculturalLibraryType type, String userId) {
-        this(name, type, userId, null);
-    }
 }

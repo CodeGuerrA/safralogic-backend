@@ -17,9 +17,4 @@ public record AgriculturalLibraryRequest(
                 @Schema(description = "Tipo do item", example = "DISEASE") @NotNull(message = "Type is required") AgriculturalLibraryType type,
 
                 @Schema(description = "Identificador de envio gerado pelo app (UUID), opcional, só na criação. Reenviar o mesmo valor não cria outro item: devolve o já criado, com a mesma resposta da primeira vez. Vale por usuário; se o item for de outro tipo ou nome, 409.") UUID clientRequestId) {
-
-        /** Forma anterior, sem identificador de envio (cliente web e atualização). */
-        public AgriculturalLibraryRequest(String name, AgriculturalLibraryType type) {
-                this(name, type, null);
-        }
 }

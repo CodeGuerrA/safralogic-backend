@@ -6,8 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -118,12 +116,11 @@ class SyncSharedTest {
     void dateUpTo24hAheadIsAcceptedAndBeyondIsRejected() {
         Instant now = Instant.parse("2026-11-05T12:00:00Z");
 
-        assertThat(ClientClock.requireNotFarFuture(OffsetDateTime.of(2026, 11, 6, 11, 0, 0, 0, ZoneOffset.UTC), "startedAt",
-                now)).isEqualTo(Instant.parse("2026-11-06T11:00:00Z"));
-        assertThatThrownBy(() -> ClientClock.requireNotFarFuture(
-                OffsetDateTime.of(2026, 11, 6, 12, 0, 1, 0, ZoneOffset.UTC), "startedAt", now))
+        assertThat(ClientClock.requireNotFarFuture(Instant.parse("2026-11-06T11:00:00Z"), "startedAt", now))
+                .isEqualTo(Instant.parse("2026-11-06T11:00:00Z"));
+        assertThatThrownBy(() -> ClientClock.requireNotFarFuture(Instant.parse("2026-11-06T12:00:01Z"), "startedAt", now))
                 .isInstanceOf(ClientDateInFutureException.class);
-        assertThat(ClientClock.requireNotFarFuture((OffsetDateTime) null, "startedAt", now)).isNull();
+        assertThat(ClientClock.requireNotFarFuture((Instant) null, "startedAt", now)).isNull();
     }
 
     @Test

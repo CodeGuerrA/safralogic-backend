@@ -18,9 +18,4 @@ public record AgriculturalLibraryResponse(
         @Schema(description = "Data de criação", nullable = true) LocalDateTime createdAt,
 
         @Schema(description = "Data da última alteração; ausente se nunca alterado", nullable = true) LocalDateTime updatedAt) implements Versioned {
-
-    /** Resposta sem datas, para quem monta o item à mão. */
-    public AgriculturalLibraryResponse(Long id, String name, AgriculturalLibraryType type) {
-        this(id, name, type, null, null);
-    }
 }
