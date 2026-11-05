@@ -27,6 +27,7 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.response.AluminumCa
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.Boletim100GypsumCropResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.CationBalanceResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.CropDefaultsResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.FertilizationResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingCropResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilInterpretationResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilRegionResponse;
@@ -36,11 +37,20 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.response.SmpLimingR
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertilityIndicesResponse;
 import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.CroppingOrder;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.FieldCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretedAttribute;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.PreviousCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ReportedExtractor;
+import com.safralogic.backend.modules.agrocalculator.domain.model.CropHistoryEntry;
+import com.safralogic.backend.modules.agrocalculator.domain.model.FertilizationRecommendation;
+import com.safralogic.backend.modules.agrocalculator.domain.model.FertilizationRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.model.PrintedContent;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpretation;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilExtendedContents;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpretationRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
@@ -48,8 +58,10 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalc
 import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100GypsumCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CropDefaultsResolver;
+import com.safralogic.backend.modules.agrocalculator.domain.service.FertilizationRecommender;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.OrganicMatterConversion;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilInterpretationService;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
@@ -77,6 +89,7 @@ final class CalculatorHarness {
     private final GypsumRequirementCalculator gypsum = new GypsumRequirementCalculator();
     private final Boletim100GypsumCalculator boletim100 = new Boletim100GypsumCalculator();
     private final SoilInterpretationService interpretation = new SoilInterpretationService(indices);
+    private final FertilizationRecommender fertilizer = new FertilizationRecommender();
     private final CropDefaultsResolver cropDefaults = new CropDefaultsResolver();
     private final AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesium =
             new AluminumCalciumMagnesiumLimingCalculator();
@@ -105,6 +118,45 @@ final class CalculatorHarness {
                 in.get("depthFromCm") == null ? null : ((Number) in.get("depthFromCm")).intValue(),
                 (String) in.get("crop"), dec(in.get("calcium")), dec(in.get("magnesium")), dec(in.get("potassium")),
                 dec(in.get("sodium")), dec(in.get("aluminum")), dec(in.get("potentialAcidity")), printed, extended);
+    }
+
+    /**
+     * A montagem do RecommendFertilizationService.recommend (aplicação), sem o banco: as classes da
+     * interpretação, a cultura do talhão, a argila, a CTC e a MO da camada, e o que o agrônomo informa.
+     */
+    @SuppressWarnings("unchecked")
+    private FertilizationRecommendation recommendFertilization(Map<String, Object> in) {
+        SoilInterpretationRequest layer = interpretationRequest(in);
+        SoilInterpretation interpreted = interpretation.interpret(layer);
+        Map<String, Object> input = (Map<String, Object>) in.getOrDefault("fertilization", Map.of());
+        List<CropHistoryEntry> history = new ArrayList<>();
+        for (Object item : (List<Object>) input.getOrDefault("cropHistory", List.of())) {
+            Map<String, Object> entry = (Map<String, Object>) item;
+            history.add(new CropHistoryEntry(PreviousCrop.valueOf((String) entry.get("type")),
+                    dec(entry.get("sacksPerHectare")), ((Number) entry.get("yearsAgo")).intValue()));
+        }
+        List<String> assumptions = new ArrayList<>();
+        FieldCrop crop = FieldCrop.match(layer.crop()).orElse(null);
+        SoilExtendedContents ext = layer.extended();
+        java.math.BigDecimal organicMatterPercent = crop != FieldCrop.CORN || ext.organicMatter() == null
+                || ext.organicMatterUnit() == null ? null
+                : OrganicMatterConversion.convert(ext.organicMatter(), ext.organicMatterUnit(),
+                        InterpretationUnit.PERCENT, assumptions);
+        java.math.BigDecimal totalCec = layer.calcium() == null || layer.magnesium() == null
+                || layer.potassium() == null || layer.potentialAcidity() == null ? null
+                : new SoilSample(layer.calcium(), layer.magnesium(), layer.potassium(), layer.sodium(),
+                        layer.aluminum(), layer.potentialAcidity(), CationUnit.CMOLC_DM3).totalCec();
+        FertilizationRecommendation recommendation = fertilizer.recommend(new FertilizationRequest(layer.region(), crop,
+                dec(input.get("expectedYield")), interpreted, ext.clayPercent(), totalCec, organicMatterPercent,
+                enumOf(CroppingOrder.class, input.get("croppingOrder")),
+                enumOf(PreviousCrop.class, input.get("previousCrop")), history));
+        if (assumptions.isEmpty()) {
+            return recommendation;
+        }
+        List<String> all = new ArrayList<>(recommendation.assumptions());
+        all.addAll(assumptions);
+        return new FertilizationRecommendation(recommendation.region(), recommendation.manual(),
+                recommendation.crop(), recommendation.doses(), all);
     }
 
     private static java.math.BigDecimal dec(Object value) {
@@ -198,6 +250,8 @@ final class CalculatorHarness {
             }
             case "interpretation":
                 return SoilInterpretationResponse.from(interpretation.interpret(interpretationRequest(request)));
+            case "fertilization":
+                return FertilizationResponse.from(recommendFertilization(request));
             case "get:regions":
                 return SoilRegionResponse.from(SoilRegion.ofUf((String) request.get("uf")));
             case "get:crop-defaults":
