@@ -119,7 +119,8 @@ class PasswordChangeSessionRevocationTest {
                 .thenReturn(Optional.of(User.builder().keycloakId(KEYCLOAK_ID).email(EMAIL).build()));
         AuthFacadeImpl authFacade = new AuthFacadeImpl(userAuthenticator, mock(UserTokenRefresher.class),
                 mock(PasswordRecoveryDispatcher.class), recoveryValidation, userFindPort,
-                permanentPasswordService(), mock(UserLogout.class));
+                permanentPasswordService(), mock(UserLogout.class),
+                mock(com.safralogic.backend.modules.user.application.service.user.RemoteWipeService.class));
 
         authFacade.resetPassword(EMAIL, "123456", NEW_PASSWORD);
 

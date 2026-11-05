@@ -30,7 +30,8 @@ public class BusinessExceptionHandler {
                 status,
                 i18nMessage,
                 List.of(i18nDetail),
-                request);
+                request,
+                ex.getPublicCode());
 
         log.warn("{} [{}] at {}", ex.getClass().getSimpleName(), ex.getErrorCode(),
                 WebRequestUtils.extractPath(request), ex);

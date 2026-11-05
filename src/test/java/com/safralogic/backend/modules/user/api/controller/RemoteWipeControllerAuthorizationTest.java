@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.user.api.controller;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -75,11 +74,11 @@ class RemoteWipeControllerAuthorizationTest {
 
     @Test
     void theOwnerRequestsTheWipeOfTheirOwnAccount() throws Exception {
-        when(service.request(SELF)).thenReturn(Instant.parse("2026-11-05T12:00:00Z"));
+        when(service.request(SELF)).thenReturn(new RemoteWipeService.Result(Instant.parse("2026-11-05T12:00:00Z"), false));
 
         mockMvc.perform(post("/api/v1/users/" + SELF + "/remote-wipe").with(agronomo()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.wipeRequested").value(true))
+                .andExpect(jsonPath("$.sessionsRevoked").value(false)) // o dono precisa saber
                 .andExpect(jsonPath("$.requestedAt").value("2026-11-05T12:00:00Z"));
     }
 
@@ -102,19 +101,11 @@ class RemoteWipeControllerAuthorizationTest {
     @Test
     void withoutATokenIs401() throws Exception {
         mockMvc.perform(post("/api/v1/users/" + SELF + "/remote-wipe")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/v1/sync/wipe-status")).andExpect(status().isUnauthorized());
     }
 
     @Test
-    void theStatusIsAlwaysThatOfTheTokenOwner() throws Exception {
-        Instant since = Instant.parse("2026-11-01T00:00:00Z");
-        when(service.status(eq(SELF), eq(since)))
-                .thenReturn(new RemoteWipeService.Status(true, Instant.parse("2026-11-05T12:00:00Z")));
-
-        mockMvc.perform(get("/api/v1/sync/wipe-status").param("since", "2026-11-01T00:00:00Z").with(agronomo()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.wipeRequested").value(true));
-
-        verify(service).status(SELF, since);
+    void theWipeStatusRouteNoLongerExists_nothingDecidesFromTheDeviceClock() throws Exception {
+        mockMvc.perform(get("/api/v1/sync/wipe-status").with(agronomo())).andExpect(result -> org.assertj.core.api.Assertions
+                        .assertThat(result.getResponse().getStatus()).isNotEqualTo(200));
     }
 }

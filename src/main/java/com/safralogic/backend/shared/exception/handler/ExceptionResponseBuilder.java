@@ -27,6 +27,18 @@ public class ExceptionResponseBuilder {
         return build(status, error, List.of(message), request);
     }
 
+    public AdvancedErrorResponse build(HttpStatus status, String error, List<String> messages, WebRequest request,
+            String code) {
+        return AdvancedErrorResponse.builder()
+                .timestamp(nowDateTime())
+                .status(status.value())
+                .error(error)
+                .messages(messages)
+                .path(extractPath(request))
+                .code(code)
+                .build();
+    }
+
     private String extractPath(WebRequest request) {
         return request.getDescription(false).replace("uri=", "");
     }
