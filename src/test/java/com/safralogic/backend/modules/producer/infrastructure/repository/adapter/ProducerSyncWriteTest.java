@@ -69,9 +69,9 @@ class ProducerSyncWriteTest {
 
     private CreateProducerService service(String fixedEmail) {
         ProducerEmailValidator email = mock(ProducerEmailValidator.class);
-        when(email.validate(anyString())).thenAnswer(inv -> inv.getArgument(0));
+        when(email.validate(anyString(), anyString())).thenAnswer(inv -> inv.getArgument(0));
         ProducerDocumentValidator document = mock(ProducerDocumentValidator.class);
-        when(document.validate(anyString())).thenAnswer(inv -> inv.getArgument(0));
+        when(document.validate(anyString(), anyString())).thenAnswer(inv -> inv.getArgument(0));
         DocumentHashingUtil hashing = mock(DocumentHashingUtil.class);
         when(hashing.hash(anyString())).thenAnswer(inv -> inv.getArgument(0));
         return new CreateProducerService(persistence, query, email, document, hashing);

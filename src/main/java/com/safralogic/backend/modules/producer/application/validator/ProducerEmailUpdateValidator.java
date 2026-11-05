@@ -28,11 +28,11 @@ public class ProducerEmailUpdateValidator {
                     normalizedEmail);
         }
 
-        if (producerExistencePort.existsByEmail(normalizedEmail)) {
+        if (producerExistencePort.existsByEmailAndUserId(normalizedEmail, producer.getUserId())) {
             log.warn("Validacao falhou: email ja cadastrado no sistema");
             throw new ProducerBusinessException(
                     ProducerErrorCode.EMAIL_ALREADY_EXISTS,
-                    "Email já cadastrado no sistema",
+                    "Email já cadastrado na sua carteira",
                     normalizedEmail);
         }
     }

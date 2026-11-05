@@ -16,13 +16,13 @@ public class ProducerDocumentValidator {
 
     private final ProducerExistencePort producerExistencePort;
 
-    public String validate(String document) {
+    public String validate(String document, String userId) {
         log.debug("Validando documento: {}", document);
-        if (producerExistencePort.existsByDocument(document)) {
+        if (producerExistencePort.existsByDocumentAndUserId(document, userId)) {
             log.warn("Validação falhou: documento já cadastrado no sistema");
             throw new ProducerBusinessException(
                     ProducerErrorCode.DOCUMENT_ALREADY_EXISTS,
-                    "Documento já cadastrado no sistema",
+                    "Documento já cadastrado na sua carteira",
                     document);
         } else {
             return document;

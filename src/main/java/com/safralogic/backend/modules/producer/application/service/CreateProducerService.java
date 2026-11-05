@@ -8,6 +8,7 @@ import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducer
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
+import com.safralogic.backend.modules.user.domain.service.EmailNormalizer;
 import com.safralogic.backend.shared.util.DocumentHashingUtil;
 
 import com.safralogic.backend.shared.sync.IdempotentCreation;
@@ -46,9 +47,10 @@ public class CreateProducerService {
     }
 
     private Producer create(CreateProducerDomainRequest request) {
-        String email = emailValidator.validate(request.email());
+        // Normaliza antes de validar e de gravar, como a edição: "A@x.com" e "a@x.com " são o mesmo e-mail.
+        String email = emailValidator.validate(EmailNormalizer.normalize(request.email()), request.userId());
         String hashedDocument = documentHashingUtil.hash(request.document());
-        String document = documentValidator.validate(hashedDocument);
+        String document = documentValidator.validate(hashedDocument, request.userId());
         Producer producer = Producer.builder()
                 .name(request.name())
                 .email(email)
