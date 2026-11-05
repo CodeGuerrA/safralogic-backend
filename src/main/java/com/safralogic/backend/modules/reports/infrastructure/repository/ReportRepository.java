@@ -23,4 +23,7 @@ public interface ReportRepository extends JpaRepository<ReportJpaEntity, Long> {
      * a autorização fica na consulta, onde não dá para esquecer.
      */
     Optional<ReportJpaEntity> findByIdAndGeneratedBy(Long id, String generatedBy);
+
+    /** Sempre restrita a quem gerou: o UUID sozinho nunca localiza o relatório de outra pessoa. */
+    Optional<ReportJpaEntity> findByGeneratedByAndClientRequestId(String generatedBy, java.util.UUID clientRequestId);
 }

@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.reports.api.dto;
 
 import java.time.LocalDate;
+import java.util.UUID;
 import java.util.List;
 
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
@@ -54,4 +55,11 @@ public class ReportRequestDTO {
      */
     @Builder.Default
     private boolean useAi = false;
+
+    /**
+     * Identificador de envio gerado pelo app (opcional). Reenviar o mesmo valor não gera outro
+     * relatório: devolve o já arquivado, antes de montar o PDF e de chamar a IA. Vale por usuário; o
+     * mesmo valor em outro talhão responde 409.
+     */
+    private UUID clientRequestId;
 }
