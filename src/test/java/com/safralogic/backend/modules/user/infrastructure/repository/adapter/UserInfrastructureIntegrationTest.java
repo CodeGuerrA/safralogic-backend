@@ -99,6 +99,22 @@ class UserInfrastructureIntegrationTest {
      * O realm aceita login por e-mail (loginWithEmailAllowed) e por usuário em
      * qualquer caixa: o id do primeiro acesso tem de sair dos dois jeitos.
      */
+    /**
+     * Sem isto, quem digita o e-mail com outra caixa recebe 200 em forgot-password
+     * e o código nunca é enviado.
+     */
+    @Test
+    @DisplayName("Deve achar o usuario pelo e-mail, sem diferenciar maiusculas nem espacos")
+    void should_find_user_by_email_ignoring_case() {
+        User user = UserFixture.validUser();
+        persistenceAdapter.save(user);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(user.getKeycloakId(),
+                queryAdapter.findByEmail(" JOAO.SILVA@Email.com ").orElseThrow().getKeycloakId());
+    }
+
     @Test
     @DisplayName("Deve achar o id por usuario ou e-mail, sem diferenciar maiusculas")
     void should_find_id_by_username_or_email_ignoring_case() {
