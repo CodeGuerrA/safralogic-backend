@@ -14,9 +14,10 @@ public interface AuthFacade {
      *
      * @param username nome de usuário
      * @param password senha
+     * @param offlineAccess quando true, solicita sessão offline de longa duração (app mobile)
      * @return resultado do login (tokens ou indicação de troca de senha obrigatória)
      */
-    AuthLoginResult login(String username, String password);
+    AuthLoginResult login(String username, String password, boolean offlineAccess);
 
     /**
      * Atualiza o token de acesso.

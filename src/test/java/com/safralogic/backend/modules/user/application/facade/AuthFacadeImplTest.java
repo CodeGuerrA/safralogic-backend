@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.user.application.facade;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
@@ -42,10 +43,10 @@ class AuthFacadeImplTest {
     void should_ReturnSuccess_when_AuthenticateSucceeds() {
         // Arrange
         AuthTokenResult tokens = new AuthTokenResult("access", "refresh", 3600L);
-        when(userAuthenticator.authenticate("user", "pass")).thenReturn(tokens);
+        when(userAuthenticator.authenticate("user", "pass", false)).thenReturn(tokens);
 
         // Act
-        AuthLoginResult result = authFacade.login("user", "pass");
+        AuthLoginResult result = authFacade.login("user", "pass", false);
 
         // Assert
         assertThat(result).isInstanceOf(AuthLoginResult.Success.class);
@@ -58,7 +59,7 @@ class AuthFacadeImplTest {
     @Test
     void should_ReturnPasswordChangeRequired_when_MandatoryPasswordChangeThrown() {
         // Arrange
-        when(userAuthenticator.authenticate("user", "temp"))
+        when(userAuthenticator.authenticate("user", "temp", false))
                 .thenThrow(new UserBusinessException(
                         UserErrorCode.MANDATORY_PASSWORD_CHANGE,
                         "Senha temporária",
@@ -66,7 +67,7 @@ class AuthFacadeImplTest {
         when(userFindPort.findIdByUsername("user")).thenReturn("keycloak-uuid-123");
 
         // Act
-        AuthLoginResult result = authFacade.login("user", "temp");
+        AuthLoginResult result = authFacade.login("user", "temp", false);
 
         // Assert
         assertThat(result).isInstanceOf(AuthLoginResult.PasswordChangeRequired.class);
@@ -79,12 +80,23 @@ class AuthFacadeImplTest {
         // Arrange
         UserBusinessException authException = new UserBusinessException(
                 UserErrorCode.AUTHENTICATION_FAILED, "Credenciais inválidas", "user");
-        when(userAuthenticator.authenticate("user", "wrong")).thenThrow(authException);
+        when(userAuthenticator.authenticate("user", "wrong", false)).thenThrow(authException);
 
         // Act & Assert
-        assertThatThrownBy(() -> authFacade.login("user", "wrong"))
+        assertThatThrownBy(() -> authFacade.login("user", "wrong", false))
                 .isInstanceOf(UserBusinessException.class)
                 .satisfies(ex -> assertThat(((UserBusinessException) ex).getUserErrorCode())
                         .isEqualTo(UserErrorCode.AUTHENTICATION_FAILED));
+    }
+
+    @Test
+    void should_ForwardOfflineAccess_when_LoginRequestsIt() {
+        AuthTokenResult tokens = new AuthTokenResult("access", "refresh", 300L);
+        when(userAuthenticator.authenticate("user", "pass", true)).thenReturn(tokens);
+
+        AuthLoginResult result = authFacade.login("user", "pass", true);
+
+        assertThat(result).isInstanceOf(AuthLoginResult.Success.class);
+        verify(userAuthenticator).authenticate("user", "pass", true);
     }
 }

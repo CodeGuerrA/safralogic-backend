@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.user.api.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class AuthControllerTest {
     void should_ReturnTokens_when_LoginSucceeds() {
         // Arrange
         LoginRequest request = new LoginRequest("user", "pass");
-        when(authFacade.login("user", "pass"))
+        when(authFacade.login("user", "pass", false))
                 .thenReturn(new AuthLoginResult.Success("access-token", "refresh-token", 3600L));
 
         // Act
@@ -50,7 +51,7 @@ class AuthControllerTest {
     void should_Return428_when_TemporaryPasswordDetected() {
         // Arrange
         LoginRequest request = new LoginRequest("user", "temp-pass");
-        when(authFacade.login("user", "temp-pass"))
+        when(authFacade.login("user", "temp-pass", false))
                 .thenReturn(new AuthLoginResult.PasswordChangeRequired("keycloak-uuid-123"));
 
         // Act
@@ -73,12 +74,35 @@ class AuthControllerTest {
                 UserErrorCode.AUTHENTICATION_FAILED,
                 "Credenciais inválidas",
                 "user");
-        when(authFacade.login("user", "wrong-pass")).thenThrow(authException);
+        when(authFacade.login("user", "wrong-pass", false)).thenThrow(authException);
 
         // Act & Assert
         assertThatThrownBy(() -> authController.login(request))
                 .isInstanceOf(UserBusinessException.class)
                 .satisfies(ex -> assertThat(((UserBusinessException) ex).getUserErrorCode())
                         .isEqualTo(UserErrorCode.AUTHENTICATION_FAILED));
+    }
+
+    @Test
+    void should_PassOfflineAccessTrue_when_RequestAsksForIt() {
+        LoginRequest request = new LoginRequest("user", "pass", true);
+        when(authFacade.login("user", "pass", true))
+                .thenReturn(new AuthLoginResult.Success("access", "refresh", 300L));
+
+        ResponseEntity<LoginResponse> response = authController.login(request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        verify(authFacade).login("user", "pass", true);
+    }
+
+    @Test
+    void should_PassOfflineAccessFalse_when_FieldIsAbsent() {
+        LoginRequest request = new LoginRequest("user", "pass");
+        when(authFacade.login("user", "pass", false))
+                .thenReturn(new AuthLoginResult.Success("access", "refresh", 300L));
+
+        authController.login(request);
+
+        verify(authFacade).login("user", "pass", false);
     }
 }
