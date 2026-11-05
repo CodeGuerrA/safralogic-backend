@@ -64,4 +64,10 @@ public class KeycloakIdentityProviderAdapter implements IdentityProviderPort {
         keycloakPermanentPassword.setPermanentPassword(userId, newPassword);
         log.info("Adapter: Senha permanente definida no identity provider: userId={}", userId);
     }
+
+    @Override
+    public boolean endAllSessions(String userId) {
+        log.info("Adapter: Encerrando sessoes no identity provider: userId={}", userId);
+        return keycloakPermanentPassword.endAllSessions(userId);
+    }
 }

@@ -101,4 +101,17 @@ class KeycloakPermanentPasswordTest {
 
         verify(userResource).logout();
     }
+
+    @Test
+    void endAllSessions_tellsWhetherKeycloakConfirmed() {
+        assertThat(permanentPassword.endAllSessions(KEYCLOAK_ID)).isTrue();
+        verify(userResource).logout();
+    }
+
+    @Test
+    void endAllSessions_swallowsTheFailureAndReturnsFalse() {
+        doThrow(new ProcessingException("Connection refused")).when(userResource).logout();
+
+        assertThat(permanentPassword.endAllSessions(KEYCLOAK_ID)).isFalse();
+    }
 }
