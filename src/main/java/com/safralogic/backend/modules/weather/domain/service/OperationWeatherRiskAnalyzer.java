@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.weather.domain.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 
@@ -35,6 +36,13 @@ public class OperationWeatherRiskAnalyzer {
     /** Volume que encharca o solo a ponto de atrapalhar o plantio. */
     private static final double HEAVY_RAIN_THRESHOLD_MM = 10.0;
 
+    /** Mensagem sempre em pt-BR (vírgula decimal), seja qual for o locale da JVM: o app mostra e testa esse texto. */
+    private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
+
+    private static String format(String pattern, Object... args) {
+        return String.format(PT_BR, pattern, args);
+    }
+
     public List<WeatherRisk> analyze(OperationType type, DailyForecast forecast) {
         List<WeatherRisk> risks = new ArrayList<>();
         boolean raining = forecast.precipitationMm() >= RAIN_THRESHOLD_MM;
@@ -43,29 +51,27 @@ public class OperationWeatherRiskAnalyzer {
             case SPRAYING -> {
                 if (forecast.maxWindSpeedKmh() > MAX_SPRAYING_WIND_KMH) {
                     risks.add(WeatherRisk.high(
-                            "Vento de %.0f km/h inadequado (deriva).".formatted(forecast.maxWindSpeedKmh())));
+                            format("Vento de %.0f km/h inadequado (deriva).", forecast.maxWindSpeedKmh())));
                 }
                 if (raining) {
                     risks.add(WeatherRisk.high(
-                            "Chuva prevista de %.1f mm (lavagem do produto).".formatted(forecast.precipitationMm())));
+                            format("Chuva prevista de %.1f mm (lavagem do produto).", forecast.precipitationMm())));
                 }
                 if (forecast.meanHumidityPercent() < MIN_SPRAYING_HUMIDITY_PERCENT) {
                     risks.add(WeatherRisk.medium(
-                            "Umidade baixa (%.0f%%). Risco de evaporação.".formatted(forecast.meanHumidityPercent())));
+                            format("Umidade baixa (%.0f%%). Risco de evaporação.", forecast.meanHumidityPercent())));
                 }
             }
             case HARVESTING -> {
                 if (raining) {
                     risks.add(WeatherRisk.high(
-                            "Chuva prevista de %.1f mm impede a colheita (umidade do grão)."
-                                    .formatted(forecast.precipitationMm())));
+                            format("Chuva prevista de %.1f mm impede a colheita (umidade do grão).", forecast.precipitationMm())));
                 }
             }
             case PLANTING -> {
                 if (forecast.precipitationMm() >= HEAVY_RAIN_THRESHOLD_MM) {
                     risks.add(WeatherRisk.medium(
-                            "Chuva forte de %.1f mm. Solo pode estar encharcado."
-                                    .formatted(forecast.precipitationMm())));
+                            format("Chuva forte de %.1f mm. Solo pode estar encharcado.", forecast.precipitationMm())));
                 }
             }
             case FERTILIZING, LIMING, OTHER -> {

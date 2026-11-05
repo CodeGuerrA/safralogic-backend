@@ -19,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
@@ -40,6 +41,18 @@ class UpdateOperationServiceTest {
 
     @InjectMocks
     private UpdateOperationService service;
+
+    @Test
+    void should_AnswerFieldNotFound_when_FieldWasRemovedBeforeTheUpdateArrived() {
+        when(findOperationService.execute(7L, "user-1")).thenReturn(Operation.builder().id(7L).fieldId(1L).build());
+        when(fieldFindPort.findById(1L)).thenReturn(Optional.empty());
+        UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
+                7L, 1L, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
+                BigDecimal.ONE, null, null, null, null, null, null, null, null, "user-1");
+
+        assertThatThrownBy(() -> service.execute(request)).isInstanceOf(FieldNotFoundException.class);
+        verify(updatePort, never()).update(any());
+    }
 
     @Test
     void should_RefuseAreaAboveTheFieldArea_when_UpdateAsks999HaInA120Point5HaField() {
