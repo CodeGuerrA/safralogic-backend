@@ -10,7 +10,9 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
@@ -47,6 +49,7 @@ import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.map
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SoilAnalysisExtractionWriterTest {
 
+    @MockitoBean private SyncDeletionRecorder syncDeletions; // a lápide tem teste próprio, no Postgres
     @Autowired private SoilAnalysisExtractionWriter writer;
     @Autowired private SoilAnalysisRepository analysisRepository;
     @Autowired private SoilAnalysisLayerRepository layerRepository;

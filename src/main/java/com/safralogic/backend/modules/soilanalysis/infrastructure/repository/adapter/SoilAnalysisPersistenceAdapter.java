@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -19,8 +20,13 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisDelet
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisFindPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisRepository;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisPersistenceMapper;
+
+import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
+import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +44,8 @@ public class SoilAnalysisPersistenceAdapter
 
     private final SoilAnalysisRepository repository;
     private final SoilAnalysisPersistenceMapper mapper;
+    private final SoilAnalysisLayerRepository layerRepository;
+    private final SyncDeletionRecorder syncDeletions;
 
     @Override
     public SoilAnalysis save(SoilAnalysis soilAnalysis) {
@@ -106,10 +114,18 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
         log.debug("Deletando análise de solo do banco: id={}", id);
         try {
+            // Lápides antes da exclusão, na mesma transação: o laudo e as camadas dele (que a exclusão deixa
+            // órfãs) saem do app. Com o laudo apagado o feed não entrega mais as camadas dele.
+            syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS_LAYER,
+                    layerRepository.findAllBySoilAnalysisId(id).stream().map(SoilAnalysisLayerJpaEntity::getId).toList());
+            syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS, List.of(id));
             repository.deleteById(id);
+            // Sem o flush a falha só apareceria no commit, fora deste try, e perderia o erro de negócio de antes.
+            repository.flush();
         } catch (Exception e) {
             log.error("Erro ao deletar análise de solo: id={}", id, e);
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_DELETE_FAILED,
