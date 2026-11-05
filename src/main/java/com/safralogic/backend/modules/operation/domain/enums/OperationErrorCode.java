@@ -31,7 +31,10 @@ public enum OperationErrorCode {
 
     /** Ação pedida não cabe no status atual (ex.: reagendar uma já concluída). */
     OPERATION_ALREADY_COMPLETED("operation.already.completed"),
-    OPERATION_NOT_COMPLETED("operation.not.completed");
+    OPERATION_NOT_COMPLETED("operation.not.completed"),
+
+    /** Operação sem safra (ciclo) ativa no talhão: é preciso iniciar uma safra antes. */
+    OPERATION_NO_ACTIVE_CYCLE("operation.no.active.cycle");
 
     private final String messageKey;
 }

@@ -16,14 +16,17 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
 import com.safralogic.backend.modules.operation.fixture.OperationFixture;
@@ -67,6 +70,22 @@ class CreateOperationServiceTest {
         verify(fieldFindPort).findById(request.fieldId());
         verify(cycleFindPort).findById(10L);
         verify(savePort).save(any(Operation.class));
+    }
+
+    @Test
+    void should_ThrowNoActiveCycleBusinessError422_when_CycleIdIsNull() {
+        when(fieldFindPort.findById(anyLong()))
+                .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
+        // O Spring Data recusa id nulo com IllegalArgumentException: era o 500 do cliente.
+        lenient().when(cycleFindPort.findById(null))
+                .thenThrow(new IllegalArgumentException("The given id must not be null"));
+
+        assertThatThrownBy(() -> service.execute(buildRequest(null)))
+                .isInstanceOfSatisfying(OperationBusinessException.class, e -> {
+                    assertThat(e.getOperationErrorCode()).isEqualTo(OperationErrorCode.OPERATION_NO_ACTIVE_CYCLE);
+                    assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                });
+        verify(savePort, never()).save(any());
     }
 
     @Test

@@ -1,7 +1,7 @@
 package com.safralogic.backend.modules.visit.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -17,7 +17,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
@@ -50,10 +49,14 @@ class ListVisitsServiceTest {
     }
 
     @Test
-    void should_throw_exception_when_no_active_cycle() {
+    void should_return_empty_page_when_no_active_cycle() {
         Pageable pageable = PageRequest.of(0, 20);
         when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.empty());
 
-        assertThrows(CycleNotFoundException.class, () -> service.execute(5L, pageable));
+        Page<Visit> result = service.execute(5L, pageable);
+
+        assertThat(result.getContent()).isEmpty();
+        assertThat(result.getTotalElements()).isZero();
+        verifyNoInteractions(listPort);
     }
 }

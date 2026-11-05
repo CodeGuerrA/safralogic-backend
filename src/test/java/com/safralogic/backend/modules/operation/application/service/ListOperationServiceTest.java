@@ -1,0 +1,54 @@
+package com.safralogic.backend.modules.operation.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+
+@ExtendWith(MockitoExtension.class)
+class ListOperationServiceTest {
+
+    @Mock private OperationListPort listPort;
+    @Mock private CycleFindPort cycleFindPort;
+
+    @InjectMocks private ListOperationService service;
+
+    private final Pageable pageable = PageRequest.of(0, 20);
+
+    @Test
+    void should_returnEmptyPage_when_fieldHasNoActiveCycle() {
+        when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.empty());
+
+        Page<Operation> result = service.execute(5L, "user-1", pageable);
+
+        assertThat(result.getContent()).isEmpty();
+        assertThat(result.getTotalElements()).isZero();
+        verifyNoInteractions(listPort);
+    }
+
+    @Test
+    void should_listTheActiveCycleOperations_when_fieldHasOne() {
+        Page<Operation> page = new PageImpl<>(List.of(Operation.builder().id(1L).build()));
+        when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
+        when(listPort.listByCycleId(10L, pageable)).thenReturn(page);
+
+        assertThat(service.execute(5L, "user-1", pageable)).isSameAs(page);
+    }
+}

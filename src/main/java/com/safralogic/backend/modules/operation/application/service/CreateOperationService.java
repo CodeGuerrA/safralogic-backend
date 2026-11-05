@@ -35,6 +35,13 @@ public class CreateOperationService {
                                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                                                 "Talhão não encontrado", request.fieldId()));
 
+                // Sem safra ativa não há ciclo para vincular: erro de negócio claro, não 500.
+                if (request.cycleId() == null) {
+                        throw new OperationBusinessException(OperationErrorCode.OPERATION_NO_ACTIVE_CYCLE,
+                                        "Operação sem ciclo: o talhão não tem safra ativa. fieldId=" + request.fieldId(),
+                                        null);
+                }
+
                 // Validação de Área: Não pode ser maior que a área do talhão
                 if (request.area().compareTo(field.getArea()) > 0) {
                         String errMsg = String.format(
