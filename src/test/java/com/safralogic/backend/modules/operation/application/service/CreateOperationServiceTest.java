@@ -89,6 +89,20 @@ class CreateOperationServiceTest {
     }
 
     @Test
+    void should_UseTheActiveCycle_when_CycleIdIsNullAndTheFieldHasOne() {
+        when(fieldFindPort.findById(anyLong()))
+                .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
+        Cycle activeCycle = Cycle.builder().id(5L).build();
+        when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(activeCycle));
+        when(cycleFindPort.findById(5L)).thenReturn(Optional.of(activeCycle));
+        when(savePort.save(any(Operation.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Operation saved = service.execute(buildRequest(null));
+
+        assertThat(saved.getCycleId()).isEqualTo(5L);
+    }
+
+    @Test
     void should_ThrowFieldNotFoundException_when_FieldDoesNotExist() {
         CreateOperationDomainRequest request = OperationFixture.validCreatePlantingRequest();
         when(fieldFindPort.findById(anyLong())).thenReturn(Optional.empty());
