@@ -1,0 +1,62 @@
+package com.safralogic.backend.modules.operation.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+
+import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
+import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
+import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
+
+@ExtendWith(MockitoExtension.class)
+class UpdateOperationServiceTest {
+
+    @Mock
+    private FindOperationService findOperationService;
+    @Mock
+    private OperationUpdatePort updatePort;
+    @Mock
+    private FieldFindPort fieldFindPort;
+
+    @InjectMocks
+    private UpdateOperationService service;
+
+    @Test
+    void should_RefuseAreaAboveTheFieldArea_when_UpdateAsks999HaInA120Point5HaField() {
+        Operation existing = Operation.builder().id(7L).fieldId(1L).build();
+        when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
+        when(fieldFindPort.findById(1L))
+                .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
+                        .area(new BigDecimal("120.5")).build()));
+        UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
+                7L, 1L, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
+                new BigDecimal("999"), null, null, null, null, null, null, null, null, "user-1");
+
+        assertThatThrownBy(() -> service.execute(request))
+                .isInstanceOfSatisfying(OperationBusinessException.class, e -> {
+                    assertThat(e.getOperationErrorCode()).isEqualTo(OperationErrorCode.OPERATION_INVALID_AREA);
+                    assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                });
+        verify(updatePort, never()).update(any());
+    }
+}
