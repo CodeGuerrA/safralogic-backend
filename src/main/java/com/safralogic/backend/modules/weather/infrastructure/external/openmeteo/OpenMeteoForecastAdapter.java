@@ -45,6 +45,15 @@ public class OpenMeteoForecastAdapter implements WeatherForecastPort {
 
     @Override
     public Optional<DailyForecast> findDailyForecast(Coordinates coordinates, LocalDate date) {
+        return fetch(coordinates).flatMap(response -> extractDay(response, date));
+    }
+
+    @Override
+    public Optional<List<DailyForecast>> findForecast(Coordinates coordinates) {
+        return fetch(coordinates).map(this::extractAllDays).filter(days -> !days.isEmpty());
+    }
+
+    private Optional<OpenMeteoForecastResponse> fetch(Coordinates coordinates) {
         // URI em vez de String pelo mesmo motivo do adapter de geocoding: o RestClient
         // re-codifica String tratada como template.
         URI url = UriComponentsBuilder.fromUriString(properties.forecastUrl())
@@ -58,17 +67,24 @@ public class OpenMeteoForecastAdapter implements WeatherForecastPort {
                 .toUri();
 
         try {
-            OpenMeteoForecastResponse response = weatherRestClient.get()
+            return Optional.ofNullable(weatherRestClient.get()
                     .uri(url)
                     .retrieve()
-                    .body(OpenMeteoForecastResponse.class);
-
-            return extractDay(response, date);
-
+                    .body(OpenMeteoForecastResponse.class));
         } catch (Exception e) {
-            log.warn("context=forecast, action=fetch, result=failed, date={}, error={}", date, e.getMessage());
+            log.warn("context=forecast, action=fetch, result=failed, error={}", e.getMessage());
             return Optional.empty();
         }
+    }
+
+    private List<DailyForecast> extractAllDays(OpenMeteoForecastResponse response) {
+        if (response.daily() == null || response.daily().time() == null) {
+            return List.of();
+        }
+        return response.daily().time().stream()
+                .map(time -> extractDay(response, LocalDate.parse(time)))
+                .flatMap(Optional::stream)
+                .toList();
     }
 
     private Optional<DailyForecast> extractDay(OpenMeteoForecastResponse response, LocalDate date) {
