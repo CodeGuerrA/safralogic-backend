@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.farm.api.dto.response;
 
 import java.time.LocalDateTime;
 
+import com.safralogic.backend.shared.sync.Versioned;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -27,5 +29,5 @@ public record FarmResponse(
 
         @Schema(description = "Data de criação") LocalDateTime createdAt,
 
-        @Schema(description = "Data da última atualização") LocalDateTime updatedAt) {
+        @Schema(description = "Data da última atualização") LocalDateTime updatedAt) implements Versioned {
 }

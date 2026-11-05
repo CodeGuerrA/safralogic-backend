@@ -28,6 +28,20 @@ public final class SyncTestSupport {
     public record Hierarchy(Long producerId, Long farmId, Long fieldId) {
     }
 
+    /** Cria só o produtor do dono (para testar fazenda sem pendurar talhões); devolve o id. */
+    public static Long persistProducer(TestEntityManager em, PlatformTransactionManager tm, String userId) {
+        Long[] out = new Long[1];
+        new TransactionTemplate(tm).executeWithoutResult(status -> {
+            ProducerJpaEntity producer = ProducerFixture.validJpaEntity();
+            producer.setId(null);
+            producer.setUserId(userId);
+            producer.setEmail(UUID.randomUUID() + "@teste.com");
+            producer.setDocument("doc-" + UUID.randomUUID());
+            out[0] = em.persistAndFlush(producer).getId();
+        });
+        return out[0];
+    }
+
     /** Cria produtor, fazenda e talhão do dono, cada um com os campos mínimos; devolve os ids. */
     public static Hierarchy persistHierarchy(TestEntityManager em, PlatformTransactionManager tm, String userId) {
         Hierarchy[] out = new Hierarchy[1];

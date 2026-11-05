@@ -28,6 +28,14 @@ public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.id = :id AND f.userId = :userId")
     java.util.Optional<FarmJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
+    /** Só fazendas ativas (@SQLRestriction); sempre restrita ao usuário que enviou. */
+    java.util.Optional<FarmJpaEntity> findByUserIdAndClientRequestId(String userId, java.util.UUID clientRequestId);
+
+    /** Trava a linha até o fim da transação: o If-Match e a gravação não deixam outro PUT passar no meio. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM FarmJpaEntity f WHERE f.id = :id AND f.userId = :userId")
+    java.util.Optional<FarmJpaEntity> lockByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+
     // Lista todas as fazendas ativas do usuario com paginacao
     @Query(value = "SELECT f FROM FarmJpaEntity f WHERE f.userId = :userId", countQuery = "SELECT COUNT(f) FROM FarmJpaEntity f WHERE f.userId = :userId")
     Page<FarmJpaEntity> findAllByUserId(@Param("userId") String userId, Pageable pageable);

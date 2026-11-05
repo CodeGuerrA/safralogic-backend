@@ -22,7 +22,7 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.entity.
 
 @DataJpaTest
 @Import({ FarmPersistenceAdapter.class, FarmQueryAdapter.class, FarmPersistenceMapperImpl.class,
-        FarmDetailsMapperImpl.class })
+        FarmDetailsMapperImpl.class, com.safralogic.backend.shared.sync.IfMatchPrecondition.class })
 class FarmPersistenceAdapterTest {
 
     @Autowired

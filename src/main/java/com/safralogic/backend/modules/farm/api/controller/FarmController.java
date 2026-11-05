@@ -68,7 +68,7 @@ public class FarmController {
 
                 CreateFarmDomainRequest domainRequest = new CreateFarmDomainRequest(
                                 request.name(), request.city(), request.state(), request.producerId(),
-                                userId);
+                                userId, request.clientRequestId());
 
                 Farm savedFarm = farmModuleFacade.createFarm(domainRequest);
                 FarmResponse response = farmApiMapper.toResponse(savedFarm);

@@ -50,6 +50,18 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
      * (via @SQLRestriction).
      */
     @Override
+    public Optional<Farm> findByUserIdAndClientRequestId(String userId, java.util.UUID clientRequestId) {
+        log.debug("Buscando fazenda por clientRequestId, userId={}", userId);
+        try {
+            return farmRepository.findByUserIdAndClientRequestId(userId, clientRequestId).map(mapper::toDomain);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar fazenda por clientRequestId: {}", e.getMessage(), e);
+            throw new FarmBusinessException(FarmErrorCode.FARM_READ_FAILED,
+                    "Erro ao buscar fazenda por identificador de envio", null, e);
+        }
+    }
+
+    @Override
     public Optional<Farm> findById(Long id, String userId) {
         log.debug("Buscando fazenda por id={}", id);
         try {
