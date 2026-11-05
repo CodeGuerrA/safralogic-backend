@@ -32,13 +32,14 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.adapter.Vi
 import com.safralogic.backend.modules.visit.infrastructure.repository.adapter.VisitQueryAdapter;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitDiagnosticItemPersistenceMapperImpl;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapperImpl;
+import com.safralogic.backend.shared.sync.IfMatchPrecondition;
 
 /**
  * F10 do estudo de offline: trocar só os itens diagnósticos da visita tem de mudar updated_at,
  * senão o feed de sincronização não enxerga a alteração. Passa pelo caminho real de gravação.
  */
 @DataJpaTest
-@Import({ VisitQueryAdapter.class, VisitPersistenceAdapter.class, VisitPersistenceMapperImpl.class,
+@Import({ IfMatchPrecondition.class, VisitQueryAdapter.class, VisitPersistenceAdapter.class, VisitPersistenceMapperImpl.class,
         VisitDiagnosticItemPersistenceMapperImpl.class, AgriculturalLibraryPersistenceMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class UpdateVisitTouchesUpdatedAtTest {
