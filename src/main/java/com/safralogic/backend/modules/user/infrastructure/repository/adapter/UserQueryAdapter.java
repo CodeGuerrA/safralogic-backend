@@ -95,13 +95,14 @@ public class UserQueryAdapter implements UserFindPort {
     }
 
     @Override
-    public String findIdByUsername(String username) {
-        log.debug("Buscando id do usuario por username={}", username);
+    public String findIdByLogin(String login) {
+        // PII: login só em debug, conforme Pilar 8
+        log.debug("Buscando id do usuario por login={}", login);
         try {
-            return userRepository.findIdByUsername(username);
+            return userRepository.findIdByLogin(login.trim());
         } catch (DataAccessException e) {
-            log.error("Erro ao buscar id do usuario por username={}: {}", username, e.getMessage(), e);
-            throw new UserBusinessException(UserErrorCode.USER_READ_FAILED, "Erro ao buscar id do usuário", username, e);
+            log.error("Erro ao buscar id do usuario por login: {}", e.getMessage(), e);
+            throw new UserBusinessException(UserErrorCode.USER_READ_FAILED, "Erro ao buscar id do usuário", login, e);
         }
     }
 }

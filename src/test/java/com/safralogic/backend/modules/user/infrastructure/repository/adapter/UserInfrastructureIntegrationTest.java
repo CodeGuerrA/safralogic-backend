@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.user.infrastructure.repository.adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
@@ -92,5 +93,24 @@ class UserInfrastructureIntegrationTest {
         // Assert
         assertTrue(found.isPresent());
         assertEquals(newEmail, found.get().getEmail());
+    }
+
+    /**
+     * O realm aceita login por e-mail (loginWithEmailAllowed) e por usuário em
+     * qualquer caixa: o id do primeiro acesso tem de sair dos dois jeitos.
+     */
+    @Test
+    @DisplayName("Deve achar o id por usuario ou e-mail, sem diferenciar maiusculas")
+    void should_find_id_by_username_or_email_ignoring_case() {
+        User user = UserFixture.validUser();
+        persistenceAdapter.save(user);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(user.getKeycloakId(), queryAdapter.findIdByLogin("joao.silva"));
+        assertEquals(user.getKeycloakId(), queryAdapter.findIdByLogin("Joao.Silva"));
+        assertEquals(user.getKeycloakId(), queryAdapter.findIdByLogin("joao.silva@email.com"));
+        assertEquals(user.getKeycloakId(), queryAdapter.findIdByLogin(" JOAO.SILVA@Email.com "));
+        assertNull(queryAdapter.findIdByLogin("outra.pessoa@email.com"));
     }
 }

@@ -129,7 +129,7 @@ class PasswordChangeSessionRevocationTest {
 
     @Test
     void should_EndSessions_when_InitialPasswordIsSetByUsername() {
-        when(userFindPort.findIdByUsername("agronomo")).thenReturn(KEYCLOAK_ID);
+        when(userFindPort.findIdByLogin("agronomo")).thenReturn(KEYCLOAK_ID);
 
         new UserInitialPasswordService(identityProvider, userFindPort).setInitialPassword("agronomo", NEW_PASSWORD);
 
@@ -139,7 +139,7 @@ class PasswordChangeSessionRevocationTest {
     @Test
     void should_KeepPasswordChangeAndNotFail_when_EndingSessionsFails() {
         doThrow(new InternalServerErrorException("keycloak fora do ar")).when(userResource).logout();
-        when(userFindPort.findIdByUsername(anyString())).thenReturn(KEYCLOAK_ID);
+        when(userFindPort.findIdByLogin(anyString())).thenReturn(KEYCLOAK_ID);
 
         assertThatCode(() -> new UserInitialPasswordService(identityProvider, userFindPort)
                 .setInitialPassword("agronomo", NEW_PASSWORD)).doesNotThrowAnyException();
@@ -150,7 +150,7 @@ class PasswordChangeSessionRevocationTest {
     @Test
     void should_NotEndSessions_when_PasswordResetFails() {
         doThrow(new InternalServerErrorException("falhou")).when(userResource).resetPassword(any());
-        when(userFindPort.findIdByUsername(anyString())).thenReturn(KEYCLOAK_ID);
+        when(userFindPort.findIdByLogin(anyString())).thenReturn(KEYCLOAK_ID);
 
         assertThatThrownBy(() -> new UserInitialPasswordService(identityProvider, userFindPort)
                 .setInitialPassword("agronomo", NEW_PASSWORD)).isInstanceOf(RuntimeException.class);

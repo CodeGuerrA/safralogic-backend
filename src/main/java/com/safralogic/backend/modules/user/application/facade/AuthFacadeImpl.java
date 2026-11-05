@@ -44,8 +44,9 @@ public class AuthFacadeImpl implements AuthFacade {
             return new AuthLoginResult.Success(tokens.accessToken(), tokens.refreshToken(), tokens.expiresIn());
         } catch (UserBusinessException ex) {
             if (ex.getUserErrorCode() == UserErrorCode.MANDATORY_PASSWORD_CHANGE) {
-                log.info("Facade: Senha temporária detectada, buscando userId para username: {}", username);
-                String userId = userFindPort.findIdByUsername(username);
+                log.info("Facade: Senha temporária detectada, buscando userId");
+                log.debug("Login informado: {}", username); // PII: login só em debug, conforme Pilar 8
+                String userId = userFindPort.findIdByLogin(username);
                 return new AuthLoginResult.PasswordChangeRequired(userId);
             }
             throw ex;

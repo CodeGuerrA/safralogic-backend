@@ -16,5 +16,6 @@ public interface UserFindPort {
 
     List<String> findUsernamesByBaseUsername(String baseUsername);
 
-    String findIdByUsername(String username);
+    /** Resolve o keycloakId pelo login digitado (usuário ou e-mail, sem diferenciar maiúsculas). */
+    String findIdByLogin(String login);
 }

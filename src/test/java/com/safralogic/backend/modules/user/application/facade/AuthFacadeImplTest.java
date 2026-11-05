@@ -64,7 +64,7 @@ class AuthFacadeImplTest {
                         UserErrorCode.MANDATORY_PASSWORD_CHANGE,
                         "Senha temporária",
                         "user"));
-        when(userFindPort.findIdByUsername("user")).thenReturn("keycloak-uuid-123");
+        when(userFindPort.findIdByLogin("user")).thenReturn("keycloak-uuid-123");
 
         // Act
         AuthLoginResult result = authFacade.login("user", "temp", false);
