@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
-import com.safralogic.backend.modules.operation.application.exception.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;

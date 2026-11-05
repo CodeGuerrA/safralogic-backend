@@ -14,7 +14,7 @@ import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.modules.visit.application.exception.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;

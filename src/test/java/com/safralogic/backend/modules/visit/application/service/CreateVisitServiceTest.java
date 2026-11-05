@@ -23,7 +23,7 @@ import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.modules.visit.application.exception.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
@@ -159,7 +159,7 @@ class CreateVisitServiceTest {
         when(visitFindPort.findByUsuarioIdAndClientRequestId(userId, clientRequestId))
                 .thenReturn(Optional.empty(), Optional.of(winner));
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
-        when(savePort.save(any(Visit.class))).thenThrow(new DuplicateClientRequestException());
+        when(savePort.save(any(Visit.class))).thenThrow(new DuplicateClientRequestException(null));
 
         CreateVisitResult result = service.execute(requestWithClientId(1L));
 
@@ -172,7 +172,7 @@ class CreateVisitServiceTest {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
         when(visitFindPort.findByUsuarioIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
-        when(savePort.save(any(Visit.class))).thenThrow(new DuplicateClientRequestException());
+        when(savePort.save(any(Visit.class))).thenThrow(new DuplicateClientRequestException(null));
 
         assertThatThrownBy(() -> service.execute(requestWithClientId(1L)))
                 .isInstanceOfSatisfying(VisitBusinessException.class, e -> {

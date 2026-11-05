@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapperImpl;
-import com.safralogic.backend.modules.visit.application.exception.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.shared.sync.IfMatchPrecondition;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;

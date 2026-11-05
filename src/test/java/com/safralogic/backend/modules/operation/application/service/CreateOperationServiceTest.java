@@ -26,7 +26,7 @@ import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
-import com.safralogic.backend.modules.operation.application.exception.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -194,7 +194,7 @@ class CreateOperationServiceTest {
         Operation winner = Operation.builder().id(55L).fieldId(1L).clientRequestId(clientRequestId).build();
         when(findPort.findByCreatorAndClientRequestId("user-1", clientRequestId))
                 .thenReturn(Optional.empty(), Optional.of(winner));
-        when(savePort.save(any(Operation.class))).thenThrow(new DuplicateClientRequestException());
+        when(savePort.save(any(Operation.class))).thenThrow(new DuplicateClientRequestException(null));
 
         CreateOperationResult result = service.execute(requestWithClientId(1L));
 

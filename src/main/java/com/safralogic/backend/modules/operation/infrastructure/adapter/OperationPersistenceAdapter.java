@@ -3,12 +3,10 @@ package com.safralogic.backend.modules.operation.infrastructure.adapter;
 import java.util.List;
 import java.util.Optional;
 
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.operation.application.exception.DuplicateClientRequestException;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -19,6 +17,8 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.Operat
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
 
+import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.shared.sync.IfMatchPrecondition;
 import com.safralogic.backend.shared.util.BrazilDateTime;
 import com.safralogic.backend.shared.sync.PreconditionFailedException;
@@ -58,7 +58,7 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
         } catch (PreconditionFailedException e) {
             throw e;
         } catch (DataAccessException e) {
-            if (violatesClientRequestConstraint(e)) {
+            if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
                 log.info("Envio repetido barrado pela constraint: createdBy={}", operation.getCreatedBy());
                 throw new DuplicateClientRequestException(e);
             }
@@ -77,16 +77,6 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
             repository.lockById(operation.getId())
                     .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
         }
-    }
-
-    private static boolean violatesClientRequestConstraint(Throwable error) {
-        for (Throwable t = error; t != null; t = t.getCause()) {
-            if (t instanceof ConstraintViolationException cve && cve.getConstraintName() != null
-                    && cve.getConstraintName().toLowerCase().contains(CLIENT_REQUEST_CONSTRAINT)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @Override

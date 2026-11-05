@@ -1,11 +1,9 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
 
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.visit.application.exception.DuplicateClientRequestException;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
@@ -14,6 +12,8 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepos
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapper;
 
+import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.shared.sync.IfMatchPrecondition;
 import com.safralogic.backend.shared.sync.PreconditionFailedException;
 
@@ -50,7 +50,7 @@ public class VisitPersistenceAdapter implements VisitSavePort {
             VisitJpaEntity saved = repository.saveAndFlush(jpaEntity);
             return mapper.toDomainEntity(saved);
         } catch (DataIntegrityViolationException e) {
-            if (violatesClientRequestConstraint(e)) {
+            if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
                 log.info("Envio repetido barrado pela constraint: usuarioId={}", visit.getUsuarioId());
                 throw new DuplicateClientRequestException(e);
             }
@@ -65,15 +65,5 @@ public class VisitPersistenceAdapter implements VisitSavePort {
                     "Erro ao salvar visita", e);
         }
     }
-
-
-    private static boolean violatesClientRequestConstraint(Throwable error) {
-        for (Throwable t = error; t != null; t = t.getCause()) {
-            if (t instanceof ConstraintViolationException cve && cve.getConstraintName() != null
-                    && cve.getConstraintName().toLowerCase().contains(CLIENT_REQUEST_CONSTRAINT)) {
-                return true;
-            }
-        }
-        return false;
-    }
 }
+
