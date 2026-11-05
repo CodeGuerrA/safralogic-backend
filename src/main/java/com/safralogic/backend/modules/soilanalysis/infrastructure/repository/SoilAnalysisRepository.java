@@ -17,6 +17,9 @@ import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.ent
 public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEntity, Long> {
 
     /** A chave do PDF no MinIO; findFirst porque a coluna não tem UNIQUE. */
+    /** Sempre restrita a quem enviou: o UUID sozinho nunca localiza o laudo de outra pessoa. */
+    Optional<SoilAnalysisJpaEntity> findByCreatedByAndClientRequestId(String createdBy, java.util.UUID clientRequestId);
+
     Optional<SoilAnalysisJpaEntity> findFirstByObjectKey(String objectKey);
 
     Page<SoilAnalysisJpaEntity> findAllByCycleId(Long cycleId, Pageable pageable);

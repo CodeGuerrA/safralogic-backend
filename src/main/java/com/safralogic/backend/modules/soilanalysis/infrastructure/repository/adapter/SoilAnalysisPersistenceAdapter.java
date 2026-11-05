@@ -22,6 +22,9 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSaveP
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisPersistenceMapper;
 
+import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -36,6 +39,8 @@ public class SoilAnalysisPersistenceAdapter
     private static final List<ConsistencyStatus> SUSPECT = List.of(ConsistencyStatus.DIVERGENT,
             ConsistencyStatus.OUT_OF_RANGE);
 
+    private static final String CLIENT_REQUEST_CONSTRAINT = "uk_soil_analyses_created_by_client_request";
+
     private final SoilAnalysisRepository repository;
     private final SoilAnalysisPersistenceMapper mapper;
 
@@ -43,8 +48,12 @@ public class SoilAnalysisPersistenceAdapter
     public SoilAnalysis save(SoilAnalysis soilAnalysis) {
         log.debug("Persistindo análise de solo: fieldId={}", soilAnalysis.getFieldId());
         try {
-            return mapper.toDomainEntity(repository.save(mapper.toJpaEntity(soilAnalysis)));
+            return mapper.toDomainEntity(repository.saveAndFlush(mapper.toJpaEntity(soilAnalysis)));
         } catch (Exception e) {
+            if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
+                log.info("Envio repetido barrado pela constraint: createdBy={}", soilAnalysis.getCreatedBy());
+                throw new DuplicateClientRequestException(e);
+            }
             log.error("Erro ao salvar análise de solo: {}", e.getMessage(), e);
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED,
                     "Erro ao salvar análise de solo", e);
@@ -59,6 +68,18 @@ public class SoilAnalysisPersistenceAdapter
             log.error("Erro ao buscar análise de solo pela chave do PDF", e);
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
                     "Erro ao buscar análise de solo pela chave do PDF", e);
+        }
+    }
+
+    @Override
+    public Optional<SoilAnalysis> findByCreatorAndClientRequestId(String createdBy, java.util.UUID clientRequestId) {
+        try {
+            return repository.findByCreatedByAndClientRequestId(createdBy, clientRequestId)
+                    .map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro ao buscar análise de solo por clientRequestId", e);
+            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
+                    "Erro ao buscar análise de solo por identificador de envio", e);
         }
     }
 
