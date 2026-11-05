@@ -24,6 +24,14 @@ public class AgriculturalLibrary {
     private String userId;
     private boolean active = true;
     private LocalDateTime deactivatedAt;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    /** Construtor sem as datas de gravação, que só a persistência preenche. */
+    public AgriculturalLibrary(Long id, String name, AgriculturalLibraryType type, String userId, boolean active,
+            LocalDateTime deactivatedAt) {
+        this(id, name, type, userId, active, deactivatedAt, null, null);
+    }
 
     public void update(String name, AgriculturalLibraryType type) {
         this.name = name;

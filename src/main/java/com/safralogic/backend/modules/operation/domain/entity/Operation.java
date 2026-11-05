@@ -68,6 +68,10 @@ public class Operation {
 
     private LocalDateTime deactivatedAt;
 
+    /** Datas de gravação, preenchidas pela persistência; nulas em operação antiga ainda sem preenchimento. */
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
     public boolean isFromField(Long fieldId) {
         return this.fieldId != null && this.fieldId.equals(fieldId);
     }

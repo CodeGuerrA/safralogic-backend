@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.operation.infrastructure.repository.entity;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -111,4 +113,22 @@ public class OperationJpaEntity {
 
     @Column(name = "deactivated_at")
     private LocalDateTime deactivatedAt;
+
+    // Anuláveis: com ddl-auto=update a coluna entra sem reescrever a tabela. O feed de sincronização
+    // lê COALESCE(updated_at, created_at), então linha antiga sem data usa o preenchimento em SQL (docs/sql).
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = nowDateTime();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = nowDateTime();
+    }
 }

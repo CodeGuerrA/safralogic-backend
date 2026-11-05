@@ -14,5 +14,6 @@ public record SoilAnalysisResponse(
         @Schema(description = "Estado da leitura automática do laudo", example = "EXTRACTED") String extractionStatus,
         @Schema(description = "Laboratório emissor, quando o laudo informa") String labName,
         @Schema(description = "Quando um agrônomo revisou os valores lidos; ausente se não houve revisão") LocalDateTime reviewedAt,
-        @Schema(description = "Data e hora de criação") LocalDateTime createdAt
+        @Schema(description = "Data e hora de criação") LocalDateTime createdAt,
+        @Schema(description = "Data e hora da última alteração; ausente se nunca alterado", nullable = true) LocalDateTime updatedAt
 ) {}
