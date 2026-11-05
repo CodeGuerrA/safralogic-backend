@@ -3,6 +3,9 @@ package com.safralogic.backend.modules.reports.infrastructure.repository.adapter
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.reports.domain.entity.Report;
@@ -40,6 +43,12 @@ public class ReportPersistenceAdapter implements ReportSavePort, ReportListPort,
         return repository.findAllByGeneratedByOrderByCreatedAtDesc(generatedBy).stream()
                 .map(mapper::toDomainEntity)
                 .toList();
+    }
+
+    @Override
+    public Page<Report> listByOwner(String generatedBy, Pageable pageable) {
+        log.debug("Listando relatórios do usuário, página {}", pageable.getPageNumber());
+        return repository.findAllByGeneratedBy(generatedBy, pageable).map(mapper::toDomainEntity);
     }
 
     @Override

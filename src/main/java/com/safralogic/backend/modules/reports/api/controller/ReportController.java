@@ -6,7 +6,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.io.InputStreamResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 
 import jakarta.validation.Valid;
 
@@ -88,6 +93,15 @@ public class ReportController {
                 .toList();
 
         return ResponseEntity.ok(reports);
+    }
+
+    @GetMapping("/paged")
+    @Operation(summary = "Histórico de relatórios paginado", description = "Página do histórico do usuário autenticado, 20 por página, do mais recente para o mais antigo. Rota nova, feita para o app: GET /reports segue devolvendo a lista inteira para o web.")
+    public ResponseEntity<Page<ReportResponseDTO>> listReportsPaged(
+            @ParameterObject @PageableDefault(size = 20, sort = { "createdAt", "id" }, direction = Sort.Direction.DESC) Pageable pageable,
+            @AuthenticationPrincipal Jwt jwt) {
+        // O dono entra na consulta (generated_by), não numa conferência depois de carregar.
+        return ResponseEntity.ok(reportListPort.listByOwner(jwt.getSubject(), pageable).map(ReportResponseDTO::from));
     }
 
     @GetMapping("/{id}/pdf")

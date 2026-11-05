@@ -14,7 +14,9 @@ import lombok.*;
 @Entity
 @Table(name = "reports", indexes = {
         @Index(name = "idx_reports_generated_by", columnList = "generated_by"),
-        @Index(name = "idx_reports_field_id", columnList = "field_id")
+        @Index(name = "idx_reports_field_id", columnList = "field_id"),
+        // Casa com o ORDER BY do histórico paginado (dono, mais recente primeiro, desempate por id).
+        @Index(name = "idx_reports_generated_by_created_at", columnList = "generated_by, created_at, id")
 })
 @Getter
 @Setter
