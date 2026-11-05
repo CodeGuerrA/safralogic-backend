@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.cycle.infrastructure.repository.adapter;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
@@ -37,6 +38,19 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort {
             log.error("Erro ao buscar ciclo: id={}, erro={}", id, e.getMessage(), e);
             throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
                     "Erro ao buscar ciclo por ID", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Cycle> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId) {
+        try {
+            return repository.findByCreatedByAndClientRequestId(createdBy, clientRequestId)
+                    .map(mapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar ciclo por clientRequestId: erro={}", e.getMessage(), e);
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
+                    "Erro ao buscar ciclo por identificador de envio", e);
         }
     }
 

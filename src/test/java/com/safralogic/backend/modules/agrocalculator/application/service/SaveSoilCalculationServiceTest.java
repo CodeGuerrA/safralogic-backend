@@ -69,6 +69,9 @@ class SaveSoilCalculationServiceTest {
     private SoilCalculationSavePort savePort;
 
     @Mock
+    private com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationFindPort findPort;
+
+    @Mock
     private SoilAnalysisModuleFacade soilAnalysisModuleFacade;
 
     @Spy
@@ -440,5 +443,44 @@ class SaveSoilCalculationServiceTest {
 
         assertThatThrownBy(() -> service.saveLiming(7L, limingRequest(), CalculationOrigin.manual(30L), "user-1"))
                 .isInstanceOf(AgroCalculationBusinessException.class);
+    }
+
+    // ---- app offline: clientRequestId (Onda 1c) ----
+
+    private final java.util.UUID key = java.util.UUID.fromString("0b9d2c1e-6f64-4a53-8d1b-2a1f3c4d5e6f");
+
+    @Test
+    void saveSmpLiming_comChaveJaGravada_devolveOCalculoDaPrimeiraVezSemGravarOutro() {
+        var first = com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation.builder()
+                .id(55L).fieldId(7L).createdBy("ana").clientRequestId(key).build();
+        when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(java.util.Optional.of(first));
+
+        var result = service.saveSmpLiming(7L, smpRequest(), CalculationOrigin.manual(null, key), "ana");
+
+        assertThat(result).isSameAs(first);
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void saveSmpLiming_comChaveGastaEmOutroTalhao_responde409() {
+        var first = com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation.builder()
+                .id(55L).fieldId(99L).createdBy("ana").clientRequestId(key).build();
+        when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(java.util.Optional.of(first));
+
+        assertThatThrownBy(() -> service.saveSmpLiming(7L, smpRequest(), CalculationOrigin.manual(null, key), "ana"))
+                .isInstanceOf(com.safralogic.backend.shared.sync.ClientRequestConflictException.class);
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void saveSmpLiming_comChaveNova_gravaComAChaveEORecalculoDoServidor() {
+        when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(java.util.Optional.empty());
+        when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var saved = service.saveSmpLiming(7L, smpRequest(), CalculationOrigin.manual(null, key), "ana");
+
+        assertThat(saved.getClientRequestId()).isEqualTo(key);
+        assertThat(saved.getCreatedBy()).isEqualTo("ana");
+        assertThat(saved.getResult()).isNotEmpty(); // o resultado é sempre o recalculado, nunca o do cliente
     }
 }

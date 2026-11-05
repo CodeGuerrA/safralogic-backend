@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.cycle.application.service;
 
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
@@ -19,6 +20,9 @@ import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 
+import com.safralogic.backend.shared.sync.ClientClock;
+import com.safralogic.backend.shared.sync.IdempotentCreation;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -33,12 +37,26 @@ public class CreateCycleService {
 
     private final GenerateCycleName generateCycleName;
 
+    /**
+     * Inicia a safra. Com clientRequestId a criação é idempotente por usuário: o reenvio devolve a
+     * safra da primeira vez (a checagem "já existe safra ativa" vem depois, senão o próprio reenvio
+     * seria recusado); mesma chave em outro talhão é 409. Fica sem @Transactional de propósito (ver
+     * IdempotentCreation).
+     */
     public Cycle execute(CreateCycleDomainRequest request) {
         log.info("Iniciando criacao de ciclo: fieldId={}", request.fieldId());
 
         Field field = fieldFindPort.findById(request.fieldId())
                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                         "Talhão não encontrado", request.fieldId()));
+
+        return IdempotentCreation.run(request.clientRequestId(),
+                () -> findPort.findByCreatorAndClientRequestId(request.userId(), request.clientRequestId()),
+                existing -> existing.isFromField(request.fieldId()),
+                () -> create(request, field)).value();
+    }
+
+    private Cycle create(CreateCycleDomainRequest request, Field field) {
 
         if (field.getCurrentCrop() == null || field.getCurrentCrop().isBlank()) {
             throw new CycleBusinessException(CycleErrorCode.CYCLE_FIELD_HAS_NO_CROP,
@@ -50,7 +68,10 @@ public class CreateCycleService {
                     "Já existe ciclo ativo para o talhão: fieldId=" + request.fieldId());
         });
 
-        LocalDate now = nowDate();
+        // Data do campo (app offline, F8): a safra começou no dia em que a pessoa a iniciou, não no do envio.
+        LocalDate now = request.startedOn() != null
+                ? ClientClock.requireNotFarFuture(request.startedOn(), "startedOn", Instant.now())
+                : nowDate();
         String name = generateCycleName.generate(field.getCurrentCrop(), now);
 
         Cycle newCycle = Cycle.builder()
@@ -59,6 +80,8 @@ public class CreateCycleService {
                 .culture(field.getCurrentCrop())
                 .startDate(now)
                 .status(CycleStatus.ACTIVE)
+                .createdBy(request.userId())
+                .clientRequestId(request.clientRequestId())
                 .build();
 
         Cycle saved = savePort.save(newCycle);

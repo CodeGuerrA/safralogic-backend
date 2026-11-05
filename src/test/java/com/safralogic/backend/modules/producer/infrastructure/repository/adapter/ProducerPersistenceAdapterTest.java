@@ -27,7 +27,8 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.
 @DataJpaTest
 @Import({ SafraLogicBackendApplication.class,
         ProducerPersistenceAdapter.class, ProducerQueryAdapter.class,
-        ProducerPersistenceMapperImpl.class, ProducerMapperDetailsImpl.class })
+        ProducerPersistenceMapperImpl.class, ProducerMapperDetailsImpl.class,
+        com.safralogic.backend.shared.sync.IfMatchPrecondition.class })
 class ProducerPersistenceAdapterTest {
 
     @Autowired

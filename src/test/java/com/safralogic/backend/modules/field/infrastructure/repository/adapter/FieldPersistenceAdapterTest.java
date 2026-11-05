@@ -23,7 +23,8 @@ import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
 @DataJpaTest
-@Import({ FieldPersistenceAdapter.class, FieldPersistenceMapperImpl.class })
+@Import({ FieldPersistenceAdapter.class, FieldPersistenceMapperImpl.class,
+        com.safralogic.backend.shared.sync.IfMatchPrecondition.class })
 class FieldPersistenceAdapterTest {
 
     @Autowired

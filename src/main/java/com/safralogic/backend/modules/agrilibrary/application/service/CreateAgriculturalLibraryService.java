@@ -4,7 +4,10 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.agrilibrary.domain.dto.CreateAgriLibraryDomainRequest;
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
+import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
 import com.safralogic.backend.modules.agrilibrary.domain.port.SaveAgriLibraryPort;
+
+import com.safralogic.backend.shared.sync.IdempotentCreation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CreateAgriculturalLibraryService {
 
     private final SaveAgriLibraryPort savePort;
+    private final FindAgriLibraryPort findPort;
 
     /**
      * Cria um novo item na biblioteca e persiste no banco.
@@ -29,12 +33,19 @@ public class CreateAgriculturalLibraryService {
         log.info("Iniciando criacao de item na biblioteca: name={}, type={}, userId={}",
                 request.name(), request.type(), request.userId());
 
-        AgriculturalLibrary entity = new AgriculturalLibrary();
-        entity.setName(request.name());
-        entity.setType(request.type());
-        entity.setUserId(request.userId());
-
-        AgriculturalLibrary saved = savePort.save(entity);
+        // Com clientRequestId o reenvio devolve o item da primeira vez; com nome ou tipo diferentes, 409.
+        // Sem @Transactional de propósito (ver IdempotentCreation).
+        AgriculturalLibrary saved = IdempotentCreation.run(request.clientRequestId(),
+                () -> findPort.findByUserIdAndClientRequestId(request.userId(), request.clientRequestId()),
+                existing -> existing.getName().equals(request.name()) && existing.getType() == request.type(),
+                () -> {
+                    AgriculturalLibrary entity = new AgriculturalLibrary();
+                    entity.setName(request.name());
+                    entity.setType(request.type());
+                    entity.setUserId(request.userId());
+                    entity.setClientRequestId(request.clientRequestId());
+                    return savePort.save(entity);
+                }).value();
 
         log.info("Item criado na biblioteca com sucesso: id={}, name={}", saved.getId(), saved.getName());
         return saved;

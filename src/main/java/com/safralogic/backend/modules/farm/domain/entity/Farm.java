@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.farm.domain.entity;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -48,6 +49,13 @@ public class Farm {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime deactivatedAt;
+
+    /** Identificador de envio do app offline (idempotência da criação, por usuário); nulo no web. */
+    private UUID clientRequestId;
+
+    public boolean isFromProducer(Long producerId) {
+        return this.producerId != null && this.producerId.equals(producerId);
+    }
 
     /**
      * Atualiza os dados da fazenda.

@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.soilanalysis.application.facade;
 
+import java.util.UUID;
+
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.List;
@@ -24,6 +26,12 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit
 public interface SoilAnalysisModuleFacade {
 
     SoilAnalysis upload(Long fieldId, MultipartFile file, String userId);
+
+    /**
+     * Upload do app, com identificador de envio: o reenvio devolve o laudo da primeira vez, sem subir o
+     * arquivo de novo nem disparar outra leitura por IA. A posse do talhão é conferida antes.
+     */
+    SoilAnalysis upload(Long fieldId, MultipartFile file, String userId, UUID clientRequestId);
 
     SoilAnalysis findById(Long id, String userId);
 

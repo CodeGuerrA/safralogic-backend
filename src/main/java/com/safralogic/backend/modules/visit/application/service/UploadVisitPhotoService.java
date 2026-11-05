@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.visit.application.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -35,6 +36,15 @@ public class UploadVisitPhotoService {
     private final VisitPhotoValidator photoValidator;
 
     public Visit execute(Long visitId, MultipartFile file) {
+        return execute(visitId, file, null);
+    }
+
+    /**
+     * Com clientPhotoId a chave do objeto é derivada dele e da visita: o reenvio cai na mesma chave e,
+     * se a visita já a lista, volta sem subir de novo nem duplicar. Sem ele, cada envio é uma foto nova.
+     * A chave leva o id da visita para um UUID repetido nunca alcançar o objeto de outra visita.
+     */
+    public Visit execute(Long visitId, MultipartFile file, UUID clientPhotoId) {
         log.info("Upload de foto para visita: visitId={}", visitId);
 
         Visit visit = findPort.findById(visitId)
@@ -50,7 +60,13 @@ public class UploadVisitPhotoService {
                     objectMapper.readValue(fotosJson, new TypeReference<List<String>>() {
                     }));
 
-            String objectKey = ObjectKeyUtils.generatePhoto(StorageFolder.FOTOS, "foto." + format.getExtension());
+            String objectKey = clientPhotoId == null
+                    ? ObjectKeyUtils.generatePhoto(StorageFolder.FOTOS, "foto." + format.getExtension())
+                    : StorageFolder.FOTOS.prefix() + "v" + visitId + "-" + clientPhotoId + "." + format.getExtension();
+            if (clientPhotoId != null && fotos.contains(objectKey)) {
+                log.info("Foto repetida (clientPhotoId): visitId={}, devolvendo a visita como está", visitId);
+                return visit;
+            }
             storageUploadPort.upload(file.getBytes(), format.getMimeType(), objectKey);
 
             fotos.add(objectKey);

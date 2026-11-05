@@ -44,6 +44,8 @@ class UploadSoilAnalysisServiceTest {
         @Mock
         private SoilAnalysisSavePort savePort;
         @Mock
+        private com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisFindPort findPort;
+        @Mock
         private StorageUploadPort storageUploadPort;
         @Mock
         private CycleFindPort cycleFindPort;
@@ -180,5 +182,75 @@ class UploadSoilAnalysisServiceTest {
                 assertThat(chaves.getAllValues().get(0))
                                 .isNotEqualTo(chaves.getAllValues().get(1));
                 assertThat(chaves.getAllValues()).allMatch(k -> k.endsWith("analise.pdf"));
+        }
+
+        // ---- app offline: clientRequestId (Onda 1c) ----
+
+        private final java.util.UUID key = java.util.UUID.fromString("0b9d2c1e-6f64-4a53-8d1b-2a1f3c4d5e6f");
+
+        private MultipartFile plainFile() {
+                return new MockMultipartFile("file", "analise.pdf", "application/pdf", new byte[] { 1, 2, 3 });
+        }
+
+        @Test
+        @DisplayName("Reenvio com a mesma chave devolve o laudo da primeira vez, sem subir o arquivo nem disparar a leitura por IA")
+        void should_returnTheExistingReport_withoutUploadingNorPublishing_when_theKeyWasAlreadyUsed()
+                        throws Exception {
+                SoilAnalysis first = SoilAnalysis.builder().id(5L).fieldId(10L).createdBy("ana").clientRequestId(key)
+                                .build();
+                when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(Optional.of(first));
+
+                SoilAnalysis result = service.execute(10L, plainFile(), "ana", key);
+
+                assertThat(result).isSameAs(first);
+                verify(storageUploadPort, never()).upload(any(), any(), any());
+                verify(savePort, never()).save(any());
+                verify(eventPublisher, never()).publishEvent(any(Object.class));
+        }
+
+        @Test
+        @DisplayName("A mesma chave em outro talhão responde 409 e não sobe nada")
+        void should_answer409_when_theKeyBelongsToAReportOfAnotherField() throws Exception {
+                SoilAnalysis first = SoilAnalysis.builder().id(5L).fieldId(99L).createdBy("ana").clientRequestId(key)
+                                .build();
+                when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(Optional.of(first));
+
+                org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.execute(10L, plainFile(), "ana", key))
+                                .isInstanceOf(com.safralogic.backend.shared.sync.ClientRequestConflictException.class);
+                verify(storageUploadPort, never()).upload(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Quem perde a corrida devolve o vencedor e não dispara outra leitura por IA")
+        void should_returnTheWinner_andNotPublish_when_aSimultaneousRequestWinsTheRace() throws Exception {
+                SoilAnalysis winner = SoilAnalysis.builder().id(6L).fieldId(10L).createdBy("ana").clientRequestId(key)
+                                .build();
+                when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(Optional.empty(),
+                                Optional.of(winner));
+                when(cycleFindPort.findActiveByFieldId(10L)).thenReturn(Optional.of(Cycle.builder().id(20L).build()));
+                when(savePort.save(any()))
+                                .thenThrow(new com.safralogic.backend.shared.sync.DuplicateClientRequestException(null));
+
+                SoilAnalysis result = service.execute(10L, mockFile(), "ana", key);
+
+                assertThat(result).isSameAs(winner);
+                verify(eventPublisher, never()).publishEvent(any(Object.class));
+        }
+
+        @Test
+        @DisplayName("Com a chave nova grava dono e chave, e dispara a leitura uma vez")
+        void should_storeOwnerAndKey_andPublishOnce_when_theKeyIsNew() throws Exception {
+                when(findPort.findByCreatorAndClientRequestId("ana", key)).thenReturn(Optional.empty());
+                when(cycleFindPort.findActiveByFieldId(10L)).thenReturn(Optional.of(Cycle.builder().id(20L).build()));
+                when(savePort.save(any())).thenAnswer(inv -> {
+                        SoilAnalysis in = inv.getArgument(0);
+                        return in.toBuilder().id(7L).build();
+                });
+
+                SoilAnalysis result = service.execute(10L, mockFile(), "ana", key);
+
+                assertThat(result.getCreatedBy()).isEqualTo("ana");
+                assertThat(result.getClientRequestId()).isEqualTo(key);
+                verify(eventPublisher).publishEvent(any(Object.class));
         }
 }

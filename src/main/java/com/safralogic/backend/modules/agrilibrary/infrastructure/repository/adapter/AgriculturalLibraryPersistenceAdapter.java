@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.util.List;
@@ -20,6 +21,10 @@ import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.Agri
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.entity.AgriculturalLibraryJpaEntity;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapper;
 
+import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.IfMatchPrecondition;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -35,8 +40,11 @@ public class AgriculturalLibraryPersistenceAdapter
         implements SaveAgriLibraryPort, FindAgriLibraryPort, DeleteAgriLibraryPort, ListAgriLibraryPort,
         UpdateAgriLibraryPort {
 
+    private static final String CLIENT_REQUEST_CONSTRAINT = "uk_agri_library_user_client_request";
+
     private final AgriculturalLibraryRepository repository;
     private final AgriculturalLibraryPersistenceMapper persistenceMapper;
+    private final IfMatchPrecondition ifMatch;
 
     @Override
     @Transactional
@@ -44,9 +52,13 @@ public class AgriculturalLibraryPersistenceAdapter
         log.debug("Persistindo item na biblioteca agricola: name={}, userId={}", entity.getName(), entity.getUserId());
         try {
             AgriculturalLibraryJpaEntity jpaEntity = persistenceMapper.toJpaEntity(entity);
-            AgriculturalLibraryJpaEntity saved = repository.save(jpaEntity);
+            AgriculturalLibraryJpaEntity saved = repository.saveAndFlush(jpaEntity); // a constraint estoura aqui
             return persistenceMapper.toDomainEntity(saved);
         } catch (DataAccessException e) {
+            if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
+                log.info("Envio repetido barrado pela constraint: userId={}", entity.getUserId());
+                throw new DuplicateClientRequestException(e);
+            }
             log.error("Erro ao salvar item na biblioteca: erro={}", e.getMessage(), e);
             throw new AgriLibraryBusinessException(
                     AgriLibraryErrorCode.AGRILIBRARY_CREATION_FAILED,
@@ -61,8 +73,12 @@ public class AgriculturalLibraryPersistenceAdapter
     public AgriculturalLibrary update(AgriculturalLibrary entity) {
         log.debug("Atualizando item na biblioteca agricola: id={}, name={}", entity.getId(), entity.getName());
         try {
+            // PUT com If-Match: trava a linha e confere a versão na mesma transação da gravação.
+            repository.lockByIdAndUserId(entity.getId(), entity.getUserId())
+                    .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
             AgriculturalLibraryJpaEntity jpaEntity = persistenceMapper.toJpaEntity(entity);
-            AgriculturalLibraryJpaEntity saved = repository.save(jpaEntity);
+            // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
+            AgriculturalLibraryJpaEntity saved = repository.saveAndFlush(jpaEntity);
             return persistenceMapper.toDomainEntity(saved);
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar item na biblioteca: id={}, erro={}", entity.getId(), e.getMessage(), e);
@@ -84,6 +100,19 @@ public class AgriculturalLibraryPersistenceAdapter
             log.error("Erro na busca de item da biblioteca: id={}, erro={}", id, e.getMessage(), e);
             throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,
                     "Erro ao buscar item na biblioteca", id, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<AgriculturalLibrary> findByUserIdAndClientRequestId(String userId, UUID clientRequestId) {
+        try {
+            return repository.findByUserIdAndClientRequestId(userId, clientRequestId)
+                    .map(persistenceMapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro na busca de item da biblioteca por clientRequestId: erro={}", e.getMessage(), e);
+            throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,
+                    "Erro ao buscar item na biblioteca por identificador de envio", null, e);
         }
     }
 

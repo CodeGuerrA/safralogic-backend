@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.soilanalysis.api.controller;
 import java.io.InputStream;
 import java.util.List;
 
+import java.util.UUID;
+
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -57,10 +59,11 @@ public class SoilAnalysisController {
     public ResponseEntity<SoilAnalysisResponse> upload(
             @Parameter(description = "ID do talhão", required = true) @PathVariable Long fieldId,
             @RequestParam("file") MultipartFile file,
+            @Parameter(description = "Identificador de envio gerado pelo app (UUID), opcional. Reenviar o mesmo valor não cria outro laudo nem dispara outra leitura por IA: devolve o já criado, com a mesma resposta da primeira vez. Vale por usuário; em outro talhão responde 409.") @RequestParam(value = "clientRequestId", required = false) UUID clientRequestId,
             @AuthenticationPrincipal Jwt jwt) {
 
         log.info("Upload de análise de solo: fieldId={}, fileName={}", fieldId, file.getOriginalFilename());
-        SoilAnalysis saved = facade.upload(fieldId, file, jwt.getSubject());
+        SoilAnalysis saved = facade.upload(fieldId, file, jwt.getSubject(), clientRequestId);
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(saved));
     }
 

@@ -4,10 +4,13 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
 import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
+
+import com.safralogic.backend.shared.sync.IdempotentCreation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +26,7 @@ public class CreateFarmService {
 
     private final FarmSavePort savePort;
     private final ProducerFindPort producerFindPort;
+    private final FarmFindPort findPort;
 
     /**
      * Cria uma nova fazenda e persiste no banco de dados.
@@ -38,15 +42,20 @@ public class CreateFarmService {
                 .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND,
                         "Produtor não encontrado", request.producerId()));
 
-        Farm farm = Farm.builder()
-                .name(request.name())
-                .city(request.city())
-                .state(request.state())
-                .producerId(request.producerId())
-                .userId(request.userId())
-                .build();
-
-        Farm savedFarm = savePort.save(farm);
+        // Com clientRequestId o reenvio devolve a fazenda da primeira vez; em outro produtor, 409.
+        // Sem @Transactional de propósito (ver IdempotentCreation).
+        Farm savedFarm = IdempotentCreation.run(request.clientRequestId(),
+                () -> findPort.findByUserIdAndClientRequestId(request.userId(), request.clientRequestId()),
+                existing -> existing.isFromProducer(request.producerId()),
+                () -> savePort.save(Farm.builder()
+                        .name(request.name())
+                        .city(request.city())
+                        .state(request.state())
+                        .producerId(request.producerId())
+                        .userId(request.userId())
+                        .clientRequestId(request.clientRequestId())
+                        .build()))
+                .value();
 
         log.info("Fazenda criada com sucesso: id={}, producerId={}", savedFarm.getId(), savedFarm.getProducerId());
         return savedFarm;

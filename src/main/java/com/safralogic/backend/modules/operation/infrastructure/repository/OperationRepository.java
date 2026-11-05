@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -28,6 +29,22 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        Optional<OperationJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
        List<OperationJpaEntity> findByFieldId(Long fieldId);
+
+       /**
+        * Quantas operações EXCLUÍDAS deste id o usuário pode restaurar. Nativa porque o @SQLRestriction
+        * esconde as linhas inativas de todo JPQL; o dono é filtrado aqui, na mesma consulta, pelo talhão
+        * (que precisa estar ativo) e pela fazenda dele.
+        */
+       @Query(value = "SELECT COUNT(*) FROM operations o JOIN fields f ON f.id = o.field_id "
+                      + "JOIN farms fa ON fa.id = f.farm_id "
+                      + "WHERE o.id = :id AND o.active = false AND f.active = true AND fa.active = true "
+                      + "AND fa.user_id = :userId", nativeQuery = true)
+       long countRestorable(@Param("id") Long id, @Param("userId") String userId);
+
+       /** Sem updated_at ainda: a coluna chega com a Onda 1a (feat/sync-dados); o integrador acrescenta lá. */
+       @Modifying(flushAutomatically = true, clearAutomatically = true)
+       @Query(value = "UPDATE operations SET active = true, deactivated_at = NULL WHERE id = :id AND active = false", nativeQuery = true)
+       int reactivate(@Param("id") Long id);
 
        /** Só operações ativas (@SQLRestriction); sempre restrita ao usuário que enviou. */
        Optional<OperationJpaEntity> findByCreatedByAndClientRequestId(String createdBy, UUID clientRequestId);

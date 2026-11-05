@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.reports.application.service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.http.MediaType;
@@ -7,10 +8,14 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
+import com.safralogic.backend.modules.reports.domain.port.ReportFindPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportSavePort;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
 import com.safralogic.backend.modules.storage.domain.util.StorageFolder;
+
+import com.safralogic.backend.shared.sync.ClientRequestConflictException;
+import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +36,27 @@ public class StoreGeneratedReportService {
 
     private final StorageUploadPort storageUploadPort;
     private final ReportSavePort reportSavePort;
+    private final ReportFindPort reportFindPort;
+
+    /**
+     * O relatório que este usuário já gerou com o clientRequestId do pedido, se houver. Chamado ANTES
+     * de montar o PDF e de chamar a IA: o reenvio não paga a geração duas vezes. A busca é sempre do
+     * dono; a mesma chave em outro talhão é 409.
+     */
+    public Optional<Report> findReplay(ReportRequestDTO request, String userId) {
+        if (request.getClientRequestId() == null) {
+            return Optional.empty();
+        }
+        return reportFindPort.findByOwnerAndClientRequestId(userId, request.getClientRequestId())
+                .map(existing -> sameTargetOrConflict(existing, request));
+    }
+
+    private Report sameTargetOrConflict(Report existing, ReportRequestDTO request) {
+        if (!existing.isFromField(request.getFieldIds().get(0))) {
+            throw new ClientRequestConflictException(request.getClientRequestId());
+        }
+        return existing;
+    }
 
     public Report archive(ReportRequestDTO request, byte[] pdfContent, String fileName, String userId,
             String userName) {
@@ -55,9 +81,19 @@ public class StoreGeneratedReportService {
                 .objectKey(objectKey)
                 .generatedBy(userId)
                 .generatedByName(userName)
+                .clientRequestId(request.getClientRequestId())
                 .build();
 
-        Report saved = reportSavePort.save(report);
+        Report saved;
+        try {
+            saved = reportSavePort.save(report);
+        } catch (DuplicateClientRequestException raceLost) {
+            // Dois envios simultâneos: o outro arquivou primeiro. O PDF que subimos fica órfão no storage,
+            // porque não há porta de remoção; é o preço raro da corrida, e o vencedor é devolvido.
+            log.info("Envio simultâneo com o mesmo clientRequestId: relendo o relatório existente");
+            return findReplay(request, userId)
+                    .orElseThrow(() -> new ClientRequestConflictException(request.getClientRequestId()));
+        }
         log.info("Relatório arquivado: id={}, objectKey={}", saved.getId(), objectKey);
         return saved;
     }

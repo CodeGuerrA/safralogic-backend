@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.visit.application.facade;
 
 import java.time.LocalDate;
 import java.io.InputStream;
+import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -38,6 +39,9 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     @Override
     public CreateVisitResult createVisit(CreateVisitDomainRequest request) {
         guard.requireOwnedField(request.fieldId(), request.usuarioId());
+        if (request.cycleId() != null) {
+            guard.requireOwnedCycle(request.cycleId(), request.usuarioId()); // safra de outra conta: "não encontrada"
+        }
         log.info("Facade: criando visita. fieldId={}", request.fieldId());
         return createVisitService.execute(request);
     }
@@ -93,10 +97,10 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     }
 
     @Override
-    public Visit uploadPhoto(Long visitId, MultipartFile file, String userId) {
+    public Visit uploadPhoto(Long visitId, MultipartFile file, UUID clientPhotoId, String userId) {
         guard.requireOwned(visitId, userId);
         log.info("Facade: upload de foto. visitId={}", visitId);
-        return uploadVisitPhotoService.execute(visitId, file);
+        return uploadVisitPhotoService.execute(visitId, file, clientPhotoId);
     }
 
     @Override

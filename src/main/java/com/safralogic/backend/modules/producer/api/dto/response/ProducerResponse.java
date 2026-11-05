@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 
 import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
 
+import com.safralogic.backend.shared.sync.Versioned;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -27,5 +29,5 @@ public record ProducerResponse(
 
         @Schema(description = "Quantidade de propriedades", example = "2") Integer farmCount,
 
-        @Schema(description = "Data da última atualização") LocalDateTime updatedAt) {
+        @Schema(description = "Data da última atualização") LocalDateTime updatedAt) implements Versioned {
 }

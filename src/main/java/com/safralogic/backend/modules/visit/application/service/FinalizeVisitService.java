@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.visit.application.service;
 
+import java.time.Instant;
+
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
@@ -8,6 +10,8 @@ import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
+
+import com.safralogic.backend.shared.sync.ClientClock;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +37,8 @@ public class FinalizeVisitService {
             return visit;
         }
 
-        visit.finish();
+        // Hora do campo (app offline) vale mais que a do envio; mais de 24 h no futuro é recusado.
+        visit.finish(ClientClock.requireNotFarFuture(request.finishedAt(), "finishedAt", Instant.now()));
 
         Visit saved = savePort.save(visit);
         log.info("Visita finalizada: id={}, dataFim={}, horaFim={}", saved.getId(), saved.getDataFim(), saved.getHoraFim());

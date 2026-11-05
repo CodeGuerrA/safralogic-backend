@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import java.util.UUID;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -58,9 +60,14 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
 
     @Override
     public SoilAnalysis upload(Long fieldId, MultipartFile file, String userId) {
+        return upload(fieldId, file, userId, null);
+    }
+
+    @Override
+    public SoilAnalysis upload(Long fieldId, MultipartFile file, String userId, UUID clientRequestId) {
         log.info("Facade: upload de análise de solo. fieldId={}", fieldId);
         guard.requireOwnedField(fieldId, userId);
-        return uploadService.execute(fieldId, file, userId);
+        return uploadService.execute(fieldId, file, userId, clientRequestId);
     }
 
     @Override

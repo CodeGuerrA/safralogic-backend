@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.en
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -17,6 +18,9 @@ import lombok.*;
 @Table(name = "soil_analyses", indexes = {
         @Index(name = "idx_soil_analyses_field_id", columnList = "field_id"),
         @Index(name = "idx_soil_analyses_cycle_id", columnList = "cycle_id")
+}, uniqueConstraints = {
+        // NULLs não colidem no Postgres: laudo sem clientRequestId (web) segue livre.
+        @UniqueConstraint(name = "uk_soil_analyses_created_by_client_request", columnNames = { "created_by", "client_request_id" })
 })
 @Getter
 @Setter
@@ -86,4 +90,11 @@ public class SoilAnalysisJpaEntity {
     protected void onUpdate() {
         this.updatedAt = nowDateTime();
     }
+
+    // Colunas anuláveis: com ddl-auto=update entram sem reescrever a tabela; linhas antigas ficam nulas.
+    @Column(name = "created_by")
+    private String createdBy;
+
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
 }

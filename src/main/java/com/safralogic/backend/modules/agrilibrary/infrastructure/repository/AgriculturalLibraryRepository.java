@@ -1,5 +1,8 @@
 package com.safralogic.backend.modules.agrilibrary.infrastructure.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,6 +21,14 @@ public interface AgriculturalLibraryRepository extends JpaRepository<Agricultura
         // de dados)
         @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.id = :id AND a.userId = :userId")
         Optional<AgriculturalLibraryJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+
+        /** Só itens ativos (@SQLRestriction); sempre restrita ao usuário que enviou. */
+        Optional<AgriculturalLibraryJpaEntity> findByUserIdAndClientRequestId(String userId, UUID clientRequestId);
+
+        /** Trava a linha até o fim da transação: o If-Match e a gravação não deixam outro PUT passar no meio. */
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.id = :id AND a.userId = :userId")
+        Optional<AgriculturalLibraryJpaEntity> lockByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
         // Lista todas as bibliotecas ativas do usuário (sem paginação — usado na
         // cascata de soft delete)

@@ -2,12 +2,14 @@ package com.safralogic.backend.modules.visit.application.service;
 
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowTime;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
+import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
@@ -17,11 +19,13 @@ import com.safralogic.backend.modules.visit.application.exception.VisitBusinessE
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
-import com.safralogic.backend.modules.visit.domain.entity.VisitDiagnosticItem;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
+
+import com.safralogic.backend.shared.sync.ClientClock;
+import com.safralogic.backend.shared.util.BrazilDateTime;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +39,7 @@ public class CreateVisitService {
         private final VisitFindPort visitFindPort;
         private final FieldFindPort fieldFindPort;
         private final CycleFindPort cycleFindPort;
-        private final FindAgriLibraryPort agriLibraryPort;
+        private final VisitDiagnosticItemsResolver diagnosticItemsResolver;
 
         /**
          * Cria a visita. Com clientRequestId, a criação é idempotente por usuário: o reenvio devolve a
@@ -60,9 +64,8 @@ public class CreateVisitService {
                         }
                 }
 
-                Cycle cycle = cycleFindPort.findActiveByFieldId(request.fieldId())
-                                .orElseThrow(() -> new VisitBusinessException(VisitErrorCode.VISIT_NO_ACTIVE_CYCLE,
-                                                "Nenhum ciclo ativo para o talhão: fieldId=" + request.fieldId()));
+                Instant startedAt = ClientClock.requireNotFarFuture(request.startedAt(), "startedAt", Instant.now());
+                Cycle cycle = resolveCycle(request);
 
                 Visit visit = Visit.builder()
                                 .fieldId(request.fieldId())
@@ -71,7 +74,9 @@ public class CreateVisitService {
                                 .clientRequestId(request.clientRequestId())
                                 .title(request.title())
                                 .date(request.date())
-                                .horaInicio(nowTime())
+                                .horaInicio(startedAt != null ? startedAt.atZone(BrazilDateTime.ZONE).toLocalTime()
+                                                : nowTime())
+                                .occurredAtClient(startedAt)
                                 .diagnostico(request.diagnostico())
                                 .atividades(request.atividades())
                                 .proximasEtapas(request.proximasEtapas())
@@ -79,14 +84,9 @@ public class CreateVisitService {
                                 .build();
 
                 if (request.diagnosticItems() != null) {
-                        request.diagnosticItems()
-                                        .forEach(item -> agriLibraryPort
-                                                        .findByNameAndUserId(item.name(), request.usuarioId())
-                                                        .map(library -> VisitDiagnosticItem.builder()
-                                                                        .agriLibrary(library)
-                                                                        .nivel(item.nivel())
-                                                                        .build())
-                                                        .ifPresent(visit::addDiagnosticItem));
+                        // Com a chave de envio (app offline) item não encontrado é 422, não descarte silencioso (F7).
+                        diagnosticItemsResolver.resolve(request.diagnosticItems(), request.usuarioId(),
+                                        request.clientRequestId() != null).forEach(visit::addDiagnosticItem);
                 }
 
                 try {
@@ -100,6 +100,32 @@ public class CreateVisitService {
                                         .map(existing -> alreadySentResult(existing, request))
                                         .orElseThrow(() -> clientRequestConflict(request));
                 }
+        }
+
+        /**
+         * Sem cycleId vale a safra ativa (web). Com ele, a safra precisa ser do talhão (a posse do
+         * talhão já foi checada na facade; ciclo de outro talhão é "não encontrado") e a data da visita
+         * precisa caber no período dela, para a visita feita segunda e enviada quarta não cair na safra
+         * errada (F8).
+         */
+        private Cycle resolveCycle(CreateVisitDomainRequest request) {
+                if (request.cycleId() == null) {
+                        return cycleFindPort.findActiveByFieldId(request.fieldId())
+                                        .orElseThrow(() -> new VisitBusinessException(
+                                                        VisitErrorCode.VISIT_NO_ACTIVE_CYCLE,
+                                                        "Nenhum ciclo ativo para o talhão: fieldId=" + request.fieldId()));
+                }
+                Cycle cycle = cycleFindPort.findById(request.cycleId())
+                                .filter(found -> request.fieldId().equals(found.getFieldId()))
+                                .orElseThrow(() -> new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID,
+                                                "Ciclo não encontrado neste talhão", request.cycleId()));
+                boolean beforeStart = cycle.getStartDate() != null && request.date().isBefore(cycle.getStartDate());
+                boolean afterEnd = cycle.getEndDate() != null && request.date().isAfter(cycle.getEndDate());
+                if (beforeStart || afterEnd) {
+                        throw new VisitBusinessException(VisitErrorCode.VISIT_DATE_OUTSIDE_CYCLE,
+                                        "Data da visita fora do período da safra: cycleId=" + cycle.getId());
+                }
+                return cycle;
         }
 
         private Optional<Visit> findAlreadySent(CreateVisitDomainRequest request) {

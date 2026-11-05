@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.soilanalysis.domain.entity;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
 
@@ -33,4 +34,14 @@ public class SoilAnalysis {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    /** Quem enviou o laudo (sub do token); nulo nos antigos. Dono da chave de idempotência. */
+    private String createdBy;
+
+    /** Identificador de envio do app offline (idempotência do upload); nulo no web. */
+    private UUID clientRequestId;
+
+    public boolean isFromField(Long fieldId) {
+        return this.fieldId != null && this.fieldId.equals(fieldId);
+    }
 }

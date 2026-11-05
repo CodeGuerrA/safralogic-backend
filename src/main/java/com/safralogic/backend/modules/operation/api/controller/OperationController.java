@@ -195,6 +195,20 @@ public class OperationController {
                 return mapper.toResponse(facade.reopenOperation(id, userId));
         }
 
+        @PostMapping("/operations/{id}/restore")
+        @Operation(summary = "Restaurar operação excluída", description = "Desfaz a exclusão de uma operação (o talhão precisa estar ativo). Só o dono alcança a operação. Idempotente: restaurar uma operação que já está ativa devolve 200 com ela.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Operação restaurada (ou já estava ativa)", content = @Content(schema = @Schema(implementation = OperationResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Operação não encontrada entre as excluídas deste usuário", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public OperationResponse restore(
+                        @Parameter(description = "ID da operação", required = true) @PathVariable Long id,
+                        @AuthenticationPrincipal Jwt jwt) {
+                String userId = jwt.getSubject();
+                log.info("context=OperationController, action=restore, id={}, userId={}", id, userId);
+                return mapper.toResponse(facade.restoreOperation(id, userId));
+        }
+
         @DeleteMapping("/operations/{id}")
         @ResponseStatus(HttpStatus.NO_CONTENT)
         @Operation(summary = "Deletar operação", description = "Deleta uma operação fisicamente por ID")

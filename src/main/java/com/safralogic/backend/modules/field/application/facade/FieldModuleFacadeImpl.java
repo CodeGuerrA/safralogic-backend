@@ -27,6 +27,7 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     private final ListFieldService listFieldService;
     private final UpdateFieldService updateFieldService;
     private final DeleteFieldService deleteFieldService;
+    private final RestoreFieldService restoreFieldService;
 
     @Override
     public Field createField(CreateFieldDomainRequest request) {
@@ -50,6 +51,12 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     public Field updateField(UpdateFieldDomainRequest request) {
         log.info("Facade: delegando atualizacao de talhao. id={}, userId={}", request.id(), request.userId());
         return updateFieldService.execute(request);
+    }
+
+    @Override
+    public Field restoreField(Long id, String userId) {
+        log.info("Facade: delegando restauracao de talhao. id={}, userId={}", id, userId);
+        return restoreFieldService.execute(id, userId);
     }
 
     @Override
