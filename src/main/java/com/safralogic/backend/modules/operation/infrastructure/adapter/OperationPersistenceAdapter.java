@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataAccessException;
@@ -12,6 +13,7 @@ import com.safralogic.backend.modules.operation.application.exception.OperationB
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
+import com.safralogic.backend.modules.operation.domain.port.OperationRestorePort;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
@@ -31,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class OperationPersistenceAdapter implements OperationSavePort, OperationUpdatePort {
+public class OperationPersistenceAdapter implements OperationSavePort, OperationUpdatePort, OperationRestorePort {
 
     private static final String CLIENT_REQUEST_CONSTRAINT = "uk_operations_created_by_client_request";
 
@@ -68,6 +70,16 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
             }
         }
         return false;
+    }
+
+    @Override
+    @Transactional
+    public Optional<Operation> restore(Long id, String userId) {
+        if (repository.countRestorable(id, userId) == 0) {
+            return Optional.empty();
+        }
+        repository.reactivate(id);
+        return repository.findById(id).map(mapper::toDomain);
     }
 
     @Override

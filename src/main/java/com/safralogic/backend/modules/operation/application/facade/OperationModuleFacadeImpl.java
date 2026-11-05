@@ -29,6 +29,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     private final ReopenOperationService reopenService;
     private final DeleteOperationService deleteService;
     private final RescheduleOperationService rescheduleService;
+    private final RestoreOperationService restoreService;
 
     @Override
     public CreateOperationResult createOperation(CreateOperationDomainRequest request) {
@@ -68,6 +69,11 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     @Override
     public Operation reopenOperation(Long id, String userId) {
         return reopenService.execute(id, userId);
+    }
+
+    @Override
+    public Operation restoreOperation(Long id, String userId) {
+        return restoreService.execute(id, userId);
     }
 
     @Override

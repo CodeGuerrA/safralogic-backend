@@ -31,4 +31,7 @@ public interface OperationModuleFacade {
     Operation rescheduleOperation(Long id, String userId, LocalDate newDate, LocalTime newTime);
 
     void deleteOperation(Long id, String userId);
+
+    /** Restaura uma operação excluída; a posse é checada na própria consulta. */
+    Operation restoreOperation(Long id, String userId);
 }
