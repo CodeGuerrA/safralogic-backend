@@ -16,6 +16,7 @@ import com.safralogic.backend.modules.storage.domain.util.StorageFolder;
 
 import com.safralogic.backend.shared.sync.ClientRequestConflictException;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.IdempotentCreation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,14 +49,8 @@ public class StoreGeneratedReportService {
             return Optional.empty();
         }
         return reportFindPort.findByOwnerAndClientRequestId(userId, request.getClientRequestId())
-                .map(existing -> sameTargetOrConflict(existing, request));
-    }
-
-    private Report sameTargetOrConflict(Report existing, ReportRequestDTO request) {
-        if (!existing.isFromField(request.getFieldIds().get(0))) {
-            throw new ClientRequestConflictException(request.getClientRequestId());
-        }
-        return existing;
+                .map(existing -> IdempotentCreation.requireSameTarget(existing,
+                        report -> report.isFromField(request.getFieldIds().get(0)), request.getClientRequestId()));
     }
 
     public Report archive(ReportRequestDTO request, byte[] pdfContent, String fileName, String userId,

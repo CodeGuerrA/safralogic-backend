@@ -25,6 +25,7 @@ import com.safralogic.backend.modules.storage.domain.util.StorageFolder;
 
 import com.safralogic.backend.shared.sync.ClientRequestConflictException;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.IdempotentCreation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -71,7 +72,8 @@ public class UploadSoilAnalysisService {
 
         if (clientRequestId != null) {
             Optional<SoilAnalysis> replay = findPort.findByCreatorAndClientRequestId(userId, clientRequestId)
-                    .map(existing -> sameFieldOrConflict(existing, fieldId, clientRequestId));
+                    .map(existing -> IdempotentCreation.requireSameTarget(existing,
+                                analysis -> analysis.isFromField(fieldId), clientRequestId));
             if (replay.isPresent()) {
                 log.info("Envio repetido: devolvendo o laudo existente id={}", replay.get().getId());
                 return replay.get();
@@ -108,7 +110,8 @@ public class UploadSoilAnalysisService {
             } catch (DuplicateClientRequestException raceLost) {
                 log.info("Envio simultâneo com o mesmo clientRequestId: relendo o laudo existente");
                 return findPort.findByCreatorAndClientRequestId(userId, clientRequestId)
-                        .map(existing -> sameFieldOrConflict(existing, fieldId, clientRequestId))
+                        .map(existing -> IdempotentCreation.requireSameTarget(existing,
+                                analysis -> analysis.isFromField(fieldId), clientRequestId))
                         .orElseThrow(() -> new ClientRequestConflictException(clientRequestId));
             }
             log.info("Análise de solo salva: id={}, fieldId={}, cycleId={}", saved.getId(), fieldId,
@@ -127,12 +130,5 @@ public class UploadSoilAnalysisService {
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED,
                     "Erro ao fazer upload da análise de solo", e);
         }
-    }
-
-    private SoilAnalysis sameFieldOrConflict(SoilAnalysis existing, Long fieldId, UUID clientRequestId) {
-        if (!existing.isFromField(fieldId)) {
-            throw new ClientRequestConflictException(clientRequestId);
-        }
-        return existing;
     }
 }

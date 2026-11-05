@@ -55,9 +55,17 @@ public final class IdempotentCreation {
     }
 
     private static <T> ClientRequestResult<T> replay(T existing, Predicate<T> sameTarget, UUID clientRequestId) {
+        return new ClientRequestResult<>(requireSameTarget(existing, sameTarget, clientRequestId), false);
+    }
+
+    /**
+     * Para quem relê o registro por conta própria (corrida perdida, reenvio antes de gerar): o registro da
+     * chave precisa ser do mesmo alvo, senão a chave já foi gasta por outro e a resposta é 409.
+     */
+    public static <T> T requireSameTarget(T existing, Predicate<T> sameTarget, UUID clientRequestId) {
         if (!sameTarget.test(existing)) {
             throw new ClientRequestConflictException(clientRequestId);
         }
-        return new ClientRequestResult<>(existing, false);
+        return existing;
     }
 }
