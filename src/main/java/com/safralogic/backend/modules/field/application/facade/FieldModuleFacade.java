@@ -23,4 +23,7 @@ public interface FieldModuleFacade {
     Field updateField(UpdateFieldDomainRequest request);
 
     void deleteField(Long id, String userId);
+
+    /** Restaura um talhão excluído; a posse é checada antes de carregar. */
+    Field restoreField(Long id, String userId);
 }

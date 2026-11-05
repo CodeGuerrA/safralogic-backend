@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.field.api.dto.request;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -23,5 +24,13 @@ public record CreateFieldRequest(
 
         @Schema(description = "Cultura atual plantada (opcional)", example = "Soja", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String currentCrop,
 
-        @Schema(description = "Tipo de solo", example = "Argiloso") @NotBlank(message = "Soil type is mandatory") String soilType) {
+        @Schema(description = "Tipo de solo", example = "Argiloso") @NotBlank(message = "Soil type is mandatory") String soilType,
+
+        @Schema(description = "Identificador de envio gerado pelo app (UUID), opcional. Reenviar o mesmo valor não cria outro talhão: devolve o já criado, com a mesma resposta da primeira vez. Vale por usuário; em outra fazenda responde 409.") UUID clientRequestId) {
+
+        /** Forma anterior, sem identificador de envio (cliente web). */
+        public CreateFieldRequest(Long farmId, String identification, BigDecimal area, String currentCrop,
+                        String soilType) {
+                this(farmId, identification, area, currentCrop, soilType, null);
+        }
 }

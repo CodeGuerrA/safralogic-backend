@@ -31,6 +31,28 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
          * @param farmId ID da fazenda (parâmetro nomeado — previne SQL Injection)
          * @return Optional com o talhão, se encontrado e ativo
          */
+        /** Só talhões ativos (@SQLRestriction); sempre restrita a quem enviou. */
+        Optional<FieldJpaEntity> findByCreatedByAndClientRequestId(String createdBy, java.util.UUID clientRequestId);
+
+        /** Trava a linha até o fim da transação: o If-Match e a gravação não deixam outro PUT passar no meio. */
+        @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.id = :id")
+        Optional<FieldJpaEntity> lockById(@Param("id") Long id);
+
+        /**
+         * Quantos talhões EXCLUÍDOS deste id o usuário pode restaurar. Nativa porque o @SQLRestriction
+         * esconde as linhas inativas de toda consulta JPQL; o dono é filtrado aqui, na mesma consulta,
+         * pela fazenda (que precisa estar ativa).
+         */
+        @Query(value = "SELECT COUNT(*) FROM fields f JOIN farms fa ON fa.id = f.farm_id "
+                        + "WHERE f.id = :id AND f.active = false AND fa.active = true AND fa.user_id = :userId", nativeQuery = true)
+        long countRestorable(@Param("id") Long id, @Param("userId") String userId);
+
+        @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+        @Query(value = "UPDATE fields SET active = true, deactivated_at = NULL, updated_at = :now "
+                        + "WHERE id = :id AND active = false", nativeQuery = true)
+        int reactivate(@Param("id") Long id, @Param("now") java.time.LocalDateTime now);
+
         @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.id = :id AND fi.farm.id = :farmId")
         Optional<FieldJpaEntity> findByIdAndFarmId(@Param("id") Long id, @Param("farmId") Long farmId);
 

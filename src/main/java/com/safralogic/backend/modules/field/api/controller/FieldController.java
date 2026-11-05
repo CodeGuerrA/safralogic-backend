@@ -70,7 +70,8 @@ public class FieldController {
                                 request.area(),
                                 request.currentCrop(),
                                 request.soilType(),
-                                userId);
+                                userId,
+                                request.clientRequestId());
 
                 Field savedField = fieldModuleFacade.createField(domainRequest);
                 FieldResponse response = fieldApiMapper.toResponse(savedField);
@@ -172,6 +173,20 @@ public class FieldController {
 
                 log.info("Talhao atualizado com sucesso: id={}", id);
                 return ResponseEntity.ok(response);
+        }
+
+        @PostMapping("/{id}/restore")
+        @Operation(summary = "Restaurar talhão excluído", description = "Desfaz a exclusão de um talhão (a fazenda precisa estar ativa). Só o dono alcança o talhão; as operações excluídas junto não voltam sozinhas. Idempotente: restaurar um talhão que já está ativo devolve 200 com ele.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Talhão restaurado (ou já estava ativo)", content = @Content(schema = @Schema(implementation = FieldResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Talhão não encontrado entre os excluídos deste usuário", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<FieldResponse> restoreField(
+                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long id,
+                        @AuthenticationPrincipal Jwt jwt) {
+
+                log.info("Recebida requisicao de restauracao de talhao: id={}, userId={}", id, jwt.getSubject());
+                return ResponseEntity.ok(fieldApiMapper.toResponse(fieldModuleFacade.restoreField(id, jwt.getSubject())));
         }
 
         @DeleteMapping("/{id}")

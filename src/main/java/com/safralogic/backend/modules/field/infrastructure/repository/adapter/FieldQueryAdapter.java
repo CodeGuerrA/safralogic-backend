@@ -49,6 +49,19 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<Field> findByCreatorAndClientRequestId(String createdBy, java.util.UUID clientRequestId) {
+        try {
+            return repository.findByCreatedByAndClientRequestId(createdBy, clientRequestId)
+                    .map(mapper::toDomainEntity);
+        } catch (Exception e) {
+            log.error("Erro na busca de talhao por clientRequestId: erro={}", e.getMessage(), e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED,
+                    "Erro ao buscar talhao por identificador de envio", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<Field> findByIdAndFarmId(Long id, Long farmId) {
         try {
             log.debug("Buscando talhao por id e farmId: id={}, farmId={}", id, farmId);
