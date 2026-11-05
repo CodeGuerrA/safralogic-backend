@@ -19,6 +19,10 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.Operat
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
 
+import com.safralogic.backend.shared.sync.IfMatchPrecondition;
+import com.safralogic.backend.shared.util.BrazilDateTime;
+import com.safralogic.backend.shared.sync.PreconditionFailedException;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -39,15 +43,20 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
 
     private final OperationRepository repository;
     private final OperationPersistenceMapper mapper;
+    private final IfMatchPrecondition ifMatch;
 
     @Override
     @Transactional
     public Operation save(Operation operation) {
         log.debug("Persistindo operacao no banco: fieldId={}", operation.getFieldId());
         try {
+            verifyIfMatch(operation);
             OperationJpaEntity entity = mapper.toJpaEntity(operation);
-            OperationJpaEntity saved = repository.save(entity);
+            // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
+            OperationJpaEntity saved = repository.saveAndFlush(entity);
             return mapper.toDomain(saved);
+        } catch (PreconditionFailedException e) {
+            throw e;
         } catch (DataAccessException e) {
             if (violatesClientRequestConstraint(e)) {
                 log.info("Envio repetido barrado pela constraint: createdBy={}", operation.getCreatedBy());
@@ -59,6 +68,14 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
                     "Erro ao salvar operacao",
                     operation.getId(),
                     e);
+        }
+    }
+
+    /** PUT/PATCH com If-Match: trava a linha e confere a versão na mesma transação da gravação. */
+    private void verifyIfMatch(Operation operation) {
+        if (operation.getId() != null) {
+            repository.lockById(operation.getId())
+                    .ifPresent(current -> ifMatch.verify(current.getCreatedAt(), current.getUpdatedAt()));
         }
     }
 
@@ -78,7 +95,7 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
         if (repository.countRestorable(id, userId) == 0) {
             return Optional.empty();
         }
-        repository.reactivate(id);
+        repository.reactivate(id, BrazilDateTime.nowDateTime());
         return repository.findById(id).map(mapper::toDomain);
     }
 
@@ -87,9 +104,12 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
     public Operation update(Operation operation) {
         log.debug("Atualizando operacao no banco: id={}, fieldId={}", operation.getId(), operation.getFieldId());
         try {
+            verifyIfMatch(operation);
             OperationJpaEntity entity = mapper.toJpaEntity(operation);
-            OperationJpaEntity saved = repository.save(entity);
+            OperationJpaEntity saved = repository.saveAndFlush(entity);
             return mapper.toDomain(saved);
+        } catch (PreconditionFailedException e) {
+            throw e;
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar operacao no banco: id={}, erro={}", operation.getId(), e.getMessage(), e);
             throw new OperationBusinessException(

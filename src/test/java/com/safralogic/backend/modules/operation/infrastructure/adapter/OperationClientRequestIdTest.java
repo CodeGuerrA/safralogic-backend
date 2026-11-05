@@ -36,7 +36,7 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.entity.
  * duplicata, a busca é sempre do usuário que enviou (IDOR) e operação sem o campo (web) não colide.
  */
 @DataJpaTest
-@Import({ OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
+@Import({ com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED) // cada save() abre a própria transação, como em produção
 class OperationClientRequestIdTest {

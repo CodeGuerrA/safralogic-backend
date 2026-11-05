@@ -41,7 +41,7 @@ import com.safralogic.backend.shared.util.BrazilDateTime;
  * COALESCE(updated_at, created_at)), e a resposta da API traz as duas datas.
  */
 @DataJpaTest
-@Import({ OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
+@Import({ com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class, OperationApiMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class OperationTimestampsTest {

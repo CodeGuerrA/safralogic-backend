@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.safralogic.backend.shared.sync.Versioned;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Uma profundidade de amostragem do laudo, com os teores já normalizados")
@@ -50,4 +52,4 @@ public record SoilAnalysisLayerResponse(
         @Schema(description = "ID do laudo a que a camada pertence; o sincronizador do app liga a camada ao pai por ele", example = "7") Long analysisId,
         @Schema(description = "Data de criação da camada; ausente em camada antiga", nullable = true) LocalDateTime createdAt,
         @Schema(description = "Data da última alteração; ausente se nunca alterada", nullable = true) LocalDateTime updatedAt
-) {}
+) implements Versioned {}

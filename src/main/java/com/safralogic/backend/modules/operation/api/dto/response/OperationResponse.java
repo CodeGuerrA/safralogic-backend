@@ -8,6 +8,8 @@ import java.time.LocalTime;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
+import com.safralogic.backend.shared.sync.Versioned;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public record OperationResponse(
@@ -47,5 +49,5 @@ public record OperationResponse(
 
         @Schema(description = "Data de criação; ausente em operação antiga", nullable = true) LocalDateTime createdAt,
 
-        @Schema(description = "Data da última alteração; ausente se nunca alterada", nullable = true) LocalDateTime updatedAt) {
+        @Schema(description = "Data da última alteração; ausente se nunca alterada", nullable = true) LocalDateTime updatedAt) implements Versioned {
 }

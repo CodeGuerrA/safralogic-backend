@@ -40,7 +40,7 @@ class OperationPersistenceAdapterTest {
         OperationJpaEntity entity = OperationFixture.validJpaEntity();
 
         when(mapper.toJpaEntity(operation)).thenReturn(entity);
-        when(repository.save(entity)).thenReturn(entity);
+        when(repository.saveAndFlush(entity)).thenReturn(entity);
         when(mapper.toDomain(entity)).thenReturn(operation);
 
         // Act
@@ -48,7 +48,7 @@ class OperationPersistenceAdapterTest {
 
         // Assert
         assertThat(saved).isNotNull();
-        verify(repository).save(entity);
+        verify(repository).saveAndFlush(entity);
     }
 
     @Test
@@ -58,7 +58,7 @@ class OperationPersistenceAdapterTest {
         OperationJpaEntity entity = OperationFixture.validJpaEntity();
 
         when(mapper.toJpaEntity(operation)).thenReturn(entity);
-        when(repository.save(entity)).thenThrow(new DataIntegrityViolationException("DB Error"));
+        when(repository.saveAndFlush(entity)).thenThrow(new DataIntegrityViolationException("DB Error"));
 
         // Act & Assert
         assertThatThrownBy(() -> adapter.save(operation))
