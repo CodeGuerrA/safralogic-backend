@@ -78,7 +78,8 @@ public class ValidationExceptionHandler {
                 messageResolver.resolveWithDetail("error.upload-too-large"),
                 request);
 
-        log.warn("Upload acima do limite em {}: maxBytes={}", WebRequestUtils.extractPath(request), ex.getMaxUploadSize());
+        // Sem o tamanho na mensagem: pelo Tomcat, ex.getMaxUploadSize() chega como -1.
+        log.warn("Upload acima do limite em {}", WebRequestUtils.extractPath(request));
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(response);
     }
 
