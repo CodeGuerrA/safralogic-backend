@@ -47,6 +47,7 @@ public record SoilAnalysisLayerResponse(
         @Schema(description = "Valores fora da faixa plausível; lista vazia quando todos estão na faixa, ausente nas camadas extraídas antes desta conferência") List<OutOfRangeValueResponse> outOfRangeValues,
         @Schema(description = "Campos corrigidos na revisão, com o valor lido originalmente; vazio se nada foi corrigido") List<EditedFieldResponse> editedFields,
         @Schema(description = "Teores como impressos no laudo (número e unidade); vazio nas camadas lidas antes disso") List<LayerReadingResponse> readings,
+        @Schema(description = "ID do laudo a que a camada pertence; o sincronizador do app liga a camada ao pai por ele", example = "7") Long analysisId,
         @Schema(description = "Data de criação da camada; ausente em camada antiga", nullable = true) LocalDateTime createdAt,
         @Schema(description = "Data da última alteração; ausente se nunca alterada", nullable = true) LocalDateTime updatedAt
 ) {}
