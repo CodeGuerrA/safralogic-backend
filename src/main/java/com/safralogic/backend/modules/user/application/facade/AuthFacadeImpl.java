@@ -64,13 +64,17 @@ public class AuthFacadeImpl implements AuthFacade {
         log.info("Facade: Solicitando recuperação de senha");
         log.debug("Email para recuperação: {}", email);
 
-        var user = userFindPort.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuário não encontrado: " + email, email));
-
-        String code = passwordRecoveryGenerationService.generate(email);
-
-        notificationPort.sendRecoveryCodeNotification(user, code);
-        log.info("Processo de recuperação de senha iniciado");
+        // Anti-enumeração (OWASP): e-mail desconhecido responde igual ao conhecido
+        // (200, sem nada enviado), para a rota não revelar quem tem conta. O envio do
+        // e-mail é assíncrono, então os dois caminhos gastam tempo parecido.
+        userFindPort.findByEmail(email).ifPresentOrElse(user -> {
+            String code = passwordRecoveryGenerationService.generate(email);
+            notificationPort.sendRecoveryCodeNotification(user, code);
+            log.info("Processo de recuperação de senha iniciado");
+        }, () -> {
+            log.info("Recuperação de senha solicitada para e-mail sem conta; nada enviado");
+            log.debug("Email sem conta: {}", email); // PII: e-mail só em debug, conforme Pilar 8
+        });
     }
 
     @Override
