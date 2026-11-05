@@ -12,6 +12,7 @@ public enum KeycloakErrorCode {
     KEYCLOAK_USER_REACTIVATION_FAILED("keycloak.user.reactivation.failed"),
     KEYCLOAK_ROLLBACK_FAILED("keycloak.rollback.failed"),
     KEYCLOAK_PASSWORD_UPDATE_FAILED("keycloak.password.update.failed"),
+    KEYCLOAK_PASSWORD_REJECTED("keycloak.password.rejected"), // Keycloak recusou a senha nova (política de senha)
     KEYCLOAK_USER_NOT_FOUND("keycloak.user.not.found"),
     KEYCLOAK_USER_UPDATE_FAILED("keycloak.user.update.failed"),
     KEYCLOAK_INTEGRATION_ERROR("keycloak.integration.error"),
