@@ -63,6 +63,16 @@ class VisitModuleFacadeAccessTest {
     }
 
     @Test
+    void create_withAnotherUsersCycleId_createsNothing() {
+        doThrow(notTheOwner()).when(guard).requireOwnedCycle(55L, "dono");
+
+        assertThatThrownBy(() -> facade.createVisit(new CreateVisitDomainRequest(
+                7L, "dono", "Visita", LocalDate.now(), null, null, null, null, null, 55L, null)))
+                .isInstanceOf(FarmNotFoundException.class);
+        verifyNoInteractions(createVisitService);
+    }
+
+    @Test
     void create_inAnotherUsersField_createsNothing() {
         doThrow(notTheOwner()).when(guard).requireOwnedField(7L, "outro");
 
@@ -83,7 +93,7 @@ class VisitModuleFacadeAccessTest {
                 new UpdateVisitDomainRequest(1L, "t", null, null, null, null, List.of()), "outro"))
                 .isInstanceOf(FarmNotFoundException.class);
         assertThatThrownBy(() -> facade.uploadPhoto(1L,
-                new MockMultipartFile("file", "f.jpg", "image/jpeg", new byte[] { 1 }), "outro"))
+                new MockMultipartFile("file", "f.jpg", "image/jpeg", new byte[] { 1 }), null, "outro"))
                 .isInstanceOf(FarmNotFoundException.class);
         assertThatThrownBy(() -> facade.findById(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
         verifyNoInteractions(deleteVisitService, finalizeVisitService, updateVisitService, uploadVisitPhotoService);

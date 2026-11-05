@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapperImpl;
 import com.safralogic.backend.modules.visit.application.exception.DuplicateClientRequestException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.shared.sync.IfMatchPrecondition;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepository;
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
@@ -30,7 +31,8 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.Vis
  */
 @DataJpaTest
 @Import({ VisitQueryAdapter.class, VisitPersistenceAdapter.class, VisitPersistenceMapperImpl.class,
-        VisitDiagnosticItemPersistenceMapperImpl.class, AgriculturalLibraryPersistenceMapperImpl.class })
+        VisitDiagnosticItemPersistenceMapperImpl.class, AgriculturalLibraryPersistenceMapperImpl.class,
+        IfMatchPrecondition.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED) // cada save() abre a própria transação, como em produção
 class VisitClientRequestIdTest {
 

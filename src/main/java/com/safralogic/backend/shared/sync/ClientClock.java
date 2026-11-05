@@ -29,6 +29,13 @@ public final class ClientClock {
         return instant;
     }
 
+    public static Instant requireNotFarFuture(Instant sent, String field, Instant now) {
+        if (sent != null && sent.isAfter(now.plus(TOLERANCE))) {
+            throw new ClientDateInFutureException(field);
+        }
+        return sent;
+    }
+
     public static LocalDate requireNotFarFuture(LocalDate sent, String field, Instant now) {
         if (sent == null) {
             return null;

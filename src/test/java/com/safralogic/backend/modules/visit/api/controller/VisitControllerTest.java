@@ -92,7 +92,7 @@ class VisitControllerTest {
         when(facade.finalizeVisit(any(), any())).thenReturn(visit);
         when(mapper.toResponse(visit)).thenReturn(response);
 
-        ResponseEntity<VisitResponse> result = controller.finalizeVisit(1L, jwt);
+        ResponseEntity<VisitResponse> result = controller.finalizeVisit(1L, null, jwt);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(result.getBody().status()).isEqualTo(VisitStatus.FINALIZED);

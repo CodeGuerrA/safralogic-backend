@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.visit.application.facade;
 
 import java.time.LocalDate;
 import java.io.InputStream;
+import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +28,7 @@ public interface VisitModuleFacade {
     Page<Visit> listByCycle(Long cycleId, Pageable pageable, String userId);
     Visit updateVisit(UpdateVisitDomainRequest request, String usuarioId);
     void deleteVisit(Long id, String userId);
-    Visit uploadPhoto(Long visitId, MultipartFile file, String userId);
+    /** Foto com identificador do app: reenviar o mesmo clientPhotoId não duplica a foto. */
+    Visit uploadPhoto(Long visitId, MultipartFile file, UUID clientPhotoId, String userId);
     InputStream getPhoto(String objectKey, String userId);
 }
