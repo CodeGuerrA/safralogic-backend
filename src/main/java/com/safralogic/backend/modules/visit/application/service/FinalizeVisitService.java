@@ -2,11 +2,9 @@ package com.safralogic.backend.modules.visit.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
-import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
@@ -29,8 +27,10 @@ public class FinalizeVisitService {
                 .orElseThrow(() -> new VisitNotFoundException(request.visitId()));
 
         if (visit.getStatus() == VisitStatus.FINALIZED) {
-            throw new VisitBusinessException(VisitErrorCode.VISIT_ALREADY_FINALIZED,
-                    "Visita já finalizada: id=" + request.visitId());
+            // Finalizar é um estado final absoluto (PUT): o reenvio do app offline devolve a visita
+            // como está, sem refazer horaFim e sem erro. Não precisa de chave nem de coluna nova.
+            log.info("Visita já finalizada, reenvio ignorado: id={}", request.visitId());
+            return visit;
         }
 
         visit.finish();

@@ -119,11 +119,10 @@ public class VisitController {
         }
 
         @PutMapping("/visits/{id}/finalize")
-        @Operation(summary = "Finalizar visita", description = "Encerra a visita técnica. horaFim é registrado automaticamente.")
+        @Operation(summary = "Finalizar visita", description = "Encerra a visita técnica. horaFim é registrado automaticamente. Idempotente: reenviar para visita já finalizada devolve 200 com a visita como está, sem alterá-la.")
         @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Visita finalizada"),
-                        @ApiResponse(responseCode = "404", description = "Visita não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "409", description = "Visita já finalizada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+                        @ApiResponse(responseCode = "200", description = "Visita finalizada (ou já estava finalizada)"),
+                        @ApiResponse(responseCode = "404", description = "Visita não encontrada", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<VisitResponse> finalizeVisit(
                         @Parameter(description = "ID da visita", required = true) @PathVariable Long id,

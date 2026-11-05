@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -54,12 +56,18 @@ class FinalizeVisitServiceTest {
     }
 
     @Test
-    void should_throw_VisitBusinessException_when_already_finalized() {
-        Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).build();
+    void should_returnTheSameVisitWithoutChanging_when_alreadyFinalized() {
+        // Reenvio do app offline: a finalização é um estado final absoluto, repetir é inofensivo.
+        LocalDate dataFim = LocalDate.of(2026, 3, 21);
+        LocalTime horaFim = LocalTime.of(16, 30);
+        Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).dataFim(dataFim).horaFim(horaFim).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
 
-        FinalizeVisitDomainRequest request = new FinalizeVisitDomainRequest(1L);
-        assertThrows(VisitBusinessException.class, () -> service.execute(request));
+        Visit result = service.execute(new FinalizeVisitDomainRequest(1L));
+
+        assertThat(result).isSameAs(visit);
+        assertThat(result.getHoraFim()).isEqualTo(horaFim);
+        assertThat(result.getDataFim()).isEqualTo(dataFim);
         verify(savePort, never()).save(any());
     }
 }
