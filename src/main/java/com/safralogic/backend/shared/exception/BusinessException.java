@@ -19,9 +19,6 @@ public abstract class BusinessException extends RuntimeException {
     private final HttpStatus httpStatus;
     private final Map<String, Object> metadata = new HashMap<>();
 
-    /** Código estável para o app decidir sem ler texto; nulo na maioria das exceções (e então fora do corpo). */
-    private String publicCode;
-
     protected BusinessException(String errorCode, String message, HttpStatus httpStatus) {
         super(message);
         this.errorCode = errorCode;
@@ -34,8 +31,9 @@ public abstract class BusinessException extends RuntimeException {
         this.httpStatus = httpStatus;
     }
 
-    protected void setPublicCode(String publicCode) {
-        this.publicCode = publicCode;
+    /** Código estável para o app decidir sem ler texto; nulo na maioria das exceções (e então fora do corpo). */
+    public String getPublicCode() {
+        return null;
     }
 
     public void addMetadata(String key, Object value) {

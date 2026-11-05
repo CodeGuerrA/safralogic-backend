@@ -14,13 +14,7 @@ import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 public class ExceptionResponseBuilder {
 
     public AdvancedErrorResponse build(HttpStatus status, String error, List<String> messages, WebRequest request) {
-        return AdvancedErrorResponse.builder()
-                .timestamp(nowDateTime())
-                .status(status.value())
-                .error(error)
-                .messages(messages)
-                .path(extractPath(request))
-                .build();
+        return build(status, error, messages, request, null);
     }
 
     public AdvancedErrorResponse build(HttpStatus status, String error, String message, WebRequest request) {

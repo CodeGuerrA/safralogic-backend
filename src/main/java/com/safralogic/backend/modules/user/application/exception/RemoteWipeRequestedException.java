@@ -16,6 +16,10 @@ public class RemoteWipeRequestedException extends BusinessException {
 
     public RemoteWipeRequestedException() {
         super(MESSAGE_KEY, "Limpeza remota solicitada para esta conta", HttpStatus.UNAUTHORIZED);
-        setPublicCode(PUBLIC_CODE);
+    }
+
+    @Override
+    public String getPublicCode() {
+        return PUBLIC_CODE;
     }
 }
