@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.parity;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,16 +24,23 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.request.LimingRequi
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SmpLimingRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.request.SoilSampleRequest;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.AluminumCalciumMagnesiumLimingResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.Boletim100GypsumCropResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.CationBalanceResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.CropDefaultsResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingCropResponse;
+import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilRegionResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SmpLimingResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertilityIndicesResponse;
 import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.agrocalculator.domain.service.AluminumCalciumMagnesiumLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.Boletim100GypsumCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CationBalanceCalculator;
+import com.safralogic.backend.modules.agrocalculator.domain.service.CropDefaultsResolver;
 import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
@@ -60,6 +68,7 @@ final class CalculatorHarness {
     private final SmpLimingCalculator smp = new SmpLimingCalculator();
     private final GypsumRequirementCalculator gypsum = new GypsumRequirementCalculator();
     private final Boletim100GypsumCalculator boletim100 = new Boletim100GypsumCalculator();
+    private final CropDefaultsResolver cropDefaults = new CropDefaultsResolver();
     private final AluminumCalciumMagnesiumLimingCalculator aluminumCalciumMagnesium =
             new AluminumCalciumMagnesiumLimingCalculator();
 
@@ -144,6 +153,15 @@ final class CalculatorHarness {
                 return dto == null ? null : GypsumRequirementResponse.from(boletim100.calculate(dto.toDomain()),
                         SoilRegion.ofUf(dto.stateUf()));
             }
+            case "get:regions":
+                return SoilRegionResponse.from(SoilRegion.ofUf((String) request.get("uf")));
+            case "get:crop-defaults":
+                return CropDefaultsResponse.from(cropDefaults.resolve(SoilRegion.ofUf((String) request.get("uf")),
+                        (String) request.get("crop")));
+            case "get:liming-crops":
+                return Arrays.stream(LimingCrop.values()).map(LimingCropResponse::from).toList();
+            case "get:gypsum-boletim-100-crops":
+                return Arrays.stream(Boletim100GypsumCrop.values()).map(Boletim100GypsumCropResponse::from).toList();
             default:
                 throw new IllegalArgumentException("endpoint desconhecido: " + endpoint);
         }
@@ -178,6 +196,46 @@ final class CalculatorHarness {
         @SafeVarargs
         final <T> T pick(T... options) {
             return options[random.nextInt(options.length)];
+        }
+
+        /** Modo de aplicação opcional (PF 5-40 cm, SC 1-100 %); às vezes só um dos dois. */
+        void maybeApplication(Map<String, Object> request) {
+            if (!chance(0.4)) {
+                return;
+            }
+            Map<String, Object> application = new LinkedHashMap<>();
+            if (chance(0.8)) {
+                application.put("incorporationDepthCm", chance(0.5) ? String.valueOf(5 + random.nextInt(36)) : dec(5, 40, 1));
+            }
+            if (chance(0.8)) {
+                application.put("coveredSurfacePercent", chance(0.5) ? String.valueOf(1 + random.nextInt(100)) : dec(1, 100, 1));
+            }
+            request.put("application", application);
+        }
+
+        /** Preço do corretivo opcional, com ou sem frete. */
+        void maybePrice(Map<String, Object> request) {
+            if (!chance(0.35)) {
+                return;
+            }
+            Map<String, Object> price = new LinkedHashMap<>();
+            price.put("pricePerTon", dec(20, 600, 2));
+            if (chance(0.6)) {
+                price.put("freightPerTon", dec(0, 120, 2));
+            }
+            request.put("price", price);
+        }
+
+        void maybeArea(Map<String, Object> request) {
+            if (chance(0.5)) {
+                request.put("areaHectares", chance(0.5) ? String.valueOf(1 + random.nextInt(500)) : dec(0.5, 800, 2));
+            }
+        }
+
+        void maybeUf(Map<String, Object> request) {
+            if (chance(0.7)) {
+                request.put("stateUf", pick("RS", "SC", "SP", "MG", "GO", "MT", "DF", "BA", "PR", "xx", "sp", " mg "));
+            }
         }
 
         /** Amostra de solo de um laudo plausível, nas duas unidades. */
