@@ -25,7 +25,7 @@ import com.safralogic.backend.modules.user.application.facade.AuthFacadeImpl;
 import com.safralogic.backend.modules.user.application.service.auth.UserAuthenticator;
 import com.safralogic.backend.modules.user.application.service.auth.UserLogout;
 import com.safralogic.backend.modules.user.application.service.auth.UserTokenRefresher;
-import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryGenerationService;
+import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryDispatcher;
 import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryValidationService;
 import com.safralogic.backend.modules.user.application.service.user.UserInitialPasswordService;
 import com.safralogic.backend.modules.user.application.service.user.UserPasswordChangeService;
@@ -33,7 +33,6 @@ import com.safralogic.backend.modules.user.application.service.user.UserPermanen
 import com.safralogic.backend.modules.user.application.validator.UserPasswordValidator;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
-import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.adapter.KeycloakIdentityProviderAdapter;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin.KeycloakPermanentPassword;
@@ -119,8 +118,8 @@ class PasswordChangeSessionRevocationTest {
         when(userFindPort.findByEmail(EMAIL))
                 .thenReturn(Optional.of(User.builder().keycloakId(KEYCLOAK_ID).email(EMAIL).build()));
         AuthFacadeImpl authFacade = new AuthFacadeImpl(userAuthenticator, mock(UserTokenRefresher.class),
-                mock(PasswordRecoveryGenerationService.class), recoveryValidation, userFindPort,
-                permanentPasswordService(), mock(NotificationPort.class), mock(UserLogout.class));
+                mock(PasswordRecoveryDispatcher.class), recoveryValidation, userFindPort,
+                permanentPasswordService(), mock(UserLogout.class));
 
         authFacade.resetPassword(EMAIL, "123456", NEW_PASSWORD);
 

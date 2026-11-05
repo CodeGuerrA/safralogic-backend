@@ -7,12 +7,11 @@ import com.safralogic.backend.modules.user.application.exception.UserNotFoundExc
 import com.safralogic.backend.modules.user.application.service.auth.UserAuthenticator;
 import com.safralogic.backend.modules.user.application.service.auth.UserLogout;
 import com.safralogic.backend.modules.user.application.service.auth.UserTokenRefresher;
-import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryGenerationService;
+import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryDispatcher;
 import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryValidationService;
 import com.safralogic.backend.modules.user.application.service.user.UserPermanentPasswordService;
 import com.safralogic.backend.modules.user.domain.dto.AuthLoginResult;
 import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
-import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 
 import lombok.RequiredArgsConstructor;
@@ -29,11 +28,10 @@ public class AuthFacadeImpl implements AuthFacade {
 
     private final UserAuthenticator userAuthenticator;
     private final UserTokenRefresher userTokenRefresher;
-    private final PasswordRecoveryGenerationService passwordRecoveryGenerationService;
+    private final PasswordRecoveryDispatcher passwordRecoveryDispatcher;
     private final PasswordRecoveryValidationService passwordRecoveryValidationService;
     private final UserFindPort userFindPort;
     private final UserPermanentPasswordService userPermanentPasswordService;
-    private final NotificationPort notificationPort;
     private final UserLogout userLogout;
 
     @Override
@@ -64,13 +62,17 @@ public class AuthFacadeImpl implements AuthFacade {
         log.info("Facade: Solicitando recuperação de senha");
         log.debug("Email para recuperação: {}", email);
 
-        // Anti-enumeração (OWASP): e-mail desconhecido responde igual ao conhecido
-        // (200, sem nada enviado), para a rota não revelar quem tem conta. O envio do
-        // e-mail é assíncrono, então os dois caminhos gastam tempo parecido.
+        // Anti-enumeração (OWASP): e-mail desconhecido responde igual ao conhecido (200,
+        // nada enviado). Tudo o que o e-mail conhecido faz além da consulta (código no
+        // Redis, envio) roda em segundo plano, então a requisição não espera por isso.
+        // A consulta ao banco é igual nos dois caminhos. Se a fila recusar a tarefa
+        // (TaskRejectedException), só registra: erro aqui denunciaria a conta.
         userFindPort.findByEmail(email).ifPresentOrElse(user -> {
-            String code = passwordRecoveryGenerationService.generate(email);
-            notificationPort.sendRecoveryCodeNotification(user, code);
-            log.info("Processo de recuperação de senha iniciado");
+            try {
+                passwordRecoveryDispatcher.dispatch(user, email);
+            } catch (RuntimeException e) {
+                log.error("Recuperação de senha não enfileirada: {}", e.getMessage(), e);
+            }
         }, () -> {
             log.info("Recuperação de senha solicitada para e-mail sem conta; nada enviado");
             log.debug("Email sem conta: {}", email); // PII: e-mail só em debug, conforme Pilar 8

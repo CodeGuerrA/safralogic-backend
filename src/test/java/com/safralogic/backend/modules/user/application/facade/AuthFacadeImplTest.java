@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.user.application.facade;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -14,18 +16,18 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.task.TaskRejectedException;
 
 import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.application.service.auth.UserAuthenticator;
 import com.safralogic.backend.modules.user.application.service.auth.UserLogout;
 import com.safralogic.backend.modules.user.application.service.auth.UserTokenRefresher;
-import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryGenerationService;
+import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryDispatcher;
 import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryValidationService;
 import com.safralogic.backend.modules.user.application.service.user.UserPermanentPasswordService;
 import com.safralogic.backend.modules.user.domain.dto.AuthLoginResult;
 import com.safralogic.backend.modules.user.domain.dto.AuthTokenResult;
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
-import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 import com.safralogic.backend.modules.user.fixture.UserFixture;
@@ -35,11 +37,10 @@ class AuthFacadeImplTest {
 
     @Mock private UserAuthenticator userAuthenticator;
     @Mock private UserTokenRefresher userTokenRefresher;
-    @Mock private PasswordRecoveryGenerationService passwordRecoveryGenerationService;
+    @Mock private PasswordRecoveryDispatcher passwordRecoveryDispatcher;
     @Mock private PasswordRecoveryValidationService passwordRecoveryValidationService;
     @Mock private UserFindPort userFindPort;
     @Mock private UserPermanentPasswordService userPermanentPasswordService;
-    @Mock private NotificationPort notificationPort;
     @Mock private UserLogout userLogout;
 
     @InjectMocks
@@ -107,14 +108,14 @@ class AuthFacadeImplTest {
     }
 
     @Test
-    void should_SendCode_when_RecoveryIsRequestedForKnownEmail() {
+    void should_HandOffToBackground_when_RecoveryIsRequestedForKnownEmail() {
         User user = UserFixture.validUser();
         when(userFindPort.findByEmail("joao.silva@email.com")).thenReturn(Optional.of(user));
-        when(passwordRecoveryGenerationService.generate("joao.silva@email.com")).thenReturn("123456");
 
         authFacade.requestPasswordRecovery("joao.silva@email.com");
 
-        verify(notificationPort).sendRecoveryCodeNotification(user, "123456");
+        // O código e o e-mail do e-mail conhecido não rodam na requisição
+        verify(passwordRecoveryDispatcher).dispatch(user, "joao.silva@email.com");
     }
 
     @Test
@@ -124,6 +125,16 @@ class AuthFacadeImplTest {
         // Não pode lançar: 404 aqui entregaria a lista de contas a quem testa e-mails
         assertThatCode(() -> authFacade.requestPasswordRecovery("ninguem@email.com")).doesNotThrowAnyException();
 
-        verifyNoInteractions(passwordRecoveryGenerationService, notificationPort);
+        verifyNoInteractions(passwordRecoveryDispatcher);
+    }
+
+    @Test
+    void should_ReturnSilently_when_BackgroundQueueRejectsTheTask() {
+        User user = UserFixture.validUser();
+        when(userFindPort.findByEmail("joao.silva@email.com")).thenReturn(Optional.of(user));
+        doThrow(new TaskRejectedException("fila cheia")).when(passwordRecoveryDispatcher).dispatch(any(), any());
+
+        // Fila cheia não pode virar 500: seria a diferença que denuncia a conta
+        assertThatCode(() -> authFacade.requestPasswordRecovery("joao.silva@email.com")).doesNotThrowAnyException();
     }
 }
