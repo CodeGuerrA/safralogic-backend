@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.reports.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
@@ -52,7 +53,7 @@ public class ReportPersistenceAdapter implements ReportSavePort, ReportListPort,
     }
 
     @Override
-    public Optional<Report> findByOwnerAndClientRequestId(String generatedBy, java.util.UUID clientRequestId) {
+    public Optional<Report> findByOwnerAndClientRequestId(String generatedBy, UUID clientRequestId) {
         return repository.findByGeneratedByAndClientRequestId(generatedBy, clientRequestId)
                 .map(mapper::toDomainEntity);
     }

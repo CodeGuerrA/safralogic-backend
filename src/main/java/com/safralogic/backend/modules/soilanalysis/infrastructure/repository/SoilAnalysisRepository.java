@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.repository;
 
+import java.util.UUID;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +19,7 @@ public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEnt
 
     /** A chave do PDF no MinIO; findFirst porque a coluna não tem UNIQUE. */
     /** Sempre restrita a quem enviou: o UUID sozinho nunca localiza o laudo de outra pessoa. */
-    Optional<SoilAnalysisJpaEntity> findByCreatedByAndClientRequestId(String createdBy, java.util.UUID clientRequestId);
+    Optional<SoilAnalysisJpaEntity> findByCreatedByAndClientRequestId(String createdBy, UUID clientRequestId);
 
     Optional<SoilAnalysisJpaEntity> findFirstByObjectKey(String objectKey);
 

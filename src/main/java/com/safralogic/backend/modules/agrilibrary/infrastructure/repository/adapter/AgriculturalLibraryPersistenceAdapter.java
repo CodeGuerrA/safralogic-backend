@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.util.List;
@@ -104,7 +105,7 @@ public class AgriculturalLibraryPersistenceAdapter
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<AgriculturalLibrary> findByUserIdAndClientRequestId(String userId, java.util.UUID clientRequestId) {
+    public Optional<AgriculturalLibrary> findByUserIdAndClientRequestId(String userId, UUID clientRequestId) {
         try {
             return repository.findByUserIdAndClientRequestId(userId, clientRequestId)
                     .map(persistenceMapper::toDomainEntity);

@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.infrastructure.repository;
 
+import java.util.Optional;
+import java.util.UUID;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -13,8 +15,8 @@ import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.e
 public interface SoilCalculationRepository extends JpaRepository<SoilCalculationJpaEntity, Long> {
 
     /** Sempre restrita a quem gravou: o UUID sozinho nunca localiza o cálculo de outra pessoa. */
-    java.util.Optional<SoilCalculationJpaEntity> findByCreatedByAndClientRequestId(String createdBy,
-            java.util.UUID clientRequestId);
+    Optional<SoilCalculationJpaEntity> findByCreatedByAndClientRequestId(String createdBy,
+            UUID clientRequestId);
 
     Page<SoilCalculationJpaEntity> findAllByFieldIdOrderByCreatedAtDesc(Long fieldId, Pageable pageable);
 

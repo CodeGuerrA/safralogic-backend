@@ -1,5 +1,9 @@
 package com.safralogic.backend.modules.farm.infrastructure.repository.entity;
 
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -26,15 +30,15 @@ public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
     // Busca uma fazenda pelo ID garantindo que pertence ao usuário (isolamento de
     // dados)
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.id = :id AND f.userId = :userId")
-    java.util.Optional<FarmJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+    Optional<FarmJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
     /** Só fazendas ativas (@SQLRestriction); sempre restrita ao usuário que enviou. */
-    java.util.Optional<FarmJpaEntity> findByUserIdAndClientRequestId(String userId, java.util.UUID clientRequestId);
+    Optional<FarmJpaEntity> findByUserIdAndClientRequestId(String userId, UUID clientRequestId);
 
     /** Trava a linha até o fim da transação: o If-Match e a gravação não deixam outro PUT passar no meio. */
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.id = :id AND f.userId = :userId")
-    java.util.Optional<FarmJpaEntity> lockByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+    Optional<FarmJpaEntity> lockByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
     // Lista todas as fazendas ativas do usuario com paginacao
     @Query(value = "SELECT f FROM FarmJpaEntity f WHERE f.userId = :userId", countQuery = "SELECT COUNT(f) FROM FarmJpaEntity f WHERE f.userId = :userId")

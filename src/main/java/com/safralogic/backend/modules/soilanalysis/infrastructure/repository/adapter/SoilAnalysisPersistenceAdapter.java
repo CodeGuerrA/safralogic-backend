@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -72,7 +73,7 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
-    public Optional<SoilAnalysis> findByCreatorAndClientRequestId(String createdBy, java.util.UUID clientRequestId) {
+    public Optional<SoilAnalysis> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId) {
         try {
             return repository.findByCreatedByAndClientRequestId(createdBy, clientRequestId)
                     .map(mapper::toDomainEntity);

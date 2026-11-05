@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.agrocalculator.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
@@ -65,7 +66,7 @@ public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePor
     }
 
     @Override
-    public Optional<SoilCalculation> findByCreatorAndClientRequestId(String createdBy, java.util.UUID clientRequestId) {
+    public Optional<SoilCalculation> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId) {
         return repository.findByCreatedByAndClientRequestId(createdBy, clientRequestId).map(mapper::toDomainEntity);
     }
 

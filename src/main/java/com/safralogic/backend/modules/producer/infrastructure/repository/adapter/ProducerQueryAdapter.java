@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
@@ -52,7 +53,7 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
      * (via @SQLRestriction).
      */
     @Override
-    public Optional<Producer> findByUserIdAndClientRequestId(String userId, java.util.UUID clientRequestId) {
+    public Optional<Producer> findByUserIdAndClientRequestId(String userId, UUID clientRequestId) {
         log.debug("Buscando produtor por clientRequestId, userId={}", userId);
         try {
             return producerRepository.findByUserIdAndClientRequestId(userId, clientRequestId).map(mapper::toDomain);

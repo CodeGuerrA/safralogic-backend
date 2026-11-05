@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.farm.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,7 +51,7 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
      * (via @SQLRestriction).
      */
     @Override
-    public Optional<Farm> findByUserIdAndClientRequestId(String userId, java.util.UUID clientRequestId) {
+    public Optional<Farm> findByUserIdAndClientRequestId(String userId, UUID clientRequestId) {
         log.debug("Buscando fazenda por clientRequestId, userId={}", userId);
         try {
             return farmRepository.findByUserIdAndClientRequestId(userId, clientRequestId).map(mapper::toDomain);

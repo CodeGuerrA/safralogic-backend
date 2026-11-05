@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
+import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,7 +50,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Field> findByCreatorAndClientRequestId(String createdBy, java.util.UUID clientRequestId) {
+    public Optional<Field> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId) {
         try {
             return repository.findByCreatedByAndClientRequestId(createdBy, clientRequestId)
                     .map(mapper::toDomainEntity);

@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.api.controller;
 
+import java.time.Instant;
 import jakarta.validation.Valid;
 
 import java.time.LocalDate;
@@ -158,7 +159,7 @@ public class VisitController {
                         @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Finalizando visita: id={}", id);
-                java.time.Instant finishedAt = request == null || request.finishedAt() == null ? null
+                Instant finishedAt = request == null || request.finishedAt() == null ? null
                                 : request.finishedAt().toInstant();
                 Visit finalized = facade.finalizeVisit(new FinalizeVisitDomainRequest(id, finishedAt), jwt.getSubject());
                 log.info("Visita finalizada: id={}, horaFim={}", id, finalized.getHoraFim());
