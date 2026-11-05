@@ -3,8 +3,11 @@ package com.safralogic.backend.modules.operation.infrastructure.adapter;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.TimeZone;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +34,7 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.mapper
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapperImpl;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
+import com.safralogic.backend.shared.util.BrazilDateTime;
 
 /**
  * A operação passa a guardar quando foi criada e alterada (o feed de sincronização do app ordena por
@@ -94,6 +98,22 @@ class OperationTimestampsTest {
         OperationJpaEntity row = repository.findById(created.getId()).orElseThrow();
         assertThat(row.getUpdatedAt()).isNotNull();
         assertThat(row.getCreatedAt()).isEqualTo(createdAt);
+    }
+
+    @Test
+    void createdAtFollowsTheBrazilianClockEvenWhenTheJvmRunsInUtc() {
+        TimeZone original = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+        try {
+            Operation saved = persistence.save(newOperation());
+
+            LocalDateTime createdAt = repository.findById(saved.getId()).orElseThrow().getCreatedAt();
+            // se gravasse no fuso da JVM (UTC), a janela de 5 min do feed (relógio de Brasília) esconderia a linha por 3 h
+            assertThat(Duration.between(createdAt, LocalDateTime.now(BrazilDateTime.ZONE)).abs())
+                    .isLessThan(Duration.ofMinutes(2));
+        } finally {
+            TimeZone.setDefault(original);
+        }
     }
 
     @Test

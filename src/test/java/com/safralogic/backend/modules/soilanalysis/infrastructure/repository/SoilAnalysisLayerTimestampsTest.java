@@ -3,6 +3,9 @@ package com.safralogic.backend.modules.soilanalysis.infrastructure.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.TimeZone;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +21,7 @@ import com.safralogic.backend.modules.soilanalysis.api.dto.response.SoilAnalysis
 import com.safralogic.backend.modules.soilanalysis.api.mapper.SoilAnalysisApiMapperImpl;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisLayerPersistenceMapperImpl;
+import com.safralogic.backend.shared.util.BrazilDateTime;
 
 /**
  * A camada do laudo passa a guardar quando foi criada e alterada (a revisão corrige valores por camada,
@@ -64,6 +68,20 @@ class SoilAnalysisLayerTimestampsTest {
         SoilAnalysisLayerJpaEntity row = repository.findById(saved.getId()).orElseThrow();
         assertThat(row.getUpdatedAt()).isNotNull();
         assertThat(row.getCreatedAt()).isEqualTo(createdAt);
+    }
+
+    @Test
+    void createdAtFollowsTheBrazilianClockEvenWhenTheJvmRunsInUtc() {
+        TimeZone original = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+        try {
+            LocalDateTime createdAt = newLayer().getCreatedAt();
+
+            assertThat(Duration.between(createdAt, LocalDateTime.now(BrazilDateTime.ZONE)).abs())
+                    .isLessThan(Duration.ofMinutes(2));
+        } finally {
+            TimeZone.setDefault(original);
+        }
     }
 
     @Test
