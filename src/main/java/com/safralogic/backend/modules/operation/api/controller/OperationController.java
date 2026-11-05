@@ -81,10 +81,11 @@ public class OperationController {
         @ApiResponse(responseCode = "200", description = "Lista retornada")
         public Page<OperationResponse> listByCycle(
                         @Parameter(description = "ID do ciclo", required = true) @PathVariable Long cycleId,
-                        @ParameterObject @PageableDefault(size = 1000, sort = "date", direction = Sort.Direction.DESC) Pageable pageable) {
+                        @ParameterObject @PageableDefault(size = 1000, sort = "date", direction = Sort.Direction.DESC) Pageable pageable,
+                        @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("context=OperationController, action=listByCycle, cycleId={}", cycleId);
-                return facade.listByCycle(cycleId, pageable).map(mapper::toResponse);
+                return facade.listByCycle(cycleId, pageable, jwt.getSubject()).map(mapper::toResponse);
         }
 
         @GetMapping("/operations")

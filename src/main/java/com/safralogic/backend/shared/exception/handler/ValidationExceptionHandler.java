@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
@@ -63,6 +64,23 @@ public class ValidationExceptionHandler {
 
         log.warn("Corpo ilegível em {}: {}", WebRequestUtils.extractPath(request), ex.getMostSpecificCause().getMessage());
         return ResponseEntity.badRequest().body(response);
+    }
+
+    /**
+     * Upload acima do limite do servlet (spring.servlet.multipart.*): é erro de quem enviou, 413
+     * com mensagem em português. O teto de cada tipo de arquivo fica abaixo e vem da regra de negócio.
+     */
+    public ResponseEntity<AdvancedErrorResponse> handleUploadTooLarge(MaxUploadSizeExceededException ex,
+            WebRequest request) {
+        AdvancedErrorResponse response = responseBuilder.build(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                messageResolver.resolve("error.upload-too-large"),
+                messageResolver.resolveWithDetail("error.upload-too-large"),
+                request);
+
+        // Sem o tamanho na mensagem: pelo Tomcat, ex.getMaxUploadSize() chega como -1.
+        log.warn("Upload acima do limite em {}", WebRequestUtils.extractPath(request));
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(response);
     }
 
     private List<String> extractFieldErrors(MethodArgumentNotValidException ex) {

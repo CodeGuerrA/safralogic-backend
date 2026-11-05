@@ -17,7 +17,7 @@ public interface OperationModuleFacade {
     Operation findOperationById(Long id, String userId);
 
     Page<Operation> listOperationsByField(Long fieldId, String userId, Pageable pageable);
-    Page<Operation> listByCycle(Long cycleId, Pageable pageable);
+    Page<Operation> listByCycle(Long cycleId, Pageable pageable, String userId);
 
     Operation updateOperation(UpdateOperationDomainRequest request);
 

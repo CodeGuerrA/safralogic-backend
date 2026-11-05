@@ -236,7 +236,7 @@ public class GerarPdf {
 
     private List<Operation> loadOperations(ReportRequestDTO request, String userId, Set<Long> ownedFieldIds) {
         if (request.getCycleId() != null) {
-            return fetchAllPages(pageable -> operationFacade.listByCycle(request.getCycleId(), pageable), "operações");
+            return fetchAllPages(pageable -> operationFacade.listByCycle(request.getCycleId(), pageable, userId), "operações");
         }
         List<Operation> operations = new ArrayList<>();
         for (Long fieldId : ownedFieldIds) {

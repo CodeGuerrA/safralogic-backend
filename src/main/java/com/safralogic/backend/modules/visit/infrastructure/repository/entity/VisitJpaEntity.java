@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 import jakarta.persistence.*;
 
@@ -20,6 +21,9 @@ import lombok.*;
 @Table(name = "visits", indexes = {
         @Index(name = "idx_visits_field_id_active", columnList = "field_id, active"),
         @Index(name = "idx_visits_cycle_id", columnList = "cycle_id")
+}, uniqueConstraints = {
+        // NULLs não colidem no Postgres: visita sem clientRequestId (web) segue livre.
+        @UniqueConstraint(name = "uk_visits_usuario_client_request", columnNames = { "usuario_id", "client_request_id" })
 })
 @SQLRestriction("active = true")
 @Getter
@@ -69,6 +73,9 @@ public class VisitJpaEntity {
 
     @Column(name = "usuario_id", nullable = false)
     private String usuarioId;
+
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)

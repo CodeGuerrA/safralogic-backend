@@ -9,6 +9,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.visit.application.service.*;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
+import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
@@ -33,7 +34,7 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     private final GetVisitPhotoService getVisitPhotoService;
 
     @Override
-    public Visit createVisit(CreateVisitDomainRequest request) {
+    public CreateVisitResult createVisit(CreateVisitDomainRequest request) {
         guard.requireOwnedField(request.fieldId(), request.usuarioId());
         log.info("Facade: criando visita. fieldId={}", request.fieldId());
         return createVisitService.execute(request);

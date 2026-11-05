@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
@@ -38,6 +39,9 @@ public class Visit {
     private String fotos;
     private String usuarioId;
 
+    /** Identificador de envio do cliente (idempotência da criação); null no cliente web. */
+    private UUID clientRequestId;
+
     /**
      * Itens diagnósticos da visita técnica: praga/doença + nível de severidade.
      */
@@ -63,6 +67,10 @@ public class Visit {
 
     public void addFoto(String fotosJson) {
         this.fotos = fotosJson;
+    }
+
+    public boolean isFromField(Long fieldId) {
+        return this.fieldId != null && this.fieldId.equals(fieldId);
     }
 
     public void deactivate() {

@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OperationModuleFacadeImpl implements OperationModuleFacade {
 
+    private final OperationAccessGuard guard;
     private final CreateOperationService createService;
     private final ListOperationsByCycleService listOperationsByCycleService;
     private final FindOperationService findService;
@@ -30,6 +31,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
 
     @Override
     public Operation createOperation(CreateOperationDomainRequest request) {
+        guard.requireOwnedTarget(request.fieldId(), request.cycleId(), request.userId());
         return createService.execute(request);
     }
 
@@ -40,6 +42,9 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
 
     @Override
     public Page<Operation> listOperationsByField(Long fieldId, String userId, Pageable pageable) {
+        if (fieldId != null) {
+            guard.requireOwnedField(fieldId, userId);
+        }
         return listService.execute(fieldId, userId, pageable);
     }
 
@@ -50,6 +55,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
 
     @Override
     public Operation updateOperation(UpdateOperationDomainRequest request) {
+        guard.requireOwnedTarget(request.fieldId(), request.cycleId(), request.userId());
         return updateService.execute(request);
     }
 
@@ -69,7 +75,8 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     }
 
     @Override
-    public Page<Operation> listByCycle(Long cycleId, Pageable pageable) {
+    public Page<Operation> listByCycle(Long cycleId, Pageable pageable, String userId) {
+        guard.requireOwnedCycle(cycleId, userId);
         return listOperationsByCycleService.execute(cycleId, pageable);
     }
 }

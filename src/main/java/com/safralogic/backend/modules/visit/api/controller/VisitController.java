@@ -20,6 +20,7 @@ import com.safralogic.backend.modules.visit.api.dto.response.VisitResponse;
 import com.safralogic.backend.modules.visit.api.mapper.VisitApiMapper;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
+import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
@@ -46,9 +47,11 @@ public class VisitController {
         private final VisitApiMapper mapper;
 
         @PostMapping("/fields/{fieldId}/visits")
-        @Operation(summary = "Criar visita", description = "Cria uma nova visita técnica. horaInicio é registrado automaticamente. Requer ciclo ativo no talhão.")
+        @Operation(summary = "Criar visita", description = "Cria uma nova visita técnica. horaInicio é registrado automaticamente. Requer ciclo ativo no talhão. Com clientRequestId, o reenvio não duplica: devolve 200 com a visita já criada.")
         @ApiResponses({
                         @ApiResponse(responseCode = "201", description = "Visita criada", content = @Content(schema = @Schema(implementation = VisitResponse.class))),
+                        @ApiResponse(responseCode = "200", description = "clientRequestId já usado por este usuário: devolve a visita existente, sem criar outra", content = @Content(schema = @Schema(implementation = VisitResponse.class))),
+                        @ApiResponse(responseCode = "409", description = "clientRequestId já usado por visita de outro talhão ou já excluída", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "404", description = "Talhão não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "422", description = "Talhão sem ciclo ativo", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
@@ -63,11 +66,16 @@ public class VisitController {
                 CreateVisitDomainRequest domainRequest = new CreateVisitDomainRequest(
                                 fieldId, userId, request.title(), request.date(),
                                 request.diagnostico(), request.atividades(), request.proximasEtapas(),
-                                mapper.toDomainRequests(request.diagnosticItems()));
+                                mapper.toDomainRequests(request.diagnosticItems()), request.clientRequestId());
 
-                Visit saved = facade.createVisit(domainRequest);
-                log.info("Visita criada: id={}", saved.getId());
-                return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(saved));
+                CreateVisitResult result = facade.createVisit(domainRequest);
+                Visit visit = result.visit();
+                if (!result.created()) {
+                        log.info("Visita já existente devolvida: id={}", visit.getId());
+                        return ResponseEntity.ok(mapper.toResponse(visit));
+                }
+                log.info("Visita criada: id={}", visit.getId());
+                return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(visit));
         }
 
         @GetMapping("/cycles/{cycleId}/visits")

@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
+import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
@@ -16,7 +17,7 @@ import com.safralogic.backend.modules.visit.domain.entity.Visit;
  * outro usuário recebe "não encontrado" e nada é lido, alterado ou excluído.
  */
 public interface VisitModuleFacade {
-    Visit createVisit(CreateVisitDomainRequest request);
+    CreateVisitResult createVisit(CreateVisitDomainRequest request);
     Visit finalizeVisit(FinalizeVisitDomainRequest request, String userId);
     Visit findById(Long id, String userId);
     Page<Visit> listByField(Long fieldId, Pageable pageable, String userId);
