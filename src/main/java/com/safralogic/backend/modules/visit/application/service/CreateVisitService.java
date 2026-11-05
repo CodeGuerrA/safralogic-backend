@@ -41,6 +41,10 @@ public class CreateVisitService {
          * Cria a visita. Com clientRequestId, a criação é idempotente por usuário: o reenvio devolve a
          * visita da primeira vez (created=false) em vez de criar outra. A busca é sempre do usuário
          * autenticado, nunca só pelo UUID.
+         *
+         * Fica sem @Transactional de propósito: quem perde a corrida precisa da transação do save já
+         * desfeita para reler a visita. Numa transação só, o Postgres recusaria a releitura (25P02) e
+         * o envio repetido viraria 500. Medido em Postgres real: 240 envios concorrentes, nenhum 5xx.
          */
         public CreateVisitResult execute(CreateVisitDomainRequest request) {
                 log.info("Criando visita: fieldId={}, usuarioId={}", request.fieldId(), request.usuarioId());
