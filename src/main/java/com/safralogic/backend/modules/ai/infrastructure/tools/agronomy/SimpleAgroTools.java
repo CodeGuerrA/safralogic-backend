@@ -31,7 +31,7 @@ public class SimpleAgroTools {
             + "PARAM duvidaOuManejo: the management question, symptom description, or agronomic doubt to be answered.")
     public String consultarEspecialistaManejo(String duvidaOuManejo, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
-        String userId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"consultarEspecialistaManejo\"}");
         String result = extractTextOnly(respondeAgroWorker.queryAsSubAgent(duvidaOuManejo, userId, requestId));
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"consultarEspecialistaManejo\"}");
@@ -47,7 +47,7 @@ public class SimpleAgroTools {
             + "consultarEspecialistaManejo — prefer the scientific name when that tool reported one.")
     public String consultarLegislacaoAgrofit(String query, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
-        String userId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"consultarLegislacaoAgrofit\"}");
         String result = extractTextOnly(agrofitWorker.queryAsSubAgent(query, userId, requestId));
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"consultarLegislacaoAgrofit\"}");
