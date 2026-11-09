@@ -32,7 +32,13 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        @Query("SELECT op FROM OperationJpaEntity op WHERE op.id = :id AND op.field.farm.userId = :userId")
        Optional<OperationJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
-       List<OperationJpaEntity> findByFieldId(Long fieldId);
+       /*
+        * Pela chave estrangeira, sem junção com o talhão: a cascata do FieldDeletedEvent roda com o
+        * talhão já desativado, e a junção que o nome derivado gerava aplicava o @SQLRestriction do
+        * talhão e não achava nenhuma operação (ficavam ativas). Mesmo padrão de FieldRepository.findByFarmId.
+        */
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.field.id = :fieldId")
+       List<OperationJpaEntity> findByFieldId(@Param("fieldId") Long fieldId);
 
        /** Trava a linha até o fim da transação: o If-Match e a gravação não deixam outro PUT passar no meio. */
        @Lock(LockModeType.PESSIMISTIC_WRITE)
