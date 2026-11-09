@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.farm.application.service;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.farm.application.event.FarmDeletedEvent;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
@@ -34,6 +35,8 @@ public class DeleteFarmService {
      * @param userId ID do usuário que solicitou a desativação
      * @throws FarmNotFoundException se a fazenda não existir ou estiver inativa
      */
+    /** Uma transação só: se a cascata (ouvintes do evento) falhar, a exclusão volta junto. */
+    @Transactional
     public void execute(Long id, String userId) {
         log.info("Iniciando soft delete de fazenda: id={}, userId={}", id, userId);
 
