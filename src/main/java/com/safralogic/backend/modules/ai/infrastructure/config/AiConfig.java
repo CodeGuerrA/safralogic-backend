@@ -13,6 +13,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.web.reactive.function.client.WebClientCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
 
@@ -44,9 +45,18 @@ public class AiConfig {
                 return builder -> builder.clientConnector(new ReactorClientHttpConnector(httpClient));
         }
 
+        /**
+         * Cliente da Embrapa (token, RespondeAgro e AGROFIT). Era um RestClient.create(), sem prazo, e os
+         * outros dois usavam o global de 60 s / 300 s, feito para a leitura de laudo pela IA.
+         */
         @Bean
-        public RestClient restClient() {
-                return RestClient.create();
+        public RestClient restClient(AgroApiProperties agroApi) {
+                SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+                factory.setConnectTimeout(agroApi.connectTimeout());
+                factory.setReadTimeout(agroApi.readTimeout());
+                return RestClient.builder()
+                                .requestFactory(factory)
+                                .build();
         }
 
         @Bean

@@ -26,14 +26,9 @@ public class AgroApiClient {
     private String cachedToken;
     private long tokenExpiresAt;
 
+    /** restClient: o cliente da Embrapa, com prazo (AiConfig.restClient). */
     @Autowired
-    public AgroApiClient(AgroApiProperties props, RestClient.Builder restClientBuilder) {
-        this.props = props;
-        this.restClient = restClientBuilder.build();
-    }
-
-    // Constructor for tests
-    AgroApiClient(AgroApiProperties props, RestClient restClient) {
+    public AgroApiClient(AgroApiProperties props, RestClient restClient) {
         this.props = props;
         this.restClient = restClient;
     }
