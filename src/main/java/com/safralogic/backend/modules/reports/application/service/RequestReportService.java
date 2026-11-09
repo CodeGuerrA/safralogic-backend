@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.reports.application.service;
 
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.task.TaskRejectedException;
@@ -38,12 +39,17 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class RequestReportService {
 
-    /**
-     * Teto por pessoa na fila compartilhada (4 threads + 50, ReportAsyncConfig). É brando: dois pedidos no mesmo
-     * instante podem passar juntos pela contagem; o teto duro continua sendo o pool e o limite de 15 por minuto
-     * do RateLimitingFilter.
-     */
+    /** Teto por pessoa na fila compartilhada (4 threads + 50, ReportAsyncConfig). */
     static final int MAX_GENERATING_PER_OWNER = 3;
+
+    /**
+     * Contar e gravar sob a mesma trava da pessoa, senão uma rajada em paralelo passa inteira pela contagem.
+     * Travas fixas escolhidas pelo usuário: a memória não cresce com o número de usuários, e duas pessoas na
+     * mesma trava só esperam alguns milissegundos. Vale numa instância, como os baldes do RateLimitingFilter;
+     * com mais de uma, a trava passa para o banco.
+     */
+    private static final int OWNER_LOCK_STRIPES = 64;
+    private final ReentrantLock[] ownerLocks = newOwnerLocks();
 
     private final GerarPdf gerarPdf;
     private final ReportSavePort reportSavePort;
@@ -57,11 +63,7 @@ public class RequestReportService {
         ClientRequestResult<Report> result = IdempotentCreation.run(request.getClientRequestId(),
                 () -> reportReplayPort.findByOwnerAndClientRequestId(userId, request.getClientRequestId()),
                 existing -> existing.isFromField(request.getFieldIds().get(0)),
-                () -> {
-                    requireRoomInTheQueue(userId);
-                    gerarPdf.checkAccess(request, userId);
-                    return reportSavePort.save(pendingReport(request, userId, userName));
-                });
+                () -> createWithinTheOwnerLimit(request, userId, userName));
         Report pending = result.value();
         if (!result.created()) {
             return pending;
@@ -79,10 +81,26 @@ public class RequestReportService {
     }
 
     /** Conferido só ao criar: o reenvio de um pedido já feito não ocupa vaga nova e continua respondendo. */
-    private void requireRoomInTheQueue(String userId) {
-        if (reportInProgressPort.countGeneratingByOwner(userId) >= MAX_GENERATING_PER_OWNER) {
-            throw new ReportsInProgressLimitException(MAX_GENERATING_PER_OWNER);
+    private Report createWithinTheOwnerLimit(ReportRequestDTO request, String userId, String userName) {
+        ReentrantLock lock = ownerLocks[Math.floorMod(userId.hashCode(), OWNER_LOCK_STRIPES)];
+        lock.lock();
+        try {
+            if (reportInProgressPort.countGeneratingByOwner(userId) >= MAX_GENERATING_PER_OWNER) {
+                throw new ReportsInProgressLimitException(MAX_GENERATING_PER_OWNER);
+            }
+            gerarPdf.checkAccess(request, userId);
+            return reportSavePort.save(pendingReport(request, userId, userName));
+        } finally {
+            lock.unlock();
         }
+    }
+
+    private static ReentrantLock[] newOwnerLocks() {
+        ReentrantLock[] locks = new ReentrantLock[OWNER_LOCK_STRIPES];
+        for (int i = 0; i < locks.length; i++) {
+            locks[i] = new ReentrantLock();
+        }
+        return locks;
     }
 
     private Report pendingReport(ReportRequestDTO request, String userId, String userName) {

@@ -3,15 +3,24 @@ package com.safralogic.backend.modules.reports.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -121,5 +130,44 @@ class RequestReportServiceTest {
 
         assertThat(service.request(resend, "ana", "Ana").getId()).isEqualTo(7L);
         verify(publisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void tenSimultaneousRequestsFromTheSamePerson_createExactlyThree() throws Exception {
+        // A gravação demora: sem a trava por pessoa, os 10 contam 0 antes de qualquer um gravar.
+        AtomicInteger generating = new AtomicInteger();
+        when(inProgressPort.countGeneratingByOwner("ana")).thenAnswer(call -> (long) generating.get());
+        doAnswer(call -> {
+            Thread.sleep(20);
+            generating.incrementAndGet();
+            Report report = call.getArgument(0);
+            return report.toBuilder().id(ids.incrementAndGet()).build();
+        }).when(savePort).save(any());
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(10);
+        List<Future<Report>> answers = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            answers.add(pool.submit(() -> {
+                start.await();
+                return service.request(request, "ana", "Ana");
+            }));
+        }
+
+        start.countDown();
+        int created = 0;
+        int refused = 0;
+        for (Future<Report> answer : answers) {
+            try {
+                answer.get(10, TimeUnit.SECONDS);
+                created++;
+            } catch (ExecutionException failure) {
+                assertThat(failure.getCause()).isInstanceOf(ReportsInProgressLimitException.class);
+                refused++;
+            }
+        }
+        pool.shutdownNow();
+
+        assertThat(created).isEqualTo(3);
+        assertThat(refused).isEqualTo(7);
     }
 }
