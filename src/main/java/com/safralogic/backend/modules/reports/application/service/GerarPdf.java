@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -137,6 +138,37 @@ public class GerarPdf {
     private record TimelineEntry(LocalDate date, String label, String detail) {
     }
 
+    /**
+     * Confere, na hora do pedido, o que a geração em segundo plano vai ler: a fazenda é do usuário, cada
+     * talhão pedido é dessa fazenda e o ciclo é de um desses talhões. Sem isto, um pedido com id alheio
+     * voltaria 202 e só depois viraria FAILED, em vez do 404/400 imediato de sempre.
+     *
+     * <p>Mais estrita que a montagem: um talhão pedido que não é da fazenda recusa o pedido inteiro. A tela
+     * só oferece os talhões do próprio usuário, então só um pedido forjado cai aqui.
+     */
+    public void checkAccess(ReportRequestDTO request, String userId) {
+        farmFacade.findFarmById(request.getFarmId(), userId);
+        List<Field> fields = ownedRequestedFields(request, userId);
+        if (fields.size() != new HashSet<>(request.getFieldIds()).size()) {
+            throw new IllegalArgumentException("Talhão informado não pertence à fazenda.");
+        }
+        loadOwnedCycle(request.getCycleId(), userId, fields.stream().map(Field::getId).collect(Collectors.toSet()));
+    }
+
+    /**
+     * Os talhões pedidos que são da fazenda do usuário. Uma consulta para os talhões da fazenda em vez de
+     * uma por id: o findFieldById dentro do stream era N+1 e disparava 30 idas ao banco para 30 talhões,
+     * antes de desenhar a primeira linha do PDF.
+     */
+    private List<Field> ownedRequestedFields(ReportRequestDTO request, String userId) {
+        List<Long> requestedFieldIds = request.getFieldIds();
+        return fetchAllPages(
+                pageable -> fieldFacade.listFields(request.getFarmId(), userId, pageable), "talhões")
+                .stream()
+                .filter(field -> requestedFieldIds.contains(field.getId()))
+                .toList();
+    }
+
     private ReportData loadReportData(ReportRequestDTO request, String userId) {
         Farm farm = farmFacade.findFarmById(request.getFarmId(), userId);
 
@@ -144,16 +176,7 @@ public class GerarPdf {
                 ? null
                 : producerFacade.findProducerById(farm.getProducerId(), userId);
 
-        List<Long> requestedFieldIds = request.getFieldIds();
-
-        // Uma consulta para os talhões da fazenda em vez de uma por id: o
-        // findFieldById dentro do stream era N+1 e disparava 30 idas ao banco
-        // para 30 talhões, antes de desenhar a primeira linha do PDF.
-        List<Field> fields = fetchAllPages(
-                pageable -> fieldFacade.listFields(request.getFarmId(), userId, pageable), "talhões")
-                .stream()
-                .filter(field -> requestedFieldIds.contains(field.getId()))
-                .toList();
+        List<Field> fields = ownedRequestedFields(request, userId);
 
         // A partir daqui o filtro é SEMPRE esta lista, nunca a do request.
         // listByCycle/listByField não recebem userId, então filtrar pelos ids

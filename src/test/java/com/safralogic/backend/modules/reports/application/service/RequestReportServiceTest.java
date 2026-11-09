@@ -1,0 +1,84 @@
+package com.safralogic.backend.modules.reports.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.task.TaskRejectedException;
+
+import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.application.event.ReportRequestedEvent;
+import com.safralogic.backend.modules.reports.domain.entity.Report;
+import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
+import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
+import com.safralogic.backend.modules.reports.domain.enums.ReportType;
+import com.safralogic.backend.modules.reports.domain.port.ReportReplayPort;
+import com.safralogic.backend.modules.reports.domain.port.ReportSavePort;
+
+/** O pedido responde sem montar o PDF: confere o acesso, grava GENERATING e entrega o trabalho ao evento. */
+class RequestReportServiceTest {
+
+    private final GerarPdf gerarPdf = mock(GerarPdf.class);
+    private final ReportSavePort savePort = mock(ReportSavePort.class);
+    private final ReportReplayPort replayPort = mock(ReportReplayPort.class);
+    private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+    private final RequestReportService service = new RequestReportService(gerarPdf, savePort, replayPort, publisher);
+    private final AtomicLong ids = new AtomicLong(40);
+
+    private final ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(2L, 3L))
+            .type(ReportType.VISIT).build();
+
+    @BeforeEach
+    void saveAssignsIds() {
+        when(savePort.save(any())).thenAnswer(call -> {
+            Report report = call.getArgument(0);
+            return report.getId() != null ? report : report.toBuilder().id(ids.incrementAndGet()).build();
+        });
+    }
+
+    @Test
+    void savesTheRequestAsGenerating_andHandsTheWholeRequestToTheEvent_withoutBuildingThePdf() throws Exception {
+        Report report = service.request(request, "ana", "Ana");
+
+        assertThat(report.getStatus()).isEqualTo(ReportStatus.GENERATING);
+        assertThat(report.getObjectKey()).contains("relatorio-visit-").endsWith(".pdf");
+        assertThat(report.getGeneratedBy()).isEqualTo("ana");
+        ArgumentCaptor<ReportRequestedEvent> event = ArgumentCaptor.forClass(ReportRequestedEvent.class);
+        verify(publisher).publishEvent(event.capture());
+        assertThat(event.getValue().reportId()).isEqualTo(report.getId());
+        assertThat(event.getValue().request().getFieldIds()).containsExactly(2L, 3L);
+        verify(gerarPdf, never()).gerarPdfRelatorio(any(), any());
+    }
+
+    @Test
+    void accessDenied_isAnsweredNow_andNothingIsSaved() {
+        doThrow(new IllegalArgumentException("Talhão informado não pertence à fazenda."))
+                .when(gerarPdf).checkAccess(request, "ana");
+
+        assertThatThrownBy(() -> service.request(request, "ana", "Ana")).isInstanceOf(IllegalArgumentException.class);
+        verify(savePort, never()).save(any());
+        verify(publisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void fullQueue_marksTheRequestFailed_insteadOfLeavingItGeneratingForever() {
+        doThrow(new TaskRejectedException("fila cheia")).when(publisher).publishEvent(any(Object.class));
+
+        Report report = service.request(request, "ana", "Ana");
+
+        assertThat(report.getStatus()).isEqualTo(ReportStatus.FAILED);
+        assertThat(report.getFailureCode()).isEqualTo(ReportFailureCode.SYSTEM_BUSY);
+    }
+}

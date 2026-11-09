@@ -1,0 +1,96 @@
+package com.safralogic.backend.modules.reports.application.service;
+
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.task.TaskRejectedException;
+import org.springframework.stereotype.Service;
+
+import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.application.event.ReportRequestedEvent;
+import com.safralogic.backend.modules.reports.domain.entity.Report;
+import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
+import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
+import com.safralogic.backend.modules.reports.domain.port.ReportReplayPort;
+import com.safralogic.backend.modules.reports.domain.port.ReportSavePort;
+import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
+import com.safralogic.backend.modules.storage.domain.util.StorageFolder;
+import com.safralogic.backend.shared.sync.ClientRequestResult;
+import com.safralogic.backend.shared.sync.IdempotentCreation;
+import com.safralogic.backend.shared.util.BrazilDateTime;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Recebe o pedido de relatório e devolve na hora, sem montar o PDF (RNF07): confere o acesso, grava o
+ * pedido em GENERATING e publica o evento que a montagem em segundo plano consome.
+ *
+ * <p>Sem @Transactional, de propósito: o saveAndFlush já confirma a linha, e uma transação aqui deixaria a
+ * releitura depois da corrida do clientRequestId numa transação abortada pelo PostgreSQL. Por isso o
+ * ouvinte usa fallbackExecution, como o SoilAnalysisUploadedListener.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class RequestReportService {
+
+    private final GerarPdf gerarPdf;
+    private final ReportSavePort reportSavePort;
+    private final ReportReplayPort reportReplayPort;
+    private final ApplicationEventPublisher eventPublisher;
+
+    public Report request(ReportRequestDTO request, String userId, String userName) {
+        // Reenvio do app devolve o pedido que já existe, em qualquer situação, sem conferir de novo nem chamar a
+        // IA; a mesma chave em outro talhão é 409. O acesso é conferido só ao criar.
+        ClientRequestResult<Report> result = IdempotentCreation.run(request.getClientRequestId(),
+                () -> reportReplayPort.findByOwnerAndClientRequestId(userId, request.getClientRequestId()),
+                existing -> existing.isFromField(request.getFieldIds().get(0)),
+                () -> {
+                    gerarPdf.checkAccess(request, userId);
+                    return reportSavePort.save(pendingReport(request, userId, userName));
+                });
+        Report pending = result.value();
+        if (!result.created()) {
+            return pending;
+        }
+
+        try {
+            eventPublisher.publishEvent(new ReportRequestedEvent(pending.getId(), request));
+        } catch (TaskRejectedException queueFull) {
+            // Fila cheia: o pedido não fica preso em "gerando" à espera de um trabalho que nunca virá.
+            log.warn("Fila de relatórios cheia; pedido marcado como falho: id={}", pending.getId());
+            return reportSavePort.save(pending.markFailed(ReportFailureCode.SYSTEM_BUSY));
+        }
+        log.info("Relatório pedido: id={}, useAi={}", pending.getId(), pending.isUseAi());
+        return pending;
+    }
+
+    private Report pendingReport(ReportRequestDTO request, String userId, String userName) {
+        String fileName = fileName(request);
+        return Report.builder()
+                .farmId(request.getFarmId())
+                .fieldId(request.getFieldIds().get(0))
+                .cycleId(request.getCycleId())
+                .type(request.getType())
+                .periodStart(request.getPeriodStart())
+                .periodEnd(request.getPeriodEnd())
+                .observation(request.getObservation())
+                .useAi(request.isUseAi())
+                .fileName(fileName)
+                // Única por pedido, não por dia: ObjectKeyUtils só prefixa a data, e o fileName carrega
+                // tipo + data; dois pedidos iguais no mesmo dia bateriam na unique de object_key.
+                .objectKey(ObjectKeyUtils.generate(StorageFolder.RELATORIOS, UUID.randomUUID() + "-" + fileName))
+                .generatedBy(userId)
+                .generatedByName(userName)
+                .clientRequestId(request.getClientRequestId())
+                .status(ReportStatus.GENERATING)
+                .build();
+    }
+
+    private String fileName(ReportRequestDTO request) {
+        String stamp = BrazilDateTime.nowDate().format(DateTimeFormatter.BASIC_ISO_DATE);
+        return "relatorio-" + request.getType().getWireValue() + "-" + stamp + ".pdf";
+    }
+}

@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.reports.infrastructure.repository;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
@@ -7,7 +8,13 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
+import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
 import com.safralogic.backend.modules.reports.infrastructure.repository.entity.ReportJpaEntity;
 
 public interface ReportRepository extends JpaRepository<ReportJpaEntity, Long> {
@@ -27,4 +34,16 @@ public interface ReportRepository extends JpaRepository<ReportJpaEntity, Long> {
 
     /** Sempre restrita a quem gerou: o UUID sozinho nunca localiza o relatório de outra pessoa. */
     Optional<ReportJpaEntity> findByGeneratedByAndClientRequestId(String generatedBy, UUID clientRequestId);
+
+    /**
+     * Uma ida ao banco para todos os presos em geração. Grava updated_at à mão (o UPDATE em lote não passa
+     * pelo @PreUpdate), no mesmo fuso de BrazilDateTime, para a mudança entrar no feed de sincronização.
+     */
+    @Modifying
+    @Transactional
+    @Query("UPDATE ReportJpaEntity r SET r.status = :failed, r.failureCode = :reason, r.updatedAt = :now"
+            + " WHERE r.status = :generating AND r.createdAt < :cutoff")
+    int failStatusCreatedBefore(@Param("generating") ReportStatus generating, @Param("failed") ReportStatus failed,
+            @Param("reason") ReportFailureCode reason, @Param("cutoff") LocalDateTime cutoff,
+            @Param("now") LocalDateTime now);
 }
