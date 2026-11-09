@@ -51,4 +51,17 @@ class RateLimitBehindTrustedProxyTest {
         assertThat(RealTomcatHttp.send(port, "POST", "/api/v1/auth/login", "198.51.100.99, 203.0.113.20"))
                 .startsWith("HTTP/1.1 429");
     }
+
+    @Test
+    void loginWithAnEncodedLetter_isCountedInTheLoginBucket_notInTheGeneralOne() throws Exception {
+        // %61 é "a": o Tomcat entrega o caminho cru e o Spring decodifica e roteia para o login. Medido antes
+        // do conserto: 12 de 12 passavam, porque o balde saía do caminho cru e caía no geral (300 por minuto).
+        for (int attempt = 1; attempt <= AUTH_LIMIT_PER_MINUTE; attempt++) {
+            assertThat(RealTomcatHttp.send(port, "POST", "/api/v1/%61uth/login", "203.0.113.30"))
+                    .startsWith("HTTP/1.1 200");
+        }
+
+        assertThat(RealTomcatHttp.send(port, "POST", "/api/v1/%61uth/login", "203.0.113.30"))
+                .startsWith("HTTP/1.1 429");
+    }
 }

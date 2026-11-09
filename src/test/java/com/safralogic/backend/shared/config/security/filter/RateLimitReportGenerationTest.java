@@ -32,4 +32,14 @@ class RateLimitReportGenerationTest {
         assertThat(send("POST", "/api/v1/reports/generate")).isEqualTo(429);
         assertThat(send("GET", "/api/v1/reports/9")).isEqualTo(200);
     }
+
+    @Test
+    void reportRequestWithAnEncodedLetter_stillCountsInTheAiBucket() throws Exception {
+        // %67 é "g": o Spring decodifica e roteia para /generate, então o balde tem de ver o mesmo caminho.
+        for (int i = 0; i < 15; i++) {
+            send("POST", "/api/v1/reports/%67enerate");
+        }
+
+        assertThat(send("POST", "/api/v1/reports/generate")).isEqualTo(429);
+    }
 }
