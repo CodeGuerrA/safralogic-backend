@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -57,7 +58,10 @@ public class RateLimitingFilter implements Filter {
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         HttpServletResponse httpResponse = (HttpServletResponse) response;
 
-        String path = httpRequest.getRequestURI();
+        // Caminho decodificado, o mesmo que o Spring usa para rotear: pelo getRequestURI() cru,
+        // "/api/v1/%61uth/login" chegava ao login mas caía no balde geral. Barra, ponto e ";" codificados
+        // nem chegam aqui: o StrictHttpFirewall da cadeia de segurança recusa antes.
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(httpRequest);
         String clientIp = httpRequest.getRemoteAddr();
 
         Bucket bucket;
@@ -91,8 +95,13 @@ public class RateLimitingFilter implements Filter {
         return path != null && (path.contains("/v1/auth") || path.contains("/v1/users"));
     }
 
+    /**
+     * O pedido de relatório entra aqui: pode chamar a IA paga e ocupa a fila de montagem que é de todos
+     * (achado M-1 da revisão do relatório assíncrono). Consultar e baixar relatório seguem no balde geral.
+     */
     private boolean isAiPath(String path) {
-        return path != null && (path.contains("/v1/agent") || path.contains("/v1/ai"));
+        return path != null && (path.contains("/v1/agent") || path.contains("/v1/ai")
+                || path.contains("/v1/reports/generate"));
     }
 
     private Bucket createNewBucket(int limit) {

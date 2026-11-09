@@ -1,0 +1,84 @@
+package com.safralogic.backend.modules.reports.application.service;
+
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.Arrays;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
+import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.enums.ReportType;
+import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
+import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
+
+/**
+ * A conferência que o pedido faz antes de responder 202: um id alheio continua sendo recusado na hora,
+ * como antes da geração em segundo plano, em vez de virar um relatório falho depois.
+ */
+class GerarPdfCheckAccessTest {
+
+    private static final String USER = "user-1";
+
+    private final FarmModuleFacade farmFacade = mock(FarmModuleFacade.class);
+    private final FieldModuleFacade fieldFacade = mock(FieldModuleFacade.class);
+    private final CycleModuleFacade cycleFacade = mock(CycleModuleFacade.class);
+    private final GerarPdf gerarPdf = new GerarPdf(farmFacade, fieldFacade, cycleFacade, mock(ProducerModuleFacade.class),
+            mock(VisitModuleFacade.class), mock(OperationModuleFacade.class), mock(StorageReadPort.class),
+            new ObjectMapper());
+
+    @BeforeEach
+    void ownFarmWithTwoFields() {
+        when(farmFacade.findFarmById(1L, USER)).thenReturn(Farm.builder().id(1L).build());
+        when(fieldFacade.listFields(eq(1L), eq(USER), any())).thenReturn(new PageImpl<>(List.of(
+                Field.builder().id(10L).build(), Field.builder().id(11L).build())));
+    }
+
+    private ReportRequestDTO request(Long cycleId, Long... fieldIds) {
+        return ReportRequestDTO.builder().farmId(1L).fieldIds(Arrays.asList(fieldIds)).cycleId(cycleId)
+                .type(ReportType.VISIT).build();
+    }
+
+    @Test
+    void ownFieldsAndOwnCycle_pass_evenWithARepeatedField() {
+        when(cycleFacade.findById(5L, USER)).thenReturn(Cycle.builder().id(5L).fieldId(11L).build());
+
+        assertThatCode(() -> gerarPdf.checkAccess(request(5L, 10L, 11L, 10L), USER)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void aFieldOutsideTheFarm_refusesTheWholeRequest() {
+        assertThatThrownBy(() -> gerarPdf.checkAccess(request(null, 10L, 99L), USER))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aNullFieldId_isA400_notA500() {
+        assertThatThrownBy(() -> gerarPdf.checkAccess(request(null, 10L, null), USER))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aCycleOfAnotherField_isRefused() {
+        when(cycleFacade.findById(6L, USER)).thenReturn(Cycle.builder().id(6L).fieldId(77L).build());
+
+        assertThatThrownBy(() -> gerarPdf.checkAccess(request(6L, 10L), USER))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+}

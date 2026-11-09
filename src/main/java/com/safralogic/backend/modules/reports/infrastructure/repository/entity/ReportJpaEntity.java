@@ -6,7 +6,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import org.hibernate.annotations.ColumnDefault;
+
+import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
+import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
+import com.safralogic.backend.modules.reports.infrastructure.repository.converter.ReportFailureCodeConverter;
+import com.safralogic.backend.modules.reports.infrastructure.repository.converter.ReportStatusConverter;
 
 import jakarta.persistence.*;
 
@@ -80,8 +86,35 @@ public class ReportJpaEntity {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
+    /*
+     * Situação e motivo da falha pelo nome, com converter e não @Enumerated: com ddl-auto=update o Hibernate
+     * gera CHECK (status IN (...)) e nunca a recria, e cada valor novo do enum quebraria o insert no banco
+     * existente (memória hibernate-check-de-enum).
+     *
+     * O DEFAULT 'READY' faz as linhas de antes desta mudança (já arquivadas) entrarem prontas, sem
+     * reescrever a tabela: ADD COLUMN com default constante é só metadado desde o PostgreSQL 11.
+     */
+    @Builder.Default
+    @ColumnDefault("'READY'")
+    @Convert(converter = ReportStatusConverter.class)
+    @Column(name = "status", nullable = false, length = 16)
+    private ReportStatus status = ReportStatus.READY;
+
+    @Convert(converter = ReportFailureCodeConverter.class)
+    @Column(name = "failure_code", length = 32)
+    private ReportFailureCode failureCode;
+
+    /** A troca de situação entra no feed de sincronização, que lê COALESCE(updated_at, created_at). */
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = nowDateTime();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = nowDateTime();
     }
 }

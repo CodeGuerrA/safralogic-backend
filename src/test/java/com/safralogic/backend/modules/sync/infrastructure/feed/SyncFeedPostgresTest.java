@@ -47,6 +47,8 @@ import com.safralogic.backend.modules.operation.api.mapper.OperationApiMapperImp
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapperImpl;
 import com.safralogic.backend.modules.producer.api.mapper.ProducerApiMapperImpl;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapperImpl;
+import com.safralogic.backend.modules.reports.api.dto.ReportResponseDTO;
+import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
 import com.safralogic.backend.modules.reports.infrastructure.repository.mapper.ReportPersistenceMapperImpl;
 import com.safralogic.backend.modules.soilanalysis.api.mapper.SoilAnalysisApiMapperImpl;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisLayerPersistenceMapperImpl;
@@ -463,17 +465,59 @@ class SyncFeedPostgresTest {
                 .containsEntry(SyncEntity.VISIT, "VisitResponse");
     }
 
-    // ===== índice: a consulta do cursor repete a expressão do índice e o Postgres o usa =====
+    @Test
+    void aReportThatFinishesAfterTheCursor_comesDownAgain_withItsNewStatus() {
+        long producer = producer(ANA, true, LocalDateTime.now(BrazilDateTime.ZONE), null);
+        long farm = farm(ANA, producer, true);
+        long field = field(farm, true);
+        // Pedido de dois dias atrás, ainda gerando: fora da janela de 5 minutos do cursor.
+        long id = insert("INSERT INTO reports (farm_id, field_id, type, use_ai, file_name, object_key, generated_by,"
+                + " created_at, status) VALUES (?, ?, 'VISIT', false, 'r.pdf', 'rel-status', ?, ?, 'GENERATING')",
+                farm, field, ANA, LocalDateTime.now(BrazilDateTime.ZONE).minusDays(2));
+        SyncChanges first = service.changes(SyncEntity.REPORT, ANA, null, null);
+        assertThat(idsOf(first.items())).containsExactly(id);
+
+        jdbc.update("UPDATE reports SET status = 'READY', updated_at = ? WHERE id = ?",
+                LocalDateTime.now(BrazilDateTime.ZONE), id);
+        SyncChanges second = service.changes(SyncEntity.REPORT, ANA, first.nextCursor(), null);
+
+        assertThat(idsOf(second.items())).containsExactly(id);
+        assertThat(((ReportResponseDTO) second.items().get(0)).status()).isEqualTo(ReportStatus.READY);
+    }
 
     @Test
-    void theCursorQueryUsesTheExpressionIndexFromTheSqlFile() throws Exception {
-        String script = Files.readString(Path.of("docs/sql/2026-11-sync-feed-indexes.sql")).lines()
+    void theReportCursorQueryUsesTheV2IndexFromTheReportStatusScript() throws Exception {
+        runSqlFile("docs/sql/2026-11-report-status.sql");
+        jdbc.execute("INSERT INTO reports (farm_id, field_id, type, use_ai, file_name, object_key, generated_by, created_at, status)"
+                + " SELECT 1, 1, 'VISIT', false, 'r.pdf', 'k'||g, 'u'||(g % 40), TIMESTAMP '2026-01-01' + g * INTERVAL '1 minute',"
+                + " 'READY' FROM generate_series(1, 60000) g");
+        jdbc.execute("ANALYZE");
+
+        String feed = NativeSyncChangeFeedAdapter.sqlFor(SyncEntity.REPORT)
+                .replace(":entity", "'reports'").replace(":owner", "'u7'")
+                .replace(":afterTs", "TIMESTAMP '2026-02-10 00:00:00'").replace(":afterId", "0") + " LIMIT 201";
+        String plan = plan(feed);
+        System.out.println("PLANO DO FEED (reports):\n" + plan);
+
+        assertThat(plan).contains("idx_sync_feed_reports_v2");
+        assertThat(plan).containsPattern("Index Cond: .*generated_by.*ROW\\(COALESCE\\(updated_at, created_at");
+    }
+
+    private void runSqlFile(String path) throws Exception {
+        String script = Files.readString(Path.of(path)).lines()
                 .filter(l -> !l.strip().startsWith("--")).collect(Collectors.joining("\n"));
         for (String statement : script.split(";")) {
             if (!statement.isBlank()) {
                 jdbc.execute(statement.strip());
             }
         }
+    }
+
+    // ===== índice: a consulta do cursor repete a expressão do índice e o Postgres o usa =====
+
+    @Test
+    void theCursorQueryUsesTheExpressionIndexFromTheSqlFile() throws Exception {
+        runSqlFile("docs/sql/2026-11-sync-feed-indexes.sql");
         // 40 donos, 1 fazenda e 5 talhões cada; 60 mil operações em ordem de data. Comprimido em SQL de massa.
         jdbc.execute("INSERT INTO producers (name, email, document, document_type, user_id, active, created_at)"
                 + " SELECT 'p', 'p'||g||'@x.com', 'd'||g, 'CPF', 'u'||g, true, now() FROM generate_series(1, 40) g");

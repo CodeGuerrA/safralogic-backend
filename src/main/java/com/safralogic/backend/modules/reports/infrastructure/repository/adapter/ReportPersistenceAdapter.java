@@ -1,5 +1,8 @@
 package com.safralogic.backend.modules.reports.infrastructure.repository.adapter;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
+import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
@@ -11,7 +14,13 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.reports.domain.entity.Report;
+import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
+import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
+import com.safralogic.backend.modules.reports.domain.port.InterruptedReportPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportFindPort;
+import com.safralogic.backend.modules.reports.domain.port.ReportGenerationPort;
+import com.safralogic.backend.modules.reports.domain.port.ReportInProgressPort;
+import com.safralogic.backend.modules.reports.domain.port.ReportReplayPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportListPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportSavePort;
 import com.safralogic.backend.modules.reports.infrastructure.repository.ReportRepository;
@@ -31,7 +40,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ReportPersistenceAdapter implements ReportSavePort, ReportListPort, ReportFindPort {
+public class ReportPersistenceAdapter
+        implements ReportSavePort, ReportListPort, ReportFindPort, ReportReplayPort, ReportGenerationPort,
+        InterruptedReportPort, ReportInProgressPort {
 
     private static final String CLIENT_REQUEST_CONSTRAINT = "uk_reports_generated_by_client_request";
 
@@ -76,5 +87,21 @@ public class ReportPersistenceAdapter implements ReportSavePort, ReportListPort,
     public Optional<Report> findByIdAndOwner(Long id, String generatedBy) {
         log.debug("Buscando relatório: id={}", id);
         return repository.findByIdAndGeneratedBy(id, generatedBy).map(mapper::toDomainEntity);
+    }
+
+    @Override
+    public Optional<Report> findById(Long id) {
+        return repository.findById(id).map(mapper::toDomainEntity);
+    }
+
+    @Override
+    public int failGeneratingCreatedBefore(LocalDateTime cutoff) {
+        return repository.failStatusCreatedBefore(ReportStatus.GENERATING, ReportStatus.FAILED,
+                ReportFailureCode.INTERRUPTED, cutoff, nowDateTime());
+    }
+
+    @Override
+    public long countGeneratingByOwner(String generatedBy) {
+        return repository.countByGeneratedByAndStatus(generatedBy, ReportStatus.GENERATING);
     }
 }

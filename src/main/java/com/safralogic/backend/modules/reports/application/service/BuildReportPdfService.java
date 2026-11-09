@@ -1,0 +1,42 @@
+package com.safralogic.backend.modules.reports.application.service;
+
+import java.io.IOException;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+
+import com.safralogic.backend.modules.ai.application.worker.reports.ReportWorker;
+import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Monta o PDF do pedido, com ou sem a síntese da IA. Só monta: arquivar e mudar a situação é do
+ * ReportGenerationJob.
+ *
+ * <p>Falha da IA degrada para o relatório sem síntese, em vez de derrubar a geração inteira ou imprimir a
+ * exceção dentro do documento. Relatório sem síntese é útil; relatório com mensagem de erro no corpo, não.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class BuildReportPdfService {
+
+    private final GerarPdf gerarPdf;
+    private final ReportWorker reportWorker;
+
+    public byte[] build(ReportRequestDTO request, String userId) throws IOException {
+        if (!request.isUseAi()) {
+            return gerarPdf.gerarPdfRelatorio(request, userId);
+        }
+        Optional<AiReportResponseDTO> aiData = reportWorker.generateSynthesizedReport(request, userId);
+        if (aiData.isEmpty()) {
+            log.warn("Síntese da IA indisponível; gerando relatório sem ela. farmId={}, cycleId={}",
+                    request.getFarmId(), request.getCycleId());
+            return gerarPdf.gerarPdfRelatorio(request, userId);
+        }
+        return gerarPdf.gerarPdfRelatorioAi(request, aiData.get(), userId);
+    }
+}

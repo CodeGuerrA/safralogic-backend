@@ -67,8 +67,9 @@ public record SyncFeedSource(String from, String ownerColumn, String extra, Stri
                 UPDATED_OR_CREATED, NEVER));
         SOURCES.put(SyncEntity.SOIL_CALCULATION,
                 new SyncFeedSource("soil_calculations t" + VIA_FIELD, "o.user_id", "", CREATED_ONLY, NEVER));
+        // O relatório muda de situação depois de criado (GENERATING -> READY/FAILED): a troca tem de descer.
         SOURCES.put(SyncEntity.REPORT,
-                new SyncFeedSource("reports t", "t.generated_by", "", CREATED_ONLY, NEVER));
+                new SyncFeedSource("reports t", "t.generated_by", "", UPDATED_OR_CREATED, NEVER));
     }
 
     public static SyncFeedSource of(SyncEntity entity) {
