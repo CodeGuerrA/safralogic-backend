@@ -83,27 +83,6 @@ public class GerarPdf {
         this.storageReadPort = storageReadPort;
     }
 
-    // -------------------------------------------------------------------------
-    // Página de teste
-    // -------------------------------------------------------------------------
-
-    public byte[] gerarPdfExemplo() throws IOException {
-        try (PDDocument document = new PDDocument();
-                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-
-            PDType0Font bold = PdfPageWriter.loadBold(document);
-            PDType0Font regular = PdfPageWriter.loadRegular(document);
-            PdfPageWriter pw = new PdfPageWriter(document, bold, regular);
-
-            pw.writeTitle("Relatório de Teste", 20);
-            pw.writeLine("Este é um PDF de teste gerado pelo SafraLogic.", 12, regular);
-
-            pw.finish();
-            document.save(baos);
-            return baos.toByteArray();
-        }
-    }
-
     public byte[] gerarPdfRelatorio(ReportRequestDTO request, String userId) throws IOException {
         ReportData data = loadReportData(request, userId);
 

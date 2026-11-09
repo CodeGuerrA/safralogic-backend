@@ -21,10 +21,11 @@ public class RespondeAgro {
     private final AgroApiProperties props;
     private final RestClient restClient;
 
-    public RespondeAgro(AgroApiClient agroApiClient, AgroApiProperties props, RestClient.Builder restClientBuilder) {
+    /** restClient: o cliente da Embrapa, com prazo (AiConfig.restClient). */
+    public RespondeAgro(AgroApiClient agroApiClient, AgroApiProperties props, RestClient restClient) {
         this.agroApiClient = agroApiClient;
         this.props = props;
-        this.restClient = restClientBuilder.build();
+        this.restClient = restClient;
     }
 
     public List<RespondeAgroApiResult> search(String query, int size) {

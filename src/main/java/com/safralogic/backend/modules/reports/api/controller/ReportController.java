@@ -55,16 +55,6 @@ public class ReportController {
     private final ReportFindPort reportFindPort;
     private final StorageReadPort storageReadPort;
 
-    @GetMapping("/test-pdf")
-    public ResponseEntity<byte[]> testPdf() throws IOException {
-        byte[] pdfContent = gerarPdf.gerarPdfExemplo();
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=relatorio_teste.pdf")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdfContent);
-    }
-
     @PostMapping("/generate")
     @Operation(summary = "Gerar relatório", description = "Monta o PDF, arquiva no storage e devolve o metadado. O arquivo é obtido depois por /reports/{id}/pdf.")
     public ResponseEntity<ReportResponseDTO> generateReport(

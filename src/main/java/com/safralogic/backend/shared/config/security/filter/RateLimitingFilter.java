@@ -14,22 +14,35 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 /**
  * Filtro de Rate Limiting baseado em IP para proteção contra abuso e controle
  * de custos de IA.
  * Utiliza a biblioteca Bucket4j com armazenamento em memória, separando limites
  * por criticidade técnica e financeira.
+ *
+ * O IP é o de request.getRemoteAddr(), nunca o X-Forwarded-For lido aqui: o cliente escreve o
+ * cabeçalho que quiser e, com um IP inventado por requisição, escapava do limite do login. Atrás
+ * de proxy, quem reescreve o endereço é o RemoteIpValve do Tomcat (server.forward-headers-strategy
+ * =native), e só quando a conexão vem de um proxy confiável (server.tomcat.remoteip.internal-proxies).
+ *
+ * Os baldes ficam num Caffeine com prazo e teto: um mapa comum guardava um balde para cada IP
+ * visto, para sempre. Dez minutos sem uso é bem mais que o minuto de recarga, então quem volta
+ * dentro do prazo continua com o saldo que tinha.
  */
 @Slf4j
 @Component
 public class RateLimitingFilter implements Filter {
 
-    private final Map<String, Bucket> authBuckets = new ConcurrentHashMap<>();
-    private final Map<String, Bucket> aiBuckets = new ConcurrentHashMap<>();
-    private final Map<String, Bucket> generalBuckets = new ConcurrentHashMap<>();
+    private static final Duration IDLE_BUCKET_EXPIRY = Duration.ofMinutes(10);
+    private static final long MAX_BUCKETS_PER_LIMIT = 100_000;
+
+    private final Cache<String, Bucket> authBuckets = newBucketCache();
+    private final Cache<String, Bucket> aiBuckets = newBucketCache();
+    private final Cache<String, Bucket> generalBuckets = newBucketCache();
 
     // Limites Padrão Corporativo Profissional (Requisições por Minuto)
     private static final int AUTH_LIMIT = 10; // Para prevenir Bruteforce e Credential Stuffing no /login
@@ -45,15 +58,15 @@ public class RateLimitingFilter implements Filter {
         HttpServletResponse httpResponse = (HttpServletResponse) response;
 
         String path = httpRequest.getRequestURI();
-        String clientIp = getClientIp(httpRequest);
+        String clientIp = httpRequest.getRemoteAddr();
 
         Bucket bucket;
         if (isAuthPath(path)) {
-            bucket = authBuckets.computeIfAbsent(clientIp, k -> createNewBucket(AUTH_LIMIT));
+            bucket = authBuckets.get(clientIp, k -> createNewBucket(AUTH_LIMIT));
         } else if (isAiPath(path)) {
-            bucket = aiBuckets.computeIfAbsent(clientIp, k -> createNewBucket(AI_LIMIT));
+            bucket = aiBuckets.get(clientIp, k -> createNewBucket(AI_LIMIT));
         } else {
-            bucket = generalBuckets.computeIfAbsent(clientIp, k -> createNewBucket(GENERAL_LIMIT));
+            bucket = generalBuckets.get(clientIp, k -> createNewBucket(GENERAL_LIMIT));
         }
 
         if (bucket.tryConsume(1)) {
@@ -67,12 +80,11 @@ public class RateLimitingFilter implements Filter {
         }
     }
 
-    private String getClientIp(HttpServletRequest request) {
-        String xForwardedFor = request.getHeader("X-Forwarded-For");
-        if (xForwardedFor != null && !xForwardedFor.isEmpty()) {
-            return xForwardedFor.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+    private static Cache<String, Bucket> newBucketCache() {
+        return Caffeine.newBuilder()
+                .expireAfterAccess(IDLE_BUCKET_EXPIRY)
+                .maximumSize(MAX_BUCKETS_PER_LIMIT)
+                .build();
     }
 
     private boolean isAuthPath(String path) {
