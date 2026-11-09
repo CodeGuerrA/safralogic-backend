@@ -34,6 +34,12 @@ public class Cycle {
     /** Identificador de envio do app offline; nulo no web. */
     private UUID clientRequestId;
 
+    /** Regra única de encerramento: situação concluída e data de término. */
+    public void complete(LocalDate endDate) {
+        this.status = CycleStatus.COMPLETED;
+        this.endDate = endDate;
+    }
+
     public boolean isFromField(Long fieldId) {
         return this.fieldId != null && this.fieldId.equals(fieldId);
     }

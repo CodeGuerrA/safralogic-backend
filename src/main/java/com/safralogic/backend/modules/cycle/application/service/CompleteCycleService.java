@@ -50,8 +50,7 @@ public class CompleteCycleService {
                     "Ciclo possui operações pendentes: id=" + request.cycleId());
         }
 
-        cycle.setStatus(CycleStatus.COMPLETED);
-        cycle.setEndDate(nowDate());
+        cycle.complete(nowDate());
 
         Cycle completed = savePort.save(cycle);
         log.info("Ciclo finalizado: id={}, endDate={}", completed.getId(), completed.getEndDate());
