@@ -130,8 +130,13 @@ public class AiConfig {
         }
 
         @Bean
-        public ChatClient normalizationAgent(ChatClient.Builder builder) {
-                return builder.build();
+        public ChatClient normalizationAgent(ChatClient.Builder builder,
+                        @Value("${safralogic.ai.normalization-model}") String normalizationModel) {
+                return builder
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model(normalizationModel)
+                                                .build())
+                                .build();
         }
 
         @Bean
