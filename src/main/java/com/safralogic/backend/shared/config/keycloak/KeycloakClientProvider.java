@@ -1,10 +1,17 @@
 package com.safralogic.backend.shared.config.keycloak;
 
+import java.util.concurrent.TimeUnit;
+
 import org.keycloak.OAuth2Constants;
+import org.keycloak.admin.client.ClientBuilderWrapper;
+import org.keycloak.admin.client.JacksonProvider;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.KeycloakBuilder;
 
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakHttpProperties;
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesAdmin;
+
+import jakarta.ws.rs.client.Client;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -23,12 +30,17 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class KeycloakClientProvider {
 
+    /** Mesma prioridade com que o cliente padrão da biblioteca registra o JacksonProvider. */
+    private static final int JACKSON_PROVIDER_PRIORITY = 100;
+
     private final KeycloakPropertiesAdmin properties;
+    private final KeycloakHttpProperties httpProperties;
     private final Object lock = new Object();
     private volatile Keycloak client;
 
-    public KeycloakClientProvider(KeycloakPropertiesAdmin properties) {
+    public KeycloakClientProvider(KeycloakPropertiesAdmin properties, KeycloakHttpProperties httpProperties) {
         this.properties = properties;
+        this.httpProperties = httpProperties;
         this.client = createClient();
     }
 
@@ -72,6 +84,21 @@ public class KeycloakClientProvider {
                 .password(properties.adminPassword())
                 .clientId(properties.adminClientId())
                 .grantType(OAuth2Constants.PASSWORD)
+                .resteasyClient(newHttpClientWithTimeouts())
+                .build();
+    }
+
+    /**
+     * O cliente que a biblioteca monta sozinha não tem prazo: um Keycloak travado prendia a chamada
+     * (a revogação de sessões da limpeza remota, a troca de senha) para sempre. Este é o mesmo cliente
+     * do ResteasyClientClassicProvider (ClientBuilderWrapper + JacksonProvider na prioridade 100),
+     * só que com connect e read timeout. Um cliente novo por conexão: o close() do Keycloak fecha o seu.
+     */
+    private Client newHttpClientWithTimeouts() {
+        return ClientBuilderWrapper.create(null, false)
+                .connectTimeout(httpProperties.connectTimeout().toMillis(), TimeUnit.MILLISECONDS)
+                .readTimeout(httpProperties.readTimeout().toMillis(), TimeUnit.MILLISECONDS)
+                .register(JacksonProvider.class, JACKSON_PROVIDER_PRIORITY)
                 .build();
     }
 
