@@ -1,6 +1,7 @@
 package com.safralogic.backend.shared.config.security;
 
 import java.util.Arrays;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -37,6 +38,10 @@ public class SecurityConfig {
 
         @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}")
         private String jwkSetUri;
+
+        /** Origens do CORS separadas por vírgula (CORS_ALLOWED_ORIGINS). Vazio = nenhuma origem. */
+        @Value("${safralogic.cors.allowed-origins}")
+        private String allowedOrigins;
 
         @Bean
         public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -87,13 +92,7 @@ public class SecurityConfig {
         @Bean
         public CorsConfigurationSource corsConfigurationSource() {
                 CorsConfiguration configuration = new CorsConfiguration();
-                configuration.setAllowedOriginPatterns(Arrays.asList(
-                                "http://localhost:5173",
-                                "http://localhost:3000",
-                                "http://localhost:5500",
-                                "http://localhost:5501",
-                                "http://127.0.0.1:5501",
-                                "http://127.0.0.1:5500"));
+                configuration.setAllowedOriginPatterns(parseOrigins(allowedOrigins));
                 configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
                 configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-CSRF-Token"));
                 configuration.setAllowCredentials(true);
@@ -102,6 +101,17 @@ public class SecurityConfig {
                 UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
                 source.registerCorsConfiguration("/**", configuration);
                 return source;
+        }
+
+        /** Apara cada item e descarta vazios; lista vazia não permite nenhuma origem (nunca vira "*"). */
+        static List<String> parseOrigins(String raw) {
+                if (raw == null) {
+                        return List.of();
+                }
+                return Arrays.stream(raw.split(","))
+                                .map(String::trim)
+                                .filter(origin -> !origin.isEmpty())
+                                .toList();
         }
 
         @Bean
