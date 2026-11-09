@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.producer.application.service;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.producer.application.event.ProducerDeletedEvent;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
@@ -34,6 +35,8 @@ public class DeleteProducerService {
      * @throws ProducerNotFoundException se o produtor não existir ou estiver
      *                                   inativo
      */
+    /** Uma transação só: se a cascata (ouvintes do evento) falhar, a exclusão volta junto. */
+    @Transactional
     public void execute(Long id, String userId) {
         log.info("Iniciando soft delete de produtor: id={}, userId={}", id, userId);
 

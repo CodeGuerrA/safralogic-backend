@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.field.application.service;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
@@ -29,6 +30,8 @@ public class DeleteFieldService {
     private final FarmFindPort farmFindPort;
     private final ApplicationEventPublisher eventPublisher;
 
+    /** Uma transação só: se a cascata (ouvintes do evento) falhar, a exclusão volta junto. */
+    @Transactional
     public void execute(Long id, String userId) {
         log.info("Iniciando soft delete de talhao: id={}, userId={}", id, userId);
 
