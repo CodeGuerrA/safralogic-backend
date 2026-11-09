@@ -132,6 +132,14 @@ public class SoilAnalysisResultFormatter {
       - Always respond in pt-BR.
       """;
 
+  /**
+   * Aviso fixo das duas leituras do chat (anexo e ferramenta extractSoilAnalysisData): ambas passam por
+   * normalizeStream, e o texto é escrito aqui, nunca pelo modelo.
+   */
+  public static final String CONSULTATION_NOTICE = """
+      > **Leitura para consulta:** estes teores não passaram pela conferência com os índices do laboratório. \
+      Para calcular calagem, gessagem ou adubação, envie o laudo pelo talhão e revise a leitura.""";
+
   private final ChatClient normalizationAgent;
 
   public SoilAnalysisResultFormatter(@Qualifier("normalizationAgent") ChatClient normalizationAgent) {
@@ -150,6 +158,7 @@ public class SoilAnalysisResultFormatter {
         .content()
         .onErrorMap(
             e -> !(e instanceof AiIntegrationException),
-            e -> new AiIntegrationException("Falha na normalização: " + e.getMessage(), e));
+            e -> new AiIntegrationException("Falha na normalização: " + e.getMessage(), e))
+        .concatWith(Flux.just("\n\n" + CONSULTATION_NOTICE));
   }
 }
