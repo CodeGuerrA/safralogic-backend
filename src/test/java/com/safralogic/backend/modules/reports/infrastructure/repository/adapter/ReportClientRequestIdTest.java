@@ -68,7 +68,7 @@ class ReportClientRequestIdTest {
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
 
     private RequestReportService service() {
-        return new RequestReportService(mock(GerarPdf.class), adapter, adapter, publisher);
+        return new RequestReportService(mock(GerarPdf.class), adapter, adapter, adapter, publisher);
     }
 
     @Test
@@ -142,5 +142,18 @@ class ReportClientRequestIdTest {
 
         assertThat(repository.findById(pending.getId()).orElseThrow().getUpdatedAt()).isNotNull();
         assertThat(repository.findById(pending.getId()).orElseThrow().getCreatedAt()).isNotNull();
+    }
+
+    @Test
+    void countsOnlyTheOwnersReportsStillGenerating() {
+        adapter.save(report("ana", 2L, null).toBuilder().status(ReportStatus.GENERATING).build());
+        adapter.save(report("ana", 2L, null).toBuilder().status(ReportStatus.GENERATING).build());
+        adapter.save(report("ana", 2L, null).toBuilder().status(ReportStatus.READY).build());
+        adapter.save(report("ana", 2L, null).toBuilder().status(ReportStatus.FAILED)
+                .failureCode(ReportFailureCode.SYSTEM_BUSY).build());
+        adapter.save(report("bruno", 2L, null).toBuilder().status(ReportStatus.GENERATING).build());
+
+        assertThat(adapter.countGeneratingByOwner("ana")).isEqualTo(2);
+        assertThat(adapter.countGeneratingByOwner("carla")).isZero();
     }
 }

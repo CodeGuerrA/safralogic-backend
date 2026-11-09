@@ -9,9 +9,11 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
 import com.safralogic.backend.modules.reports.application.event.ReportRequestedEvent;
+import com.safralogic.backend.modules.reports.application.exception.ReportsInProgressLimitException;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
 import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
+import com.safralogic.backend.modules.reports.domain.port.ReportInProgressPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportReplayPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportSavePort;
 import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
@@ -36,9 +38,17 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class RequestReportService {
 
+    /**
+     * Teto por pessoa na fila compartilhada (4 threads + 50, ReportAsyncConfig). É brando: dois pedidos no mesmo
+     * instante podem passar juntos pela contagem; o teto duro continua sendo o pool e o limite de 15 por minuto
+     * do RateLimitingFilter.
+     */
+    static final int MAX_GENERATING_PER_OWNER = 3;
+
     private final GerarPdf gerarPdf;
     private final ReportSavePort reportSavePort;
     private final ReportReplayPort reportReplayPort;
+    private final ReportInProgressPort reportInProgressPort;
     private final ApplicationEventPublisher eventPublisher;
 
     public Report request(ReportRequestDTO request, String userId, String userName) {
@@ -48,6 +58,7 @@ public class RequestReportService {
                 () -> reportReplayPort.findByOwnerAndClientRequestId(userId, request.getClientRequestId()),
                 existing -> existing.isFromField(request.getFieldIds().get(0)),
                 () -> {
+                    requireRoomInTheQueue(userId);
                     gerarPdf.checkAccess(request, userId);
                     return reportSavePort.save(pendingReport(request, userId, userName));
                 });
@@ -65,6 +76,13 @@ public class RequestReportService {
         }
         log.info("Relatório pedido: id={}, useAi={}", pending.getId(), pending.isUseAi());
         return pending;
+    }
+
+    /** Conferido só ao criar: o reenvio de um pedido já feito não ocupa vaga nova e continua respondendo. */
+    private void requireRoomInTheQueue(String userId) {
+        if (reportInProgressPort.countGeneratingByOwner(userId) >= MAX_GENERATING_PER_OWNER) {
+            throw new ReportsInProgressLimitException(MAX_GENERATING_PER_OWNER);
+        }
     }
 
     private Report pendingReport(ReportRequestDTO request, String userId, String userName) {

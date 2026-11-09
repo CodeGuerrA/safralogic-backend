@@ -35,6 +35,9 @@ public interface ReportRepository extends JpaRepository<ReportJpaEntity, Long> {
     /** Sempre restrita a quem gerou: o UUID sozinho nunca localiza o relatório de outra pessoa. */
     Optional<ReportJpaEntity> findByGeneratedByAndClientRequestId(String generatedBy, UUID clientRequestId);
 
+    /** COUNT filtrado pelo dono e pela situação; o enum passa pelo conversor, como no resto da tabela. */
+    long countByGeneratedByAndStatus(String generatedBy, ReportStatus status);
+
     /**
      * Uma ida ao banco para todos os presos em geração. Grava updated_at à mão (o UPDATE em lote não passa
      * pelo @PreUpdate), no mesmo fuso de BrazilDateTime, para a mudança entrar no feed de sincronização.

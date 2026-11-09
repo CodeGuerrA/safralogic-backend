@@ -10,6 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -19,11 +21,13 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.task.TaskRejectedException;
 
 import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.application.exception.ReportsInProgressLimitException;
 import com.safralogic.backend.modules.reports.application.event.ReportRequestedEvent;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
 import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
+import com.safralogic.backend.modules.reports.domain.port.ReportInProgressPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportReplayPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportSavePort;
 
@@ -33,8 +37,10 @@ class RequestReportServiceTest {
     private final GerarPdf gerarPdf = mock(GerarPdf.class);
     private final ReportSavePort savePort = mock(ReportSavePort.class);
     private final ReportReplayPort replayPort = mock(ReportReplayPort.class);
+    private final ReportInProgressPort inProgressPort = mock(ReportInProgressPort.class);
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
-    private final RequestReportService service = new RequestReportService(gerarPdf, savePort, replayPort, publisher);
+    private final RequestReportService service = new RequestReportService(gerarPdf, savePort, replayPort,
+            inProgressPort, publisher);
     private final AtomicLong ids = new AtomicLong(40);
 
     private final ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(2L, 3L))
@@ -80,5 +86,40 @@ class RequestReportServiceTest {
 
         assertThat(report.getStatus()).isEqualTo(ReportStatus.FAILED);
         assertThat(report.getFailureCode()).isEqualTo(ReportFailureCode.SYSTEM_BUSY);
+    }
+
+    @Test
+    void ownerWithThreeReportsGenerating_isRefusedWith429_beforeCheckingAccessOrSaving() {
+        when(inProgressPort.countGeneratingByOwner("ana")).thenReturn(3L);
+
+        assertThatThrownBy(() -> service.request(request, "ana", "Ana"))
+                .isInstanceOfSatisfying(ReportsInProgressLimitException.class, refused -> {
+                    assertThat(refused.getHttpStatus().value()).isEqualTo(429);
+                    assertThat(refused.getPublicCode()).isEqualTo("REPORTS_IN_PROGRESS_LIMIT");
+                });
+        verify(gerarPdf, never()).checkAccess(any(), any());
+        verify(savePort, never()).save(any());
+        verify(publisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void ownerWithTwoReportsGenerating_mayStillAskForAThird() {
+        when(inProgressPort.countGeneratingByOwner("ana")).thenReturn(2L);
+
+        assertThat(service.request(request, "ana", "Ana").getStatus()).isEqualTo(ReportStatus.GENERATING);
+    }
+
+    @Test
+    void resendOfARequestAlreadyMade_isAnsweredEvenAtTheLimit_becauseItCreatesNothing() {
+        UUID key = UUID.randomUUID();
+        ReportRequestDTO resend = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(2L)).type(ReportType.VISIT)
+                .clientRequestId(key).build();
+        Report existing = Report.builder().id(7L).fieldId(2L).generatedBy("ana").status(ReportStatus.GENERATING)
+                .build();
+        when(replayPort.findByOwnerAndClientRequestId("ana", key)).thenReturn(Optional.of(existing));
+        when(inProgressPort.countGeneratingByOwner("ana")).thenReturn(3L);
+
+        assertThat(service.request(resend, "ana", "Ana").getId()).isEqualTo(7L);
+        verify(publisher, never()).publishEvent(any());
     }
 }

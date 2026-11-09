@@ -31,6 +31,7 @@ import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
 import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
+import com.safralogic.backend.modules.reports.domain.port.ReportInProgressPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportReplayPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportSavePort;
 import com.safralogic.backend.modules.reports.infrastructure.config.ReportAsyncConfig;
@@ -55,6 +56,8 @@ class ReportRequestIsAsynchronousTest {
     @MockitoBean private GerarPdf gerarPdf;
     @MockitoBean private ReportSavePort savePort;
     @MockitoBean private ReportReplayPort replayPort;
+    // Devolve 0: aqui se mede só a fila do pool, não o teto por pessoa (RequestReportServiceTest).
+    @MockitoBean private ReportInProgressPort inProgressPort;
     @MockitoBean private ReportGenerationJob job;
 
     private final CountDownLatch releaseJobs = new CountDownLatch(1);

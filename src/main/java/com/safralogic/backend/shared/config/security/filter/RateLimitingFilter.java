@@ -91,8 +91,13 @@ public class RateLimitingFilter implements Filter {
         return path != null && (path.contains("/v1/auth") || path.contains("/v1/users"));
     }
 
+    /**
+     * O pedido de relatório entra aqui: pode chamar a IA paga e ocupa a fila de montagem que é de todos
+     * (achado M-1 da revisão do relatório assíncrono). Consultar e baixar relatório seguem no balde geral.
+     */
     private boolean isAiPath(String path) {
-        return path != null && (path.contains("/v1/agent") || path.contains("/v1/ai"));
+        return path != null && (path.contains("/v1/agent") || path.contains("/v1/ai")
+                || path.contains("/v1/reports/generate"));
     }
 
     private Bucket createNewBucket(int limit) {

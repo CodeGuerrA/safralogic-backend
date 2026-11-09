@@ -19,6 +19,7 @@ import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
 import com.safralogic.backend.modules.reports.domain.port.InterruptedReportPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportFindPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportGenerationPort;
+import com.safralogic.backend.modules.reports.domain.port.ReportInProgressPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportReplayPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportListPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportSavePort;
@@ -41,7 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ReportPersistenceAdapter
         implements ReportSavePort, ReportListPort, ReportFindPort, ReportReplayPort, ReportGenerationPort,
-        InterruptedReportPort {
+        InterruptedReportPort, ReportInProgressPort {
 
     private static final String CLIENT_REQUEST_CONSTRAINT = "uk_reports_generated_by_client_request";
 
@@ -97,5 +98,10 @@ public class ReportPersistenceAdapter
     public int failGeneratingCreatedBefore(LocalDateTime cutoff) {
         return repository.failStatusCreatedBefore(ReportStatus.GENERATING, ReportStatus.FAILED,
                 ReportFailureCode.INTERRUPTED, cutoff, nowDateTime());
+    }
+
+    @Override
+    public long countGeneratingByOwner(String generatedBy) {
+        return repository.countByGeneratedByAndStatus(generatedBy, ReportStatus.GENERATING);
     }
 }

@@ -25,6 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.safralogic.backend.modules.reports.application.exception.ReportNotAvailableException;
+import com.safralogic.backend.modules.reports.application.exception.ReportsInProgressLimitException;
 import com.safralogic.backend.modules.reports.application.facade.ReportModuleFacade;
 import com.safralogic.backend.modules.reports.application.facade.ReportModuleFacade.ReportFile;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
@@ -67,6 +68,17 @@ class ReportControllerTest {
                 .andExpect(jsonPath("$.id").value(41))
                 .andExpect(jsonPath("$.status").value("GENERATING"))
                 .andExpect(jsonPath("$.failureCode").doesNotExist());
+    }
+
+    @Test
+    void request_withThreeAlreadyGenerating_is429_withAStableCode_andNoInternalDetail() throws Exception {
+        when(reportFacade.request(any(), eq("ana"), any())).thenThrow(new ReportsInProgressLimitException(3));
+
+        mockMvc.perform(post("/api/v1/reports/generate").contentType(MediaType.APPLICATION_JSON).content(BODY)
+                .with(jwt().jwt(token -> token.subject("ana"))))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("REPORTS_IN_PROGRESS_LIMIT"))
+                .andExpect(jsonPath("$.error").value("Relatórios em geração demais"));
     }
 
     @Test
