@@ -35,7 +35,8 @@ public interface UserRoleAssignmentPort {
     List<String> getUserRoles(String keycloakUserId);
 
     /**
-     * Remove todas as roles de um usuario no provedor de identidade.
+     * Remove as roles de sistema (UserRole) de um usuario no provedor de identidade. As roles padrao do
+     * provedor, como offline_access, nao sao tocadas.
      *
      * @param keycloakUserId ID do usuario no provedor de identidade
      */
