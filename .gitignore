@@ -56,3 +56,10 @@ GUIA-FERRAMENTAS.md
 
 
 .worktrees/
+
+### Sistema operacional ###
+.DS_Store
+Thumbs.db
+
+### Superpowers (planos e rascunhos locais) ###
+.superpowers/
