@@ -66,9 +66,12 @@ public class CreateOperationService {
                         throw new OperationBusinessException(OperationErrorCode.OPERATION_INVALID_AREA, errMsg, null);
                 }
 
+                // A safra precisa ser do talhão da operação, como na visita.
                 cycleFindPort.findById(cycleId)
-                                .orElseThrow(() -> new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND,
-                                                "Ciclo não encontrado", cycleId));
+                                .filter(found -> found.isFromField(request.fieldId()))
+                                .orElseThrow(() -> new CycleNotFoundException(
+                                                CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID,
+                                                "Ciclo não encontrado neste talhão", cycleId));
 
                 Operation operation = Operation.builder()
                                 .fieldId(request.fieldId())

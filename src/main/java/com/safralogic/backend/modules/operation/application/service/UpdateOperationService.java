@@ -38,10 +38,10 @@ public class UpdateOperationService {
 
         Operation existing = findOperationService.execute(request.id(), request.userId());
 
-        // Validação de Área: Busca o talhão para verificar limite
-        Field field = fieldFindPort.findById(request.fieldId())
+        // Validação de Área: a edição não troca o talhão; o limite é o do talhão da própria operação
+        Field field = fieldFindPort.findById(existing.getFieldId())
                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
-                        "Talhão não encontrado", request.fieldId()));
+                        "Talhão não encontrado", existing.getFieldId()));
 
         if (request.area().compareTo(field.getArea()) > 0) {
             String errMsg = String.format(

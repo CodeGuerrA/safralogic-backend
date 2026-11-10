@@ -105,9 +105,8 @@ public class Operation {
      */
     public void update(UpdateOperationDomainRequest request) {
         rejectIfCompleted("Operação finalizada não pode ser editada; reabra antes de corrigir.");
-        this.fieldId = request.fieldId();
+        // fieldId e cycleId não mudam na edição: a operação fica no talhão e na safra em que nasceu.
         this.type = request.type();
-        this.cycleId = request.cycleId();
         this.date = request.date();
         this.time = request.time();
         this.area = request.area();

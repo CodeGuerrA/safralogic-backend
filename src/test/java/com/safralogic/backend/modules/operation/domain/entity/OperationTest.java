@@ -160,6 +160,26 @@ class OperationTest {
     }
 
     @Test
+    void update_pendingOperation_mantemTalhaoESafraDeOrigem() {
+        // A edição não move a operação: o web reenvia o cycleId da safra ativa, que pode ser outra.
+        Operation operation = Operation.builder()
+                .status(OperationStatus.PENDING)
+                .fieldId(1L)
+                .cycleId(5L)
+                .type(OperationType.PLANTING)
+                .date(LocalDate.of(2026, 8, 12))
+                .build();
+
+        operation.update(new UpdateOperationDomainRequest(1L, 2L, null, OperationType.PLANTING,
+                LocalDate.of(2026, 9, 1), LocalTime.of(7, 0), new BigDecimal("5"), null, null, null, null, null,
+                null, null, null, "user-1"));
+
+        assertThat(operation.getFieldId()).isEqualTo(1L);
+        assertThat(operation.getCycleId()).isEqualTo(5L);
+        assertThat(operation.getDate()).isEqualTo(LocalDate.of(2026, 9, 1));
+    }
+
+    @Test
     void reopen_completedOperation_voltaParaPendente() {
         Operation operation = Operation.builder().status(OperationStatus.COMPLETED).build();
 

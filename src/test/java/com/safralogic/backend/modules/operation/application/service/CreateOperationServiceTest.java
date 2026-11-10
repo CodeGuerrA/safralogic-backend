@@ -19,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
@@ -67,7 +68,7 @@ class CreateOperationServiceTest {
 
         when(fieldFindPort.findById(anyLong()))
                 .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
-        when(cycleFindPort.findById(10L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
+        when(cycleFindPort.findById(10L)).thenReturn(Optional.of(Cycle.builder().id(10L).fieldId(1L).build()));
         when(savePort.save(any(Operation.class))).thenReturn(savedOperation);
 
         Operation result = service.execute(request).operation();
@@ -98,7 +99,7 @@ class CreateOperationServiceTest {
     void should_UseTheActiveCycle_when_CycleIdIsNullAndTheFieldHasOne() {
         when(fieldFindPort.findById(anyLong()))
                 .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
-        Cycle activeCycle = Cycle.builder().id(5L).build();
+        Cycle activeCycle = Cycle.builder().id(5L).fieldId(1L).build();
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(activeCycle));
         when(cycleFindPort.findById(5L)).thenReturn(Optional.of(activeCycle));
         when(savePort.save(any(Operation.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -123,12 +124,24 @@ class CreateOperationServiceTest {
     void should_use_provided_cycleId_when_not_null() {
         when(fieldFindPort.findById(1L))
                 .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
-        when(cycleFindPort.findById(99L)).thenReturn(Optional.of(Cycle.builder().id(99L).build()));
+        when(cycleFindPort.findById(99L)).thenReturn(Optional.of(Cycle.builder().id(99L).fieldId(1L).build()));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Operation result = service.execute(buildRequest(99L)).operation();
 
         assertThat(result.getCycleId()).isEqualTo(99L);
+    }
+
+    @Test
+    void should_RefuseTheCycle_when_ItBelongsToAnotherField() {
+        when(fieldFindPort.findById(1L))
+                .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
+        when(cycleFindPort.findById(99L)).thenReturn(Optional.of(Cycle.builder().id(99L).fieldId(2L).build()));
+
+        assertThatThrownBy(() -> service.execute(buildRequest(99L)))
+                .isInstanceOf(CycleNotFoundException.class);
+
+        verify(savePort, never()).save(any(Operation.class));
     }
 
     // ---- idempotência (app offline): clientRequestId por usuário ----
@@ -144,7 +157,7 @@ class CreateOperationServiceTest {
     private void fieldAndCycleExist() {
         lenient().when(fieldFindPort.findById(1L))
                 .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
-        lenient().when(cycleFindPort.findById(10L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
+        lenient().when(cycleFindPort.findById(10L)).thenReturn(Optional.of(Cycle.builder().id(10L).fieldId(1L).build()));
     }
 
     @Test

@@ -72,4 +72,22 @@ class UpdateOperationServiceTest {
                 });
         verify(updatePort, never()).update(any());
     }
+
+    @Test
+    void should_CheckTheAreaAgainstTheOperationsOwnField_when_RequestCarriesAnotherFieldId() {
+        Operation existing = Operation.builder().id(7L).fieldId(1L).build();
+        when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
+        when(fieldFindPort.findById(1L))
+                .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
+                        .area(new BigDecimal("120.5")).build()));
+        UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
+                7L, 2L, null, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
+                new BigDecimal("999"), null, null, null, null, null, null, null, null, "user-1");
+
+        assertThatThrownBy(() -> service.execute(request))
+                .isInstanceOfSatisfying(OperationBusinessException.class,
+                        e -> assertThat(e.getOperationErrorCode())
+                                .isEqualTo(OperationErrorCode.OPERATION_INVALID_AREA));
+        verify(fieldFindPort, never()).findById(2L);
+    }
 }
