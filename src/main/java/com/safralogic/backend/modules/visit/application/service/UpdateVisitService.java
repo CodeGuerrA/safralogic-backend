@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.visit.application.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
@@ -45,14 +47,16 @@ public class UpdateVisitService {
             visit.setDiagnosticItems(diagnosticItemsResolver.resolve(request.diagnosticItems(), usuarioId));
         }
 
-        if (request.fotos() != null) {
-            photoSyncService.sync(visit, request.fotos());
-        }
+        List<String> removedPhotoKeys = request.fotos() != null
+                ? photoSyncService.sync(visit, request.fotos())
+                : List.of();
 
         // Só os itens podem ter mudado: sem isto o updated_at ficaria parado (F10 do estudo de offline).
         visit.touch();
 
         Visit saved = savePort.save(visit);
+        // Só depois de gravar: se o save falhar (412), o storage continua com as fotos.
+        photoSyncService.deleteFromStorage(removedPhotoKeys);
         log.info("Visita atualizada: id={}", saved.getId());
         return saved;
     }

@@ -54,12 +54,23 @@ class VisitPhotoSyncServiceTest {
     }
 
     @Test
-    void removedPhoto_isDeletedFromStorage_andOrderIsKept() throws Exception {
+    void sync_returnsTheRemovedKeys_keepsOrder_andDoesNotTouchTheStorage() throws Exception {
         Visit visit = visitWith("fotos/a.jpg", "fotos/b.jpg", "fotos/c.jpg");
 
-        service.sync(visit, List.of("fotos/c.jpg", "fotos/a.jpg"));
+        List<String> removed = service.sync(visit, List.of("fotos/c.jpg", "fotos/a.jpg"));
 
         assertThat(photosOf(visit)).containsExactly("fotos/c.jpg", "fotos/a.jpg");
+        assertThat(removed).containsExactly("fotos/b.jpg");
+        verify(storageDeletePort, never()).delete(anyString());
+    }
+
+    @Test
+    void deleteFromStorage_deletesEachKey_andOneFailureDoesNotStopTheOthers() {
+        org.mockito.Mockito.doThrow(new RuntimeException("storage fora")).when(storageDeletePort).delete("fotos/b.jpg");
+
+        service.deleteFromStorage(List.of("fotos/b.jpg", "fotos/c.jpg"));
+
         verify(storageDeletePort).delete("fotos/b.jpg");
+        verify(storageDeletePort).delete("fotos/c.jpg");
     }
 }

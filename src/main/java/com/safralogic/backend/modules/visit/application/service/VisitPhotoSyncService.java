@@ -23,7 +23,13 @@ public class VisitPhotoSyncService {
     private final StorageDeletePort storageDeletePort;
     private final ObjectMapper objectMapper;
 
-    public void sync(Visit visit, List<String> remainingKeys) {
+    /**
+     * Ajusta a lista de fotos da visita (só remove ou reordena) e devolve as chaves removidas. Não
+     * apaga nada do storage: quem chama grava a visita primeiro e só então chama
+     * {@link #deleteFromStorage}, para uma gravação recusada (412) não deixar a visita apontando
+     * para foto que já sumiu.
+     */
+    public List<String> sync(Visit visit, List<String> remainingKeys) {
         try {
             String currentJson = visit.getFotos() != null ? visit.getFotos() : "[]";
             List<String> currentKeys = objectMapper.readValue(currentJson, new TypeReference<List<String>>() {});
@@ -47,10 +53,16 @@ public class VisitPhotoSyncService {
 
             visit.addFoto(objectMapper.writeValueAsString(keptKeys));
 
-            removedKeys.forEach(this::deleteSilently);
+            return removedKeys;
         } catch (Exception e) {
             log.error("Erro ao processar atualização de fotos", e);
+            return List.of();
         }
+    }
+
+    /** Apaga do storage as fotos já removidas da visita gravada; falha em uma não impede as outras. */
+    public void deleteFromStorage(List<String> removedKeys) {
+        removedKeys.forEach(this::deleteSilently);
     }
 
     private void deleteSilently(String key) {

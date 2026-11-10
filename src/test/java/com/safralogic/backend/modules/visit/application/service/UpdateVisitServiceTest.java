@@ -10,6 +10,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -74,6 +75,38 @@ class UpdateVisitServiceTest {
         service.execute(request, userId);
 
         verify(photoSyncService).sync(visit, remainingKeys);
+    }
+
+    @Test
+    void should_not_delete_photos_from_storage_when_saving_the_visit_fails() {
+        Visit visit = Visit.builder().id(1L).title("V1").fotos("[\"photo-a.jpg\",\"photo-b.jpg\"]").build();
+        List<String> remainingKeys = List.of("photo-a.jpg");
+        UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
+                1L, "V1", "diag", "ativ", "prox", null, remainingKeys);
+        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(photoSyncService.sync(visit, remainingKeys)).thenReturn(List.of("photo-b.jpg"));
+        when(savePort.save(any())).thenThrow(new IllegalStateException("412 If-Match"));
+
+        assertThrows(IllegalStateException.class, () -> service.execute(request, userId));
+
+        verify(photoSyncService, never()).deleteFromStorage(any());
+    }
+
+    @Test
+    void should_delete_removed_photos_from_storage_only_after_saving_the_visit() {
+        Visit visit = Visit.builder().id(1L).title("V1").fotos("[\"photo-a.jpg\",\"photo-b.jpg\"]").build();
+        List<String> remainingKeys = List.of("photo-a.jpg");
+        UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
+                1L, "V1", "diag", "ativ", "prox", null, remainingKeys);
+        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(photoSyncService.sync(visit, remainingKeys)).thenReturn(List.of("photo-b.jpg"));
+        when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.execute(request, userId);
+
+        InOrder order = inOrder(savePort, photoSyncService);
+        order.verify(savePort).save(visit);
+        order.verify(photoSyncService).deleteFromStorage(List.of("photo-b.jpg"));
     }
 
     @Test
