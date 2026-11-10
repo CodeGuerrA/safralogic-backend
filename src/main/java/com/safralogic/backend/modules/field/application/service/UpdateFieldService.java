@@ -2,8 +2,6 @@ package com.safralogic.backend.modules.field.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
@@ -36,8 +34,8 @@ public class UpdateFieldService {
 
         // Valida se a fazenda relacionada ainda está ativa
         farmFindPort.findById(field.getFarmId(), request.userId())
-                .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada",
-                        field.getFarmId()));
+                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado",
+                        request.id())); // igual ao talhão inexistente: não revela que o id existe em outra conta
 
         field.update(request.identification(), request.area(), request.currentCrop(), request.soilType());
 

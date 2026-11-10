@@ -2,8 +2,6 @@ package com.safralogic.backend.modules.field.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -35,8 +33,8 @@ public class FindFieldService {
 
         // Valida se a fazenda associada (e consequentemente o produtor) está ativa
         farmFindPort.findById(field.getFarmId(), userId)
-                .orElseThrow(() -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada",
-                        field.getFarmId()));
+                .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado",
+                        id)); // igual ao talhão inexistente: não revela que o id existe em outra conta
 
         log.debug("Talhao encontrado: id={}", id);
         return field;
