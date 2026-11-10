@@ -16,7 +16,6 @@ import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.operation.application.service.*;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
@@ -35,7 +34,7 @@ public class OperationTools {
     private final FindOperationsByFieldNameService findOperationsByFieldNameService;
     private final ListScheduledOperationsService listScheduledOperationsService;
     private final CreateOperationService createOperationService;
-    private final FieldFindPort fieldFindPort;
+    private final FieldNameResolver fieldNameResolver;
     private final CycleFindPort cycleFindPort;
     private final FindPendingOperationsByFieldNameService findPendingOperationsByFieldNameService;
     private final RescheduleOperationService rescheduleService;
@@ -124,8 +123,13 @@ public class OperationTools {
 
         try {
             // 1. Resolve o talhão pelo nome
-            Field field = fieldFindPort.findFieldByIdentification(userId, request.fieldName())
-                    .orElseThrow(() -> new RuntimeException("Talhão '" + request.fieldName() + "' não encontrado."));
+            FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, request.fieldName());
+            if (!resolution.found()) {
+                toolCallEventBus.emit(requestId,
+                        "{\"event\":\"tool_error\",\"tool\":\"createOperationByFieldName\"}");
+                return resolution.message();
+            }
+            Field field = resolution.field();
 
             // Separação de Validação por Tipo (Tratamento Diferenciado)
             if (OperationType.HARVESTING.equals(request.type())) {
@@ -154,7 +158,7 @@ public class OperationTools {
             // 2. Resolve o ciclo ativo deste talhão
             Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId())
                     .orElseThrow(() -> new RuntimeException("Não foi possível encontrar um ciclo ativo para o talhão '"
-                            + request.fieldName() + "'. É necessário ter um ciclo ativo para registrar operações."));
+                            + field.getIdentification() + "'. É necessário ter um ciclo ativo para registrar operações."));
 
             // 3. Prepara a requisição de domínio (agora analisando data e hora diretamente
             // do request)
@@ -184,7 +188,7 @@ public class OperationTools {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"createOperationByFieldName\"}");
 
             return String.format("Operação de %s agendada com sucesso para o talhão %s no dia %s às %s.",
-                    request.type().getDescription(), request.fieldName(), request.date(), request.time());
+                    request.type().getDescription(), field.getIdentification(), request.date(), request.time());
 
         } catch (Exception e) {
             log.error("Erro ao criar operação por nome de talhão: {}", e.getMessage());

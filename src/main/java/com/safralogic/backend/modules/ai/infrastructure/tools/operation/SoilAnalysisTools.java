@@ -18,7 +18,6 @@ import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.service.FindFieldService;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisService;
 import com.safralogic.backend.modules.soilanalysis.application.service.GetSoilAnalysisPdfService;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -32,7 +31,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class SoilAnalysisTools {
 
-    private final FieldFindPort fieldFindPort;
+    private final FieldNameResolver fieldNameResolver;
     private final CycleFindPort cycleFindPort;
     private final SoilAnalysisListPort soilAnalysisListPort;
     private final FindSoilAnalysisService findSoilAnalysisService;
@@ -57,11 +56,12 @@ public class SoilAnalysisTools {
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listSoilAnalysesByField\"}");
 
         try {
-            Field field = findFieldByIdentification(userId, fieldIdentification);
-            if (field == null) {
+            FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldIdentification);
+            if (!resolution.found()) {
                 toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
-                return "Talhão '" + fieldIdentification + "' não encontrado para este usuário.";
+                return resolution.message();
             }
+            Field field = resolution.field();
 
             Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId()).orElse(null);
             if (activeCycle == null) {
@@ -145,9 +145,5 @@ public class SoilAnalysisTools {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"extractSoilAnalysisData\"}");
             throw e;
         }
-    }
-
-    private Field findFieldByIdentification(String userId, String identification) {
-        return fieldFindPort.findFieldByIdentification(userId, identification).orElse(null);
     }
 }
