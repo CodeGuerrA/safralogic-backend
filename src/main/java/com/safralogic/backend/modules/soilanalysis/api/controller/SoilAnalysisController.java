@@ -179,7 +179,7 @@ public class SoilAnalysisController {
     @ApiResponses({
             @ApiResponse(responseCode = "202", description = "Reprocessamento aceito"),
             @ApiResponse(responseCode = "404", description = "Análise não encontrada ou de talhão de outro usuário", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Laudo revisado: confirme com force=true", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+            @ApiResponse(responseCode = "409", description = "Laudo revisado (confirme com force=true) ou leitura já em andamento", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
     })
     public ResponseEntity<Void> reextract(
             @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id,
