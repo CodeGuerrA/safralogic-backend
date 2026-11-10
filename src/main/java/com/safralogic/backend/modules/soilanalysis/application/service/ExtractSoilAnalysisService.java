@@ -34,6 +34,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisLayerListPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
@@ -75,6 +76,7 @@ public class ExtractSoilAnalysisService {
     private final ExtractionMetricsPort metrics;
     private final ExtractionQualityPort quality;
     private final ApplicationEventPublisher eventPublisher;
+    private final SoilAnalysisLayerListPort layerListPort;
 
     @Value("${safralogic.ai.ocr-model:desconhecido}")
     private String ocrModel;
@@ -116,10 +118,30 @@ public class ExtractSoilAnalysisService {
             // Roda em background: propagar não ajudaria ninguém e sumiria em silêncio.
             // O estado FAILED é o que a interface usa para oferecer reprocessar.
             log.error("Falha ao extrair laudo: analiseId={}", soilAnalysisId, e);
-            savePort.save(analise.toBuilder()
-                    .extractionStatus(ExtractionStatus.FAILED)
-                    .build());
+            registrarFalha(soilAnalysisId);
             observar(() -> metrics.recordFailure(ocrModel, Duration.ofNanos(System.nanoTime() - inicio)));
+        }
+    }
+
+    /**
+     * Anota a falha sem usar a cópia lida antes da chamada ao modelo (que demora): relê o laudo
+     * e troca só o status. Laudo que já foi lido com sucesso (por outra leitura) fica como está,
+     * e quem já tem camadas válidas volta a refletir isso em vez de ser rebaixado a FAILED.
+     */
+    private void registrarFalha(Long soilAnalysisId) {
+        try {
+            SoilAnalysis atual = findSoilAnalysisService.execute(soilAnalysisId);
+            ExtractionStatus status = atual.getExtractionStatus();
+            if (status == ExtractionStatus.EXTRACTED || status == ExtractionStatus.REVIEWED) {
+                return;
+            }
+            ExtractionStatus novo = ExtractionStatus.FAILED;
+            if (!layerListPort.listBySoilAnalysisId(soilAnalysisId).isEmpty()) {
+                novo = atual.getReviewedBy() != null ? ExtractionStatus.REVIEWED : ExtractionStatus.EXTRACTED;
+            }
+            savePort.save(atual.toBuilder().extractionStatus(novo).build());
+        } catch (Exception e) {
+            log.error("Não foi possível registrar a falha da leitura: analiseId={}", soilAnalysisId, e);
         }
     }
 
