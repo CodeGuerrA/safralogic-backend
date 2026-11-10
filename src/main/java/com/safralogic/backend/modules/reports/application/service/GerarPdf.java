@@ -527,9 +527,6 @@ public class GerarPdf {
             throws IOException {
         // Mesma carga com posse do relatório sem IA: fazenda, talhões e ciclo do usuário (SEC-02) e as visitas dele.
         ReportData data = loadReportData(request, userId);
-        Farm farm = data.farm();
-        Cycle cycle = data.cycle();
-        List<Field> fields = data.fields();
         Set<String> ownedPhotoKeys = data.visits().stream()
                 .flatMap(visit -> parsePhotoKeys(visit).stream())
                 .collect(Collectors.toSet());
@@ -541,18 +538,14 @@ public class GerarPdf {
             PDType0Font regular = PdfPageWriter.loadRegular(document);
             PdfPageWriter pw = new PdfPageWriter(document, bold, regular);
 
-            // Cabeçalho
-            pw.writeTitle("Relatório Agronômico", 22);
-            pw.writeSpacing(4);
-            pw.writeLine("Fazenda: " + farm.getName() + " (" + farm.getCity() + "/" + farm.getState() + ")", 12, bold);
-            pw.writeLine("Ciclo/Safra: " + cycle.getName() + " [" + cycle.getCulture() + "]", 12, regular);
-
-            String fieldNames = fields.stream().map(Field::getIdentification).reduce((a, b) -> a + ", " + b).orElse("-");
-            pw.writeLine("Talhões: " + fieldNames, 11, regular);
-
             String geradoEm = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+
+            // Cabeçalho e identificação são os do relatório sem IA: tipo, produtor, talhões, safra e período.
+            pw.writeTitle("Relatório Agronômico", 22);
+            pw.writeLine(reportTypeLabel(request.getType()), 12, regular);
             pw.writeLine("Gerado em: " + geradoEm, 10, regular);
             pw.writeDivider();
+            writeIdentification(pw, data, request, bold, regular);
 
             // Seções da IA
             pw.writeSection("Resumo da Propriedade", aiData.getFarmSummary());
@@ -588,7 +581,10 @@ public class GerarPdf {
             pw.writeSection("Insights de Operações", aiData.getOperationInsights());
             pw.writeSection("Recomendações", aiData.getRecommendations());
 
+            writeObservation(pw, request.getObservation(), bold, regular);
+
             pw.finish();
+            PdfPageWriter.writeFooters(document, regular, geradoEm);
             document.save(baos);
             return baos.toByteArray();
         }

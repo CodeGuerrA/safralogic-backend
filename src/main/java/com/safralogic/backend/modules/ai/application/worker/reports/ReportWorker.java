@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.ai.application.worker.reports;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,7 +36,8 @@ public class ReportWorker {
     public Optional<AiReportResponseDTO> generateSynthesizedReport(ReportRequestDTO request, String userId) {
         String userMessage = String.format(
                 "Gere um relatório para a fazenda ID %d, talhões %s e ciclo ID %d. Use as ferramentas para buscar os dados primeiro.",
-                request.getFarmId(), request.getFieldIds().toString(), request.getCycleId());
+                request.getFarmId(), request.getFieldIds().toString(), request.getCycleId())
+                + periodInstruction(request);
 
         try {
             // .entity() gera as instruções de formato a partir do schema da classe
@@ -50,5 +53,18 @@ public class ReportWorker {
             log.error("Erro ao sintetizar relatório com IA: {}", e.getMessage(), e);
             return Optional.empty();
         }
+    }
+
+    /** O pedido recorta por data; o modelo precisa saber, ou a síntese cobriria a safra inteira. */
+    private static String periodInstruction(ReportRequestDTO request) {
+        LocalDate start = request.getPeriodStart();
+        LocalDate end = request.getPeriodEnd();
+        if (start == null && end == null) {
+            return "";
+        }
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        String from = start == null ? "o início" : start.format(format);
+        String to = end == null ? "hoje" : end.format(format);
+        return " Considere apenas o que aconteceu no período de " + from + " até " + to + ".";
     }
 }
