@@ -21,6 +21,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
@@ -126,6 +127,8 @@ class UploadSoilAnalysisServiceTest {
         void should_throw_exception_when_storage_fails() throws Exception {
                 MockMultipartFile file = new MockMultipartFile(
                                 "file", "analise.pdf", "application/pdf", new byte[] { 1, 2, 3 });
+                when(cycleFindPort.findActiveByFieldId(10L))
+                                .thenReturn(Optional.of(Cycle.builder().id(20L).build()));
 
                 when(storageUploadPort.upload(any(byte[].class), anyString(), anyString()))
                                 .thenThrow(new RuntimeException("MinIO indisponível"));
@@ -138,20 +141,18 @@ class UploadSoilAnalysisServiceTest {
         }
 
         @Test
-        @DisplayName("Deve lançar SoilAnalysisBusinessException quando não houver ciclo ativo para o talhão")
+        @DisplayName("Sem safra ativa: devolve CycleNotFoundException e nem sobe o PDF")
         void should_throw_exception_when_no_active_cycle_is_found() throws Exception {
                 // Cenário
                 Long fieldId = 1L;
-                MultipartFile file = mockFile();
+                MultipartFile file = new MockMultipartFile("file", "analise.pdf", "application/pdf",
+                                new byte[] { 1, 2, 3 });
                 when(cycleFindPort.findActiveByFieldId(fieldId)).thenReturn(Optional.empty());
 
                 // Ação e Validação
-                SoilAnalysisBusinessException ex = assertThrows(SoilAnalysisBusinessException.class,
-                                () -> service.execute(fieldId, file, "agronomo-1"));
+                assertThrows(CycleNotFoundException.class, () -> service.execute(fieldId, file, "agronomo-1"));
 
-                assertThat(ex.getSoilAnalysisErrorCode()).isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED);
-                verify(storageUploadPort).upload(any(byte[].class), anyString(), anyString());
-                verifyNoInteractions(savePort);
+                verifyNoInteractions(storageUploadPort, savePort);
         }
         /**
          * Bug real: a chave era só "pasta/AAAA-MM-DD-nomearquivo". Subir o mesmo
