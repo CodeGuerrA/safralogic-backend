@@ -34,6 +34,7 @@ Scripts de banco aplicados à mão. O projeto não usa Flyway (`ddl-auto=update`
 
 | Arquivo | O que faz | Quando rodar |
 |---|---|---|
+| `2026-11-agri-library-unique-name.sql` | Cria o índice único parcial do nome do item da biblioteca agrícola, por conta e só entre os ativos, sem diferenciar maiúsculas. | Uma vez, em transação; para com erro se já houver nome repetido. O Hibernate não cria este índice. |
 | `2026-11-cycle-one-active-per-field.sql` | Cria o índice único parcial que garante no máximo uma safra ativa por talhão. | Uma vez, em transação; para com erro se já houver talhão com duas safras ativas. O Hibernate não cria este índice. |
 | `2026-11-orphan-operations-and-legacy-diagnosis.sql` | Desativa operações ativas de talhão já excluído e troca o código cru do diagnóstico da visita pelo rótulo antigo. | Uma vez, em transação, depois de conferir com os `SELECT` do fim do arquivo. |
 | `2026-11-producer-unique-per-account.sql` | Troca a unicidade de CPF/CNPJ e e-mail do produtor de global para por conta (`user_id`). | Antes ou junto do deploy que traz a entidade nova, em uma transação; o Hibernate cria a constraint nova mas não apaga a antiga. |

@@ -41,6 +41,8 @@ public class AgriculturalLibraryPersistenceAdapter
         UpdateAgriLibraryPort {
 
     private static final String CLIENT_REQUEST_CONSTRAINT = "uk_agri_library_user_client_request";
+    /** Índice único parcial criado por docs/sql/2026-11-agri-library-unique-name.sql. */
+    private static final String UNIQUE_NAME_INDEX = "uk_agri_library_user_name_active";
 
     private final AgriculturalLibraryRepository repository;
     private final AgriculturalLibraryPersistenceMapper persistenceMapper;
@@ -59,6 +61,7 @@ public class AgriculturalLibraryPersistenceAdapter
                 log.info("Envio repetido barrado pela constraint: userId={}", entity.getUserId());
                 throw new DuplicateClientRequestException(e);
             }
+            throwIfNameTaken(e, entity);
             log.error("Erro ao salvar item na biblioteca: erro={}", e.getMessage(), e);
             throw new AgriLibraryBusinessException(
                     AgriLibraryErrorCode.AGRILIBRARY_CREATION_FAILED,
@@ -80,12 +83,22 @@ public class AgriculturalLibraryPersistenceAdapter
             AgriculturalLibraryJpaEntity saved = repository.saveAndFlush(jpaEntity);
             return persistenceMapper.toDomainEntity(saved);
         } catch (DataAccessException e) {
+            throwIfNameTaken(e, entity);
             log.error("Erro ao atualizar item na biblioteca: id={}, erro={}", entity.getId(), e.getMessage(), e);
             throw new AgriLibraryBusinessException(
                     AgriLibraryErrorCode.AGRILIBRARY_UPDATE_FAILED,
                     "Erro ao atualizar item na biblioteca",
                     entity.getId(),
                     e);
+        }
+    }
+
+    /** Dois envios simultâneos passaram juntos pela conferência do serviço: o banco barrou o segundo. */
+    private static void throwIfNameTaken(DataAccessException e, AgriculturalLibrary entity) {
+        if (ClientRequestConstraints.violates(e, UNIQUE_NAME_INDEX)) {
+            log.info("Nome repetido barrado pelo índice único: userId={}", entity.getUserId());
+            throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_NAME_ALREADY_EXISTS,
+                    "Já existe um item com este nome na biblioteca", entity.getId(), e);
         }
     }
 
