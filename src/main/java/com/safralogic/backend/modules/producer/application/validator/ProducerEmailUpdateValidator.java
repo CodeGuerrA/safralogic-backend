@@ -20,12 +20,10 @@ public class ProducerEmailUpdateValidator {
     public void validate(Producer producer, String newEmail) {
         String normalizedEmail = EmailNormalizer.normalize(newEmail);
 
+        // O formulário reenvia o e-mail atual a cada edição: inalterado não é erro
+        // e não se confere unicidade contra o próprio produtor.
         if (producer.getEmail().equals(normalizedEmail)) {
-            log.warn("Validacao falhou: email inalterado para userId={}", producer.getId());
-            throw new ProducerBusinessException(
-                    ProducerErrorCode.EMAIL_UNCHANGED,
-                    "O novo email é igual ao email atual",
-                    normalizedEmail);
+            return;
         }
 
         if (producerExistencePort.existsByEmailAndUserId(normalizedEmail, producer.getUserId())) {

@@ -94,4 +94,12 @@ class ProducerUniquenessValidatorsTest {
         assertThrows(ProducerBusinessException.class,
                 () -> emailUpdateValidator.validate(ownedBy("agro-a"), "  Novo@X.com "));
     }
+
+    @Test
+    @DisplayName("Editar: e-mail igual ao atual (mesmo com caixa e espacos) passa sem erro e sem consultar o banco")
+    void update_same_email_passes_without_lookup() {
+        emailUpdateValidator.validate(ownedBy("agro-a"), "  Atual@X.com ");
+
+        verify(existencePort, never()).existsByEmailAndUserId("atual@x.com", "agro-a");
+    }
 }
