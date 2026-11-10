@@ -129,6 +129,9 @@ public class AgrofitTools {
                                         sb.append("| 🌿 Classificação Ambiental | ")
                                                         .append(p.classificacaoAmbiental()).append(" |\n");
 
+                                // Links oficiais de bula e rótulo, só os que a API devolveu (nunca inventados).
+                                appendOfficialDocuments(sb, p.documentoCadastrado());
+
                                 sb.append("\n");
 
                                 sb.append("---\n\n");
@@ -143,6 +146,25 @@ public class AgrofitTools {
                         toolCallEventBus.emit(requestId,
                                         "{\"event\":\"tool_error\",\"tool\":\"searchProdutosFormulados\"}");
                         throw e;
+                }
+        }
+
+        private static void appendOfficialDocuments(StringBuilder sb, List<AgrofitSearchResponse.DocumentoJson> documents) {
+                if (documents == null) {
+                        return;
+                }
+                String links = documents.stream()
+                                .filter(d -> d != null && d.url() != null && d.url().startsWith("http")
+                                                && d.tipoDocumento() != null)
+                                .filter(d -> {
+                                        String type = d.tipoDocumento().toLowerCase();
+                                        return type.contains("bula") || type.contains("rótulo")
+                                                        || type.contains("rotulo");
+                                })
+                                .map(d -> "[📄 " + d.tipoDocumento().trim() + "](" + d.url().trim() + ")")
+                                .collect(Collectors.joining(", "));
+                if (!links.isEmpty()) {
+                        sb.append("| 📄 Documentos oficiais | ").append(links).append(" |\n");
                 }
         }
 }
