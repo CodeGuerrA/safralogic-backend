@@ -32,8 +32,14 @@ import lombok.extern.slf4j.Slf4j;
  * o app só aplica por upsert.
  *
  * <p>Janela de 5 minutos: a data da linha nasce antes do commit, então uma transação lenta pode gravar
- * uma linha "atrás" do cursor. Ao fim da leitura o cursor nunca passa de (agora - 5 min), e o app
- * recebe de novo, de forma inofensiva, o que mudou nesse intervalo.
+ * uma linha "atrás" do cursor. Ao fim da leitura o cursor nunca passa de (início da leitura - 5 min), e o
+ * app recebe de novo, de forma inofensiva, o que mudou nesse intervalo.
+ *
+ * <p>O teto conta do INÍCIO da leitura, não da última página: uma linha que confirma entre a página 1 e a
+ * página 2 fica atrás do que a página 1 já leu, e só o teto da página 1 a traz de volta. Por isso a página
+ * com mais páginas depois emite um cursor de continuação, que segue da posição exata (sem ele, mais linhas
+ * que o limite dentro da janela repetiriam a mesma página para sempre) e carrega a hora em que a leitura
+ * começou.
  */
 @Slf4j
 @Service
@@ -72,6 +78,7 @@ public class SyncChangesService {
         LocalDateTime now = LocalDateTime.now(clock);
 
         SyncPosition after = START;
+        LocalDateTime readStartedAt = now;
         if (cursorText != null && !cursorText.isBlank()) {
             SyncCursor cursor = codec.decode(cursorText, entity);
             if (cursor.issuedAt().isBefore(now.minus(TOMBSTONE_RETENTION))) {
@@ -79,7 +86,15 @@ public class SyncChangesService {
                 throw new SyncBusinessException(SyncErrorCode.SYNC_CURSOR_EXPIRED,
                         "Cursor emitido há mais de " + TOMBSTONE_RETENTION.toDays() + " dias");
             }
-            after = cursor.position();
+            if (cursor.continuesARead()) {
+                after = cursor.position();
+                // O cursor vem do cliente: um início de leitura no futuro não pode levantar o teto.
+                readStartedAt = cursor.readStartedAt().isAfter(now) ? now : cursor.readStartedAt();
+            } else {
+                // Cursor de fim de leitura já nasce no teto. O emitido antes desta regra pode ter passado dele
+                // durante uma paginação: volta ao teto da emissão e relê o intervalo.
+                after = earliest(cursor.position(), ceilingOf(cursor.issuedAt()));
+            }
         }
 
         // Uma linha a mais que o limite só para saber se há próxima página.
@@ -107,18 +122,22 @@ public class SyncChangesService {
         }
 
         SyncPosition last = page.isEmpty() ? after : page.get(page.size() - 1).position();
-        SyncPosition next = hasMore ? last : withWindow(last, after, now);
-        String nextCursor = codec.encode(entity, new SyncCursor(next, now));
+        SyncCursor next = hasMore
+                ? new SyncCursor(last, now, readStartedAt)
+                : new SyncCursor(earliest(last, ceilingOf(readStartedAt)), now);
+        String nextCursor = codec.encode(entity, next);
         log.info("context=SyncChangesService, action=changes, entity={}, items={}, deleted={}, hasMore={}",
                 entity, items.size(), deletedIds.size(), hasMore);
         return new SyncChanges(items, etags, deletedIds, nextCursor, hasMore);
     }
 
-    /** Fim da leitura: o cursor não passa de (agora - 5 min) nem anda para trás do que o app já tinha. */
-    private static SyncPosition withWindow(SyncPosition last, SyncPosition after, LocalDateTime now) {
-        SyncPosition ceiling = new SyncPosition(now.minus(WINDOW), 0L);
-        SyncPosition bounded = ORDER.compare(last, ceiling) <= 0 ? last : ceiling;
-        return ORDER.compare(bounded, after) >= 0 ? bounded : after;
+    /** Até onde um cursor de fim de leitura pode chegar numa leitura que começou em {@code readStartedAt}. */
+    private static SyncPosition ceilingOf(LocalDateTime readStartedAt) {
+        return new SyncPosition(readStartedAt.minus(WINDOW), 0L);
+    }
+
+    private static SyncPosition earliest(SyncPosition a, SyncPosition b) {
+        return ORDER.compare(a, b) <= 0 ? a : b;
     }
 
     private static int resolveLimit(Integer requested) {

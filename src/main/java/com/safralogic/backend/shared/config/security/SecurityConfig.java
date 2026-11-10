@@ -12,7 +12,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -39,6 +42,10 @@ public class SecurityConfig {
         @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}")
         private String jwkSetUri;
 
+        /** O emissor que o Keycloak grava no token (claim iss): a URL pública do realm, não a interna. */
+        @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
+        private String issuerUri;
+
         /** Origens do CORS separadas por vírgula (CORS_ALLOWED_ORIGINS). Vazio = nenhuma origem. */
         @Value("${safralogic.cors.allowed-origins}")
         private String allowedOrigins;
@@ -55,6 +62,8 @@ public class SecurityConfig {
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .authorizeHttpRequests(auth -> auth
+                                                // "O token atual é válido?" só responde com token: público, dizia sim a todos.
+                                                .requestMatchers(HttpMethod.GET, "/api/v1/auth/check").authenticated()
                                                 .requestMatchers(
                                                                 "/v3/api-docs/**",
                                                                 "/swagger-ui/**",
@@ -114,8 +123,19 @@ public class SecurityConfig {
                                 .toList();
         }
 
+        /**
+         * As chaves vêm do jwk-set-uri (endereço interno, sem consulta ao Keycloak no boot); o emissor é
+         * conferido à parte. Sem isso o decoder montado à mão só confere assinatura e prazo.
+         * Fonte: Spring Security, "OAuth 2.0 Resource Server JWT", JwtValidators.createDefaultWithIssuer.
+         */
         @Bean
         public JwtDecoder jwtDecoder() {
-                return NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+                NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+                decoder.setJwtValidator(jwtValidator(issuerUri));
+                return decoder;
+        }
+
+        static OAuth2TokenValidator<Jwt> jwtValidator(String issuerUri) {
+                return JwtValidators.createDefaultWithIssuer(issuerUri);
         }
 }

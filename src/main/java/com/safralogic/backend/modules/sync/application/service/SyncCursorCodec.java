@@ -20,7 +20,8 @@ import com.safralogic.backend.modules.sync.domain.model.SyncPosition;
  * grande, base64 quebrado, versão errada, número ilegível ou cursor de outra entidade viram o mesmo erro
  * 400, sem dizer qual parte falhou.
  *
- * <p>Formato: base64url("v1|caminho|microssegundos|id|emitidoEmMicros").
+ * <p>Formato: base64url("v1|caminho|microssegundos|id|emitidoEmMicros"), com um sexto campo
+ * "|inicioDaLeituraEmMicros" só no cursor de continuação (página com mais páginas depois).
  */
 @Component
 public class SyncCursorCodec {
@@ -31,6 +32,8 @@ public class SyncCursorCodec {
     private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
     // O cursor legítimo tem uns 90 caracteres; recusa o resto antes de decodificar.
     static final int MAX_LENGTH = 200;
+    private static final int SETTLED_PARTS = 5;
+    private static final int CONTINUATION_PARTS = 6;
     private static final int MIN_YEAR = 1900;
     private static final int MAX_YEAR = 2200;
 
@@ -39,6 +42,9 @@ public class SyncCursorCodec {
                 Long.toString(micros(cursor.position().changedAt())),
                 Long.toString(cursor.position().id()),
                 Long.toString(micros(cursor.issuedAt())));
+        if (cursor.continuesARead()) {
+            payload += "|" + micros(cursor.readStartedAt());
+        }
         return ENCODER.encodeToString(payload.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -48,14 +54,16 @@ public class SyncCursorCodec {
         }
         try {
             String[] parts = new String(DECODER.decode(cursor), StandardCharsets.UTF_8).split("\\|", -1);
-            if (parts.length != 5 || !VERSION.equals(parts[0]) || !entity.getPath().equals(parts[1])) {
+            boolean knownShape = parts.length == SETTLED_PARTS || parts.length == CONTINUATION_PARTS;
+            if (!knownShape || !VERSION.equals(parts[0]) || !entity.getPath().equals(parts[1])) {
                 throw invalid();
             }
             long id = Long.parseLong(parts[3]);
             if (id < 0) {
                 throw invalid();
             }
-            return new SyncCursor(new SyncPosition(fromMicros(parts[2]), id), fromMicros(parts[4]));
+            LocalDateTime readStartedAt = parts.length == CONTINUATION_PARTS ? fromMicros(parts[5]) : null;
+            return new SyncCursor(new SyncPosition(fromMicros(parts[2]), id), fromMicros(parts[4]), readStartedAt);
         } catch (IllegalArgumentException | DateTimeException | ArithmeticException e) {
             // base64 quebrado, número ilegível ou data fora do alcance: tudo é cursor inválido
             throw invalid();
