@@ -23,6 +23,8 @@ import lombok.extern.slf4j.Slf4j;
 public class CyclePersistenceAdapter implements CycleSavePort {
 
     private static final String CLIENT_REQUEST_CONSTRAINT = "uk_cycles_created_by_client_request";
+    /** Índice único parcial criado por docs/sql/2026-11-cycle-one-active-per-field.sql. */
+    private static final String ONE_ACTIVE_PER_FIELD_INDEX = "uk_cycles_one_active_per_field";
 
     private final CycleRepository repository;
     private final CyclePersistenceMapper mapper;
@@ -41,6 +43,12 @@ public class CyclePersistenceAdapter implements CycleSavePort {
             if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
                 log.info("Envio repetido barrado pela constraint: createdBy={}", cycle.getCreatedBy());
                 throw new DuplicateClientRequestException(e);
+            }
+            if (ClientRequestConstraints.violates(e, ONE_ACTIVE_PER_FIELD_INDEX)) {
+                // Duas criações simultâneas passaram juntas pela conferência do serviço: o banco barrou a segunda.
+                log.info("Segunda safra ativa barrada pelo índice único: fieldId={}", cycle.getFieldId());
+                throw new CycleBusinessException(CycleErrorCode.CYCLE_ACTIVE_ALREADY_EXISTS,
+                        "Já existe ciclo ativo para o talhão: fieldId=" + cycle.getFieldId(), e);
             }
             log.error("Erro ao salvar ciclo no banco: erro={}", e.getMessage(), e);
             throw new CycleBusinessException(CycleErrorCode.CYCLE_CREATE_FAILED,
