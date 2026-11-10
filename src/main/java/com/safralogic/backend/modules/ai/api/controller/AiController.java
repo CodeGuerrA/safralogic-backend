@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.api.dto.request.ChatRequest;
 import com.safralogic.backend.modules.ai.application.service.AiService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
 
@@ -25,7 +26,7 @@ public class AiController {
     private final ObjectMapper objectMapper;
 
     @PostMapping(value = "/stream", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<String> chatStream(@RequestBody ChatRequest request, @AuthenticationPrincipal Jwt jwt) {
+    public Flux<String> chatStream(@Valid @RequestBody ChatRequest request, @AuthenticationPrincipal Jwt jwt) {
         String userId = jwt.getSubject();
         return aiService.sendMessage(request.message(), request.fileBase64(), request.mimeType(), userId)
                 .map(this::toJsonEvent);

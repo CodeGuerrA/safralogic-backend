@@ -2,7 +2,9 @@ package com.safralogic.backend.modules.agrilibrary.application.service;
 
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.agrilibrary.application.exception.AgriLibraryBusinessException;
 import com.safralogic.backend.modules.agrilibrary.domain.dto.CreateAgriLibraryDomainRequest;
+import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriLibraryErrorCode;
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
 import com.safralogic.backend.modules.agrilibrary.domain.port.SaveAgriLibraryPort;
@@ -39,6 +41,11 @@ public class CreateAgriculturalLibraryService {
                 () -> findPort.findByUserIdAndClientRequestId(request.userId(), request.clientRequestId()),
                 existing -> existing.getName().equals(request.name()) && existing.getType() == request.type(),
                 () -> {
+                    // A busca por nome (usada pela visita) espera um único item: nome repetido é recusado.
+                    if (findPort.existsActiveByName(request.userId(), request.name(), null)) {
+                        throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_NAME_ALREADY_EXISTS,
+                                "Já existe item ativo com o nome '" + request.name() + "' para o usuário", null);
+                    }
                     AgriculturalLibrary entity = new AgriculturalLibrary();
                     entity.setName(request.name());
                     entity.setType(request.type());

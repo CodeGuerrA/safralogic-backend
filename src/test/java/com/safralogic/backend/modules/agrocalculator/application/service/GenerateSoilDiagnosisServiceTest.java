@@ -166,6 +166,31 @@ class GenerateSoilDiagnosisServiceTest {
         verify(saveService).saveLiming(eq(1L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER));
     }
 
+    /* Sem camada de 0-20 cm (ex.: laudo de 0-10 cm) não há calagem: a pendência diz o que informar. */
+    @Test
+    void semCamadaDe0a20_calagemEGessoViramPendenciaPedindoAProfundidade() {
+        talhao("GO", "Soja", List.of(camada(11L, 0, 0, 10, ConsistencyStatus.OK)));
+
+        SoilDiagnosis diagnosis = service.generate(14L, USER);
+
+        verify(saveService, never()).saveLiming(any(), any(), any(), any());
+        verify(saveService, never()).saveGypsum(any(), any(), any(), any());
+        assertThat(diagnosis.pending()).hasSize(2);
+        assertThat(diagnosis.pending().get(0)).contains("Calagem").contains("0 a 20 cm").contains("profundidade");
+        assertThat(diagnosis.pending().get(1)).contains("Gesso").contains("20 a 40 cm").contains("profundidade");
+    }
+
+    /* Só a 0-20: a calagem sai e o gesso explica por que não saiu. */
+    @Test
+    void semCamadaDe20a40_soOGessoViraPendencia() {
+        talhao("GO", "Soja", List.of(camada(11L, 0, 0, 20, ConsistencyStatus.OK)));
+
+        SoilDiagnosis diagnosis = service.generate(14L, USER);
+
+        verify(saveService).saveLiming(eq(1L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER));
+        assertThat(diagnosis.pending()).singleElement().asString().contains("Gesso").contains("profundidade");
+    }
+
     /* EXT-09: amostra sem ligação não vai para talhão nenhum; vira pendência, uma por amostra. */
     @Test
     void variasAmostrasSemLigacao_viramPendencia() {

@@ -59,6 +59,11 @@ public interface AgriculturalLibraryRepository extends JpaRepository<Agricultura
         @Query("SELECT a.id FROM AgriculturalLibraryJpaEntity a WHERE a.name = :name AND a.userId = :userId")
         Optional<Long> findIdByNameAndUserId(@Param("name") String name, @Param("userId") String userId);
 
+        /** Só itens ativos (@SQLRestriction), do usuário, sem diferenciar maiúsculas. */
+        boolean existsByUserIdAndNameIgnoreCase(String userId, String name);
+
+        boolean existsByUserIdAndNameIgnoreCaseAndIdNot(String userId, String name, Long id);
+
         @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.name = :name AND a.userId = :userId")
         Optional<AgriculturalLibraryJpaEntity> findByNameAndUserId(@Param("name") String name, @Param("userId") String userId);
 

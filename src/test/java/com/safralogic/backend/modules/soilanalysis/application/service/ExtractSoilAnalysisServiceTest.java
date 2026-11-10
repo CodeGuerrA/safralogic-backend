@@ -45,6 +45,8 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LabDivergenceWindow;
 import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionMetricsPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionQualityPort;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisLayerListPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
@@ -69,6 +71,7 @@ class ExtractSoilAnalysisServiceTest {
     @Mock private ExtractionMetricsPort metrics;
     @Mock private ExtractionQualityPort quality;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private SoilAnalysisLayerListPort layerListPort;
 
     private ExtractSoilAnalysisService service;
 
@@ -77,7 +80,7 @@ class ExtractSoilAnalysisServiceTest {
         service = new ExtractSoilAnalysisService(
                 extractionPort, writer, findSoilAnalysisService, getPdfService,
                 savePort, new CationConcentrationConverter(), new LayerReconciler(),
-                new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper(), metrics, quality, eventPublisher);
+                new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper(), metrics, quality, eventPublisher, layerListPort);
 
         given(findSoilAnalysisService.execute(1L))
                 .willReturn(SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").build());
@@ -385,6 +388,55 @@ class ExtractSoilAnalysisServiceTest {
         ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
         verify(savePort).save(captor.capture());
         assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.FAILED);
+    }
+
+    /* M2: a falha não grava a cópia lida antes da chamada ao modelo: relê o laudo e troca só o status. */
+    @Test
+    void execute_extractionThrows_gravaOStatusSobreOLaudoReLido() {
+        SoilAnalysis stale = SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").labName("Antigo")
+                .extractionStatus(ExtractionStatus.PENDING).build();
+        SoilAnalysis fresh = SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").labName("Atual")
+                .extractionStatus(ExtractionStatus.PENDING).build();
+        given(findSoilAnalysisService.execute(1L)).willReturn(stale, fresh);
+        given(extractionPort.extract(any())).willThrow(new RuntimeException("modelo fora do ar"));
+
+        service.execute(1L, "agronomo-1");
+
+        ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
+        verify(savePort).save(captor.capture());
+        assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.FAILED);
+        assertThat(captor.getValue().getLabName()).isEqualTo("Atual");
+    }
+
+    /* M2: uma leitura concorrente que deu certo não é rebaixada por esta falha. */
+    @Test
+    void execute_extractionThrows_laudoJaExtraidoNaoViraFailed() {
+        SoilAnalysis fresh = SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k")
+                .extractionStatus(ExtractionStatus.EXTRACTED).build();
+        given(findSoilAnalysisService.execute(1L)).willReturn(
+                SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").extractionStatus(ExtractionStatus.PENDING).build(),
+                fresh);
+        given(extractionPort.extract(any())).willThrow(new RuntimeException("modelo fora do ar"));
+
+        service.execute(1L, "agronomo-1");
+
+        verify(savePort, never()).save(any());
+    }
+
+    /* M2: releitura que falha num laudo com camadas válidas devolve o status de quem tem leitura, não FAILED. */
+    @Test
+    void execute_releituraFalhaComCamadasValidas_voltaAExtraido() {
+        SoilAnalysis pending = SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k")
+                .extractionStatus(ExtractionStatus.PENDING).build();
+        given(findSoilAnalysisService.execute(1L)).willReturn(pending, pending);
+        given(layerListPort.listBySoilAnalysisId(1L)).willReturn(List.of(SoilAnalysisLayer.builder().id(5L).build()));
+        given(extractionPort.extract(any())).willThrow(new RuntimeException("modelo fora do ar"));
+
+        service.execute(1L, "agronomo-1");
+
+        ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
+        verify(savePort).save(captor.capture());
+        assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.EXTRACTED);
     }
 
     /* EXT-10: cada extração conta nas métricas, com o status de cada camada lida. */

@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.ai.infrastructure.tools.operation;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Type;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.execution.ToolCallResultConverter;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
@@ -18,7 +20,6 @@ import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.service.FindFieldService;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisService;
 import com.safralogic.backend.modules.soilanalysis.application.service.GetSoilAnalysisPdfService;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -32,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class SoilAnalysisTools {
 
-    private final FieldFindPort fieldFindPort;
+    private final FieldNameResolver fieldNameResolver;
     private final CycleFindPort cycleFindPort;
     private final SoilAnalysisListPort soilAnalysisListPort;
     private final FindSoilAnalysisService findSoilAnalysisService;
@@ -57,11 +58,12 @@ public class SoilAnalysisTools {
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listSoilAnalysesByField\"}");
 
         try {
-            Field field = findFieldByIdentification(userId, fieldIdentification);
-            if (field == null) {
+            FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldIdentification);
+            if (!resolution.found()) {
                 toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
-                return "Talhão '" + fieldIdentification + "' não encontrado para este usuário.";
+                return resolution.message();
             }
+            Field field = resolution.field();
 
             Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId()).orElse(null);
             if (activeCycle == null) {
@@ -114,7 +116,7 @@ public class SoilAnalysisTools {
             "extraia essa análise", "quero ver os resultados da análise ID Y".
             The analysisId must be a valid numeric ID returned by listSoilAnalysesByField.
             Returns the full formatted analysis tables (macronutrients, micronutrients, pH, texture, etc.).
-            """)
+            """, returnDirect = true, resultConverter = PlainTextResultConverter.class)
     public String extractSoilAnalysisData(Long analysisId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
@@ -147,7 +149,14 @@ public class SoilAnalysisTools {
         }
     }
 
-    private Field findFieldByIdentification(String userId, String identification) {
-        return fieldFindPort.findFieldByIdentification(userId, identification).orElse(null);
+    /**
+     * Com returnDirect o resultado vai direto ao usuário; o conversor padrão do Spring AI codificaria
+     * a String como JSON (aspas e \n escapados). Aqui o texto Markdown segue como está.
+     */
+    public static class PlainTextResultConverter implements ToolCallResultConverter {
+        @Override
+        public String convert(Object result, Type returnType) {
+            return result == null ? "" : result.toString();
+        }
     }
 }

@@ -21,7 +21,8 @@ import lombok.extern.slf4j.Slf4j;
 public class SoilAnalysisPdfValidator {
 
     private static final String PDF_CONTENT_TYPE = "application/pdf";
-    static final long MAX_BYTES = 15L * 1024 * 1024;
+    /** Teto de negócio do laudo; o anexo do chat usa o mesmo valor. */
+    public static final long MAX_BYTES = 15L * 1024 * 1024;
 
     private static final byte[] UTF8_BOM = { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF };
     private static final byte[] PDF_SIGNATURE = { '%', 'P', 'D', 'F' };

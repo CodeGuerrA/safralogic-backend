@@ -48,6 +48,13 @@ public interface FindAgriLibraryPort {
     Optional<Long> findIdByNameAndUserId(String name, String userId);
 
     /**
+     * Existe item ATIVO deste usuário com este nome (sem diferenciar maiúsculas)?
+     *
+     * @param excludeId item a ignorar (o próprio, na atualização); nulo na criação
+     */
+    boolean existsActiveByName(String userId, String name, Long excludeId);
+
+    /**
      * Recupera um item completo da biblioteca agrícola pelo nome exato e userId.
      *
      * @param name   O nome do item a ser buscado.
