@@ -13,8 +13,10 @@ import com.safralogic.backend.modules.ai.application.worker.registration.FieldWo
 import com.safralogic.backend.modules.ai.application.worker.registration.ProducerWorker;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AiService {
@@ -44,9 +46,8 @@ public class AiService {
         return Flux.concat(
                 Flux.just("{\"event\":\"thinking\"}"),
                 routerWorker.classifyIntent(message, currentFlow)
-                        .doOnNext(decision -> System.out
-                                .println("DEBUG AI: Decision for '" + message + "' (Flow: " + currentFlow + ") is "
-                                        + decision))
+                        // Sem o texto da mensagem: ela pode trazer CPF/CNPJ do cadastro de produtor.
+                        .doOnNext(decision -> log.debug("AI router: flow={} decision={}", currentFlow, decision))
                         .flatMapMany(decision -> switch (decision) {
                             case PRODUCER -> {
                                 flowStateService.setFlow(userId, FlowState.REGISTRATION_ACTIVE);
