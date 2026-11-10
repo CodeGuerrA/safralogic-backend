@@ -233,15 +233,12 @@ public class VisitController {
                         @AuthenticationPrincipal Jwt jwt) {
 
                 log.debug("Proxy de foto: objectKey={}", objectKey);
-                try {
-                        MediaType mediaType = MediaType.parseMediaType(MediaTypeUtils.fromFilename(objectKey));
-                        return ResponseEntity.ok()
-                                        .contentType(mediaType)
-                                        .body(new InputStreamResource(facade.getPhoto(objectKey, jwt.getSubject())));
-                } catch (Exception e) {
-                        log.warn("Foto não encontrada: {}", objectKey);
-                        return ResponseEntity.notFound().build();
-                }
+                // Sem catch: foto de outra conta ou ausente sai 404 com corpo, e falha do storage sai 500
+                // (os dois já traduzidos pelo handler global), em vez de tudo virar 404 vazio.
+                MediaType mediaType = MediaType.parseMediaType(MediaTypeUtils.fromFilename(objectKey));
+                return ResponseEntity.ok()
+                                .contentType(mediaType)
+                                .body(new InputStreamResource(facade.getPhoto(objectKey, jwt.getSubject())));
         }
 
 }

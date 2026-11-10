@@ -8,7 +8,9 @@ import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.storage.domain.port.StorageDeletePort;
 import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
 
@@ -55,8 +57,10 @@ public class VisitPhotoSyncService {
 
             return removedKeys;
         } catch (Exception e) {
-            log.error("Erro ao processar atualização de fotos", e);
-            return List.of();
+            // Antes só ia para o log e o PUT respondia 200 sem remover nada: agora a edição falha.
+            log.error("Erro ao processar atualização de fotos: visitId={}", visit.getId(), e);
+            throw new VisitBusinessException(VisitErrorCode.VISIT_UPDATE_FAILED,
+                    "Não foi possível ler a lista de fotos da visita: id=" + visit.getId(), e);
         }
     }
 

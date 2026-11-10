@@ -16,6 +16,7 @@ public enum VisitErrorCode {
     VISIT_UPDATE_FAILED("visit.update-failed"),
     VISIT_PHOTO_UPLOAD_FAILED("visit.photo-upload-failed"),
     VISIT_CLIENT_REQUEST_ID_CONFLICT("visit.client-request-id-conflict"),
+    VISIT_PHOTO_NOT_FOUND("visit.photo-not-found"),
     VISIT_PHOTO_INVALID_FILE_TYPE("visit.photo-invalid-file-type"),
     VISIT_PHOTO_TOO_LARGE("visit.photo-too-large"),
     VISIT_DIAGNOSTIC_ITEM_UNRESOLVED("visit.diagnostic-item-unresolved"),

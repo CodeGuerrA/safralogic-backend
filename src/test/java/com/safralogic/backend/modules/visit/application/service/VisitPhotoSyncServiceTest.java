@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.visit.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,7 +16,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.storage.domain.port.StorageDeletePort;
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 
 /**
  * Editar a visita só remove ou reordena as fotos que ela já tem. Aceitar chave
@@ -72,5 +75,15 @@ class VisitPhotoSyncServiceTest {
 
         verify(storageDeletePort).delete("fotos/b.jpg");
         verify(storageDeletePort).delete("fotos/c.jpg");
+    }
+
+    @Test
+    void unreadablePhotoList_failsInsteadOfAnsweringOkWithoutRemovingAnything() {
+        Visit visit = Visit.builder().id(1L).fotos("isto-nao-e-json").build();
+
+        assertThatThrownBy(() -> service.sync(visit, List.of("fotos/a.jpg")))
+                .isInstanceOfSatisfying(VisitBusinessException.class,
+                        e -> assertThat(e.getVisitErrorCode()).isEqualTo(VisitErrorCode.VISIT_UPDATE_FAILED));
+        assertThat(visit.getFotos()).isEqualTo("isto-nao-e-json");
     }
 }
