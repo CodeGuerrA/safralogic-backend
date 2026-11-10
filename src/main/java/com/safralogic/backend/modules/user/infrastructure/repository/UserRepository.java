@@ -63,7 +63,7 @@ public interface UserRepository extends JpaRepository<UserJpaEntity, String> {
      * Atualiza o email do usuário.
      * Seguro: JPQL com parâmetros nomeados (bind parameters).
      */
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE UserJpaEntity u SET u.email = :email WHERE u.keycloakId = :id")
     void updateEmail(@Param("id") String id, @Param("email") String email);
 
