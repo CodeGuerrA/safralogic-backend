@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.reports.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -147,5 +148,33 @@ class ReportGenerationJobTest {
 
         verifyNoInteractions(gerarPdf, upload);
         verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void errorThatIsNotAnException_isFailedAsGenerationError_notLeftGenerating() throws Exception {
+        when(gerarPdf.gerarPdfRelatorio(any(), eq("ana"))).thenThrow(new OutOfMemoryError("fotos demais"));
+
+        job(threeAttemptsWithoutWaiting()).generate(event(false));
+
+        verifyNoInteractions(upload);
+        assertThat(lastSaved().getStatus()).isEqualTo(ReportStatus.FAILED);
+        assertThat(lastSaved().getFailureCode()).isEqualTo(ReportFailureCode.GENERATION_ERROR);
+    }
+
+    @Test
+    void failureThatCannotBeRecorded_doesNotBlowUpTheJob_theScheduledRecoveryFinishesIt() throws Exception {
+        when(gerarPdf.gerarPdfRelatorio(any(), eq("ana"))).thenThrow(new IOException("fonte ausente"));
+        when(savePort.save(any())).thenThrow(new IllegalStateException("banco fora"));
+
+        assertThatCode(() -> job(threeAttemptsWithoutWaiting()).generate(event(false))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void storageFailureThatCannotBeRecorded_doesNotBlowUpTheJobEither() throws Exception {
+        when(gerarPdf.gerarPdfRelatorio(any(), eq("ana"))).thenReturn(PDF);
+        when(upload.upload(any(), anyString(), anyString())).thenThrow(new IllegalStateException("storage fora"));
+        when(savePort.save(any())).thenThrow(new IllegalStateException("banco fora"));
+
+        assertThatCode(() -> job(threeAttemptsWithoutWaiting()).generate(event(false))).doesNotThrowAnyException();
     }
 }

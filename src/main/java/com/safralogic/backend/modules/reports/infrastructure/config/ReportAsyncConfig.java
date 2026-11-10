@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.reports.infrastructure.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.retry.support.RetryTemplate;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 /**
@@ -14,6 +15,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
  * hora (SYSTEM_BUSY) em vez de esperar sem fim.
  */
 @Configuration
+@EnableScheduling
 public class ReportAsyncConfig {
 
     @Bean(name = "reportTaskExecutor")
