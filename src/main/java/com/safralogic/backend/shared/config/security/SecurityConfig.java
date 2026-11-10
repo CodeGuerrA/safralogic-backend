@@ -62,6 +62,8 @@ public class SecurityConfig {
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .authorizeHttpRequests(auth -> auth
+                                                // "O token atual é válido?" só responde com token: público, dizia sim a todos.
+                                                .requestMatchers(HttpMethod.GET, "/api/v1/auth/check").authenticated()
                                                 .requestMatchers(
                                                                 "/v3/api-docs/**",
                                                                 "/swagger-ui/**",
