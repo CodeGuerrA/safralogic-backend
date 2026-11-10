@@ -147,6 +147,7 @@ public class GerarPdf {
      * só oferece os talhões do próprio usuário, então só um pedido forjado cai aqui.
      */
     public void checkAccess(ReportRequestDTO request, String userId) {
+        BuildReportPdfService.requireCycleForAi(request);
         farmFacade.findFarmById(request.getFarmId(), userId);
         List<Field> fields = ownedRequestedFields(request, userId);
         if (fields.size() != new HashSet<>(request.getFieldIds()).size()) {

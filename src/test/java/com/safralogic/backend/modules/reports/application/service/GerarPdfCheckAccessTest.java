@@ -75,6 +75,14 @@ class GerarPdfCheckAccessTest {
     }
 
     @Test
+    void aiWithoutCycle_isRefusedAtRequestTime() {
+        ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(null)
+                .type(ReportType.VISIT).useAi(true).build();
+
+        assertThatThrownBy(() -> gerarPdf.checkAccess(request, USER)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void aCycleOfAnotherField_isRefused() {
         when(cycleFacade.findById(6L, USER)).thenReturn(Cycle.builder().id(6L).fieldId(77L).build());
 

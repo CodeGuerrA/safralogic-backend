@@ -62,7 +62,7 @@ class ReportGenerationJobTest {
     }
 
     private ReportRequestedEvent event(boolean useAi) {
-        return new ReportRequestedEvent(9L, ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(2L))
+        return new ReportRequestedEvent(9L, ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(2L)).cycleId(3L)
                 .type(ReportType.VISIT).useAi(useAi).build());
     }
 
