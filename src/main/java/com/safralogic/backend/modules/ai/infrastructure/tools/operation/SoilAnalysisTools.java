@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.ai.infrastructure.tools.operation;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Type;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.execution.ToolCallResultConverter;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
@@ -114,7 +116,7 @@ public class SoilAnalysisTools {
             "extraia essa análise", "quero ver os resultados da análise ID Y".
             The analysisId must be a valid numeric ID returned by listSoilAnalysesByField.
             Returns the full formatted analysis tables (macronutrients, micronutrients, pH, texture, etc.).
-            """)
+            """, returnDirect = true, resultConverter = PlainTextResultConverter.class)
     public String extractSoilAnalysisData(Long analysisId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
@@ -144,6 +146,17 @@ public class SoilAnalysisTools {
         } catch (Exception e) {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"extractSoilAnalysisData\"}");
             throw e;
+        }
+    }
+
+    /**
+     * Com returnDirect o resultado vai direto ao usuário; o conversor padrão do Spring AI codificaria
+     * a String como JSON (aspas e \n escapados). Aqui o texto Markdown segue como está.
+     */
+    public static class PlainTextResultConverter implements ToolCallResultConverter {
+        @Override
+        public String convert(Object result, Type returnType) {
+            return result == null ? "" : result.toString();
         }
     }
 }
