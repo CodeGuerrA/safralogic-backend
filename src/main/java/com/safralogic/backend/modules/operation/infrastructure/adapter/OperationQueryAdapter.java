@@ -168,7 +168,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
     public List<OperationResponseDetails> listScheduledDetailsByUserId(String userId) {
         log.debug("Listando detalhes de operacoes agendadas para usuario: userId={}", userId);
         try {
-            return repository.findAllScheduledByUserId(userId)
+            return repository.findAllScheduledByUserId(userId, LocalDate.now())
                     .stream()
                     .map(detailsMapper::toDetails)
                     .toList();
