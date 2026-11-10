@@ -3,9 +3,11 @@ package com.safralogic.backend.modules.agrocalculator.application.service;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -102,6 +104,8 @@ public class GenerateSoilDiagnosisService {
             }
         }
 
+        Set<Long> fieldsWithSurface = new HashSet<>();
+        Set<Long> fieldsWithSubsurface = new HashSet<>();
         for (SoilAnalysisLayer layer : usable) {
             FieldContext context = contexts.computeIfAbsent(SampleField.of(report, layer, multiSample),
                     fieldId -> fieldContext(fieldId, userId));
@@ -112,10 +116,24 @@ public class GenerateSoilDiagnosisService {
             generated.add(saved(AgronomicMethod.CATION_BALANCE, layer,
                     saveService.saveCationBalance(context.fieldId(), sample, origin, userId)));
             if (isDepth(layer, 0, 20)) {
+                fieldsWithSurface.add(context.fieldId());
                 liming(context, layer, sample, userId, generated, pending);
             }
             if (isDepth(layer, 20, 40)) {
+                fieldsWithSubsurface.add(context.fieldId());
                 gypsum(context, layer, sample, userId, generated, pending);
+            }
+        }
+
+        // Calagem e gesso dependem da profundidade da amostra: sem ela, diz o que falta em vez de calar.
+        for (FieldContext context : contexts.values()) {
+            if (!fieldsWithSurface.contains(context.fieldId())) {
+                pending.add("Calagem: nenhuma camada de 0 a 20 cm usável no laudo; informe a profundidade da "
+                        + "amostra na revisão do laudo.");
+            }
+            if (!fieldsWithSubsurface.contains(context.fieldId()) && context.region().getGypsumMethod() != null) {
+                pending.add("Gesso: nenhuma camada de 20 a 40 cm usável no laudo; informe a profundidade da "
+                        + "amostra na revisão do laudo.");
             }
         }
 
