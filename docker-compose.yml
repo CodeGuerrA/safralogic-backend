@@ -122,7 +122,8 @@ services:
       REDIS_PORT: 6379
       KEYCLOAK_SERVER_URL: http://keycloak:8080
       KEYCLOAK_REALM: safralogic-realm
-      KEYCLOAK_ADMIN_USER: ${KEYCLOAK_ADMIN_USERNAME:-keycloak-admin}
+      # O nome que o application.properties lê (era KEYCLOAK_ADMIN_USER, que a aplicação ignorava).
+      KEYCLOAK_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-keycloak-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/safralogic-realm/protocol/openid-connect/certs
       # O emissor é o que o Keycloak grava no token: a mesma URL do KC_HOSTNAME acima, com a porta do .env.
@@ -136,6 +137,15 @@ services:
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-password123}
       # O mesmo bucket do seaweedfs: a credencial só vale nele.
       MINIO_BUCKET_NAME: ${MINIO_BUCKET_NAME:-safralogic}
+      # Sem valor: o Compose repassa a variável só se ela existir no .env ou no ambiente; se não existir,
+      # ela não entra no contêiner e vale o padrão do application.properties (um valor vazio apagaria o padrão).
+      CORS_ALLOWED_ORIGINS:
+      TRUSTED_PROXIES:
+      SMTP_HOST:
+      SMTP_PORT:
+      KEYCLOAK_CLIENT_ID:
+      KEYCLOAK_ADMIN_REALM:
+      KEYCLOAK_ADMIN_CLIENT_ID:
       SMTP_USERNAME: ${SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
