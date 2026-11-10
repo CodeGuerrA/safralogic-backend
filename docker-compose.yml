@@ -125,7 +125,9 @@ services:
       KEYCLOAK_ADMIN_USER: ${KEYCLOAK_ADMIN_USERNAME:-keycloak-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/safralogic-realm/protocol/openid-connect/certs
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${JWT_ISSUER_URI:-http://localhost:8081/realms/safralogic-realm}
+      # O emissor é o que o Keycloak grava no token: a mesma URL do KC_HOSTNAME acima, com a porta do .env.
+      # O backend confere esse valor em todo token; emissor diferente = 401 em tudo.
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${JWT_ISSUER_URI:-http://localhost:${KEYCLOAK_PORT:-8081}/realms/safralogic-realm}
       MINIO_URL: http://seaweedfs:8333
       # O backend lê MINIO_ACCESS_KEY/MINIO_SECRET_KEY (application.properties),
       # não MINIO_ROOT_*. Apontam para a mesma credencial do SeaweedFS, que é S3:
