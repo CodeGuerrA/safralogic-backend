@@ -25,6 +25,7 @@ public class AgriLibraryBusinessException extends BusinessException {
             case AGRILIBRARY_CREATION_FAILED, AGRILIBRARY_UPDATE_FAILED, AGRILIBRARY_DEACTIVATION_FAILED,
                     AGRILIBRARY_READ_FAILED ->
                 HttpStatus.INTERNAL_SERVER_ERROR;
+            case AGRILIBRARY_NAME_ALREADY_EXISTS -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };
     }

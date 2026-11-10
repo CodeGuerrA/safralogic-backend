@@ -204,6 +204,20 @@ public class AgriculturalLibraryPersistenceAdapter
 
     @Override
     @Transactional(readOnly = true)
+    public boolean existsActiveByName(String userId, String name, Long excludeId) {
+        try {
+            return excludeId == null
+                    ? repository.existsByUserIdAndNameIgnoreCase(userId, name)
+                    : repository.existsByUserIdAndNameIgnoreCaseAndIdNot(userId, name, excludeId);
+        } catch (DataAccessException e) {
+            log.error("Erro ao conferir nome repetido na biblioteca: userId={}, erro={}", userId, e.getMessage(), e);
+            throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,
+                    "Erro ao conferir nome repetido na biblioteca", excludeId, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<AgriculturalLibrary> findByNameAndUserId(String name, String userId) {
         log.debug("Buscando item da biblioteca por nome: name={}, userId={}", name, userId);
         try {
