@@ -6,10 +6,7 @@ import java.time.LocalTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
-import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 
 import lombok.RequiredArgsConstructor;
@@ -24,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class RescheduleOperationService {
 
-    private final OperationFindPort findPort;
+    private final FindOperationService findOperationService;
     private final OperationUpdatePort updatePort;
 
     @Transactional
@@ -39,10 +36,7 @@ public class RescheduleOperationService {
          * consulta resolve e ainda faz o registro alheio responder como inexistente,
          * sem revelar que aquele id existe.
          */
-        Operation operation = findPort.findByIdAndUserId(operationId, userId)
-                .orElseThrow(() -> new OperationBusinessException(
-                        OperationErrorCode.OPERATION_NOT_FOUND,
-                        "Operação não encontrada.", operationId));
+        Operation operation = findOperationService.execute(operationId, userId);
 
         /*
          * 2. Delega a mudança à própria entidade: é ela que sabe que operação
