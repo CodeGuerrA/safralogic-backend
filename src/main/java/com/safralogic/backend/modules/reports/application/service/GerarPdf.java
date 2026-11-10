@@ -525,12 +525,14 @@ public class GerarPdf {
 
     public byte[] gerarPdfRelatorioAi(ReportRequestDTO request, AiReportResponseDTO aiData, String userId)
             throws IOException {
-        Farm farm = farmFacade.findFarmById(request.getFarmId(), userId);
-        // O ciclo passa pela posse (SEC-02): nome e cultura de ciclo alheio também são vazamento.
-        Cycle cycle = cycleFacade.findById(request.getCycleId(), userId);
-        List<Field> fields = request.getFieldIds().stream()
-                .map(id -> fieldFacade.findFieldById(id, userId))
-                .toList();
+        // Mesma carga com posse do relatório sem IA: fazenda, talhões e ciclo do usuário (SEC-02) e as visitas dele.
+        ReportData data = loadReportData(request, userId);
+        Farm farm = data.farm();
+        Cycle cycle = data.cycle();
+        List<Field> fields = data.fields();
+        Set<String> ownedPhotoKeys = data.visits().stream()
+                .flatMap(visit -> parsePhotoKeys(visit).stream())
+                .collect(Collectors.toSet());
 
         try (PDDocument document = new PDDocument();
                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
@@ -562,6 +564,12 @@ public class GerarPdf {
             if (imagePaths != null && !imagePaths.isEmpty()) {
                 pw.writeSpacing(6);
                 for (String objectKey : imagePaths) {
+                    // A chave vem da resposta do modelo, que leu texto livre: só vale foto de visita do dono.
+                    if (!ownedPhotoKeys.contains(objectKey)) {
+                        log.warn("Imagem da IA descartada: a chave não pertence às visitas do relatório. objectKey={}",
+                                objectKey);
+                        continue;
+                    }
                     try (InputStream imageStream = storageReadPort.getObject(objectKey)) {
                         PDImageXObject image = PDImageXObject.createFromByteArray(
                                 document, imageStream.readAllBytes(), objectKey);
