@@ -20,7 +20,7 @@ public record UpdateFieldRequest(
 
         @Schema(description = "Área em hectares (ha)", example = "200.0") @NotNull(message = "Area is mandatory") @DecimalMin(value = "0.01", message = "Area must be strictly positive") @DecimalMax(value = "99999999.9999", message = "A área do talhão é grande demais. O máximo é 99.999.999 ha.") BigDecimal area,
 
-        @Schema(description = "Cultura atual plantada (opcional)", example = "Milho safrinha", requiredMode = Schema.RequiredMode.NOT_REQUIRED) String currentCrop,
+        @Schema(description = "Cultura atual plantada (opcional)", example = "Milho safrinha", requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 255, message = "A cultura atual deve ter no máximo 255 caracteres") String currentCrop,
 
-        @Schema(description = "Tipo de solo", example = "Arenoso") @NotBlank(message = "Soil type is mandatory") String soilType) {
+        @Schema(description = "Tipo de solo", example = "Arenoso") @NotBlank(message = "Soil type is mandatory") @Size(max = 255, message = "O tipo de solo deve ter no máximo 255 caracteres") String soilType) {
 }

@@ -8,11 +8,13 @@ import java.util.UUID;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 @Schema(description = "Dados para criação de uma visita técnica")
 public record CreateVisitRequest(
 
         @NotBlank
+        @Size(max = 255, message = "O título deve ter no máximo 255 caracteres")
         @Schema(description = "Título da visita", example = "Monitoramento de Pragas - V4")
         String title,
 

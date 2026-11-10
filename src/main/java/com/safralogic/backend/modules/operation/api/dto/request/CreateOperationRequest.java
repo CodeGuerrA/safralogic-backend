@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Positive;
 
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
@@ -29,21 +30,21 @@ public record CreateOperationRequest(
 
         @NotNull(message = "Area is mandatory") @Positive(message = "Area must be positive") @DecimalMax(value = "99999999.99", message = "A área da operação é grande demais. O máximo é 99.999.999,99 ha.") @Schema(description = "Operating area in hectares", example = "150.0") BigDecimal area,
 
-        @Schema(description = "Equipment used", example = "Uniport 3030") String equipment,
+        @Schema(description = "Equipment used", example = "Uniport 3030") @Size(max = 255, message = "O equipamento deve ter no máximo 255 caracteres") String equipment,
 
-        @Schema(description = "Operator name", example = "João Silva") String operator,
+        @Schema(description = "Operator name", example = "João Silva") @Size(max = 255, message = "O operador deve ter no máximo 255 caracteres") String operator,
 
         @Schema(description = "Product description (if applicable)") String productDescription,
 
-        @Schema(description = "Dosage (if applicable)") String dosage,
+        @Schema(description = "Dosage (if applicable)") @Size(max = 255, message = "A dosagem deve ter no máximo 255 caracteres") String dosage,
 
-        @Schema(description = "Crop variety (if Harvesting)") String cropVariety,
+        @Schema(description = "Crop variety (if Harvesting)") @Size(max = 255, message = "A variedade deve ter no máximo 255 caracteres") String cropVariety,
 
         @DecimalMax(value = "99999999.99", message = "A produtividade estimada é grande demais. O máximo é 99.999.999,99.") @Schema(description = "Estimated yield (if Harvesting)", example = "60.5") BigDecimal estimatedYield,
 
         @DecimalMax(value = "999.99", message = "A umidade do grão é grande demais. O máximo é 999,99%.") @Schema(description = "Grain moisture percentage (if Harvesting)", example = "13.5") BigDecimal grainMoisture,
 
-        @Schema(description = "Destination or Storage (if Harvesting)") String destination,
+        @Schema(description = "Destination or Storage (if Harvesting)") @Size(max = 255, message = "O destino deve ter no máximo 255 caracteres") String destination,
         
         @Schema(description = "ID of linked visit", example = "1") Long visitaVinculada,
 
