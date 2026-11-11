@@ -23,7 +23,7 @@ import com.safralogic.backend.modules.soilanalysis.api.mapper.SoilAnalysisApiMap
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisNotFoundException;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.storage.domain.exception.StorageException;
-import com.safralogic.backend.modules.storage.domain.exception.StorageObjectNotFoundException;
+import com.safralogic.backend.modules.storage.infrastructure.minio.exception.StorageObjectNotFoundException;
 import com.safralogic.backend.shared.config.security.JwtAuthConverter;
 import com.safralogic.backend.shared.config.security.SecurityConfig;
 import com.safralogic.backend.shared.exception.handler.AdvancedGlobalExceptionHandler;

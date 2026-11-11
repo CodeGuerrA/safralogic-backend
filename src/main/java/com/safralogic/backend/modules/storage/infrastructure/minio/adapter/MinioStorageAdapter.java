@@ -6,7 +6,7 @@ import java.io.InputStream;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.storage.domain.exception.StorageException;
-import com.safralogic.backend.modules.storage.domain.exception.StorageObjectNotFoundException;
+import com.safralogic.backend.modules.storage.infrastructure.minio.exception.StorageObjectNotFoundException;
 import com.safralogic.backend.modules.storage.domain.port.StorageDeletePort;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
