@@ -22,14 +22,12 @@ import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
-import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService.LayerWithReport;
+import com.safralogic.backend.modules.soilanalysis.application.facade.LayerWithReport;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
-import com.safralogic.backend.modules.soilanalysis.domain.enums.SoilAnalysisErrorCode;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 
 import lombok.RequiredArgsConstructor;
@@ -66,12 +64,8 @@ public class InterpretSoilLayerService {
 
     @Transactional(readOnly = true)
     public LayerAnalysis analyze(Long soilAnalysisId, Long layerId, String userId) {
-        LayerWithReport found = soilAnalysisFacade.findLayer(layerId, userId);
+        LayerWithReport found = soilAnalysisFacade.findLayerOfReport(soilAnalysisId, layerId, userId);
         SoilAnalysisLayer layer = found.layer();
-        if (!soilAnalysisId.equals(layer.getSoilAnalysisId())) {
-            throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_LAYER_NOT_FOUND,
-                    "Camada " + layerId + " não é do laudo " + soilAnalysisId);
-        }
         SoilAnalysis report = found.report();
         List<SoilAnalysisLayer> layers = soilAnalysisFacade.listLayers(soilAnalysisId, userId);
         Long sampleFieldId = SampleField.of(report, layer, SampleField.isMultiSample(layers));
