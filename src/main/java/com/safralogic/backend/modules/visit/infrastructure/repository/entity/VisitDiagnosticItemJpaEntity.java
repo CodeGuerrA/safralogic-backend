@@ -33,5 +33,5 @@ public class VisitDiagnosticItemJpaEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "nivel", nullable = false, length = 20)
-    private SeverityLevel nivel;
+    private SeverityLevel severity;
 }

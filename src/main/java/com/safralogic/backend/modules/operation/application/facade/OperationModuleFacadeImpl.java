@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.operation.application.facade;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +12,8 @@ import com.safralogic.backend.modules.operation.application.service.*;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 import lombok.RequiredArgsConstructor;
@@ -30,6 +33,9 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     private final DeleteOperationService deleteService;
     private final RescheduleOperationService rescheduleService;
     private final RestoreOperationService restoreService;
+    private final FindOperationsByFieldNameService findByFieldNameService;
+    private final FindPendingOperationsByFieldNameService findPendingByFieldNameService;
+    private final ListScheduledOperationsService listScheduledService;
 
     @Override
     public CreateOperationResult createOperation(CreateOperationDomainRequest request) {
@@ -85,5 +91,20 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     public Page<Operation> listByCycle(Long cycleId, Pageable pageable, String userId) {
         guard.requireOwnedCycle(cycleId, userId);
         return listOperationsByCycleService.execute(cycleId, pageable);
+    }
+
+    @Override
+    public List<OperationResponseDetails> listByFieldName(String fieldName, String userId) {
+        return findByFieldNameService.execute(fieldName, userId);
+    }
+
+    @Override
+    public List<OperationAIPendingResponse> listPendingByFieldName(String fieldName, String userId) {
+        return findPendingByFieldNameService.execute(fieldName, userId);
+    }
+
+    @Override
+    public List<OperationResponseDetails> listScheduled(String userId) {
+        return listScheduledService.execute(userId);
     }
 }

@@ -11,7 +11,6 @@ import lombok.Getter;
  */
 public class EmailSendException extends BusinessException {
 
-    private static final String METADATA_RECIPIENT = "recipient";
     private final EmailErrorCode emailErrorCode;
     private final String recipient;
 
@@ -27,7 +26,6 @@ public class EmailSendException extends BusinessException {
         super(errorCode.getErrorCode(), message, HttpStatus.INTERNAL_SERVER_ERROR);
         this.emailErrorCode = errorCode;
         this.recipient = recipient;
-        if (recipient != null) addMetadata(METADATA_RECIPIENT, recipient);
     }
 
     /**
@@ -42,6 +40,5 @@ public class EmailSendException extends BusinessException {
         super(EmailErrorCode.EMAIL_SEND_FAILED.getErrorCode(), message, cause, HttpStatus.INTERNAL_SERVER_ERROR);
         this.emailErrorCode = EmailErrorCode.EMAIL_SEND_FAILED;
         this.recipient = recipient;
-        if (recipient != null) addMetadata(METADATA_RECIPIENT, recipient);
     }
 }

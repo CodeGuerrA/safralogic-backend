@@ -18,7 +18,7 @@ public class SoilAnalysisBusinessException extends BusinessException {
                     SOIL_ANALYSIS_INVALID_SAMPLE_LINK -> HttpStatus.BAD_REQUEST;
             case SOIL_ANALYSIS_FILE_TOO_LARGE -> HttpStatus.PAYLOAD_TOO_LARGE;
             case SOIL_ANALYSIS_NOT_FOUND, SOIL_ANALYSIS_LAYER_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case SOIL_ANALYSIS_ALREADY_REVIEWED -> HttpStatus.CONFLICT;
+            case SOIL_ANALYSIS_ALREADY_REVIEWED, SOIL_ANALYSIS_EXTRACTION_IN_PROGRESS -> HttpStatus.CONFLICT;
             case SOIL_ANALYSIS_UPLOAD_FAILED, SOIL_ANALYSIS_READ_FAILED,
                     SOIL_ANALYSIS_DELETE_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
         };

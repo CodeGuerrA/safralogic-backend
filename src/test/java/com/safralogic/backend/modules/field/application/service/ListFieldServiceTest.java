@@ -23,6 +23,8 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 @ExtendWith(MockitoExtension.class)
 class ListFieldServiceTest {
@@ -40,10 +42,10 @@ class ListFieldServiceTest {
     void should_listFields_when_farmActive() {
         Pageable pageable = PageRequest.of(0, 10);
         Field field = Field.builder().id(1L).farmId(2L).build();
-        Page<Field> page = new PageImpl<>(List.of(field));
+        PageResult<Field> page = new PageResult<>(List.of(field), 1);
 
         when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.of(Farm.builder().id(2L).build()));
-        when(listPort.findAll(2L, "user-test", pageable)).thenReturn(page);
+        when(listPort.findAll(2L, "user-test", new PageQuery(0, 10, List.of()))).thenReturn(page);
 
         Page<Field> result = service.execute(2L, "user-test", pageable);
 
@@ -55,10 +57,10 @@ class ListFieldServiceTest {
     void should_listFields_global_when_farmId_isNull() {
         Pageable pageable = PageRequest.of(0, 10);
         Field field = Field.builder().id(1L).farmId(2L).build();
-        Page<Field> page = new PageImpl<>(List.of(field));
+        PageResult<Field> page = new PageResult<>(List.of(field), 1);
 
         // Não deve validar fazenda
-        when(listPort.findAll(null, "user-test", pageable)).thenReturn(page);
+        when(listPort.findAll(null, "user-test", new PageQuery(0, 10, List.of()))).thenReturn(page);
 
         Page<Field> result = service.execute(null, "user-test", pageable);
 

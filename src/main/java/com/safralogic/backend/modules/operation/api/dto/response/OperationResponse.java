@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 import com.safralogic.backend.shared.sync.Versioned;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public record OperationResponse(
@@ -45,7 +46,7 @@ public record OperationResponse(
 
         @Schema(description = "Destination or Storage (if Harvesting)") String destination,
 
-        @Schema(description = "ID of linked visit", example = "1") Long visitaVinculada,
+        @Schema(description = "ID of linked visit", example = "1") @JsonProperty("visitaVinculada") Long linkedVisitId,
 
         @Schema(description = "Data de criação; ausente em operação antiga", nullable = true) LocalDateTime createdAt,
 

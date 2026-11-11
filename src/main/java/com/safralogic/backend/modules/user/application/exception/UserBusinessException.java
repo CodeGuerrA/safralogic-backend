@@ -15,7 +15,6 @@ import lombok.Getter;
 @Getter
 public class UserBusinessException extends BusinessException {
 
-    private static final String METADATA_IDENTIFIER = "identifier";
     private final UserErrorCode userErrorCode;
     private final String identifier;
 
@@ -31,7 +30,7 @@ public class UserBusinessException extends BusinessException {
             case AUTHENTICATION_FAILED, TOKEN_REFRESH_FAILED -> HttpStatus.UNAUTHORIZED;
             case MANDATORY_PASSWORD_CHANGE -> HttpStatus.PRECONDITION_REQUIRED;
             case USER_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case USER_CREATION_FAILED, USER_UPDATE_FAILED,
+            case USER_CREATION_FAILED, USER_UPDATE_FAILED, USER_SAVE_FAILED, USER_READ_FAILED,
                     ROLE_ASSIGNMENT_FAILED, LOGOUT_FAILED ->
                 HttpStatus.INTERNAL_SERVER_ERROR;
             default -> HttpStatus.BAD_REQUEST;
@@ -49,8 +48,6 @@ public class UserBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
         this.identifier = identifier;
-        if (identifier != null)
-            addMetadata(METADATA_IDENTIFIER, identifier);
     }
 
     /**
@@ -65,7 +62,5 @@ public class UserBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
         this.identifier = identifier;
-        if (identifier != null)
-            addMetadata(METADATA_IDENTIFIER, identifier);
     }
 }

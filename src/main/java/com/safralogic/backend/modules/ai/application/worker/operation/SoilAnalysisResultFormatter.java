@@ -6,8 +6,10 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.AiIntegrationException;
 
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 
+@Slf4j
 @Component
 public class SoilAnalysisResultFormatter {
 
@@ -156,9 +158,13 @@ public class SoilAnalysisResultFormatter {
         .user(rawJson)
         .stream()
         .content()
+        // O usuário recebe a frase fixa; a falha de verdade (cota, 5xx, tempo esgotado) fica aqui, no log.
+        .doOnError(
+            e -> !(e instanceof AiIntegrationException),
+            e -> log.error("Falha do modelo ao organizar os dados do laudo", e))
         .onErrorMap(
             e -> !(e instanceof AiIntegrationException),
-            e -> new AiIntegrationException("Falha na normalização: " + e.getMessage(), e))
+            e -> new AiIntegrationException("Falha ao organizar os dados do laudo. Tente novamente em instantes.", e))
         .concatWith(Flux.just("\n\n" + CONSULTATION_NOTICE));
   }
 }

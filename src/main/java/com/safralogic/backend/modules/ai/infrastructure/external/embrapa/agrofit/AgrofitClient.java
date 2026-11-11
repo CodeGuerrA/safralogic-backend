@@ -54,6 +54,7 @@ public class AgrofitClient {
             String cultura, String praga, String daninha, int limit) {
         String token = agroApiClient.getValidToken();
         List<AgrofitSearchResponse> accumulated = new ArrayList<>();
+        long deadline = System.nanoTime() + props.agrofitSearchBudget().toNanos();
 
         for (int page = 1; page <= MAX_PAGES; page++) {
             UriComponentsBuilder builder = UriComponentsBuilder
@@ -87,9 +88,16 @@ public class AgrofitClient {
                 if (accumulated.size() >= limit)
                     break;
 
+                if (System.nanoTime() - deadline >= 0) {
+                    log.warn("AGROFIT search stopped after page {}: time budget of {} exhausted ({} matches so far)",
+                            page, props.agrofitSearchBudget(), accumulated.size());
+                    break;
+                }
+
             } catch (Exception e) {
-                log.error("AGROFIT products search failed on page {}: {}", page, e.getMessage());
-                throw new AiIntegrationException("Falha ao buscar produtos: " + e.getMessage(), e);
+                // Sem a mensagem da exceção: ela traz o corpo que o terceiro devolveu. Só a classe.
+                log.error("AGROFIT products search failed on page {}: {}", page, e.getClass().getSimpleName());
+                throw new AiIntegrationException("Falha ao buscar produtos no Agrofit. Tente novamente em instantes.", e);
             }
         }
 

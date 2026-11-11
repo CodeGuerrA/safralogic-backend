@@ -9,12 +9,12 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.entity
 @Mapper(componentModel = "spring")
 public interface OperationDetailsMapper {
 
-    @Mapping(target = "tipo", source = "type.description")
-    @Mapping(target = "data", source = "date")
-    @Mapping(target = "nomeTalhao", source = "field.identification")
-    @Mapping(target = "nomeFazenda", source = "field.farm.name")
-    @Mapping(target = "cidade", source = "field.farm.city")
-    @Mapping(target = "estado", source = "field.farm.state")
-    @Mapping(target = "nomeProdutor", source = "field.farm.producer.name")
+    @Mapping(target = "type", source = "type.description")
+    @Mapping(target = "date", source = "date")
+    @Mapping(target = "fieldName", source = "field.identification")
+    @Mapping(target = "farmName", source = "field.farm.name")
+    @Mapping(target = "city", source = "field.farm.city")
+    @Mapping(target = "state", source = "field.farm.state")
+    @Mapping(target = "producerName", source = "field.farm.producer.name")
     OperationResponseDetails toDetails(OperationJpaEntity entity);
 }

@@ -9,10 +9,10 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+import com.safralogic.backend.modules.operation.domain.exception.OperationStateException;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -38,7 +38,7 @@ public class Operation {
     @Builder.Default
     private OperationStatus status = OperationStatus.PENDING;
 
-    private Long visitaVinculada;
+    private Long linkedVisitId;
 
     /** Usuário que criou. Escopo da deduplicação por {@code clientRequestId}; nulo nas operações antigas. */
     private String createdBy;
@@ -105,9 +105,8 @@ public class Operation {
      */
     public void update(UpdateOperationDomainRequest request) {
         rejectIfCompleted("Operação finalizada não pode ser editada; reabra antes de corrigir.");
-        this.fieldId = request.fieldId();
+        // fieldId e cycleId não mudam na edição: a operação fica no talhão e na safra em que nasceu.
         this.type = request.type();
-        this.cycleId = request.cycleId();
         this.date = request.date();
         this.time = request.time();
         this.area = request.area();
@@ -155,7 +154,7 @@ public class Operation {
      */
     public void reopen() {
         if (this.status != OperationStatus.COMPLETED) {
-            throw new OperationBusinessException(
+            throw new OperationStateException(
                     OperationErrorCode.OPERATION_NOT_COMPLETED,
                     "Só operação finalizada pode ser reaberta.", this.id);
         }
@@ -164,7 +163,7 @@ public class Operation {
 
     private void rejectIfCompleted(String message) {
         if (this.status == OperationStatus.COMPLETED) {
-            throw new OperationBusinessException(
+            throw new OperationStateException(
                     OperationErrorCode.OPERATION_ALREADY_COMPLETED, message, this.id);
         }
     }

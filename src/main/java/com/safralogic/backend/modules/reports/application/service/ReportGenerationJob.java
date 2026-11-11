@@ -54,21 +54,39 @@ public class ReportGenerationJob {
             return;
         }
 
-        byte[] pdf;
         try {
-            pdf = buildPdfService.build(event.request(), pending.getGeneratedBy());
-        } catch (Exception e) {
-            log.error("Falha ao montar o PDF do relatório id={}", pending.getId(), e);
-            savePort.save(pending.markFailed(ReportFailureCode.GENERATION_ERROR));
-            return;
+            byte[] pdf = buildPdfService.build(event.request(), pending.getGeneratedBy());
+            archive(pending, pdf);
+        } catch (Throwable failure) {
+            // Throwable de propósito: um Error (falta de memória ao embutir fotos) também não pode deixar o
+            // pedido em GENERATING, que conta no limite de 3 por pessoa.
+            log.error("Falha ao montar o PDF do relatório id={}", pending.getId(), failure);
+            recordFailure(pending, ReportFailureCode.GENERATION_ERROR);
         }
+    }
 
+    private void archive(Report pending, byte[] pdf) {
         archiveRetry.execute(
                 context -> storeService.archive(pending, pdf),
                 context -> {
                     log.error("Storage indisponível depois de {} tentativas; relatório id={} marcado como falho",
                             context.getRetryCount(), pending.getId(), context.getLastThrowable());
-                    return savePort.save(pending.markFailed(ReportFailureCode.STORAGE_UNAVAILABLE));
+                    return recordFailure(pending, ReportFailureCode.STORAGE_UNAVAILABLE);
                 });
+    }
+
+    /**
+     * Grava o fim de linha FAILED sem nunca lançar: o banco pode ser justamente o que falhou, e uma exceção
+     * aqui sairia pelo executor assíncrono sem trocar a situação. Se a gravação falhar, a linha segue em
+     * GENERATING e a varredura agendada (InterruptedReportsRecovery) a marca INTERRUPTED depois do prazo.
+     */
+    private Report recordFailure(Report pending, ReportFailureCode reason) {
+        try {
+            return savePort.save(pending.markFailed(reason));
+        } catch (Throwable saveFailure) {
+            log.error("Não foi possível gravar a falha do relatório id={}; a varredura de interrompidos o resolve",
+                    pending.getId(), saveFailure);
+            return pending;
+        }
     }
 }

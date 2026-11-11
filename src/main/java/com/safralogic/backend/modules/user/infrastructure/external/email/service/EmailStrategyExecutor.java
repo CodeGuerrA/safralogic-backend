@@ -52,7 +52,7 @@ public class EmailStrategyExecutor {
         try {
             return strategy.buildContent(content);
         } catch (EmailTemplateException e) {
-            log.error("Erro ao construir conteudo do email para {}: {}", to, e.getMessage());
+            log.error("Erro ao construir conteudo do email: {}", e.getMessage());
             throw new EmailTemplateException(e.getMessage(), to, e);
         }
     }

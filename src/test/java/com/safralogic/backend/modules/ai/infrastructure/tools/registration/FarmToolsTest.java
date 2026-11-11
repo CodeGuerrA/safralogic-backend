@@ -18,7 +18,7 @@ import org.springframework.ai.chat.model.ToolContext;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.farm.application.service.CreateFarmService;
+import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.application.service.FindFarmsByUserIdService;
 import com.safralogic.backend.modules.farm.domain.dto.response.FarmResponseDetails;
 import com.safralogic.backend.modules.producer.application.service.SearchProducerService;
@@ -28,7 +28,7 @@ import com.safralogic.backend.modules.producer.application.service.SearchProduce
 class FarmToolsTest {
 
     @Mock
-    private CreateFarmService createFarmService;
+    private FarmModuleFacade farmFacade;
     @Mock
     private SearchProducerService searchProducerService;
     @Mock

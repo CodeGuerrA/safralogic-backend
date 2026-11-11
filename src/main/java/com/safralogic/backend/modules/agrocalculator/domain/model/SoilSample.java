@@ -3,9 +3,9 @@ package com.safralogic.backend.modules.agrocalculator.domain.model;
 import java.math.BigDecimal;
 import java.math.MathContext;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 
 /**
  * Teores trocáveis de uma amostra de solo, já normalizados para cmolc/dm3.
@@ -63,7 +63,7 @@ public record SoilSample(
     public BigDecimal baseSaturation() {
         BigDecimal totalCec = totalCec();
         if (totalCec.signum() == 0) {
-            throw new AgroCalculationBusinessException(
+            throw new AgroCalculationInputException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_ZERO_TOTAL_CEC,
                     "CTC total igual a zero: saturação por bases indefinida");
         }
@@ -99,7 +99,7 @@ public record SoilSample(
 
     private static void requirePresentAndNotNegative(BigDecimal value, String field) {
         if (value == null) {
-            throw new AgroCalculationBusinessException(
+            throw new AgroCalculationInputException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                     "Teor obrigatório ausente: " + field);
         }
@@ -108,7 +108,7 @@ public record SoilSample(
 
     private static void requireNotNegativeWhenPresent(BigDecimal value, String field) {
         if (value != null && value.signum() < 0) {
-            throw new AgroCalculationBusinessException(
+            throw new AgroCalculationInputException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
                     "Teor negativo não é válido em análise de solo: " + field);
         }

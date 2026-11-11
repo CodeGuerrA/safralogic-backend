@@ -15,7 +15,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.safralogic.backend.modules.agrocalculator.application.facade.AgroCalculatorModuleFacadeImpl;
-import com.safralogic.backend.shared.config.bean.DomainServiceConfig;
+import com.safralogic.backend.modules.agrocalculator.infrastructure.config.AgroCalculatorDomainConfig;
 import com.safralogic.backend.shared.config.security.JwtAuthConverter;
 import com.safralogic.backend.shared.config.security.SecurityConfig;
 import com.safralogic.backend.shared.exception.handler.AdvancedGlobalExceptionHandler;
@@ -26,7 +26,7 @@ import com.safralogic.backend.shared.exception.handler.AdvancedGlobalExceptionHa
  */
 @WebMvcTest(AgroCalculationController.class)
 @Import({ SecurityConfig.class, JwtAuthConverter.class, AgroCalculatorModuleFacadeImpl.class,
-        DomainServiceConfig.class })
+        AgroCalculatorDomainConfig.class })
 @ComponentScan(basePackageClasses = AdvancedGlobalExceptionHandler.class)
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8080/realms/safra-logic/protocol/openid-connect/certs")
 class AgroCalculationControllerCropDefaultsTest {

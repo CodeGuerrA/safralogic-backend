@@ -16,7 +16,6 @@ import lombok.Getter;
 @Getter
 public class AgriLibraryBusinessException extends BusinessException {
 
-    private static final String METADATA_ITEM_ID = "agriLibraryItemId";
     private final AgriLibraryErrorCode agriLibraryErrorCode;
     private final Long agriLibraryItemId;
 
@@ -25,6 +24,7 @@ public class AgriLibraryBusinessException extends BusinessException {
             case AGRILIBRARY_CREATION_FAILED, AGRILIBRARY_UPDATE_FAILED, AGRILIBRARY_DEACTIVATION_FAILED,
                     AGRILIBRARY_READ_FAILED ->
                 HttpStatus.INTERNAL_SERVER_ERROR;
+            case AGRILIBRARY_NAME_ALREADY_EXISTS -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };
     }
@@ -40,9 +40,6 @@ public class AgriLibraryBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.agriLibraryErrorCode = errorCode;
         this.agriLibraryItemId = itemId;
-        if (itemId != null) {
-            addMetadata(METADATA_ITEM_ID, itemId);
-        }
     }
 
     /**
@@ -57,8 +54,5 @@ public class AgriLibraryBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.agriLibraryErrorCode = errorCode;
         this.agriLibraryItemId = itemId;
-        if (itemId != null) {
-            addMetadata(METADATA_ITEM_ID, itemId);
-        }
     }
 }

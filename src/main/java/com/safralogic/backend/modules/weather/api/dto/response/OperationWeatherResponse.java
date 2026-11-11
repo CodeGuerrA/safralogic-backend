@@ -27,12 +27,12 @@ public record OperationWeatherResponse(
     }
 
     public record ForecastSummary(
-            @Schema(example = "18.2") double windSpeedKmh,
-            @Schema(example = "0.0") double precipitationMm,
-            @Schema(example = "10") int precipitationProbabilityPercent,
-            @Schema(example = "43.0") double humidityPercent,
-            @Schema(example = "31.4") double maxTemperatureCelsius,
-            @Schema(example = "17.9") double minTemperatureCelsius) {
+            @Schema(example = "18.2") Double windSpeedKmh,
+            @Schema(example = "0.0") Double precipitationMm,
+            @Schema(example = "10") Integer precipitationProbabilityPercent,
+            @Schema(example = "43.0") Double humidityPercent,
+            @Schema(example = "31.4") Double maxTemperatureCelsius,
+            @Schema(example = "17.9") Double minTemperatureCelsius) {
     }
 
     public static OperationWeatherResponse from(OperationWeatherAssessment assessment) {

@@ -6,9 +6,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.dao.DataAccessException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
@@ -23,6 +23,9 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.Operat
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationAIMapper;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationDetailsMapper;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -79,6 +82,19 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
     }
 
     @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Operation> findByIdAndUserIdForUpdate(Long id, String userId) {
+        log.debug("Buscando operacao com trava por id e dono: id={}, userId={}", id, userId);
+        try {
+            return repository.lockByIdAndUserId(id, userId).map(mapper::toDomain);
+        } catch (DataAccessException e) {
+            log.error("Erro na busca de operacao com trava: id={}, userId={}, erro={}", id, userId, e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED, "Erro ao buscar operacao",
+                    id, e);
+        }
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<Operation> findByFieldId(Long fieldId) {
         log.debug("Listando operacoes do talhao de forma completa: fieldId={}", fieldId);
@@ -96,10 +112,11 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Operation> listByUserId(String userId, Pageable pageable) {
+    public PageResult<Operation> listByUserId(String userId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando operacoes do usuario paginadas: userId={}, page={}", userId, pageable.getPageNumber());
         try {
-            return repository.findAllByUserId(userId, pageable).map(mapper::toDomain);
+            return SpringPages.toResult(repository.findAllByUserId(userId, pageable).map(mapper::toDomain));
         } catch (DataAccessException e) {
             log.error("Erro na listagem paginada de operacoes por usuario: userId={}, erro={}", userId, e.getMessage(),
                     e);
@@ -110,10 +127,11 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Operation> listByCycleId(Long cycleId, Pageable pageable) {
+    public PageResult<Operation> listByCycleId(Long cycleId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando operacoes do ciclo: cycleId={}", cycleId);
         try {
-            return repository.findByCycleId(cycleId, pageable).map(mapper::toDomain);
+            return SpringPages.toResult(repository.findByCycleId(cycleId, pageable).map(mapper::toDomain));
         } catch (DataAccessException e) {
             log.error("Erro ao listar operacoes do ciclo: cycleId={}, erro={}", cycleId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
@@ -126,24 +144,6 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
     public boolean existsPendingByCycleId(Long cycleId) {
         log.debug("Verificando operacoes pendentes no ciclo: cycleId={}", cycleId);
         return repository.existsByCycleIdAndStatus(cycleId, OperationStatus.PENDING);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Operation> listByUserIdAndMonth(String userId, int month, int year) {
-        log.debug("Listando operacoes do mes para usuario: userId={}, month={}, year={}", userId, month, year);
-        LocalDate startDate = LocalDate.of(year, month, 1);
-        LocalDate endDate = startDate.plusMonths(1);
-        try {
-            return repository.findByUserIdAndDateBetween(userId, startDate, endDate)
-                    .stream()
-                    .map(mapper::toDomain)
-                    .toList();
-        } catch (DataAccessException e) {
-            log.error("Erro ao listar operacoes do mes: userId={}, erro={}", userId, e.getMessage(), e);
-            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
-                    "Erro ao listar operacoes do mes", null, e);
-        }
     }
 
     @Override
@@ -168,7 +168,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
     public List<OperationResponseDetails> listScheduledDetailsByUserId(String userId) {
         log.debug("Listando detalhes de operacoes agendadas para usuario: userId={}", userId);
         try {
-            return repository.findAllScheduledByUserId(userId)
+            return repository.findAllScheduledByUserId(userId, LocalDate.now())
                     .stream()
                     .map(detailsMapper::toDetails)
                     .toList();
@@ -176,23 +176,6 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             log.error("Erro ao listar detalhes de operacoes agendadas: userId={}, erro={}", userId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
                     "Erro ao listar detalhes de operacoes agendadas", null, e);
-        }
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<OperationResponseDetails> listPendingDetailsByFieldName(String fieldName, String userId) {
-        log.debug("Listando detalhes de operacoes pendentes por talhao: fieldName={}, userId={}", fieldName, userId);
-        try {
-            return repository.findPendingByFieldNameAndUserId(fieldName, userId)
-                    .stream()
-                    .map(detailsMapper::toDetails)
-                    .toList();
-        } catch (DataAccessException e) {
-            log.error("Erro ao listar operacoes pendentes por talhao: fieldName={}, userId={}, erro={}", fieldName,
-                    userId, e.getMessage(), e);
-            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
-                    "Erro ao listar operacoes pendentes por talhao", null, e);
         }
     }
 

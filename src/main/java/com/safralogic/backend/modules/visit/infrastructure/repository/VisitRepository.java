@@ -28,11 +28,11 @@ public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long>, Jp
     @Query("SELECT DISTINCT v FROM VisitJpaEntity v LEFT JOIN FETCH v.diagnosticItems di LEFT JOIN FETCH di.agriLibrary WHERE v.id IN :ids")
     List<VisitJpaEntity> fetchDiagnosticItems(@Param("ids") List<Long> ids);
 
-    @Query("SELECT v FROM VisitJpaEntity v WHERE v.cycleId = :cycleId ORDER BY v.date DESC, v.horaInicio DESC")
+    @Query("SELECT v FROM VisitJpaEntity v WHERE v.cycleId = :cycleId ORDER BY v.date DESC, v.startTime DESC")
     Page<VisitJpaEntity> findAllByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
 
     /** Só visitas ativas (@SQLRestriction); sempre restrita ao usuário que enviou. */
-    Optional<VisitJpaEntity> findByUsuarioIdAndClientRequestId(String usuarioId, UUID clientRequestId);
+    Optional<VisitJpaEntity> findByUserIdAndClientRequestId(String userId, UUID clientRequestId);
 
     /** Trava a linha até o fim da transação: a checagem do If-Match e a gravação não deixam outro PUT passar no meio. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -41,6 +41,13 @@ public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long>, Jp
 
     boolean existsByCycleIdAndStatus(Long cycleId, VisitStatus status);
 
-    /** Containing escapa os curingas do LIKE: a chave é procurada como texto literal. */
-    List<VisitJpaEntity> findAllByFotosContaining(String text);
+    /**
+     * Visitas ativas dos talhões das fazendas do usuário cuja lista de fotos contém o texto. O LIKE com
+     * {@code escape()} do SpEL do Spring Data escapa {@code _} e {@code %}: a chave é procurada como texto
+     * literal (num {@code @Query}, só o {@code %?1%} não escapa). O dono entra na consulta, então a busca
+     * nunca percorre visita de outra conta.
+     */
+    @Query("SELECT v FROM VisitJpaEntity v WHERE v.photos LIKE %?#{escape([0])}% ESCAPE ?#{escapeCharacter()} "
+            + "AND v.fieldId IN (SELECT f.id FROM FieldJpaEntity f WHERE f.farm.userId = ?2)")
+    List<VisitJpaEntity> findAllByPhotosContainingAndOwner(String text, String userId);
 }

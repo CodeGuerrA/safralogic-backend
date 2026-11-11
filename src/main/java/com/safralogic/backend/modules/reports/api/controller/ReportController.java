@@ -51,7 +51,7 @@ public class ReportController {
     public ResponseEntity<ReportResponseDTO> generateReport(
             @Valid @RequestBody ReportRequestDTO request,
             @AuthenticationPrincipal Jwt jwt) {
-        Report report = reportFacade.request(request, jwt.getSubject(), JwtDisplayName.of(jwt));
+        Report report = reportFacade.request(request.toDomainRequest(), jwt.getSubject(), JwtDisplayName.of(jwt));
 
         // 202 e não 201: o recurso existe, mas o PDF ainda não (RFC 9110, 15.3.3). O Location aponta para a
         // situação do pedido, que a tela consulta até ficar pronto.

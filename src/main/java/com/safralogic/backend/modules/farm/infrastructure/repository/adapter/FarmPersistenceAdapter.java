@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.farm.infrastructure.repository.adapter;
 import java.util.List;
 
 import org.springframework.dao.DataAccessException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,7 +13,7 @@ import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 import com.safralogic.backend.modules.farm.domain.port.FarmUpdatePort;
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
@@ -60,6 +61,8 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
             FarmJpaEntity saved = farmRepository.saveAndFlush(entity); // a constraint estoura aqui
             log.info("Fazenda salva no banco com sucesso: id={}", saved.getId());
             return mapper.toDomain(saved);
+        } catch (ObjectOptimisticLockingFailureException gone) {
+            throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
             if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
                 log.info("Envio repetido barrado pela constraint: userId={}", farm.getUserId());
@@ -91,6 +94,8 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
             FarmJpaEntity updated = farmRepository.saveAndFlush(entity);
             log.info("Fazenda atualizada no banco com sucesso: id={}", updated.getId());
             return mapper.toDomain(updated);
+        } catch (ObjectOptimisticLockingFailureException gone) {
+            throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar fazenda no banco: id={}, erro={}", farm.getId(), e.getMessage(), e);
             throw new FarmBusinessException(
@@ -111,6 +116,8 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
             return farmRepository.saveAll(entities).stream()
                     .map(mapper::toDomain)
                     .toList();
+        } catch (ObjectOptimisticLockingFailureException gone) {
+            throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
             log.error("Erro ao salvar fazendas no banco: erro={}", e.getMessage(), e);
             throw new FarmBusinessException(

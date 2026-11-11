@@ -5,12 +5,15 @@ import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.content.Media;
+import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeType;
 
 import java.util.List;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
@@ -64,24 +67,47 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
 
         log.info("Extraindo laudo de solo: {} bytes", pdfBytes.length);
 
-        byte[] normalizado = normalizer.normalize(pdfBytes);
+        byte[] normalized = normalizer.normalize(pdfBytes);
 
         try {
-            return lerComoPdf(normalizado).withPromptVersion(SoilReportExtractionPrompt.VERSION);
-        } catch (RuntimeException falhaNoPdf) {
+            return readAsPdf(normalized).withPromptVersion(SoilReportExtractionPrompt.VERSION);
+        } catch (RuntimeException pdfFailure) {
             // Se a API recusou o arquivo, retentar a MESMA chamada não adianta: a
             // segunda tentativa vai por outro caminho — cada página como imagem, que
             // é o que funciona quando a estrutura do PDF não é aceita nem depois de
             // normalizada. Resposta fora do contrato já foi retentada no próprio PDF
             // pelo SoilReportOutputValidationAdvisor; chega aqui só se não corrigiu.
+            // Só esses dois motivos trocam de caminho: limite de taxa, chave inválida,
+            // timeout ou API fora do ar não melhoram por imagem e custariam uma segunda
+            // leitura paga à toa.
+            if (!fileRejectedOrUnreadable(pdfFailure)) {
+                throw pdfFailure;
+            }
             log.warn("Leitura como PDF falhou ({}); caindo para imagem por página",
-                    falhaNoPdf.getMessage());
-            return lerComoImagens(normalizado).withPromptVersion(SoilReportExtractionPrompt.VERSION);
+                    pdfFailure.getMessage());
+            return readAsImages(normalized).withPromptVersion(SoilReportExtractionPrompt.VERSION);
         }
     }
 
-    private ExtractedSoilReport lerComoPdf(byte[] pdfBytes) {
-        return comUsoNoLog(ocrAgent.prompt()
+    /**
+     * A leitura em PDF falhou por causa do arquivo: a API devolveu 400 (requisição inválida, é como ela
+     * recusa um PDF) ou a resposta seguiu fora do contrato depois das retentativas (falha de parse).
+     * O Spring AI classifica todo 4xx como NonTransientAiException com a mensagem "<status> - <corpo>".
+     */
+    private static boolean fileRejectedOrUnreadable(RuntimeException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+            if (cause instanceof JsonProcessingException) {
+                return true;
+            }
+            if (cause instanceof NonTransientAiException && String.valueOf(cause.getMessage()).startsWith("400")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private ExtractedSoilReport readAsPdf(byte[] pdfBytes) {
+        return withUsageLogged(ocrAgent.prompt()
                 .system(PROMPT.text())
                 .advisors(outputValidation)
                 .user(u -> u
@@ -91,17 +117,17 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
                 .responseEntity(ExtractedSoilReport.class));
     }
 
-    private ExtractedSoilReport lerComoImagens(byte[] pdfBytes) {
-        List<byte[]> paginas = pageRenderer.renderPages(pdfBytes);
-        log.info("Lendo o laudo como {} imagem(ns)", paginas.size());
+    private ExtractedSoilReport readAsImages(byte[] pdfBytes) {
+        List<byte[]> pages = pageRenderer.renderPages(pdfBytes);
+        log.info("Lendo o laudo como {} imagem(ns)", pages.size());
 
-        return comUsoNoLog(ocrAgent.prompt()
+        return withUsageLogged(ocrAgent.prompt()
                 .system(PROMPT.text())
                 .advisors(outputValidation)
                 .user(u -> {
                     u.text("Extract every sampling depth from this soil analysis report. "
                             + "Each image is one page of the same report.");
-                    paginas.forEach(pagina -> u.media(new Media(PNG, new ByteArrayResource(pagina))));
+                    pages.forEach(page -> u.media(new Media(PNG, new ByteArrayResource(page))));
                 })
                 .call()
                 .responseEntity(ExtractedSoilReport.class));
@@ -112,15 +138,15 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
      * retentativas do advisor e a queda para imagens também gastam; o total de cada
      * chamada fica na métrica gen_ai.client.token.usage do Spring AI.
      */
-    private static ExtractedSoilReport comUsoNoLog(ResponseEntity<ChatResponse, ExtractedSoilReport> resposta) {
-        ChatResponse chatResponse = resposta.response();
-        Usage uso = chatResponse == null || chatResponse.getMetadata() == null
+    private static ExtractedSoilReport withUsageLogged(ResponseEntity<ChatResponse, ExtractedSoilReport> response) {
+        ChatResponse chatResponse = response.response();
+        Usage usage = chatResponse == null || chatResponse.getMetadata() == null
                 ? null
                 : chatResponse.getMetadata().getUsage();
-        if (uso != null) {
+        if (usage != null) {
             log.info("Laudo lido pelo modelo: tokens entrada={}, saída={}, total={}",
-                    uso.getPromptTokens(), uso.getCompletionTokens(), uso.getTotalTokens());
+                    usage.getPromptTokens(), usage.getCompletionTokens(), usage.getTotalTokens());
         }
-        return resposta.entity();
+        return response.entity();
     }
 }

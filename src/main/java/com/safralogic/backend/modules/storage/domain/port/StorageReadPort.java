@@ -9,7 +9,7 @@ import java.io.InputStream;
 public interface StorageReadPort {
 
     /**
-     * Busca um arquivo do MinIO como stream de bytes.
+     * Busca um arquivo do storage como stream de bytes.
      *
      * @param objectKey caminho do arquivo no bucket (ex: "fotos/21-03-2026-1.jpg")
      * @return stream com o conteúdo do arquivo

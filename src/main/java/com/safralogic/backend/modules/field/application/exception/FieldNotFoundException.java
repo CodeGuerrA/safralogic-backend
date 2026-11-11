@@ -14,7 +14,6 @@ import lombok.Getter;
 @Getter
 public class FieldNotFoundException extends BusinessException {
 
-    private static final String METADATA_FIELD_ID = "fieldId";
     private final FieldErrorCode fieldErrorCode;
     private final Long fieldId;
 
@@ -36,8 +35,5 @@ public class FieldNotFoundException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.fieldErrorCode = errorCode;
         this.fieldId = fieldId;
-        if (fieldId != null) {
-            addMetadata(METADATA_FIELD_ID, fieldId);
-        }
     }
 }

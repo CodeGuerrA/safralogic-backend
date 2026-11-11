@@ -7,7 +7,6 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.visit.application.service.*;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
@@ -38,9 +37,9 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
 
     @Override
     public CreateVisitResult createVisit(CreateVisitDomainRequest request) {
-        guard.requireOwnedField(request.fieldId(), request.usuarioId());
+        guard.requireOwnedField(request.fieldId(), request.userId());
         if (request.cycleId() != null) {
-            guard.requireOwnedCycle(request.cycleId(), request.usuarioId()); // safra de outra conta: "não encontrada"
+            guard.requireOwnedCycle(request.cycleId(), request.userId()); // safra de outra conta: "não encontrada"
         }
         log.info("Facade: criando visita. fieldId={}", request.fieldId());
         return createVisitService.execute(request);
@@ -83,10 +82,10 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     }
 
     @Override
-    public Visit updateVisit(UpdateVisitDomainRequest request, String usuarioId) {
-        guard.requireOwned(request.id(), usuarioId);
+    public Visit updateVisit(UpdateVisitDomainRequest request, String userId) {
+        guard.requireOwned(request.id(), userId);
         log.info("Facade: atualizando visita. id={}", request.id());
-        return updateVisitService.execute(request, usuarioId);
+        return updateVisitService.execute(request, userId);
     }
 
     @Override
@@ -97,10 +96,10 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     }
 
     @Override
-    public Visit uploadPhoto(Long visitId, MultipartFile file, UUID clientPhotoId, String userId) {
+    public Visit uploadPhoto(Long visitId, byte[] content, UUID clientPhotoId, String userId) {
         guard.requireOwned(visitId, userId);
         log.info("Facade: upload de foto. visitId={}", visitId);
-        return uploadVisitPhotoService.execute(visitId, file, clientPhotoId);
+        return uploadVisitPhotoService.execute(visitId, content, clientPhotoId);
     }
 
     @Override

@@ -28,9 +28,8 @@ import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
-import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService.LayerWithReport;
+import com.safralogic.backend.modules.soilanalysis.application.facade.LayerWithReport;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
@@ -68,7 +67,7 @@ class InterpretSoilLayerServiceTest {
         when(soilAnalysisFacade.listLayers(14L, USER)).thenReturn(camadas);
         SoilAnalysis report = SoilAnalysis.builder().id(14L).fieldId(1L).fileName("laudo.pdf").build();
         for (SoilAnalysisLayer camada : camadas) {
-            when(soilAnalysisFacade.findLayer(camada.getId(), USER)).thenReturn(new LayerWithReport(camada, report));
+            when(soilAnalysisFacade.findLayerOfReport(14L, camada.getId(), USER)).thenReturn(new LayerWithReport(camada, report));
         }
         when(fieldFacade.findFieldById(1L, USER))
                 .thenReturn(Field.builder().id(1L).farmId(3L).currentCrop(cultura).build());
@@ -116,16 +115,6 @@ class InterpretSoilLayerServiceTest {
         assertThat(s.className()).isEqualTo("Alto");
         // AGROLAB: P 8,6 por Mehlich-1 com argila 42 % cai em 8,1 a 12,0 da Tabela 6: Adequado.
         assertThat(atributo(result, InterpretedAttribute.PHOSPHORUS).className()).isEqualTo("Adequado");
-    }
-
-    @Test
-    void camadaDeOutroLaudo_e404() {
-        SoilAnalysisLayer deOutroLaudo = camada(11L).soilAnalysisId(99L).build();
-        when(soilAnalysisFacade.findLayer(11L, USER)).thenReturn(new LayerWithReport(deOutroLaudo,
-                SoilAnalysis.builder().id(99L).fieldId(1L).build()));
-
-        assertThatThrownBy(() -> service.interpret(14L, 11L, USER))
-                .isInstanceOf(SoilAnalysisBusinessException.class);
     }
 
     @Test

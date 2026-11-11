@@ -58,7 +58,7 @@ class CreateVisitServiceTest {
     private final String userId = "user-uuid-123";
 
     @Test
-    void should_createVisit_with_OPEN_status_and_horaInicio_when_fieldAndCycleExist() throws Exception {
+    void should_createVisit_with_OPEN_status_and_startTime_when_fieldAndCycleExist() throws Exception {
         Field field = Field.builder().id(1L).build();
         Cycle cycle = Cycle.builder().id(10L).build();
         CreateVisitDomainRequest request = new CreateVisitDomainRequest(
@@ -75,7 +75,7 @@ class CreateVisitServiceTest {
         assertThat(created.created()).isTrue();
         assertThat(result.getStatus()).isEqualTo(VisitStatus.OPEN);
         assertThat(result.getCycleId()).isEqualTo(10L);
-        assertThat(result.getHoraInicio()).isNotNull();
+        assertThat(result.getStartTime()).isNotNull();
         assertThat(result.isActive()).isTrue();
         verify(savePort).save(any(Visit.class));
     }
@@ -115,9 +115,9 @@ class CreateVisitServiceTest {
 
     @Test
     void should_returnExistingVisit_withoutSaving_when_sameUserRepeatsTheClientRequestId() {
-        Visit existing = Visit.builder().id(77L).fieldId(1L).usuarioId(userId).clientRequestId(clientRequestId).build();
+        Visit existing = Visit.builder().id(77L).fieldId(1L).userId(userId).clientRequestId(clientRequestId).build();
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(visitFindPort.findByUsuarioIdAndClientRequestId(userId, clientRequestId))
+        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId))
                 .thenReturn(Optional.of(existing));
 
         CreateVisitResult result = service.execute(requestWithClientId(1L));
@@ -131,7 +131,7 @@ class CreateVisitServiceTest {
     @Test
     void should_createAndStoreTheClientRequestId_when_itIsNew() {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(visitFindPort.findByUsuarioIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
+        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(savePort.save(any(Visit.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -154,9 +154,9 @@ class CreateVisitServiceTest {
 
     @Test
     void should_rereadTheExistingVisit_when_aSimultaneousRequestWinsTheRace() {
-        Visit winner = Visit.builder().id(78L).fieldId(1L).usuarioId(userId).clientRequestId(clientRequestId).build();
+        Visit winner = Visit.builder().id(78L).fieldId(1L).userId(userId).clientRequestId(clientRequestId).build();
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(visitFindPort.findByUsuarioIdAndClientRequestId(userId, clientRequestId))
+        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId))
                 .thenReturn(Optional.empty(), Optional.of(winner));
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(savePort.save(any(Visit.class))).thenThrow(new DuplicateClientRequestException(null));
@@ -170,7 +170,7 @@ class CreateVisitServiceTest {
     @Test
     void should_answerConflict_when_theClientRequestIdBelongsToADeactivatedVisit() {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(visitFindPort.findByUsuarioIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
+        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(savePort.save(any(Visit.class))).thenThrow(new DuplicateClientRequestException(null));
 
@@ -183,9 +183,9 @@ class CreateVisitServiceTest {
 
     @Test
     void should_answerConflict_when_theClientRequestIdWasUsedForAnotherField() {
-        Visit other = Visit.builder().id(79L).fieldId(2L).usuarioId(userId).clientRequestId(clientRequestId).build();
+        Visit other = Visit.builder().id(79L).fieldId(2L).userId(userId).clientRequestId(clientRequestId).build();
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(visitFindPort.findByUsuarioIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.of(other));
+        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.of(other));
 
         assertThatThrownBy(() -> service.execute(requestWithClientId(1L)))
                 .isInstanceOfSatisfying(VisitBusinessException.class,
@@ -250,7 +250,7 @@ class CreateVisitServiceTest {
 
         Visit visit = service.execute(request(LocalDate.of(2026, 11, 3), null, null, started, null)).visit();
 
-        assertThat(visit.getHoraInicio()).isEqualTo(java.time.LocalTime.of(8, 15));
+        assertThat(visit.getStartTime()).isEqualTo(java.time.LocalTime.of(8, 15));
         assertThat(visit.getOccurredAtClient()).isEqualTo(started);
     }
 
@@ -267,7 +267,7 @@ class CreateVisitServiceTest {
     @Test
     void should_answer422ForAMissingDiagnosticItem_onlyWhenTheClientRequestIdWasSent() {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(field()));
-        when(visitFindPort.findByUsuarioIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
+        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(agriLibraryPort.findByNameAndUserId("Ferrugem", userId)).thenReturn(Optional.empty());
         var items = java.util.List.of(new com.safralogic.backend.modules.visit.domain.dto.DiagnosticItemDomainRequest(
@@ -298,11 +298,12 @@ class CreateVisitServiceTest {
     @Test
     void should_resolveTheItemByIdInTheUsersOwnLibrary_andNeverByAnotherUsersId() {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(field()));
-        when(visitFindPort.findByUsuarioIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
+        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         var library = new com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary();
         library.setId(12L);
         library.setName("Renomeada em outro aparelho");
+        library.setType(com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType.PEST);
         when(agriLibraryPort.findByIdAndUserId(12L, userId)).thenReturn(Optional.of(library));
         when(agriLibraryPort.findByIdAndUserId(13L, userId)).thenReturn(Optional.empty()); // item de outra conta
         when(savePort.save(any(Visit.class))).thenAnswer(inv -> inv.getArgument(0));

@@ -1,6 +1,6 @@
 package com.safralogic.backend.modules.reports.application.event;
 
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 
 /**
  * Pedido gravado em GENERATING, pronto para a montagem em segundo plano. Carrega o pedido inteiro porque a
@@ -12,5 +12,5 @@ import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
  * InterruptedReportsRecovery o marca FAILED no próximo início. Não há outbox de propósito: o usuário vê a
  * falha e pede de novo, nada fica inconsistente em silêncio.
  */
-public record ReportRequestedEvent(Long reportId, ReportRequestDTO request) {
+public record ReportRequestedEvent(Long reportId, GenerateReportDomainRequest request) {
 }

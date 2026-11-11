@@ -5,12 +5,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.retry.NonTransientAiException;
+import org.springframework.ai.retry.TransientAiException;
 
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.PdfNormalizer;
@@ -36,7 +44,7 @@ class SpringAiSoilReportExtractionAdapterTest {
         }
     }
 
-    private static SpringAiSoilReportExtractionAdapter adapterOver(ScriptedChatModel model) {
+    private static SpringAiSoilReportExtractionAdapter adapterOver(org.springframework.ai.chat.model.ChatModel model) {
         return new SpringAiSoilReportExtractionAdapter(
                 ChatClient.create(model), new PdfNormalizer(), new PdfPageRenderer());
     }
@@ -92,5 +100,71 @@ class SpringAiSoilReportExtractionAdapterTest {
         assertThat(model.prompts()).hasSize(4);
         assertThat(mediaType(model.prompts().get(2))).isEqualTo("application/pdf");
         assertThat(mediaType(model.prompts().get(3))).isEqualTo("image/png");
+    }
+
+    /** Modelo que falha na primeira chamada com o erro dado e responde um laudo válido nas seguintes. */
+    private static final class FailingOnceChatModel implements ChatModel {
+        private final RuntimeException failure;
+        private final List<Prompt> prompts = new ArrayList<>();
+
+        FailingOnceChatModel(RuntimeException failure) {
+            this.failure = failure;
+        }
+
+        @Override
+        public ChatResponse call(Prompt prompt) {
+            prompts.add(prompt);
+            if (prompts.size() == 1) {
+                throw failure;
+            }
+            return new ChatResponse(List.of(new Generation(
+                    new AssistantMessage(SoilReportOutputValidationAdvisorTest.VALID))));
+        }
+
+        int callCount() {
+            return prompts.size();
+        }
+
+        Prompt lastPrompt() {
+            return prompts.get(prompts.size() - 1);
+        }
+    }
+
+    /*
+     * Limite de taxa (429), chave inválida (401), timeout: ler o laudo de novo como imagem não ajuda e
+     * custaria uma segunda chamada paga. O erro sobe na primeira chamada.
+     */
+    @Test
+    void extract_limiteDeTaxa_naoCaiParaImagens() throws Exception {
+        FailingOnceChatModel model = new FailingOnceChatModel(
+                new NonTransientAiException("429 - {\"error\":\"rate_limit_error\"}"));
+
+        assertThatThrownBy(() -> adapterOver(model).extract(onePagePdf()))
+                .isInstanceOf(NonTransientAiException.class)
+                .hasMessageStartingWith("429");
+
+        assertThat(model.callCount()).isEqualTo(1);
+    }
+
+    @Test
+    void extract_apiForaDoAr_naoCaiParaImagens() throws Exception {
+        FailingOnceChatModel model = new FailingOnceChatModel(new TransientAiException("503 - overloaded"));
+
+        assertThatThrownBy(() -> adapterOver(model).extract(onePagePdf())).isInstanceOf(TransientAiException.class);
+
+        assertThat(model.callCount()).isEqualTo(1);
+    }
+
+    /* A API recusou o PDF (400): aí sim vale a leitura por imagem. */
+    @Test
+    void extract_pdfRecusadoPelaApi_caiParaImagens() throws Exception {
+        FailingOnceChatModel model = new FailingOnceChatModel(
+                new NonTransientAiException("400 - {\"message\":\"The PDF specified was not valid\"}"));
+
+        ExtractedSoilReport report = adapterOver(model).extract(onePagePdf());
+
+        assertThat(report.layers()).hasSize(1);
+        assertThat(model.callCount()).isEqualTo(2);
+        assertThat(mediaType(model.lastPrompt())).isEqualTo("image/png");
     }
 }

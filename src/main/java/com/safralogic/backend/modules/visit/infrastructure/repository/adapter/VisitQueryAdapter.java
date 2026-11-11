@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
@@ -18,10 +19,15 @@ import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitLockPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitPhotoLookupPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitListPort;
 import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepository;
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -34,7 +40,7 @@ import java.util.List;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
+public class VisitQueryAdapter implements VisitFindPort, VisitLockPort, VisitPhotoLookupPort, VisitListPort {
 
     private final VisitRepository repository;
     private final VisitPersistenceMapper mapper;
@@ -53,10 +59,23 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Optional<Visit> findByUsuarioIdAndClientRequestId(String usuarioId, UUID clientRequestId) {
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Visit> findByIdForUpdate(Long id) {
         try {
-            return repository.findByUsuarioIdAndClientRequestId(usuarioId, clientRequestId)
+            log.debug("Buscando visita com trava: id={}", id);
+            return repository.lockById(id).map(mapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar visita com trava: id={}, erro={}", id, e.getMessage(), e);
+            throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
+                    "Erro ao buscar visita por ID", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Visit> findByUserIdAndClientRequestId(String userId, UUID clientRequestId) {
+        try {
+            return repository.findByUserIdAndClientRequestId(userId, clientRequestId)
                     .map(mapper::toDomainEntity);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar visita por clientRequestId: erro={}", e.getMessage(), e);
@@ -67,7 +86,9 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Visit> findAllByOwner(String userId, Long fieldId, LocalDate from, LocalDate to, Pageable pageable) {
+    public PageResult<Visit> findAllByOwner(String userId, Long fieldId, LocalDate from, LocalDate to,
+            PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         try {
             log.debug("Listando visitas do usuário: fieldId={}, from={}, to={}", fieldId, from, to);
             Page<VisitJpaEntity> page = repository.findAll(ownedBy(userId, fieldId, from, to), pageable);
@@ -75,7 +96,7 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
             if (!ids.isEmpty()) {
                 repository.fetchDiagnosticItems(ids);
             }
-            return page.map(mapper::toDomainEntity);
+            return SpringPages.toResult(page.map(mapper::toDomainEntity));
         } catch (DataAccessException e) {
             log.error("Erro ao listar visitas do usuário: erro={}", e.getMessage(), e);
             throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
@@ -107,10 +128,11 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Visit> findAllByCycleId(Long cycleId, Pageable pageable) {
+    public PageResult<Visit> findAllByCycleId(Long cycleId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         try {
             log.debug("Listando visitas do ciclo: cycleId={}", cycleId);
-            return repository.findAllByCycleId(cycleId, pageable).map(mapper::toDomainEntity);
+            return SpringPages.toResult(repository.findAllByCycleId(cycleId, pageable).map(mapper::toDomainEntity));
         } catch (DataAccessException e) {
             log.error("Erro ao listar visitas do ciclo: cycleId={}, erro={}", cycleId, e.getMessage(), e);
             throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
@@ -120,9 +142,10 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Visit> findAllWithPhoto(String objectKey) {
+    public List<Visit> findAllWithPhoto(String objectKey, String userId) {
         // Aspa de fechamento: a chave termina um item da lista JSON (sozinha ou no fim da URL antiga).
-        return repository.findAllByFotosContaining(objectKey + "\"").stream().map(mapper::toDomainEntity).toList();
+        return repository.findAllByPhotosContainingAndOwner(objectKey + "\"", userId).stream()
+                .map(mapper::toDomainEntity).toList();
     }
 
     @Override

@@ -2,8 +2,8 @@ package com.safralogic.backend.modules.agrocalculator.domain.model;
 
 import java.math.BigDecimal;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 
 /**
  * Preço do corretivo informado pelo agrônomo, em R$ por tonelada do produto, e o frete
@@ -15,11 +15,11 @@ public record ProductPrice(BigDecimal pricePerTon, BigDecimal freightPerTon) {
 
     public ProductPrice {
         if (pricePerTon == null || pricePerTon.signum() <= 0) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
                     "O preço do produto deve ser maior que zero");
         }
         if (freightPerTon != null && freightPerTon.signum() < 0) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
                     "O frete não pode ser negativo: " + freightPerTon);
         }
     }
@@ -30,7 +30,7 @@ public record ProductPrice(BigDecimal pricePerTon, BigDecimal freightPerTon) {
             return null;
         }
         if (pricePerTon == null) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                     "Informe o preço do produto junto com o frete");
         }
         return new ProductPrice(pricePerTon, freightPerTon);

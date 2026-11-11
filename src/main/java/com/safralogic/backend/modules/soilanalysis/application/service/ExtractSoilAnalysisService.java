@@ -19,6 +19,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilRepor
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedValue;
 import com.safralogic.backend.modules.soilanalysis.application.event.SoilAnalysisExtractedEvent;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExchangeableCation;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
@@ -34,11 +35,11 @@ import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisLayerListPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
-import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
 import com.safralogic.backend.shared.util.BrazilDateTime;
 
 import lombok.RequiredArgsConstructor;
@@ -75,51 +76,72 @@ public class ExtractSoilAnalysisService {
     private final ExtractionMetricsPort metrics;
     private final ExtractionQualityPort quality;
     private final ApplicationEventPublisher eventPublisher;
+    private final SoilAnalysisLayerListPort layerListPort;
 
     @Value("${safralogic.ai.ocr-model:desconhecido}")
     private String ocrModel;
 
     /** @param userId dono do pedido (upload ou reprocessamento); segue no evento do diagnóstico */
     public void execute(Long soilAnalysisId, String userId) {
-        SoilAnalysis analise = findSoilAnalysisService.execute(soilAnalysisId);
-        long inicio = System.nanoTime();
+        SoilAnalysis analysis = findSoilAnalysisService.execute(soilAnalysisId);
+        long startNanos = System.nanoTime();
 
         try {
-            byte[] pdf = lerPdf(analise.getObjectKey());
-            ExtractedSoilReport laudo = extractionPort.extract(pdf);
+            byte[] pdf = readPdf(analysis.getObjectKey());
+            ExtractedSoilReport report = extractionPort.extract(pdf);
 
-            List<SoilAnalysisLayerJpaEntity> camadas = new ArrayList<>();
-            for (int i = 0; i < laudo.layers().size(); i++) {
-                camadas.add(converterCamada(soilAnalysisId, laudo.layers().get(i), i));
+            List<SoilAnalysisLayer> layers = new ArrayList<>();
+            for (int i = 0; i < report.layers().size(); i++) {
+                layers.add(convertLayer(soilAnalysisId, report.layers().get(i), i));
             }
 
             // Trocar as camadas deixa o reprocessamento idempotente mesmo quando o
             // laudo muda de camadas. O domínio é imutável: muda-se por cópia.
-            writer.replace(soilAnalysisId, camadas, analise.toBuilder()
-                    .labName(laudo.labName())
-                    .rawExtraction(serializar(laudo))
+            writer.replace(soilAnalysisId, layers, analysis.toBuilder()
+                    .labName(report.labName())
+                    .rawExtraction(serialize(report))
                     .extractionStatus(ExtractionStatus.EXTRACTED)
                     .extractionModel(ocrModel)
-                    .promptVersion(laudo.promptVersion())
+                    .promptVersion(report.promptVersion())
                     .extractedAt(BrazilDateTime.nowDateTime())
                     // Leitura nova: a revisão anterior (se houve) foi apagada junto com as camadas.
                     .reviewedBy(null)
                     .reviewedAt(null)
                     .build());
 
-            log.info("Laudo extraído: analiseId={}, camadas={}", soilAnalysisId, camadas.size());
-            observarLeitura(laudo.labName(), camadas, Duration.ofNanos(System.nanoTime() - inicio));
+            log.info("Laudo extraído: analysisId={}, layers={}", soilAnalysisId, layers.size());
+            observeReading(report.labName(), layers, Duration.ofNanos(System.nanoTime() - startNanos));
             // INT-02: com as camadas gravadas, o diagnóstico do talhão pode nascer pronto.
             eventPublisher.publishEvent(new SoilAnalysisExtractedEvent(soilAnalysisId, userId));
 
         } catch (Exception e) {
             // Roda em background: propagar não ajudaria ninguém e sumiria em silêncio.
             // O estado FAILED é o que a interface usa para oferecer reprocessar.
-            log.error("Falha ao extrair laudo: analiseId={}", soilAnalysisId, e);
-            savePort.save(analise.toBuilder()
-                    .extractionStatus(ExtractionStatus.FAILED)
-                    .build());
-            observar(() -> metrics.recordFailure(ocrModel, Duration.ofNanos(System.nanoTime() - inicio)));
+            log.error("Falha ao extrair laudo: analysisId={}", soilAnalysisId, e);
+            recordExtractionFailure(soilAnalysisId);
+            observe(() -> metrics.recordFailure(ocrModel, Duration.ofNanos(System.nanoTime() - startNanos)));
+        }
+    }
+
+    /**
+     * Anota a falha sem usar a cópia lida antes da chamada ao modelo (que demora): relê o laudo
+     * e troca só o status. Laudo que já foi lido com sucesso (por outra leitura) fica como está,
+     * e quem já tem camadas válidas volta a refletir isso em vez de ser rebaixado a FAILED.
+     */
+    private void recordExtractionFailure(Long soilAnalysisId) {
+        try {
+            SoilAnalysis current = findSoilAnalysisService.execute(soilAnalysisId);
+            ExtractionStatus status = current.getExtractionStatus();
+            if (status == ExtractionStatus.EXTRACTED || status == ExtractionStatus.REVIEWED) {
+                return;
+            }
+            ExtractionStatus newStatus = ExtractionStatus.FAILED;
+            if (!layerListPort.listBySoilAnalysisId(soilAnalysisId).isEmpty()) {
+                newStatus = current.getReviewedBy() != null ? ExtractionStatus.REVIEWED : ExtractionStatus.EXTRACTED;
+            }
+            savePort.save(current.toBuilder().extractionStatus(newStatus).build());
+        } catch (Exception e) {
+            log.error("Não foi possível registrar a falha da leitura: analysisId={}", soilAnalysisId, e);
         }
     }
 
@@ -127,120 +149,123 @@ public class ExtractSoilAnalysisService {
      * Métricas e alerta de qualidade por laboratório (EXT-10). A janela vem do banco,
      * já com esta leitura gravada, para sobreviver a reinício e deploy.
      */
-    private void observarLeitura(String labName, List<SoilAnalysisLayerJpaEntity> camadas, Duration duracao) {
-        observar(() -> metrics.recordSuccess(labName, ocrModel,
-                camadas.stream().map(SoilAnalysisLayerJpaEntity::getConsistencyStatus).toList(), duracao));
-        observar(() -> {
-            LabDivergenceWindow janela = LabDivergenceWindow.of(
+    private void observeReading(String labName, List<SoilAnalysisLayer> layers, Duration duration) {
+        observe(() -> metrics.recordSuccess(labName, ocrModel,
+                layers.stream().map(SoilAnalysisLayer::getConsistencyStatus).toList(), duration));
+        observe(() -> {
+            LabDivergenceWindow window = LabDivergenceWindow.of(
                     quality.recentDivergence(labName, LabDivergenceWindow.SIZE));
-            if (janela.alarming()) {
+            if (window.alarming()) {
                 log.warn("Laboratório com leitura suspeita: lab={}, {}% das últimas {} extrações com índice "
                         + "divergente ou valor fora da faixa ({} de {}) — pode ser layout novo",
-                        labName, janela.ratePercent(), janela.total(), janela.divergent(), janela.total());
+                        labName, window.ratePercent(), window.total(), window.divergent(), window.total());
             }
         });
     }
 
     /** Observação nunca derruba a leitura do laudo: falha aqui só vira log. */
-    private static void observar(Runnable observacao) {
+    private static void observe(Runnable observation) {
         try {
-            observacao.run();
+            observation.run();
         } catch (RuntimeException e) {
             log.warn("Falha ao registrar a observação da extração: {}", e.getMessage());
         }
     }
 
-    private byte[] lerPdf(String objectKey) throws Exception {
+    private byte[] readPdf(String objectKey) throws Exception {
         try (InputStream in = getPdfService.execute(objectKey)) {
             return in.readAllBytes();
         }
     }
 
-    private String serializar(ExtractedSoilReport laudo) throws Exception {
-        return objectMapper.writeValueAsString(laudo);
+    private String serialize(ExtractedSoilReport report) throws Exception {
+        return objectMapper.writeValueAsString(report);
     }
 
-    private SoilAnalysisLayerJpaEntity converterCamada(Long analiseId, ExtractedLayer camada, int ordem) {
-        BigDecimal calcio = emCmolc(camada.calcium(), ExchangeableCation.CALCIUM);
-        BigDecimal magnesio = emCmolc(camada.magnesium(), ExchangeableCation.MAGNESIUM);
-        BigDecimal potassio = emCmolc(camada.potassium(), ExchangeableCation.POTASSIUM);
-        BigDecimal sodio = emCmolc(camada.sodium(), ExchangeableCation.SODIUM);
-        BigDecimal aluminio = emCmolc(camada.aluminum(), ExchangeableCation.ALUMINUM);
-        BigDecimal acidezPotencial = camada.potentialAcidity() == null ? null
+    private SoilAnalysisLayer convertLayer(Long analysisId, ExtractedLayer layer, int order) {
+        BigDecimal calcium = toCmolc(layer.calcium(), ExchangeableCation.CALCIUM);
+        BigDecimal magnesium = toCmolc(layer.magnesium(), ExchangeableCation.MAGNESIUM);
+        BigDecimal potassium = toCmolc(layer.potassium(), ExchangeableCation.POTASSIUM);
+        BigDecimal sodium = toCmolc(layer.sodium(), ExchangeableCation.SODIUM);
+        BigDecimal aluminum = toCmolc(layer.aluminum(), ExchangeableCation.ALUMINUM);
+        BigDecimal potentialAcidityCmolc = layer.potentialAcidity() == null ? null
                 : converter.potentialAcidityToCmolcPerDm3(
-                        camada.potentialAcidity().value(), camada.potentialAcidity().unit());
+                        layer.potentialAcidity().value(), layer.potentialAcidity().unit());
 
-        BigDecimal argila = camada.clay() == null ? null
-                : converter.clayToPercent(camada.clay().value(), camada.clay().unit());
+        BigDecimal clay = layer.clay() == null ? null
+                : converter.clayToPercent(layer.clay().value(), layer.clay().unit());
 
         // Como o laudo imprime, só para o teor que ficou gravado (o descartado não sugere valor).
-        Map<EditableLayerField, LayerReading> leituras = new EnumMap<>(EditableLayerField.class);
-        registrarLeitura(leituras, EditableLayerField.CALCIUM, camada.calcium(), calcio);
-        registrarLeitura(leituras, EditableLayerField.MAGNESIUM, camada.magnesium(), magnesio);
-        registrarLeitura(leituras, EditableLayerField.POTASSIUM, camada.potassium(), potassio);
-        registrarLeitura(leituras, EditableLayerField.SODIUM, camada.sodium(), sodio);
-        registrarLeitura(leituras, EditableLayerField.ALUMINUM, camada.aluminum(), aluminio);
-        registrarLeitura(leituras, EditableLayerField.POTENTIAL_ACIDITY, camada.potentialAcidity(), acidezPotencial);
-        if (argila != null) {
-            leituras.put(EditableLayerField.CLAY_PERCENT,
-                    new LayerReading(camada.clay().value(), LayerReadingConverter.of(camada.clay().unit())));
+        Map<EditableLayerField, LayerReading> readings = new EnumMap<>(EditableLayerField.class);
+        recordReading(readings, EditableLayerField.CALCIUM, layer.calcium(), calcium);
+        recordReading(readings, EditableLayerField.MAGNESIUM, layer.magnesium(), magnesium);
+        recordReading(readings, EditableLayerField.POTASSIUM, layer.potassium(), potassium);
+        recordReading(readings, EditableLayerField.SODIUM, layer.sodium(), sodium);
+        recordReading(readings, EditableLayerField.ALUMINUM, layer.aluminum(), aluminum);
+        recordReading(readings, EditableLayerField.POTENTIAL_ACIDITY, layer.potentialAcidity(), potentialAcidityCmolc);
+        if (clay != null) {
+            readings.put(EditableLayerField.CLAY_PERCENT,
+                    new LayerReading(layer.clay().value(), LayerReadingConverter.of(layer.clay().unit())));
         }
 
         LayerReconciliation reconciliation = reconciler.reconcile(
-                new LayerContents(calcio, magnesio, potassio, sodio, aluminio, acidezPotencial),
-                new DeclaredIndices(camada.declaredSumOfBases(), camada.declaredTotalCec(),
-                        camada.declaredBaseSaturation(), camada.declaredAluminumSaturation()));
-        List<OutOfRangeValue> foraDaFaixa = rangeChecker.check(camada);
+                new LayerContents(calcium, magnesium, potassium, sodium, aluminum, potentialAcidityCmolc),
+                new DeclaredIndices(layer.declaredSumOfBases(), layer.declaredTotalCec(),
+                        layer.declaredBaseSaturation(), layer.declaredAluminumSaturation()));
+        List<OutOfRangeValue> outOfRange = rangeChecker.check(layer);
 
-        return SoilAnalysisLayerJpaEntity.builder()
-                .soilAnalysisId(analiseId)
-                .rowIndex(ordem)
-                .sampleLabel(camada.sampleLabel())
-                .depthFromCm(camada.depthFromCm())
-                .depthToCm(camada.depthToCm())
-                .calcium(calcio)
-                .magnesium(magnesio)
-                .potassium(potassio)
-                .sodium(sodio)
-                .aluminum(aluminio)
-                .potentialAcidity(acidezPotencial)
-                .clayPercent(argila)
-                .phWater(camada.phWater())
-                .smpIndex(camada.smpIndex())
-                .organicMatter(camada.organicMatter())
-                .phosphorus(camada.phosphorus())
-                .phosphorusMethod(camada.phosphorus() == null ? null : methodOrUnknown(camada.phosphorusMethod()))
-                .potassiumMethod(camada.potassium() == null ? null : methodOrUnknown(camada.potassiumMethod()))
-                .organicMatterUnit(camada.organicMatter() == null ? null : camada.organicMatterUnit())
-                .phCacl2(camada.phCacl2())
-                .sulfur(camada.sulfur())
-                .boron(camada.boron())
-                .copper(camada.copper())
-                .iron(camada.iron())
-                .manganese(camada.manganese())
-                .zinc(camada.zinc())
-                .sandPercent(emPorcentagem(camada.sand()))
-                .siltPercent(emPorcentagem(camada.silt()))
-                .pageNumber(camada.pageNumber())
-                .sourceRowLabel(truncado(camada.sourceRowLabel()))
-                .consistencyStatus(ConsistencyStatus.ofLayer(reconciliation.status(), !foraDaFaixa.isEmpty()))
+        return SoilAnalysisLayer.builder()
+                .soilAnalysisId(analysisId)
+                .rowIndex(order)
+                .sampleLabel(layer.sampleLabel())
+                .depthFromCm(layer.depthFromCm())
+                .depthToCm(layer.depthToCm())
+                .calcium(calcium)
+                .magnesium(magnesium)
+                .potassium(potassium)
+                .sodium(sodium)
+                .aluminum(aluminum)
+                .potentialAcidity(potentialAcidityCmolc)
+                .clayPercent(clay)
+                .phWater(layer.phWater())
+                .smpIndex(layer.smpIndex())
+                .organicMatter(layer.organicMatter())
+                .phosphorus(layer.phosphorus())
+                .phosphorusMethod(layer.phosphorus() == null ? null : methodOrUnknown(layer.phosphorusMethod()))
+                .potassiumMethod(layer.potassium() == null ? null : methodOrUnknown(layer.potassiumMethod()))
+                .organicMatterUnit(layer.organicMatter() == null ? null : layer.organicMatterUnit())
+                .phCacl2(layer.phCacl2())
+                .sulfur(layer.sulfur())
+                .boron(layer.boron())
+                .copper(layer.copper())
+                .iron(layer.iron())
+                .manganese(layer.manganese())
+                .zinc(layer.zinc())
+                .sandPercent(toPercent(layer.sand()))
+                .siltPercent(toPercent(layer.silt()))
+                .pageNumber(layer.pageNumber())
+                .sourceRowLabel(truncated(layer.sourceRowLabel()))
+                .consistencyStatus(ConsistencyStatus.ofLayer(reconciliation.status(), !outOfRange.isEmpty()))
                 .maxDivergencePct(reconciliation.maxDivergencePct())
                 .indexChecks(reconciliation.checks())
-                .outOfRangeValues(foraDaFaixa)
-                .readings(leituras)
+                .outOfRangeValues(outOfRange)
+                .readings(readings)
+                // Nulos, como a camada nunca revisada era gravada: o mapa vazio do domínio viraria "{}" no banco.
+                .editedFields(null)
+                .originalReadings(null)
                 .build();
     }
 
-    private static void registrarLeitura(Map<EditableLayerField, LayerReading> leituras, EditableLayerField campo,
-            ExtractedValue lido, BigDecimal gravado) {
-        if (gravado != null) {
-            leituras.put(campo, new LayerReading(lido.value(), LayerReadingConverter.of(lido.unit())));
+    private static void recordReading(Map<EditableLayerField, LayerReading> readings, EditableLayerField field,
+            ExtractedValue rawReading, BigDecimal stored) {
+        if (stored != null) {
+            readings.put(field, new LayerReading(rawReading.value(), LayerReadingConverter.of(rawReading.unit())));
         }
     }
 
     /** O rótulo da linha cabe na coluna (200); o modelo não deveria mandar mais, mas não quebra a leitura. */
-    private static String truncado(String rotulo) {
-        return rotulo == null || rotulo.length() <= 200 ? rotulo : rotulo.substring(0, 200);
+    private static String truncated(String label) {
+        return label == null || label.length() <= 200 ? label : label.substring(0, 200);
     }
 
     /** Teor lido sem extrator vira UNKNOWN: o método nunca é presumido (EXT-07). */
@@ -249,12 +274,12 @@ public class ExtractSoilAnalysisService {
     }
 
     /** Areia e silte vão para %, como a argila (10 g/kg = 1 %). */
-    private BigDecimal emPorcentagem(ExtractedClay fracao) {
-        return fracao == null ? null : converter.clayToPercent(fracao.value(), fracao.unit());
+    private BigDecimal toPercent(ExtractedClay fraction) {
+        return fraction == null ? null : converter.clayToPercent(fraction.value(), fraction.unit());
     }
 
-    private BigDecimal emCmolc(ExtractedValue valor, ExchangeableCation cation) {
-        return valor == null ? null : converter.toCmolcPerDm3(valor.value(), cation, valor.unit());
+    private BigDecimal toCmolc(ExtractedValue extracted, ExchangeableCation cation) {
+        return extracted == null ? null : converter.toCmolcPerDm3(extracted.value(), cation, extracted.unit());
     }
 
 }

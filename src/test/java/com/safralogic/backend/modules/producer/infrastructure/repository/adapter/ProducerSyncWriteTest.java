@@ -41,7 +41,7 @@ import com.safralogic.backend.shared.sync.ETags;
 import com.safralogic.backend.shared.sync.IfMatchPrecondition;
 import com.safralogic.backend.shared.sync.PreconditionFailedException;
 import com.safralogic.backend.shared.sync.SyncTestSupport;
-import com.safralogic.backend.shared.util.DocumentHashingUtil;
+import com.safralogic.backend.modules.producer.application.service.DocumentHashingUtil;
 
 /** Escrita do app offline para produtor: idempotência (constraint, dono, concorrência) e If-Match atômico. */
 @DataJpaTest

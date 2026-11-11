@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisNotFoundException;
+import com.safralogic.backend.modules.soilanalysis.application.facade.LayerWithReport;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisLayerReviewPort;
@@ -38,7 +39,7 @@ class FindSoilAnalysisLayerServiceTest {
         when(layerPort.findById(30L)).thenReturn(Optional.of(layer));
         when(guard.requireOwned(3L, "dono")).thenReturn(analysis);
 
-        FindSoilAnalysisLayerService.LayerWithReport found = service.execute(30L, "dono");
+        LayerWithReport found = service.execute(30L, "dono");
 
         assertThat(found.layer()).isSameAs(layer);
         assertThat(found.report()).isSameAs(analysis);
@@ -58,5 +59,22 @@ class FindSoilAnalysisLayerServiceTest {
 
         assertThatThrownBy(() -> service.execute(99L, "dono")).isInstanceOf(SoilAnalysisBusinessException.class)
                 .hasMessageContaining("99");
+    }
+
+    @Test
+    void layerOfAnotherReport_isNotFound_evenForTheOwner() {
+        when(layerPort.findById(30L)).thenReturn(Optional.of(layer));
+        when(guard.requireOwned(3L, "dono")).thenReturn(analysis);
+
+        assertThatThrownBy(() -> service.execute(99L, 30L, "dono")).isInstanceOf(SoilAnalysisBusinessException.class)
+                .hasMessageContaining("não é do laudo 99");
+    }
+
+    @Test
+    void layerOfTheRequestedReport_isReturned() {
+        when(layerPort.findById(30L)).thenReturn(Optional.of(layer));
+        when(guard.requireOwned(3L, "dono")).thenReturn(analysis);
+
+        assertThat(service.execute(3L, 30L, "dono").layer()).isSameAs(layer);
     }
 }

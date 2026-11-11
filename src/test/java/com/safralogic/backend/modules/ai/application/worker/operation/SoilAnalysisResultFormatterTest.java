@@ -50,14 +50,38 @@ class SoilAnalysisResultFormatterTest {
 
   @Test
   void modelFailureStaysAnErrorAndNoticeIsNotEmitted() {
+    IllegalStateException thirdParty = new IllegalStateException("SEGREDO-DO-TERCEIRO https://api.interna/x");
     var failing = new CapturingChatModel() {
       @Override
       public Flux<ChatResponse> stream(Prompt prompt) {
-        return Flux.error(new IllegalStateException("boom"));
+        return Flux.error(thirdParty);
       }
     };
 
     assertThatThrownBy(() -> formatterOver(failing).normalizeStream("{\"campos\":{}}").collectList().block())
-        .isInstanceOf(AiIntegrationException.class);
+        .isInstanceOf(AiIntegrationException.class)
+        .hasMessageNotContaining("SEGREDO")
+        .hasMessageNotContaining("api.interna")
+        .hasRootCause(thirdParty);
+  }
+
+  @Test
+  void modelFailureIsLoggedWithItsCause() {
+    IllegalStateException thirdParty = new IllegalStateException("cota do modelo esgotada");
+    CapturingChatModel failing = new CapturingChatModel() {
+      @Override
+      public Flux<ChatResponse> stream(Prompt prompt) {
+        return Flux.error(thirdParty);
+      }
+    };
+
+    try (CapturedLogs logs = new CapturedLogs()) {
+      assertThatThrownBy(() -> formatterOver(failing).normalizeStream("{\"campos\":{}}").collectList().block())
+          .isInstanceOf(AiIntegrationException.class);
+
+      assertThat(logs.errors()).singleElement()
+          .satisfies(event -> assertThat(event.getThrowableProxy().getMessage())
+              .isEqualTo("cota do modelo esgotada"));
+    }
   }
 }

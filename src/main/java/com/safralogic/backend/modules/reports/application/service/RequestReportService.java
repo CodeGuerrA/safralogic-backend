@@ -8,7 +8,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.application.event.ReportRequestedEvent;
 import com.safralogic.backend.modules.reports.application.exception.ReportsInProgressLimitException;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
@@ -51,13 +51,13 @@ public class RequestReportService {
     private static final int OWNER_LOCK_STRIPES = 64;
     private final ReentrantLock[] ownerLocks = newOwnerLocks();
 
-    private final GerarPdf gerarPdf;
+    private final ReportAccessChecker accessChecker;
     private final ReportSavePort reportSavePort;
     private final ReportReplayPort reportReplayPort;
     private final ReportInProgressPort reportInProgressPort;
     private final ApplicationEventPublisher eventPublisher;
 
-    public Report request(ReportRequestDTO request, String userId, String userName) {
+    public Report request(GenerateReportDomainRequest request, String userId, String userName) {
         // Reenvio do app devolve o pedido que já existe, em qualquer situação, sem conferir de novo nem chamar a
         // IA; a mesma chave em outro talhão é 409. O acesso é conferido só ao criar.
         ClientRequestResult<Report> result = IdempotentCreation.run(request.getClientRequestId(),
@@ -81,14 +81,14 @@ public class RequestReportService {
     }
 
     /** Conferido só ao criar: o reenvio de um pedido já feito não ocupa vaga nova e continua respondendo. */
-    private Report createWithinTheOwnerLimit(ReportRequestDTO request, String userId, String userName) {
+    private Report createWithinTheOwnerLimit(GenerateReportDomainRequest request, String userId, String userName) {
         ReentrantLock lock = ownerLocks[Math.floorMod(userId.hashCode(), OWNER_LOCK_STRIPES)];
         lock.lock();
         try {
             if (reportInProgressPort.countGeneratingByOwner(userId) >= MAX_GENERATING_PER_OWNER) {
                 throw new ReportsInProgressLimitException(MAX_GENERATING_PER_OWNER);
             }
-            gerarPdf.checkAccess(request, userId);
+            accessChecker.check(request, userId);
             return reportSavePort.save(pendingReport(request, userId, userName));
         } finally {
             lock.unlock();
@@ -103,7 +103,7 @@ public class RequestReportService {
         return locks;
     }
 
-    private Report pendingReport(ReportRequestDTO request, String userId, String userName) {
+    private Report pendingReport(GenerateReportDomainRequest request, String userId, String userName) {
         String fileName = fileName(request);
         return Report.builder()
                 .farmId(request.getFarmId())
@@ -117,7 +117,7 @@ public class RequestReportService {
                 .fileName(fileName)
                 // Única por pedido, não por dia: ObjectKeyUtils só prefixa a data, e o fileName carrega
                 // tipo + data; dois pedidos iguais no mesmo dia bateriam na unique de object_key.
-                .objectKey(ObjectKeyUtils.generate(StorageFolder.RELATORIOS, UUID.randomUUID() + "-" + fileName))
+                .objectKey(ObjectKeyUtils.generate(StorageFolder.REPORTS, UUID.randomUUID() + "-" + fileName))
                 .generatedBy(userId)
                 .generatedByName(userName)
                 .clientRequestId(request.getClientRequestId())
@@ -125,7 +125,7 @@ public class RequestReportService {
                 .build();
     }
 
-    private String fileName(ReportRequestDTO request) {
+    private String fileName(GenerateReportDomainRequest request) {
         String stamp = BrazilDateTime.nowDate().format(DateTimeFormatter.BASIC_ISO_DATE);
         return "relatorio-" + request.getType().getWireValue() + "-" + stamp + ".pdf";
     }

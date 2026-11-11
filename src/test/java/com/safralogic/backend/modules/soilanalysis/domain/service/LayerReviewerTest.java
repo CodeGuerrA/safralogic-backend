@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.domain.service;
 
+import com.safralogic.backend.modules.agrocalculator.infrastructure.adapter.SoilSampleCationComplexCalculator;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -30,7 +31,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 class LayerReviewerTest {
 
     private final LayerReviewer reviewer = new LayerReviewer(
-            new LayerReconciler(), new LayerRangeChecker(new CationConcentrationConverter()));
+            new LayerReconciler(new SoilSampleCationComplexCalculator()), new LayerRangeChecker(new CationConcentrationConverter()));
 
     private static BigDecimal d(String value) {
         return new BigDecimal(value);

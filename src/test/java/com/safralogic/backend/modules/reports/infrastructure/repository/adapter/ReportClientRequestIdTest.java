@@ -21,8 +21,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
-import com.safralogic.backend.modules.reports.application.service.GerarPdf;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
+import com.safralogic.backend.modules.reports.application.service.ReportAccessChecker;
 import com.safralogic.backend.modules.reports.application.service.RequestReportService;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
@@ -60,15 +60,15 @@ class ReportClientRequestIdTest {
                 .clientRequestId(requestId).build();
     }
 
-    private ReportRequestDTO request(Long fieldId, UUID requestId) {
-        return ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(fieldId)).type(ReportType.values()[0])
+    private GenerateReportDomainRequest request(Long fieldId, UUID requestId) {
+        return GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(fieldId)).type(ReportType.values()[0])
                 .clientRequestId(requestId).build();
     }
 
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
 
     private RequestReportService service() {
-        return new RequestReportService(mock(GerarPdf.class), adapter, adapter, adapter, publisher);
+        return new RequestReportService(mock(ReportAccessChecker.class), adapter, adapter, adapter, publisher);
     }
 
     @Test
@@ -109,7 +109,7 @@ class ReportClientRequestIdTest {
     @Test
     void requestingTheSameKeyConcurrently_leavesOneReportAndNeverFails() throws Exception {
         RequestReportService service = service();
-        ReportRequestDTO request = request(2L, key);
+        GenerateReportDomainRequest request = request(2L, key);
 
         List<Report> results = SyncTestSupport.sendConcurrently(240, () -> service.request(request, "ana", "Ana"));
 

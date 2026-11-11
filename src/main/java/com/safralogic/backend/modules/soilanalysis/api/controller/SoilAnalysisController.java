@@ -111,22 +111,20 @@ public class SoilAnalysisController {
     @Operation(summary = "Download do PDF", description = "Faz o download do PDF de análise de solo armazenado no MinIO.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "PDF retornado"),
-            @ApiResponse(responseCode = "404", description = "Arquivo não encontrado")
+            @ApiResponse(responseCode = "404", description = "Laudo ou arquivo não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+            @ApiResponse(responseCode = "500", description = "Falha ao ler o armazenamento", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
     })
     public ResponseEntity<InputStreamResource> getPdf(
             @Parameter(description = "Chave do objeto no MinIO") @PathVariable String objectKey,
             @AuthenticationPrincipal Jwt jwt) {
 
         log.debug("Download de PDF: objectKey={}", objectKey);
-        try {
-            InputStream stream = facade.getPdf(objectKey, jwt.getSubject());
-            return ResponseEntity.ok()
-                    .contentType(MediaType.APPLICATION_PDF)
-                    .body(new InputStreamResource(stream));
-        } catch (Exception e) {
-            log.warn("PDF não encontrado: {}", objectKey);
-            return ResponseEntity.notFound().build();
-        }
+        // Laudo inexistente ou de outro usuário e objeto ausente no storage já viram 404 (BusinessException);
+        // falha de comunicação com o storage segue para o tratador global como erro do servidor.
+        InputStream stream = facade.getPdf(objectKey, jwt.getSubject());
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(new InputStreamResource(stream));
     }
 
     @DeleteMapping("/soil-analyses/{id}")
@@ -179,7 +177,7 @@ public class SoilAnalysisController {
     @ApiResponses({
             @ApiResponse(responseCode = "202", description = "Reprocessamento aceito"),
             @ApiResponse(responseCode = "404", description = "Análise não encontrada ou de talhão de outro usuário", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Laudo revisado: confirme com force=true", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+            @ApiResponse(responseCode = "409", description = "Laudo revisado (confirme com force=true) ou leitura já em andamento", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
     })
     public ResponseEntity<Void> reextract(
             @Parameter(description = "ID da análise de solo", required = true) @PathVariable Long id,

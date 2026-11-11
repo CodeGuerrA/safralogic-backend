@@ -53,28 +53,28 @@ public class VisitJpaEntity implements ChangeTracked {
     private LocalDate date;
 
     @Column(name = "hora_inicio", nullable = false)
-    private LocalTime horaInicio;
+    private LocalTime startTime;
 
     @Column(name = "data_fim")
-    private LocalDate dataFim;
+    private LocalDate endDate;
 
     @Column(name = "hora_fim")
-    private LocalTime horaFim;
+    private LocalTime endTime;
 
     @Column(name = "diagnostico", columnDefinition = "TEXT")
-    private String diagnostico;
+    private String diagnosis;
 
     @Column(name = "atividades", columnDefinition = "TEXT")
-    private String atividades;
+    private String activities;
 
     @Column(name = "proximas_etapas", columnDefinition = "TEXT")
-    private String proximasEtapas;
+    private String nextSteps;
 
     @Column(name = "fotos", columnDefinition = "TEXT")
-    private String fotos;
+    private String photos;
 
     @Column(name = "usuario_id", nullable = false)
-    private String usuarioId;
+    private String userId;
 
     @Column(name = "client_request_id")
     private UUID clientRequestId;

@@ -11,7 +11,6 @@ import com.safralogic.backend.modules.user.application.exception.UserBusinessExc
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 import com.safralogic.backend.modules.user.domain.port.identity.UserRoleAssignmentPort;
-import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +22,6 @@ public class UserRoleValidator {
 
     private static final Set<String> SYSTEM_ROLE_NAMES = buildSystemRoleNames();
 
-    private final UserFindPort userFindPort;
     private final UserRoleAssignmentPort userRoleAssignmentPort;
 
     private static Set<String> buildSystemRoleNames() {
@@ -32,12 +30,6 @@ public class UserRoleValidator {
             roleNames.add(role.name());
         }
         return Set.copyOf(roleNames);
-    }
-
-    public void validateUserExists(String keycloakId) {
-        userFindPort.findByKeycloakId(keycloakId)
-                .orElseThrow(() -> new UserBusinessException(UserErrorCode.USER_NOT_FOUND, "Usuario nao encontrado",
-                        keycloakId));
     }
 
     public void validateUserHasNoSystemRole(String keycloakId) {

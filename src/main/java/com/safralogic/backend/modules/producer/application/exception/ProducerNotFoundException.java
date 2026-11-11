@@ -15,7 +15,6 @@ import lombok.Getter;
 @Getter
 public class ProducerNotFoundException extends BusinessException {
 
-    private static final String METADATA_PRODUCER_ID = "identifier";
     private final ProducerErrorCode producerErrorCode;
     private final Long identifier;
 
@@ -37,8 +36,5 @@ public class ProducerNotFoundException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.producerErrorCode = errorCode;
         this.identifier = identifier;
-        if (identifier != null) {
-            addMetadata(METADATA_PRODUCER_ID, identifier);
-        }
     }
 }

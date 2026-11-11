@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.ai.infrastructure.tools.operation;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Type;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.List;
@@ -9,20 +10,19 @@ import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.execution.ToolCallResultConverter;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
-import com.safralogic.backend.modules.field.application.service.FindFieldService;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisService;
-import com.safralogic.backend.modules.soilanalysis.application.service.GetSoilAnalysisPdfService;
+import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
-import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,12 +32,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class SoilAnalysisTools {
 
-    private final FieldFindPort fieldFindPort;
+    private final FieldNameResolver fieldNameResolver;
     private final CycleFindPort cycleFindPort;
-    private final SoilAnalysisListPort soilAnalysisListPort;
-    private final FindSoilAnalysisService findSoilAnalysisService;
-    private final FindFieldService findFieldService;
-    private final GetSoilAnalysisPdfService getPdfService;
+    private final SoilAnalysisModuleFacade soilAnalysisFacade;
     private final OcrWorker ocrWorker;
     private final ToolCallEventBus toolCallEventBus;
 
@@ -54,25 +51,23 @@ public class SoilAnalysisTools {
     public String listSoilAnalysesByField(String fieldIdentification, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listSoilAnalysesByField\"}");
 
-        try {
-            Field field = findFieldByIdentification(userId, fieldIdentification);
-            if (field == null) {
-                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
-                return "Talhão '" + fieldIdentification + "' não encontrado para este usuário.";
+        // Campo ou ciclo ausente e lista vazia terminam em tool_done: a ferramenta respondeu, só não havia o que listar.
+        return ToolCalls.track(toolCallEventBus, requestId, "listSoilAnalysesByField", () -> {
+            FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldIdentification);
+            if (!resolution.found()) {
+                return resolution.message();
             }
+            Field field = resolution.field();
 
             Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId()).orElse(null);
             if (activeCycle == null) {
-                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
                 return "Talhão '" + field.getIdentification() + "' não possui ciclo ativo no momento.";
             }
 
-            List<SoilAnalysis> analyses = soilAnalysisListPort.listByCycle(activeCycle.getId());
+            List<SoilAnalysis> analyses = soilAnalysisFacade.listByCycle(activeCycle.getId(), Pageable.unpaged(), userId).getContent();
 
             if (analyses.isEmpty()) {
-                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
                 return "Nenhuma análise de solo encontrada para o talhão '" + field.getIdentification()
                         + "' no ciclo '" + activeCycle.getName() + "'.";
             }
@@ -97,13 +92,8 @@ public class SoilAnalysisTools {
 
             sb.append("\n> 💡 Para extrair os dados de uma análise, informe o número (#) dela.\n");
 
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
             return sb.toString().trim();
-
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"listSoilAnalysesByField\"}");
-            throw e;
-        }
+        });
     }
 
     // Ferramenta para meu agente extrair os dados da análise de solo.
@@ -114,17 +104,16 @@ public class SoilAnalysisTools {
             "extraia essa análise", "quero ver os resultados da análise ID Y".
             The analysisId must be a valid numeric ID returned by listSoilAnalysesByField.
             Returns the full formatted analysis tables (macronutrients, micronutrients, pH, texture, etc.).
-            """)
+            """, returnDirect = true, resultConverter = PlainTextResultConverter.class)
     public String extractSoilAnalysisData(Long analysisId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"extractSoilAnalysisData\"}");
 
-        try {
-            SoilAnalysis analysis = findSoilAnalysisService.execute(analysisId);
-            findFieldService.execute(analysis.getFieldId(), userId);
+        return ToolCalls.track(toolCallEventBus, requestId, "extractSoilAnalysisData", () -> {
+            // A posse do laudo (dono do talhão) é conferida pela facade do módulo, a mesma regra da API.
+            SoilAnalysis analysis = soilAnalysisFacade.findById(analysisId, userId);
 
-            InputStream pdfStream = getPdfService.execute(analysis.getObjectKey());
+            InputStream pdfStream = soilAnalysisFacade.getPdf(analysis.getObjectKey(), userId);
             byte[] pdfBytes;
             try {
                 pdfBytes = pdfStream.readAllBytes();
@@ -134,20 +123,22 @@ public class SoilAnalysisTools {
             String base64 = Base64.getEncoder().encodeToString(pdfBytes);
 
             String result = ocrWorker
-                    .extractTextStream(base64, "application/pdf", "Extraia todos os dados desta análise de solo.")
+                    .extractTextStream(base64, "application/pdf")
                     .collect(Collectors.joining())
                     .block();
 
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"extractSoilAnalysisData\"}");
             return result != null ? result : "Não foi possível extrair os dados da análise.";
-
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"extractSoilAnalysisData\"}");
-            throw e;
-        }
+        });
     }
 
-    private Field findFieldByIdentification(String userId, String identification) {
-        return fieldFindPort.findFieldByIdentification(userId, identification).orElse(null);
+    /**
+     * Com returnDirect o resultado vai direto ao usuário; o conversor padrão do Spring AI codificaria
+     * a String como JSON (aspas e \n escapados). Aqui o texto Markdown segue como está.
+     */
+    public static class PlainTextResultConverter implements ToolCallResultConverter {
+        @Override
+        public String convert(Object result, Type returnType) {
+            return result == null ? "" : result.toString();
+        }
     }
 }

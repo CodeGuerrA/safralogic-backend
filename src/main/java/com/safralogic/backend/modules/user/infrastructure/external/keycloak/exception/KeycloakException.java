@@ -15,7 +15,6 @@ import lombok.Getter;
 @Getter
 public class KeycloakException extends BusinessException {
 
-    private static final String METADATA_IDENTIFIER = "identifier";
     private final KeycloakErrorCode keycloakErrorCode;
     private final String identifier;
 
@@ -41,8 +40,6 @@ public class KeycloakException extends BusinessException {
         super(errorCode.getErrorCode(), message, resolveStatus(errorCode));
         this.keycloakErrorCode = errorCode;
         this.identifier = identifier;
-        if (identifier != null)
-            addMetadata(METADATA_IDENTIFIER, identifier);
     }
 
     /**
@@ -52,8 +49,6 @@ public class KeycloakException extends BusinessException {
         super(errorCode.getErrorCode(), message, cause, resolveStatus(errorCode));
         this.keycloakErrorCode = errorCode;
         this.identifier = identifier;
-        if (identifier != null)
-            addMetadata(METADATA_IDENTIFIER, identifier);
     }
 
     /**

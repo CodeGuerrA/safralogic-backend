@@ -7,12 +7,12 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.BufferCapacitySource;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AluminumCalciumMagnesiumLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
@@ -142,30 +142,30 @@ class AluminumCalciumMagnesiumLimingCalculatorTest {
 
         assertThatThrownBy(() -> calculator.calculate(new AluminumCalciumMagnesiumLimingDomainRequest(
                 withoutAluminum, d("60"), null, d("25"), d("3.5"), d("100"), null, null, null)))
-                .isInstanceOf(AgroCalculationBusinessException.class)
+                .isInstanceOf(AgroCalculationInputException.class)
                 .hasMessageContaining("alumínio");
     }
 
     @Test
     void withoutClayAndRemainingPhosphorus_isRefused() {
         assertThatThrownBy(() -> calculator.calculate(coffee(null, null, d("100"), null)))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
     }
 
     @Test
     void valuesOutsideTheTables_areRefused() {
         assertThatThrownBy(() -> calculator.calculate(coffee(null, d("61"), d("100"), null)))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
         assertThatThrownBy(() -> calculator.calculate(coffee(d("101"), null, d("100"), null)))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
         assertThatThrownBy(() -> calculator.calculate(new AluminumCalciumMagnesiumLimingDomainRequest(
                 manualSample(), d("60"), null, d("101"), d("3.5"), d("100"), null, null, null)))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
         assertThatThrownBy(() -> calculator.calculate(new AluminumCalciumMagnesiumLimingDomainRequest(
                 manualSample(), d("60"), null, d("25"), d("0"), d("100"), null, null, null)))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
         assertThatThrownBy(() -> calculator.calculate(coffee(d("60"), null, d("0"), null)))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
     }
 
     @Test

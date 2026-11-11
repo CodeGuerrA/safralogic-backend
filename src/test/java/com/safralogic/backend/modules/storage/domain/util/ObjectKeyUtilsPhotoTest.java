@@ -14,17 +14,17 @@ class ObjectKeyUtilsPhotoTest {
 
     @Test
     void twoPhotosOnTheSameDay_getDifferentKeys() {
-        String first = ObjectKeyUtils.generatePhoto(StorageFolder.FOTOS, "IMG_0001.JPG");
-        String second = ObjectKeyUtils.generatePhoto(StorageFolder.FOTOS, "IMG_0001.JPG");
+        String first = ObjectKeyUtils.generatePhoto(StorageFolder.PHOTOS, "IMG_0001.JPG");
+        String second = ObjectKeyUtils.generatePhoto(StorageFolder.PHOTOS, "IMG_0001.JPG");
 
         assertThat(first).isNotEqualTo(second);
-        assertThat(first).startsWith(StorageFolder.FOTOS.prefix()).endsWith(".jpg");
+        assertThat(first).startsWith(StorageFolder.PHOTOS.prefix()).endsWith(".jpg");
     }
 
     /* A extensão vem do nome enviado pelo cliente: nada de barra ou ponto entra na chave. */
     @Test
     void extensionWithPathCharacters_fallsBackToJpg() {
-        String key = ObjectKeyUtils.generatePhoto(StorageFolder.FOTOS, "foto.jpg/../../relatorios/x");
+        String key = ObjectKeyUtils.generatePhoto(StorageFolder.PHOTOS, "foto.jpg/../../relatorios/x");
 
         assertThat(key).endsWith(".jpg").doesNotContain("..").doesNotContain("relatorios");
     }

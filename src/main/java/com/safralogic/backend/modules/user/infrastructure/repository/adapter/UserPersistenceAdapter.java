@@ -34,9 +34,12 @@ public class UserPersistenceAdapter implements UserSavePort, UserUpdateEmailPort
             log.info("Usuario salvo no banco com sucesso: keycloakId={}", user.getKeycloakId());
             return mapper.toDomain(savedEntity);
         } catch (DataAccessException e) {
-            log.error("Erro ao salvar usuario no banco: keycloakId={}, erro={}", user.getKeycloakId(), e.getMessage(),
-                    e);
-            throw new UserBusinessException(UserErrorCode.USER_CREATION_FAILED, "Erro ao salvar usuário", user.getEmail(), e);
+            // A mensagem do PostgreSQL traz o valor da chave ("Key (user_email)=(...)"): não vai ao log nem à
+            // exceção (o handler registra a causa em WARN). A pilha completa fica só em DEBUG.
+            log.error("Erro ao salvar usuario no banco: keycloakId={}, causa={}", user.getKeycloakId(),
+                    e.getClass().getSimpleName());
+            log.debug("Detalhe do erro ao salvar usuario no banco: keycloakId={}", user.getKeycloakId(), e);
+            throw new UserBusinessException(UserErrorCode.USER_SAVE_FAILED, "Erro ao salvar usuário", user.getEmail());
         }
     }
 
@@ -47,8 +50,9 @@ public class UserPersistenceAdapter implements UserSavePort, UserUpdateEmailPort
             userRepository.updateEmail(id, email);
             log.info("Email atualizado no banco com sucesso: id={}", id);
         } catch (DataAccessException e) {
-            log.error("Erro ao atualizar email no banco: id={}, erro={}", id, e.getMessage(), e);
-            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao atualizar email do usuário", email, e);
+            log.error("Erro ao atualizar email no banco: id={}, causa={}", id, e.getClass().getSimpleName());
+            log.debug("Detalhe do erro ao atualizar email no banco: id={}", id, e);
+            throw new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "Erro ao atualizar email do usuário", email);
         }
     }
 }

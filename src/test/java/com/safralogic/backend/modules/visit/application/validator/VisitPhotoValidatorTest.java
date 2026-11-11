@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
 
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
@@ -25,29 +24,18 @@ class VisitPhotoValidatorTest {
 
     private final VisitPhotoValidator validator = new VisitPhotoValidator();
 
-    private static MockMultipartFile file(String contentType, byte[] bytes) {
-        return new MockMultipartFile("file", "foto.bin", contentType, bytes);
+    @Test
+    void validate_jpegPngOrWebpSignature_returnsTheDetectedFormat() {
+        assertThat(validator.validate(JPEG)).isEqualTo(VisitPhotoFormat.JPEG);
+        assertThat(validator.validate(PNG)).isEqualTo(VisitPhotoFormat.PNG);
+        assertThat(validator.validate(WEBP)).isEqualTo(VisitPhotoFormat.WEBP);
     }
 
     @Test
-    void acceptsJpegPngAndWebp_byTheirSignature() {
-        assertThat(validator.validate(file("image/jpeg", JPEG))).isEqualTo(VisitPhotoFormat.JPEG);
-        assertThat(validator.validate(file("image/png", PNG))).isEqualTo(VisitPhotoFormat.PNG);
-        assertThat(validator.validate(file("image/webp", WEBP))).isEqualTo(VisitPhotoFormat.WEBP);
-    }
-
-    @Test
-    void ignoresTheClientContentType_whenTheBytesAreAnImage() {
-        // O app pode mandar a parte sem Content-Type ou como octet-stream.
-        assertThat(validator.validate(file(null, JPEG))).isEqualTo(VisitPhotoFormat.JPEG);
-        assertThat(validator.validate(file("application/octet-stream", PNG))).isEqualTo(VisitPhotoFormat.PNG);
-    }
-
-    @Test
-    void rejectsHtmlDeclaredAsImage() {
+    void validate_htmlContent_refusesAsInvalidFileType() {
         byte[] html = "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8);
 
-        assertThatThrownBy(() -> validator.validate(file("image/jpeg", html)))
+        assertThatThrownBy(() -> validator.validate(html))
                 .isInstanceOfSatisfying(VisitBusinessException.class, e -> {
                     assertThat(e.getVisitErrorCode()).isEqualTo(VisitErrorCode.VISIT_PHOTO_INVALID_FILE_TYPE);
                     assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -55,30 +43,30 @@ class VisitPhotoValidatorTest {
     }
 
     @Test
-    void rejectsFormatsTheClientsDoNotSend() {
+    void validate_gifOrRiffWaveContent_refuses() {
         byte[] gif = { 'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0 };
         byte[] riffWave = { 'R', 'I', 'F', 'F', 1, 2, 3, 4, 'W', 'A', 'V', 'E' };
 
-        assertThatThrownBy(() -> validator.validate(file("image/gif", gif))).isInstanceOf(VisitBusinessException.class);
-        assertThatThrownBy(() -> validator.validate(file("image/webp", riffWave))).isInstanceOf(VisitBusinessException.class);
+        assertThatThrownBy(() -> validator.validate(gif)).isInstanceOf(VisitBusinessException.class);
+        assertThatThrownBy(() -> validator.validate(riffWave)).isInstanceOf(VisitBusinessException.class);
     }
 
     @Test
-    void rejectsAnEmptyFile() {
-        assertThatThrownBy(() -> validator.validate(file("image/jpeg", new byte[0])))
+    void validate_emptyContent_refuses() {
+        assertThatThrownBy(() -> validator.validate(new byte[0]))
                 .isInstanceOfSatisfying(VisitBusinessException.class,
                         e -> assertThat(e.getVisitErrorCode()).isEqualTo(VisitErrorCode.VISIT_PHOTO_INVALID_FILE_TYPE));
     }
 
     @Test
-    void acceptsUpToTenMegabytes_andRejectsAbove_with413() {
+    void validate_contentAboveTenMegabytes_refusesWith413() {
         byte[] atLimit = new byte[10 * 1024 * 1024];
         System.arraycopy(JPEG, 0, atLimit, 0, JPEG.length);
         byte[] aboveLimit = new byte[10 * 1024 * 1024 + 1];
         System.arraycopy(JPEG, 0, aboveLimit, 0, JPEG.length);
 
-        assertThat(validator.validate(file("image/jpeg", atLimit))).isEqualTo(VisitPhotoFormat.JPEG);
-        assertThatThrownBy(() -> validator.validate(file("image/jpeg", aboveLimit)))
+        assertThat(validator.validate(atLimit)).isEqualTo(VisitPhotoFormat.JPEG);
+        assertThatThrownBy(() -> validator.validate(aboveLimit))
                 .isInstanceOfSatisfying(VisitBusinessException.class, e -> {
                     assertThat(e.getVisitErrorCode()).isEqualTo(VisitErrorCode.VISIT_PHOTO_TOO_LARGE);
                     assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);

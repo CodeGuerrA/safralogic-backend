@@ -75,6 +75,9 @@ public class OpenMeteoGeocodingAdapter implements GeocodingPort {
             }
 
             return response.results().stream()
+                    // Sem latitude ou longitude a candidata não serve: o double primitivo viraria (0, 0),
+                    // um ponto no Golfo da Guiné, e a previsão viria de lá.
+                    .filter(result -> result.latitude() != null && result.longitude() != null)
                     .filter(result -> targetState.get().getFullName().equalsIgnoreCase(result.admin1()))
                     .findFirst()
                     .map(result -> new Coordinates(result.latitude(), result.longitude()));

@@ -4,7 +4,6 @@ import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +17,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculation
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationSavePort;
 import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.SoilCalculationRepository;
 import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.mapper.SoilCalculationPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
@@ -58,8 +60,10 @@ public class SoilCalculationPersistenceAdapter implements SoilCalculationSavePor
     }
 
     @Override
-    public Page<SoilCalculation> listByField(Long fieldId, Pageable pageable) {
-        return repository.findAllByFieldIdOrderByCreatedAtDesc(fieldId, pageable).map(mapper::toDomainEntity);
+    public PageResult<SoilCalculation> listByField(Long fieldId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
+        return SpringPages.toResult(
+                repository.findAllByFieldIdOrderByCreatedAtDesc(fieldId, pageable).map(mapper::toDomainEntity));
     }
 
     @Override

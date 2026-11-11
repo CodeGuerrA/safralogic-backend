@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -24,8 +23,12 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSaveP
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.util.BrazilDateTime;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
 import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
@@ -68,6 +71,13 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
+    @Transactional
+    public boolean claimForExtraction(Long soilAnalysisId) {
+        return repository.updateStatusUnlessAlready(soilAnalysisId, ExtractionStatus.PENDING,
+                BrazilDateTime.nowDateTime()) == 1;
+    }
+
+    @Override
     public Optional<SoilAnalysis> findByObjectKey(String objectKey) {
         try {
             return repository.findFirstByObjectKey(objectKey).map(mapper::toDomainEntity);
@@ -103,10 +113,11 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
-    public Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable) {
+    public PageResult<SoilAnalysis> listByCycle(Long cycleId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando análises de solo por ciclo: cycleId={}", cycleId);
         try {
-            return repository.findAllByCycleId(cycleId, pageable).map(mapper::toDomainEntity);
+            return SpringPages.toResult(repository.findAllByCycleId(cycleId, pageable).map(mapper::toDomainEntity));
         } catch (Exception e) {
             log.error("Erro ao listar análises de solo por ciclo: cycleId={}", cycleId, e);
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
@@ -115,8 +126,10 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
-    public Page<SoilAnalysis> listByCycleOrLinkedField(Long cycleId, Long fieldId, Pageable pageable) {
-        return repository.findAllByCycleIdOrLinkedFieldId(cycleId, fieldId, pageable).map(mapper::toDomainEntity);
+    public PageResult<SoilAnalysis> listByCycleOrLinkedField(Long cycleId, Long fieldId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
+        return SpringPages.toResult(
+                repository.findAllByCycleIdOrLinkedFieldId(cycleId, fieldId, pageable).map(mapper::toDomainEntity));
     }
 
     @Override
@@ -138,10 +151,11 @@ public class SoilAnalysisPersistenceAdapter
     public void delete(Long id) {
         log.debug("Deletando análise de solo do banco: id={}", id);
         try {
-            // Lápides antes da exclusão, na mesma transação: o laudo e as camadas dele (que a exclusão deixa
-            // órfãs) saem do app. Com o laudo apagado o feed não entrega mais as camadas dele.
+            // Lápides antes da exclusão, na mesma transação: o laudo e as camadas dele saem do app. Com o laudo apagado o feed não entrega mais as camadas dele.
             syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS_LAYER, layerRepository.findIdsBySoilAnalysisId(id));
             syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS, List.of(id));
+            // As camadas saem na mesma transação: não há chave estrangeira e elas ficariam órfãs no banco.
+            layerRepository.deleteAllBySoilAnalysisId(id);
             repository.deleteById(id);
             // Sem o flush a falha só apareceria no commit, fora deste try, e perderia o erro de negócio de antes.
             repository.flush();

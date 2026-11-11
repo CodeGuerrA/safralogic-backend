@@ -58,8 +58,8 @@ public class UserJpaEntity {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
-    // updatable=false: o createdAt é definido uma vez no @PrePersist e nunca mais
-    // alterado.
+    // O createdAt é definido uma vez no @PrePersist. A coluna não tem updatable=false: só o código
+    // garante que ele não muda.
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

@@ -29,7 +29,7 @@ public class KeycloakIdentityProviderAdapter implements IdentityProviderPort {
 
     @Override
     public IdentityProviderCreationResponse createUser(IdentityProviderCreationRequest request) {
-        log.info("Adapter: Criando usuario no identity provider: username={}", request.username());
+        log.debug("Adapter: Criando usuario no identity provider: username={}", request.username());
         KeycloakUserCreationRequest keycloakRequest = new KeycloakUserCreationRequest(
                 request.username(), request.email(), request.firstName(), request.lastName());
         KeycloakUserResponse keycloakResponse = keycloakUserCreator.createKeycloakUser(keycloakRequest);
@@ -42,6 +42,13 @@ public class KeycloakIdentityProviderAdapter implements IdentityProviderPort {
         log.info("Adapter: Desativando usuario no identity provider: userId={}", userId);
         keycloakUserDeleter.deactivateUser(userId);
         log.info("Adapter: Usuario desativado no identity provider: userId={}", userId);
+    }
+
+    @Override
+    public void deleteUser(String userId) {
+        log.info("Adapter: Apagando usuario no identity provider: userId={}", userId);
+        keycloakUserDeleter.deleteUser(userId);
+        log.info("Adapter: Usuario apagado no identity provider: userId={}", userId);
     }
 
     @Override

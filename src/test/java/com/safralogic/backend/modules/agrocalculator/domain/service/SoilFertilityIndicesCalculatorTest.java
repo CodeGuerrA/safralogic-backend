@@ -7,11 +7,11 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AluminumSaturationClass;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SodiumSaturationClass;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilFertilityIndices;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
@@ -220,14 +220,14 @@ class SoilFertilityIndicesCalculatorTest {
     }
 
     @Test
-    void calculate_zeroTotalCec_lancaBusinessException() {
+    void calculate_zeroTotalCec_throwsInputException() {
         SoilSample emptySample = new SoilSample(
                 BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                 null, BigDecimal.ZERO, BigDecimal.ZERO, CationUnit.CMOLC_DM3);
 
         assertThatThrownBy(() -> calculator.calculate(emptySample))
-                .isInstanceOf(AgroCalculationBusinessException.class)
-                .extracting("agroCalculationErrorCode")
+                .isInstanceOf(AgroCalculationInputException.class)
+                .extracting("errorCode")
                 .isEqualTo(AgroCalculationErrorCode.AGRO_CALCULATION_ZERO_TOTAL_CEC);
     }
 }

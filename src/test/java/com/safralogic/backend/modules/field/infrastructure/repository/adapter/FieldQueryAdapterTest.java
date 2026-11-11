@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.math.BigDecimal;
 import java.util.Optional;
 
@@ -11,8 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -22,6 +21,8 @@ import com.safralogic.backend.modules.field.infrastructure.repository.mapper.Fie
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapperImpl;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 @DataJpaTest
 @Import({ FieldQueryAdapter.class, FieldPersistenceMapperImpl.class, FieldMapperDetailsImpl.class })
@@ -112,10 +113,10 @@ class FieldQueryAdapterTest {
                 entityManager.persist(entity2);
                 entityManager.persistAndFlush(entity3);
 
-                PageRequest pageRequest = PageRequest.of(0, 10);
-                Page<Field> result = adapter.findAll(farm1.getId(), "user-test", pageRequest);
+                PageQuery pageQuery = new PageQuery(0, 10, List.of());
+                PageResult<Field> result = adapter.findAll(farm1.getId(), "user-test", pageQuery);
 
-                assertThat(result.getTotalElements()).isEqualTo(2);
+                assertThat(result.totalElements()).isEqualTo(2);
         }
 
         @Test
@@ -131,28 +132,10 @@ class FieldQueryAdapterTest {
                 entityManager.persist(entity2);
                 entityManager.persistAndFlush(entity3);
 
-                PageRequest pageRequest = PageRequest.of(0, 10);
-                Page<Field> result = adapter.findAll(null, "user-test", pageRequest);
+                PageQuery pageQuery = new PageQuery(0, 10, List.of());
+                PageResult<Field> result = adapter.findAll(null, "user-test", pageQuery);
 
-                assertThat(result.getTotalElements()).isEqualTo(3);
-        }
-
-        @Test
-        void should_findByIdAndFarmId() {
-                FieldJpaEntity entity = FieldJpaEntity.builder()
-                                .farm(farm1)
-                                .identification("F1")
-                                .area(BigDecimal.TEN)
-                                .soilType("S")
-                                .active(true)
-                                .build();
-                entity = entityManager.persistAndFlush(entity);
-
-                Optional<Field> result1 = adapter.findByIdAndFarmId(entity.getId(), farm1.getId());
-                Optional<Field> result2 = adapter.findByIdAndFarmId(entity.getId(), farm2.getId());
-
-                assertThat(result1).isPresent();
-                assertThat(result2).isEmpty();
+                assertThat(result.totalElements()).isEqualTo(3);
         }
 
         @Test

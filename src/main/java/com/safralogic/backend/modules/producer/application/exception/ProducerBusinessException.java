@@ -14,7 +14,6 @@ import lombok.Getter;
 @Getter
 public class ProducerBusinessException extends BusinessException {
 
-    private static final String METADATA_IDENTIFIER = "identifier";
     private final ProducerErrorCode producerErrorCode;
     private final String identifier;
 
@@ -57,8 +56,6 @@ public class ProducerBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.producerErrorCode = errorCode;
         this.identifier = identifier;
-        if (identifier != null)
-            addMetadata(METADATA_IDENTIFIER, identifier);
     }
 
     /**
@@ -80,7 +77,5 @@ public class ProducerBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.producerErrorCode = errorCode;
         this.identifier = identifier;
-        if (identifier != null)
-            addMetadata(METADATA_IDENTIFIER, identifier);
     }
 }

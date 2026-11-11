@@ -82,11 +82,12 @@ class UserInfrastructureIntegrationTest {
 
         String newEmail = "novo.email@email.com";
 
+        // O fluxo real lê o usuário (fica no cache da transação) antes de trocar o e-mail e relê depois, sem
+        // limpar o cache à mão: o e-mail novo tem de aparecer nessa releitura.
+        queryAdapter.findByKeycloakId(user.getKeycloakId());
+
         // Act
         persistenceAdapter.updateEmail(user.getKeycloakId(), newEmail);
-
-        entityManager.flush();
-        entityManager.clear();
 
         Optional<User> found = queryAdapter.findByKeycloakId(user.getKeycloakId());
 

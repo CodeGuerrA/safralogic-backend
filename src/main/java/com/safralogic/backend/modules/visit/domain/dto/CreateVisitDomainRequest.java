@@ -14,30 +14,30 @@ import java.util.UUID;
  */
 public record CreateVisitDomainRequest(
         Long fieldId,
-        String usuarioId,
+        String userId,
         String title,
         LocalDate date,
-        String diagnostico,
-        String atividades,
-        String proximasEtapas,
+        String diagnosis,
+        String activities,
+        String nextSteps,
         List<DiagnosticItemDomainRequest> diagnosticItems,
         UUID clientRequestId,
         Long cycleId,
         Instant startedAt) {
 
     /** Criação com identificador de envio, sem safra nem hora do campo. */
-    public CreateVisitDomainRequest(Long fieldId, String usuarioId, String title, LocalDate date,
-            String diagnostico, String atividades, String proximasEtapas,
+    public CreateVisitDomainRequest(Long fieldId, String userId, String title, LocalDate date,
+            String diagnosis, String activities, String nextSteps,
             List<DiagnosticItemDomainRequest> diagnosticItems, UUID clientRequestId) {
-        this(fieldId, usuarioId, title, date, diagnostico, atividades, proximasEtapas, diagnosticItems,
+        this(fieldId, userId, title, date, diagnosis, activities, nextSteps, diagnosticItems,
                 clientRequestId, null, null);
     }
 
     /** Criação sem identificador de envio (cliente web). */
-    public CreateVisitDomainRequest(Long fieldId, String usuarioId, String title, LocalDate date,
-            String diagnostico, String atividades, String proximasEtapas,
+    public CreateVisitDomainRequest(Long fieldId, String userId, String title, LocalDate date,
+            String diagnosis, String activities, String nextSteps,
             List<DiagnosticItemDomainRequest> diagnosticItems) {
-        this(fieldId, usuarioId, title, date, diagnostico, atividades, proximasEtapas, diagnosticItems, null, null,
+        this(fieldId, userId, title, date, diagnosis, activities, nextSteps, diagnosticItems, null, null,
                 null);
     }
 }

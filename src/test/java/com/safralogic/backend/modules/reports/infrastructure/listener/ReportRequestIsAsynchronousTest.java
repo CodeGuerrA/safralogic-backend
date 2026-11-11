@@ -23,8 +23,8 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
-import com.safralogic.backend.modules.reports.application.service.GerarPdf;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
+import com.safralogic.backend.modules.reports.application.service.ReportAccessChecker;
 import com.safralogic.backend.modules.reports.application.service.ReportGenerationJob;
 import com.safralogic.backend.modules.reports.application.service.RequestReportService;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
@@ -53,7 +53,7 @@ class ReportRequestIsAsynchronousTest {
 
     @Autowired private RequestReportService service;
 
-    @MockitoBean private GerarPdf gerarPdf;
+    @MockitoBean private ReportAccessChecker accessChecker;
     @MockitoBean private ReportSavePort savePort;
     @MockitoBean private ReportReplayPort replayPort;
     // Devolve 0: aqui se mede só a fila do pool, não o teto por pessoa (RequestReportServiceTest).
@@ -63,7 +63,7 @@ class ReportRequestIsAsynchronousTest {
     private final CountDownLatch releaseJobs = new CountDownLatch(1);
     private final AtomicLong ids = new AtomicLong();
 
-    private final ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(2L))
+    private final GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(2L))
             .type(ReportType.VISIT).build();
 
     @BeforeEach

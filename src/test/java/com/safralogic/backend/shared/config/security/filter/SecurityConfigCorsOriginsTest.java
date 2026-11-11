@@ -15,7 +15,8 @@ import org.springframework.web.cors.CorsConfigurationSource;
 
 /**
  * As origens do CORS vêm da propriedade safralogic.cors.allowed-origins (variável CORS_ALLOWED_ORIGINS),
- * lida pelo SecurityConfig real. O padrão tem de continuar sendo a lista fixa de antes.
+ * lida pelo SecurityConfig real. Sem a variável nenhuma origem passa: as de desenvolvimento ficam no
+ * docker-compose.yml, que é a stack local, e não no arquivo que vai para o servidor.
  */
 class SecurityConfigCorsOriginsTest {
 
@@ -38,17 +39,11 @@ class SecurityConfigCorsOriginsTest {
         private CorsConfigurationSource source;
 
         @Test
-        void defaultList_allowsEveryLocalDevelopmentOrigin() {
+        void withoutTheVariable_noOriginIsAllowed_notEvenTheLocalDevelopmentOnes() {
             for (String origin : new String[] { "http://localhost:5173", "http://localhost:3000",
-                    "http://localhost:5500", "http://localhost:5501", "http://127.0.0.1:5501",
-                    "http://127.0.0.1:5500" }) {
-                assertThat(allowedOriginFor(source, origin)).as(origin).isEqualTo(origin);
+                    "http://127.0.0.1:5500", "https://app.exemplo.com" }) {
+                assertThat(allowedOriginFor(source, origin)).as(origin).isNull();
             }
-        }
-
-        @Test
-        void defaultList_rejectsOriginOutsideTheList() {
-            assertThat(allowedOriginFor(source, "https://app.exemplo.com")).isNull();
         }
     }
 

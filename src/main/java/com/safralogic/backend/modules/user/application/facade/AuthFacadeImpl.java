@@ -113,9 +113,12 @@ public class AuthFacadeImpl implements AuthFacade {
         var user = userFindPort.findByEmail(email)
                 .orElseThrow(
                         () -> new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, 
-                                "Usuário não encontrado com email: " + email, email));
+                                "Usuário não encontrado para a recuperação de senha", email));
 
         userPermanentPasswordService.setPermanentPassword(user.getKeycloakId(), newPassword);
+
+        // Só depois de o Keycloak aceitar a senha: se ele recusar (política do realm), o código segue valendo.
+        passwordRecoveryValidationService.consume(email);
     }
 
     @Override

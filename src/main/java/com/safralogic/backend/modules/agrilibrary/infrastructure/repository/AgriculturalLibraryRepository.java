@@ -48,16 +48,10 @@ public interface AgriculturalLibraryRepository extends JpaRepository<Agricultura
                         @Param("name") String name,
                         Pageable pageable);
 
-        /**
-         * Recupera o ID de um item da biblioteca agrícola buscando pelo seu nome exato.
-         * Garante o isolamento de dados validando o userId.
-         *
-         * @param name   O nome do item a ser buscado.
-         * @param userId O ID do usuário dono do dado.
-         * @return Um Optional contendo o ID se encontrado.
-         */
-        @Query("SELECT a.id FROM AgriculturalLibraryJpaEntity a WHERE a.name = :name AND a.userId = :userId")
-        Optional<Long> findIdByNameAndUserId(@Param("name") String name, @Param("userId") String userId);
+        /** Só itens ativos (@SQLRestriction), do usuário, sem diferenciar maiúsculas. */
+        boolean existsByUserIdAndNameIgnoreCase(String userId, String name);
+
+        boolean existsByUserIdAndNameIgnoreCaseAndIdNot(String userId, String name, Long id);
 
         @Query("SELECT a FROM AgriculturalLibraryJpaEntity a WHERE a.name = :name AND a.userId = :userId")
         Optional<AgriculturalLibraryJpaEntity> findByNameAndUserId(@Param("name") String name, @Param("userId") String userId);

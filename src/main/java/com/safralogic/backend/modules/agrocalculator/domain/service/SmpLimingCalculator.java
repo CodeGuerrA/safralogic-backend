@@ -12,12 +12,12 @@ import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CorrectionCosts;
@@ -98,12 +98,12 @@ public class SmpLimingCalculator {
         BigDecimal prnt = request.limestonePrnt();
 
         if (smp == null || target == null) {
-            throw new AgroCalculationBusinessException(
+            throw new AgroCalculationInputException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                     "Índice SMP e pH desejado são obrigatórios");
         }
         if (prnt == null || prnt.signum() <= 0) {
-            throw new AgroCalculationBusinessException(
+            throw new AgroCalculationInputException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
                     "O PRNT do calcário deve ser maior que zero");
         }
@@ -189,7 +189,7 @@ public class SmpLimingCalculator {
 
     private static void requireNotNegative(BigDecimal value, String message) {
         if (value != null && value.signum() < 0) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
                     message + value);
         }
     }
@@ -257,7 +257,7 @@ public class SmpLimingCalculator {
         String key = tableRow.toPlainString();
         BigDecimal[] row = SMP_TABLE.get(key);
         if (row == null) {
-            throw new AgroCalculationBusinessException(
+            throw new AgroCalculationInputException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
                     "Índice SMP fora da tabela: " + smp);
         }

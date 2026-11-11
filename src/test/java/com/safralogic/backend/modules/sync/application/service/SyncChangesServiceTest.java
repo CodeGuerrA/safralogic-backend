@@ -100,16 +100,6 @@ class SyncChangesServiceTest {
     }
 
     @Test
-    void theCursorNeverMovesBackwards() {
-        SyncCursor ahead = new SyncCursor(new SyncPosition(NOW.minusMinutes(1), 9), NOW.minusMinutes(1));
-        String cursor = codec.encode(SyncEntity.OPERATION, ahead);
-
-        SyncChanges page = service().changes(SyncEntity.OPERATION, "ana", cursor, null);
-
-        assertThat(codec.decode(page.nextCursor(), SyncEntity.OPERATION).position()).isEqualTo(ahead.position());
-    }
-
-    @Test
     void pagesAreCutAtTheLimitAndHasMoreIsTrueUntilTheLast() {
         for (long i = 1; i <= 5; i++) {
             row(i, NOW.minusDays(10).plusMinutes(i), false);

@@ -2,11 +2,10 @@ package com.safralogic.backend.modules.farm.domain.port;
 
 import java.util.List;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-
 import com.safralogic.backend.modules.farm.domain.dto.response.FarmResponseDetails;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 /**
  * PORT DE LISTAGEM: Define o contrato para listar fazendas por produtor com
@@ -21,10 +20,10 @@ public interface FarmListPort {
      * Lista todas as fazendas ativas de um produtor com paginação.
      *
      * @param producerId ID do produtor dono das fazendas
-     * @param pageable   parâmetros de paginação
+     * @param pageQuery parâmetros de paginação
      * @return página de fazendas
      */
-    Page<Farm> listAll(Long producerId, String userId, Pageable pageable);
+    PageResult<Farm> listAll(Long producerId, String userId, PageQuery pageQuery);
 
     List<FarmResponseDetails> findByUserId(String userId);
 }

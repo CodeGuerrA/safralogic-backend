@@ -11,7 +11,6 @@ import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
 import com.safralogic.backend.modules.user.domain.service.EmailNormalizer;
-import com.safralogic.backend.shared.util.DocumentHashingUtil;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,14 +53,14 @@ public class UpdateProducerService {
          * estouraria e hash("") gravaria o hash de string vazia por cima do
          * documento real -- perda silenciosa de dado.
          */
-        boolean documentoInformado = request.document() != null && !request.document().isBlank();
-        String hashedDocument = documentoInformado
+        boolean documentProvided = request.document() != null && !request.document().isBlank();
+        String hashedDocument = documentProvided
                 ? documentHashingUtil.hash(request.document())
                 : producer.getDocument();
 
         emailUpdateValidator.validate(producer, request.email());
         // Revalidar um documento que não mudou o compararia consigo mesmo.
-        if (documentoInformado) {
+        if (documentProvided) {
             documentUpdateValidator.validate(producer, hashedDocument);
         }
 
@@ -70,7 +69,7 @@ public class UpdateProducerService {
                 EmailNormalizer.normalize(request.email()),
                 request.whatsapp(),
                 hashedDocument,
-                documentoInformado ? request.documentType() : producer.getDocumentType());
+                documentProvided ? request.documentType() : producer.getDocumentType());
 
         Producer updatedProducer = updatePort.update(producer);
 

@@ -18,7 +18,7 @@ import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
 
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.SimpleAgroTools;
-import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgrofitTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.RespondeAgroApiTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.operation.OperationTools;
@@ -139,14 +139,38 @@ public class AiConfig {
                                 .build();
         }
 
+        /**
+         * Agentes de escrita e consulta do chat, um por assunto, cada um com SÓ as ferramentas do seu
+         * worker (menor privilégio, OWASP LLM01/LLM06). Antes um único agente carregava as cinco
+         * classes de ferramentas: texto injetado no fluxo de um worker (por exemplo, no laudo lido)
+         * alcançava a ferramenta de criar produtor ou de reagendar operação.
+         */
         @Bean
-        public ChatClient toolsAgent(
-                        ChatClient.Builder builder,
-                        ProducerTools producerTools,
-                        FarmTools farmTools,
-                        FieldTools fieldTools,
-                        OperationTools operationTools,
-                        SoilAnalysisTools soilAnalysisTools) {
+        public ChatClient producerAgent(ChatClient.Builder builder, ProducerTools producerTools) {
+                return toolsAgent(builder, producerTools);
+        }
+
+        @Bean
+        public ChatClient farmAgent(ChatClient.Builder builder, FarmTools farmTools) {
+                return toolsAgent(builder, farmTools);
+        }
+
+        @Bean
+        public ChatClient fieldAgent(ChatClient.Builder builder, FieldTools fieldTools) {
+                return toolsAgent(builder, fieldTools);
+        }
+
+        @Bean
+        public ChatClient operationAgent(ChatClient.Builder builder, OperationTools operationTools) {
+                return toolsAgent(builder, operationTools);
+        }
+
+        @Bean
+        public ChatClient soilAnalysisAgent(ChatClient.Builder builder, SoilAnalysisTools soilAnalysisTools) {
+                return toolsAgent(builder, soilAnalysisTools);
+        }
+
+        private ChatClient toolsAgent(ChatClient.Builder builder, Object tools) {
                 return builder
                                 .defaultSystem(
                                                 """
@@ -172,8 +196,7 @@ public class AiConfig {
                                                 .temperature(0.0)
                                                 .maxTokens(4096)
                                                 .build())
-                                .defaultTools(producerTools, farmTools, fieldTools, operationTools,
-                                                soilAnalysisTools)
+                                .defaultTools(tools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
         }

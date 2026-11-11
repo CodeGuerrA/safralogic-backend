@@ -14,7 +14,7 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
 /**
  * Escrita de PDF com paginação automática, compartilhada pelos relatórios (visita,
- * safra) e pelo documento do cálculo (CALC-11). Saiu de dentro do GerarPdf para o
+ * safra) e pelo documento do cálculo (CALC-11). Saiu de dentro do ReportPdfBuilder (então GerarPdf) para o
  * segundo documento não copiar a quebra de linha, a paginação e o saneamento de
  * caracteres. Fontes Liberation embutidas (Type0), então acentos saem certos.
  */

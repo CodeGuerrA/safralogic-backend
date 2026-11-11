@@ -7,13 +7,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.application.exception.ReportNotAvailableException;
 import com.safralogic.backend.modules.reports.application.service.RequestReportService;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.port.ReportFindPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportListPort;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,7 +28,7 @@ public class ReportModuleFacadeImpl implements ReportModuleFacade {
     private final StorageReadPort storageReadPort;
 
     @Override
-    public Report request(ReportRequestDTO request, String userId, String userName) {
+    public Report request(GenerateReportDomainRequest request, String userId, String userName) {
         return requestReportService.request(request, userId, userName);
     }
 
@@ -44,7 +45,7 @@ public class ReportModuleFacadeImpl implements ReportModuleFacade {
 
     @Override
     public Page<Report> listOwned(String userId, Pageable pageable) {
-        return reportListPort.listByOwner(userId, pageable);
+        return SpringPages.toPage(reportListPort.listByOwner(userId, SpringPages.toQuery(pageable)), pageable);
     }
 
     @Override

@@ -1,18 +1,15 @@
 package com.safralogic.backend.modules.ai.application.worker.registration;
 
-import java.util.UUID;
-
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.ai.application.service.FlowStateService;
+import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Sinks;
 
 @Component
 public class ProducerWorker {
@@ -131,39 +128,25 @@ public class ProducerWorker {
       """;
 
   private final ChatClient toolsAgent;
-  private final FlowStateService flowStateService;
   private final ToolCallEventBus toolCallEventBus;
 
   public ProducerWorker(
-      @Qualifier("toolsAgent") ChatClient toolsAgent,
-      FlowStateService flowStateService,
+      @Qualifier("producerAgent") ChatClient toolsAgent,
       ToolCallEventBus toolCallEventBus) {
     this.toolsAgent = toolsAgent;
-    this.flowStateService = flowStateService;
     this.toolCallEventBus = toolCallEventBus;
   }
 
   public Flux<String> guide(String userMessage, String userId) {
     String prompt = SYSTEM_PROMPT;
-    String requestId = UUID.randomUUID().toString();
-    Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
-    toolCallEventBus.register(requestId, toolEvents);
-
-    Flux<String> textStream = toolsAgent.prompt()
-        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
-        .system(prompt)
-        .user(userMessage)
-        .toolContext(ExtractUtils.toolContext(requestId, userId))
-        .stream()
-        .content()
-        .doOnNext(chunk -> {
-          if (chunk.contains("cadastrado com sucesso")) {
-            flowStateService.clearFlow(userId);
-          }
-        })
-        .doFinally(sig -> toolCallEventBus.complete(requestId))
-        .onErrorResume(e -> Flux.just("Erro ao processar cadastro: " + e.getMessage()));
-
-    return Flux.merge(toolEvents.asFlux(), textStream);
+    return toolCallEventBus.streamWithToolEvents(
+        requestId -> toolsAgent.prompt()
+            .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
+            .system(prompt)
+            .user(userMessage)
+            .toolContext(ExtractUtils.toolContext(requestId, userId))
+            .stream()
+            .content(),
+        e -> UserFacingError.of("Erro ao processar cadastro", e));
   }
 }

@@ -18,7 +18,6 @@ import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducer
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
-import com.safralogic.backend.shared.util.DocumentHashingUtil;
 
 /**
  * Testes unitários para o serviço {@link CreateProducerService}.

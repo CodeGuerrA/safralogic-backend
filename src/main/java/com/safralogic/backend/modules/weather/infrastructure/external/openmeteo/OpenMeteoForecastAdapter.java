@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.weather.infrastructure.external.openmeteo
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,7 +51,7 @@ public class OpenMeteoForecastAdapter implements WeatherForecastPort {
 
     @Override
     public Optional<List<DailyForecast>> findForecast(Coordinates coordinates) {
-        return fetch(coordinates).map(this::extractAllDays).filter(days -> !days.isEmpty());
+        return fetch(coordinates).flatMap(this::extractAllDays).filter(days -> !days.isEmpty());
     }
 
     private Optional<OpenMeteoForecastResponse> fetch(Coordinates coordinates) {
@@ -77,14 +78,20 @@ public class OpenMeteoForecastAdapter implements WeatherForecastPort {
         }
     }
 
-    private List<DailyForecast> extractAllDays(OpenMeteoForecastResponse response) {
+    /** Vazio quando o provedor mandou uma data que não é ISO: resposta que não dá para ler é falha do provedor. */
+    private Optional<List<DailyForecast>> extractAllDays(OpenMeteoForecastResponse response) {
         if (response.daily() == null || response.daily().time() == null) {
-            return List.of();
+            return Optional.of(List.of());
         }
-        return response.daily().time().stream()
-                .map(time -> extractDay(response, LocalDate.parse(time)))
-                .flatMap(Optional::stream)
-                .toList();
+        try {
+            return Optional.of(response.daily().time().stream()
+                    .map(time -> extractDay(response, LocalDate.parse(time)))
+                    .flatMap(Optional::stream)
+                    .toList());
+        } catch (DateTimeParseException e) {
+            log.warn("context=forecast, action=parse, result=failed, error={}", e.getMessage());
+            return Optional.empty();
+        }
     }
 
     private Optional<DailyForecast> extractDay(OpenMeteoForecastResponse response, LocalDate date) {
@@ -102,17 +109,25 @@ public class OpenMeteoForecastAdapter implements WeatherForecastPort {
                 date,
                 valueAt(daily.windSpeedMax(), index),
                 valueAt(daily.precipitationSum(), index),
-                (int) valueAt(daily.precipitationProbabilityMax(), index),
+                intAt(daily.precipitationProbabilityMax(), index),
                 valueAt(daily.humidityMean(), index),
                 valueAt(daily.temperatureMax(), index),
                 valueAt(daily.temperatureMin(), index)));
     }
 
-    /** O Open-Meteo pode devolver null numa posição quando a variável falta no modelo. */
-    private double valueAt(List<? extends Number> values, int index) {
+    /**
+     * O Open-Meteo pode devolver null numa posição, ou uma lista mais curta, quando a variável falta no
+     * modelo. Ausente continua ausente (null): virar 0.0 faria "sem dado de vento" valer "vento 0 km/h".
+     */
+    private Double valueAt(List<? extends Number> values, int index) {
         if (values == null || index >= values.size() || values.get(index) == null) {
-            return 0.0;
+            return null;
         }
         return values.get(index).doubleValue();
+    }
+
+    private Integer intAt(List<? extends Number> values, int index) {
+        Double value = valueAt(values, index);
+        return value == null ? null : value.intValue();
     }
 }

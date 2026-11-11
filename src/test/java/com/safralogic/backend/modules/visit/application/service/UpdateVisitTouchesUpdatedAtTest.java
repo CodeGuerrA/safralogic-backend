@@ -15,7 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
@@ -48,6 +50,7 @@ class UpdateVisitTouchesUpdatedAtTest {
     @Autowired private VisitPersistenceAdapter persistence;
     @Autowired private VisitRepository visitRepository;
     @Autowired private AgriculturalLibraryRepository libraryRepository;
+    @Autowired private PlatformTransactionManager transactionManager;
 
     @Test
     void changingOnlyTheDiagnosticItems_setsUpdatedAt() {
@@ -57,7 +60,7 @@ class UpdateVisitTouchesUpdatedAtTest {
         newLib.setUserId("ana");
         AgriculturalLibraryJpaEntity lib = libraryRepository.save(newLib);
         Visit created = persistence.save(Visit.builder().fieldId(7L).cycleId(5L).title("Visita")
-                .date(LocalDate.of(2026, 3, 21)).horaInicio(LocalTime.NOON).usuarioId("ana")
+                .date(LocalDate.of(2026, 3, 21)).startTime(LocalTime.NOON).userId("ana")
                 .status(VisitStatus.OPEN).build());
         assertThat(visitRepository.findById(created.getId()).orElseThrow().getUpdatedAt()).isNull();
 
@@ -68,15 +71,27 @@ class UpdateVisitTouchesUpdatedAtTest {
         item.setUserId("ana");
         VisitDiagnosticItemsResolver resolver = mock(VisitDiagnosticItemsResolver.class);
         when(resolver.resolve(any(), any())).thenReturn(Set.of(
-                VisitDiagnosticItem.builder().agriLibrary(item).nivel(SeverityLevel.values()[0]).build()));
+                VisitDiagnosticItem.builder().agriLibraryId(item.getId()).agriLibraryName(item.getName())
+                        .agriLibraryType(item.getType().name()).severity(SeverityLevel.values()[0]).build()));
 
         UpdateVisitService service = new UpdateVisitService(query, persistence, resolver,
                 mock(VisitPhotoSyncService.class));
         // mesmos textos de antes: só os itens mudam
-        service.execute(new UpdateVisitDomainRequest(created.getId(), created.getTitle(), null, null, null,
-                List.of(), null), "ana");
+        // O serviço manual não passa pelo proxy: a transação (exigida pela leitura travada) abre aqui.
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> service.execute(
+                new UpdateVisitDomainRequest(created.getId(), created.getTitle(), null, null, null, List.of(), null),
+                "ana"));
 
         assertThat(visitRepository.findById(created.getId()).orElseThrow().getUpdatedAt())
                 .as("updated_at depois de alterar só os itens").isNotNull();
+
+        // O item volta do banco com o que a visita mostra: id, nome e tipo da biblioteca.
+        assertThat(query.findById(created.getId()).orElseThrow().getDiagnosticItems())
+                .singleElement()
+                .satisfies(saved -> {
+                    assertThat(saved.getAgriLibraryId()).isEqualTo(lib.getId());
+                    assertThat(saved.getAgriLibraryName()).isEqualTo("Ferrugem");
+                    assertThat(saved.getAgriLibraryType()).isEqualTo("DISEASE");
+                });
     }
 }

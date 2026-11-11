@@ -18,14 +18,15 @@ public record FarmForecastResponse(
         @Schema(description = "Motivo, quando não há previsão") String reason,
         List<Day> days) {
 
+    /** Os números são nulos quando o provedor não trouxe o dado daquele dia. */
     public record Day(
             LocalDate date,
-            double windSpeedKmh,
-            double precipitationMm,
-            int precipitationProbabilityPercent,
-            double humidityPercent,
-            double maxTemperatureCelsius,
-            double minTemperatureCelsius) {
+            Double windSpeedKmh,
+            Double precipitationMm,
+            Integer precipitationProbabilityPercent,
+            Double humidityPercent,
+            Double maxTemperatureCelsius,
+            Double minTemperatureCelsius) {
 
         static Day from(DailyForecast f) {
             return new Day(f.date(), f.maxWindSpeedKmh(), f.precipitationMm(), f.precipitationProbabilityPercent(),

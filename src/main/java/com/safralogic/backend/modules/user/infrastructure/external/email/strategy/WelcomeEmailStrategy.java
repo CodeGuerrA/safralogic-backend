@@ -33,7 +33,7 @@ import lombok.RequiredArgsConstructor;
 public class WelcomeEmailStrategy implements EmailStrategy<WelcomeEmailContent> {
 
     private static final String TEMPLATE_NAME = "welcome-email";
-    private static final String SUBJECT = "Bem-vindo ao Best Whip Connect";
+    private static final String SUBJECT = "Bem-vindo ao SafraLogic";
 
     private final EmailTemplateProcessor templateProcessor;
 

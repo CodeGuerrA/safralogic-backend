@@ -8,12 +8,12 @@ import java.math.MathContext;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.BufferCapacitySource;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AluminumCalciumMagnesiumLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
@@ -177,7 +177,7 @@ public class AluminumCalciumMagnesiumLimingCalculator {
                     "Argila fora da faixa de 0 a 100%");
             return interpolated(CLAY_TABLE, a, BufferCapacitySource.CLAY, "argila", "%");
         }
-        throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
+        throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                 "Informe o P-remanescente ou a argila para estimar o Y");
     }
 
@@ -215,11 +215,11 @@ public class AluminumCalciumMagnesiumLimingCalculator {
 
     private static SoilSample requireSampleWithAluminum(SoilSample sample) {
         if (sample == null) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                     "Dado obrigatório ausente: sample");
         }
         if (sample.aluminum() == null) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                     "O método exige o alumínio trocável (Al) separado no laudo");
         }
         return sample;
@@ -227,11 +227,11 @@ public class AluminumCalciumMagnesiumLimingCalculator {
 
     private static BigDecimal requireRequiredCalciumMagnesium(BigDecimal x) {
         if (x == null) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                     "Informe o X (Ca+Mg exigido pela cultura)");
         }
         if (x.signum() <= 0 || x.compareTo(MAX_REQUIRED_CALCIUM_MAGNESIUM) > 0) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
                     "X (Ca+Mg exigido) fora da faixa de 0 a 5 cmolc/dm³: " + x);
         }
         return x;
@@ -239,11 +239,11 @@ public class AluminumCalciumMagnesiumLimingCalculator {
 
     private static BigDecimal requirePrnt(BigDecimal prnt) {
         if (prnt == null) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                     "Dado obrigatório ausente: limestonePrnt");
         }
         if (prnt.signum() <= 0) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
                     "PRNT do calcário deve ser maior que zero: " + prnt);
         }
         return prnt;
@@ -251,7 +251,7 @@ public class AluminumCalciumMagnesiumLimingCalculator {
 
     private static BigDecimal requireWithin(BigDecimal value, BigDecimal min, BigDecimal max, String message) {
         if (value.compareTo(min) < 0 || value.compareTo(max) > 0) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
                     message + ": " + value);
         }
         return value;

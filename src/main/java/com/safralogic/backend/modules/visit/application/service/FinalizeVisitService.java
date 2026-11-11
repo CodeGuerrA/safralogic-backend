@@ -3,12 +3,13 @@ package com.safralogic.backend.modules.visit.application.service;
 import java.time.Instant;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitLockPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 import com.safralogic.backend.shared.sync.ClientClock;
@@ -19,15 +20,18 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+// A leitura trava a visita e a gravação acontece na mesma transação: finalizar e editar simultâneos
+// não desfazem a gravação um do outro. A conferência de dono continua na fachada, antes daqui.
+@Transactional
 public class FinalizeVisitService {
 
-    private final VisitFindPort findPort;
+    private final VisitLockPort lockPort;
     private final VisitSavePort savePort;
 
     public Visit execute(FinalizeVisitDomainRequest request) {
         log.info("Finalizando visita: id={}", request.visitId());
 
-        Visit visit = findPort.findById(request.visitId())
+        Visit visit = lockPort.findByIdForUpdate(request.visitId())
                 .orElseThrow(() -> new VisitNotFoundException(request.visitId()));
 
         if (visit.getStatus() == VisitStatus.FINALIZED) {
@@ -41,7 +45,7 @@ public class FinalizeVisitService {
         visit.finish(ClientClock.requireNotFarFuture(request.finishedAt(), "finishedAt", Instant.now()));
 
         Visit saved = savePort.save(visit);
-        log.info("Visita finalizada: id={}, dataFim={}, horaFim={}", saved.getId(), saved.getDataFim(), saved.getHoraFim());
+        log.info("Visita finalizada: id={}, dataFim={}, horaFim={}", saved.getId(), saved.getEndDate(), saved.getEndTime());
         return saved;
     }
 }

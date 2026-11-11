@@ -22,15 +22,15 @@ services:
       KC_DB_URL_HOST: keycloak-db
       KC_DB_URL_DATABASE: keycloak
       KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak}
-      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-password}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env (veja .env.example)}
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-keycloak-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env (veja .env.example)}
       KC_HOSTNAME: "http://localhost:${KEYCLOAK_PORT:-8081}"
       KC_HTTP_ENABLED: "true"
       KC_HEALTH_ENABLED: "true"
       KC_LOG_LEVEL: "INFO,liquibase.executor.jvm.JdbcExecutor:ERROR"
     ports:
-      - "${KEYCLOAK_PORT:-8081}:8080"
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
     # service_healthy, não a forma curta: esperar o container do MySQL apenas
     # INICIAR fazia o Keycloak subir antes do banco aceitar conexão, morrer com
     # "Communications link failure" e — ao ser reiniciado depois — perder o alias
@@ -53,12 +53,12 @@ services:
     image: mysql:8.4.7
     container_name: safralogic-keycloak-db
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env (veja .env.example)}
       MYSQL_DATABASE: keycloak
       MYSQL_USER: ${KEYCLOAK_DB_USER:-keycloak}
-      MYSQL_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-password}
+      MYSQL_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env (veja .env.example)}
     ports:
-      - "${KEYCLOAK_DB_PORT:-3310}:3306"
+      - "127.0.0.1:${KEYCLOAK_DB_PORT:-3310}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -80,13 +80,13 @@ services:
     environment:
       POSTGRES_DB: safralogic
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}
     ports:
-      - "${POSTGRES_PORT:-5440}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5440}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres -d safralogic" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d safralogic" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -117,32 +117,46 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/safralogic
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       KEYCLOAK_SERVER_URL: http://keycloak:8080
       KEYCLOAK_REALM: safralogic-realm
-      KEYCLOAK_ADMIN_USER: ${KEYCLOAK_ADMIN_USERNAME:-keycloak-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      # A senha do administrador do Keycloak não entra no backend: ele usa a conta de serviço do
+      # safralogic-client (KEYCLOAK_CLIENT_SECRET, mais abaixo).
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/safralogic-realm/protocol/openid-connect/certs
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${JWT_ISSUER_URI:-http://localhost:8081/realms/safralogic-realm}
+      # O emissor é o que o Keycloak grava no token: a mesma URL do KC_HOSTNAME acima, com a porta do .env.
+      # O backend confere esse valor em todo token; emissor diferente = 401 em tudo.
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${JWT_ISSUER_URI:-http://localhost:${KEYCLOAK_PORT:-8081}/realms/safralogic-realm}
       MINIO_URL: http://seaweedfs:8333
       # O backend lê MINIO_ACCESS_KEY/MINIO_SECRET_KEY (application.properties),
       # não MINIO_ROOT_*. Apontam para a mesma credencial do SeaweedFS, que é S3:
       # os nomes MINIO_* ficam para não mudar o .env de quem já tem o projeto.
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-root}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-password123}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env (veja .env.example)}
       # O mesmo bucket do seaweedfs: a credencial só vale nele.
       MINIO_BUCKET_NAME: ${MINIO_BUCKET_NAME:-safralogic}
+      # Sem valor: o Compose repassa a variável só se ela existir no .env ou no ambiente; se não existir,
+      # ela não entra no contêiner e vale o padrão do application.properties (um valor vazio apagaria o padrão).
+      # Stack local: as origens de desenvolvimento ficam aqui, e não no application.properties.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost:5500,http://localhost:5501,http://127.0.0.1:5501,http://127.0.0.1:5500}
+      TRUSTED_PROXIES:
+      SMTP_HOST:
+      SMTP_PORT:
+      KEYCLOAK_CLIENT_ID:
+      SWAGGER_ENABLED:
+      JPA_SHOW_SQL:
+      JPA_DDL_AUTO:
+      AI_CHAT_CLIENT_LOG_LEVEL:
       SMTP_USERNAME: ${SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
-      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?defina KEYCLOAK_CLIENT_SECRET no .env (veja .env.example)}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       AGROAPI_CLIENT_ID: ${AGROAPI_CLIENT_ID}
       AGROAPI_CLIENT_SECRET: ${AGROAPI_CLIENT_SECRET}
-      DOCUMENT_PEPPER: ${DOCUMENT_PEPPER:-dev-pepper-change-in-production}
+      DOCUMENT_PEPPER: ${DOCUMENT_PEPPER:?defina DOCUMENT_PEPPER no .env (veja .env.example)}
     ports:
-      - "${BACKEND_PORT:-8092}:8082"
+      - "127.0.0.1:${BACKEND_PORT:-8092}:8082"
     networks:
       - safralogic-network
 
@@ -159,7 +173,7 @@ services:
     restart: always
     command: redis-server --appendonly yes
     ports:
-      - "${REDIS_PORT_HOST:-6382}:6379"
+      - "127.0.0.1:${REDIS_PORT_HOST:-6382}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -187,7 +201,7 @@ services:
     container_name: safralogic-seaweedfs
     environment:
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:-root}
-      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-password123}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env (veja .env.example)}
       S3_BUCKET: ${MINIO_BUCKET_NAME:-safralogic}
     entrypoint: ["/bin/sh", "-c"]
     command:
@@ -199,7 +213,7 @@ services:
         exec weed server -s3 -s3.config=/tmp/s3.json -s3.iam.config=/tmp/iam.json -dir=/data
     ports:
       # Mesma porta de host do MinIO: quem roda a API fora do Docker não muda nada.
-      - "${MINIO_PORT:-9010}:8333"
+      - "127.0.0.1:${MINIO_PORT:-9010}:8333"
     volumes:
       - seaweedfs_data:/data
     healthcheck:

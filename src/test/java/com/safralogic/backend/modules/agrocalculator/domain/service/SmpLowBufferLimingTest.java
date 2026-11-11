@@ -7,10 +7,10 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
@@ -137,9 +137,9 @@ class SmpLowBufferLimingTest {
     @Test
     void negativeOrganicMatterOrAluminum_isRefused() {
         assertThatThrownBy(() -> calculator.calculate(sandySoil("-1", "0.4")))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
         assertThatThrownBy(() -> calculator.calculate(sandySoil("1.5", "-0.1")))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
     }
 
     /* A fita mostra a equação com os números, depois o PRNT e a aplicação, como na tabela. */

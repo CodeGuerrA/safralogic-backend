@@ -23,7 +23,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.safralogic.backend.modules.visit.api.mapper.VisitApiMapper;
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 import com.safralogic.backend.shared.config.security.JwtAuthConverter;
 import com.safralogic.backend.shared.config.security.SecurityConfig;
@@ -62,14 +64,14 @@ class VisitControllerPhotoAccessTest {
     }
 
     @Test
-    void withoutLogin_isUnauthorized() throws Exception {
+    void getPhoto_withoutLogin_answersUnauthorized() throws Exception {
         mockMvc.perform(get(PHOTO)).andExpect(status().isUnauthorized());
 
         verify(facade, never()).getPhoto(any(), any());
     }
 
     @Test
-    void photoOfAnotherUsersVisit_isNotFound() throws Exception {
+    void getPhoto_photoOfAnotherUsersVisit_answersNotFound() throws Exception {
         when(facade.getPhoto("fotos-21-03-2026-a1.jpg", "outro")).thenThrow(new VisitNotFoundException(null));
 
         mockMvc.perform(get(PHOTO).with(jwt().jwt(builder -> builder.subject("outro"))))
@@ -77,12 +79,30 @@ class VisitControllerPhotoAccessTest {
     }
 
     @Test
-    void photoOfTheUsersVisit_isServed() throws Exception {
+    void getPhoto_photoOfTheUsersVisit_servesThePhoto() throws Exception {
         when(facade.getPhoto("fotos-21-03-2026-a1.jpg", "dono"))
                 .thenReturn(new ByteArrayInputStream(new byte[] { 1, 2, 3 }));
 
         mockMvc.perform(get(PHOTO).with(jwt().jwt(builder -> builder.subject("dono"))))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes(new byte[] { 1, 2, 3 }));
+    }
+
+    @Test
+    void getPhoto_storageFailure_isNotAnsweredAsNotFound() throws Exception {
+        when(facade.getPhoto("fotos-21-03-2026-a1.jpg", "dono")).thenThrow(new VisitBusinessException(
+                VisitErrorCode.VISIT_READ_FAILED, "storage fora do ar", new RuntimeException("minio")));
+
+        mockMvc.perform(get(PHOTO).with(jwt().jwt(builder -> builder.subject("dono"))))
+                .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    void getPhoto_photoNotInStorage_answersNotFoundWithABody() throws Exception {
+        when(facade.getPhoto("fotos-21-03-2026-a1.jpg", "outro")).thenThrow(new VisitNotFoundException(null));
+
+        mockMvc.perform(get(PHOTO).with(jwt().jwt(builder -> builder.subject("outro"))))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.emptyString())));
     }
 }

@@ -28,7 +28,7 @@ class AgroApiTimeoutTest {
         try (ServerSocket silentEmbrapa = new ServerSocket(0)) {
             AgroApiProperties props = new AgroApiProperties("http://127.0.0.1:" + silentEmbrapa.getLocalPort() + "/token",
                     "http://127.0.0.1:1", "http://127.0.0.1:1", "id", "segredo-de-teste",
-                    Duration.ofSeconds(1), Duration.ofMillis(300));
+                    Duration.ofSeconds(1), Duration.ofMillis(300), Duration.ofSeconds(30));
             AgroApiClient client = new AgroApiClient(props, new AiConfig().restClient(props));
 
             assertTimeoutPreemptively(Duration.ofSeconds(5),

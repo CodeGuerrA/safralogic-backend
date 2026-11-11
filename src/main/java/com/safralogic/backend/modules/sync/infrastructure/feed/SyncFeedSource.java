@@ -10,6 +10,11 @@ import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
  * do feed: a consulta é nativa (o @SQLRestriction do Hibernate não vale em SQL nativo), então o filtro por
  * dono é refeito aqui, à mão, e coberto por teste de acesso cruzado de cada entidade.
  *
+ * <p>Fica num arquivo só de propósito, mesmo citando tabela de vários módulos: a regra de posse espalhada
+ * por dez módulos seria mais fácil de esquecer num módulo novo, e a consulta de safra, operação, visita e
+ * laudo junta {@code fields} e {@code farms} de qualquer forma. O que protege contra coluna renomeada no
+ * módulo dono é o SyncFeedSchemaTest, que roda a consulta de cada entidade no esquema atual.
+ *
  * <p>Os trechos abaixo são constantes do código, nunca montados com texto do cliente. Tudo que vem de fora
  * (dono, cursor, limite) entra por parâmetro nomeado.
  *

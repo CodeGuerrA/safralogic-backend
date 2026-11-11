@@ -21,6 +21,8 @@ import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 @ExtendWith(MockitoExtension.class)
 class ListOperationServiceTest {
@@ -45,10 +47,13 @@ class ListOperationServiceTest {
 
     @Test
     void should_listTheActiveCycleOperations_when_fieldHasOne() {
-        Page<Operation> page = new PageImpl<>(List.of(Operation.builder().id(1L).build()));
+        PageResult<Operation> page = new PageResult<>(List.of(Operation.builder().id(1L).build()), 1);
         when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
-        when(listPort.listByCycleId(10L, pageable)).thenReturn(page);
+        when(listPort.listByCycleId(10L, new PageQuery(0, 20, List.of()))).thenReturn(page);
 
-        assertThat(service.execute(5L, "user-1", pageable)).isSameAs(page);
+        Page<Operation> result = service.execute(5L, "user-1", pageable);
+
+        assertThat(result.getContent()).isEqualTo(page.content());
+        assertThat(result.getTotalElements()).isEqualTo(1);
     }
 }

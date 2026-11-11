@@ -17,30 +17,12 @@ public class UserFinderService {
 
     private final UserFindPort userFindPort;
 
-    public User findByEmail(String email) {
-        log.debug("Buscando usuario por email");
-        return userFindPort.findByEmail(email)
-                .orElseThrow(() -> {
-                    log.warn("Usuario nao encontrado por email");
-                    return new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuario nao encontrado", email);
-                });
-    }
-
     public User findById(String id) {
         log.debug("Buscando usuario por id={}", id);
         return userFindPort.findByKeycloakId(id)
                 .orElseThrow(() -> {
                     log.warn("Usuario nao encontrado: id={}", id);
                     return new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuário não encontrado com ID: " + id, String.valueOf(id));
-                });
-    }
-
-    public User findByKeycloakId(String keycloakId) {
-        log.debug("Buscando usuario por keycloakId={}", keycloakId);
-        return userFindPort.findByKeycloakId(keycloakId)
-                .orElseThrow(() -> {
-                    log.warn("Usuario nao encontrado: keycloakId={}", keycloakId);
-                    return new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuario nao encontrado", keycloakId);
                 });
     }
 

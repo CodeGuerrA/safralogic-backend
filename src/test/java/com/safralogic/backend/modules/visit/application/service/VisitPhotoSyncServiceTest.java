@@ -13,7 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.storage.domain.port.StorageDeletePort;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
@@ -27,39 +26,45 @@ class VisitPhotoSyncServiceTest {
 
     @Mock private StorageDeletePort storageDeletePort;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
     private VisitPhotoSyncService service;
 
     @BeforeEach
     void setUp() {
-        service = new VisitPhotoSyncService(storageDeletePort, objectMapper);
+        service = new VisitPhotoSyncService(storageDeletePort);
     }
 
-    private Visit visitWith(String... keys) throws Exception {
-        return Visit.builder().id(1L).fotos(objectMapper.writeValueAsString(List.of(keys))).build();
-    }
-
-    private List<String> photosOf(Visit visit) throws Exception {
-        return List.of(objectMapper.readValue(visit.getFotos(), String[].class));
+    private Visit visitWith(String... keys) {
+        return Visit.builder().id(1L).photos(List.of(keys)).build();
     }
 
     @Test
-    void keyThatWasNotInTheVisit_isIgnored() throws Exception {
+    void sync_keyThatWasNotInTheVisit_ignoresIt() throws Exception {
         Visit visit = visitWith("fotos/a.jpg");
 
         service.sync(visit, List.of("fotos/a.jpg", "fotos/de-outro-usuario.jpg"));
 
-        assertThat(photosOf(visit)).containsExactly("fotos/a.jpg");
+        assertThat(visit.getPhotos()).containsExactly("fotos/a.jpg");
         verify(storageDeletePort, never()).delete(anyString());
     }
 
     @Test
-    void removedPhoto_isDeletedFromStorage_andOrderIsKept() throws Exception {
+    void sync_keysRemovedInTheEdit_returnsThemWithoutTouchingTheStorage() throws Exception {
         Visit visit = visitWith("fotos/a.jpg", "fotos/b.jpg", "fotos/c.jpg");
 
-        service.sync(visit, List.of("fotos/c.jpg", "fotos/a.jpg"));
+        List<String> removed = service.sync(visit, List.of("fotos/c.jpg", "fotos/a.jpg"));
 
-        assertThat(photosOf(visit)).containsExactly("fotos/c.jpg", "fotos/a.jpg");
+        assertThat(visit.getPhotos()).containsExactly("fotos/c.jpg", "fotos/a.jpg");
+        assertThat(removed).containsExactly("fotos/b.jpg");
+        verify(storageDeletePort, never()).delete(anyString());
+    }
+
+    @Test
+    void deleteFromStorage_oneKeyFails_stillDeletesTheOthers() {
+        org.mockito.Mockito.doThrow(new RuntimeException("storage fora")).when(storageDeletePort).delete("fotos/b.jpg");
+
+        service.deleteFromStorage(List.of("fotos/b.jpg", "fotos/c.jpg"));
+
         verify(storageDeletePort).delete("fotos/b.jpg");
+        verify(storageDeletePort).delete("fotos/c.jpg");
     }
 }

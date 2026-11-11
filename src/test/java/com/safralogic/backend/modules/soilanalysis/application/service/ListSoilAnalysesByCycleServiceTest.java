@@ -17,6 +17,8 @@ import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 @ExtendWith(MockitoExtension.class)
 class ListSoilAnalysesByCycleServiceTest {
@@ -29,9 +31,9 @@ class ListSoilAnalysesByCycleServiceTest {
     @Test
     void should_return_page_of_analyses_for_cycle() {
         Pageable pageable = PageRequest.of(0, 20);
-        Page<SoilAnalysis> page = new PageImpl<>(
-                List.of(SoilAnalysis.builder().id(1L).cycleId(7L).build()));
-        when(listPort.listByCycle(7L, pageable)).thenReturn(page);
+        PageResult<SoilAnalysis> page = new PageResult<>(
+                List.of(SoilAnalysis.builder().id(1L).cycleId(7L).build()), 1);
+        when(listPort.listByCycle(7L, new PageQuery(0, 20, List.of()))).thenReturn(page);
 
         Page<SoilAnalysis> result = service.execute(7L, pageable);
 
@@ -42,7 +44,7 @@ class ListSoilAnalysesByCycleServiceTest {
     @Test
     void should_return_empty_page_when_no_analyses_for_cycle() {
         Pageable pageable = PageRequest.of(0, 20);
-        when(listPort.listByCycle(7L, pageable)).thenReturn(Page.empty());
+        when(listPort.listByCycle(7L, new PageQuery(0, 20, List.of()))).thenReturn(new PageResult<>(List.of(), 0));
 
         Page<SoilAnalysis> result = service.execute(7L, pageable);
 

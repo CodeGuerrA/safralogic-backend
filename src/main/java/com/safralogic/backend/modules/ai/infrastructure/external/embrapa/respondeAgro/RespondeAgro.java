@@ -60,8 +60,9 @@ public class RespondeAgro {
                     })
                     .toList();
         } catch (Exception e) {
-            log.error("AgroAPI search failed for query '{}': {}", query, e.getMessage());
-            throw new AiIntegrationException("Falha ao buscar na base RespondeAgro: " + e.getMessage(), e);
+            // Sem a consulta (o modelo pode ter copiado texto do usuário) e sem a mensagem do terceiro: só a classe.
+            log.error("AgroAPI search failed: {}", e.getClass().getSimpleName());
+            throw new AiIntegrationException("Falha ao buscar na base RespondeAgro. Tente novamente em instantes.", e);
         }
     }
 

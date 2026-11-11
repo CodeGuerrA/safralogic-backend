@@ -12,8 +12,8 @@ public record OpenMeteoGeocodingResponse(List<Result> results) {
 
     public record Result(
             String name,
-            double latitude,
-            double longitude,
+            Double latitude,
+            Double longitude,
             String admin1,
             @JsonProperty("country_code") String countryCode) {
     }

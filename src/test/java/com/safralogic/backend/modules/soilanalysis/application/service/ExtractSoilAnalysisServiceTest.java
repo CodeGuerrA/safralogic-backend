@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.application.service;
 
+import com.safralogic.backend.modules.agrocalculator.infrastructure.adapter.SoilSampleCationComplexCalculator;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -45,6 +46,8 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LabDivergenceWindow;
 import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionMetricsPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionQualityPort;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisLayerListPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
@@ -55,7 +58,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerFie
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
-import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -69,6 +72,7 @@ class ExtractSoilAnalysisServiceTest {
     @Mock private ExtractionMetricsPort metrics;
     @Mock private ExtractionQualityPort quality;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private SoilAnalysisLayerListPort layerListPort;
 
     private ExtractSoilAnalysisService service;
 
@@ -76,8 +80,8 @@ class ExtractSoilAnalysisServiceTest {
     void setUp() {
         service = new ExtractSoilAnalysisService(
                 extractionPort, writer, findSoilAnalysisService, getPdfService,
-                savePort, new CationConcentrationConverter(), new LayerReconciler(),
-                new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper(), metrics, quality, eventPublisher);
+                savePort, new CationConcentrationConverter(), new LayerReconciler(new SoilSampleCationComplexCalculator()),
+                new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper(), metrics, quality, eventPublisher, layerListPort);
 
         given(findSoilAnalysisService.execute(1L))
                 .willReturn(SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").build());
@@ -98,8 +102,8 @@ class ExtractSoilAnalysisServiceTest {
     }
 
     @SuppressWarnings("unchecked")
-    private List<SoilAnalysisLayerJpaEntity> camadasGravadas() {
-        ArgumentCaptor<List<SoilAnalysisLayerJpaEntity>> captor = ArgumentCaptor.forClass(List.class);
+    private List<SoilAnalysisLayer> camadasGravadas() {
+        ArgumentCaptor<List<SoilAnalysisLayer>> captor = ArgumentCaptor.forClass(List.class);
         verify(writer).replace(eq(1L), captor.capture(), any());
         return captor.getValue();
     }
@@ -173,9 +177,21 @@ class ExtractSoilAnalysisServiceTest {
 
         service.execute(1L, "agronomo-1");
 
-        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        SoilAnalysisLayer camada = camadasGravadas().get(0);
         assertThat(camada.getPotentialAcidity()).isNull();
         assertThat(camada.getReadings()).doesNotContainKey(EditableLayerField.POTENTIAL_ACIDITY);
+    }
+
+    /* Camada recém-lida nunca foi revisada: sem campos editados (nulo, como no banco), não "{}". */
+    @Test
+    void execute_camadaNovaNaoTemCamposEditados() {
+        given(extractionPort.extract(any())).willReturn(laudo(cmolc("0.3"), null, null, null));
+
+        service.execute(1L, "agronomo-1");
+
+        SoilAnalysisLayer camada = camadasGravadas().get(0);
+        assertThat(camada.getEditedFields()).isNull();
+        assertThat(camada.getOriginalReadings()).isNull();
     }
 
     /*
@@ -201,7 +217,7 @@ class ExtractSoilAnalysisServiceTest {
 
         service.execute(1L, "agronomo-1");
 
-        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        SoilAnalysisLayer camada = camadasGravadas().get(0);
         assertThat(camada.getPhosphorusMethod()).isEqualTo(NutrientExtractor.MEHLICH_1);
         assertThat(camada.getPotassiumMethod()).isEqualTo(NutrientExtractor.OTHER);
         assertThat(camada.getOrganicMatter()).isEqualByComparingTo("4.5");
@@ -216,7 +232,7 @@ class ExtractSoilAnalysisServiceTest {
         // 52 + 28 + 20 = 100 %: a textura confere.
         assertThat(camada.getOutOfRangeValues()).isEmpty();
 
-        SoilAnalysisLayerJpaEntity semP = camadasGravadas().get(1);
+        SoilAnalysisLayer semP = camadasGravadas().get(1);
         assertThat(semP.getPhosphorusMethod()).isNull();
         assertThat(semP.getPotassiumMethod()).isEqualTo(NutrientExtractor.UNKNOWN);
     }
@@ -263,7 +279,7 @@ class ExtractSoilAnalysisServiceTest {
 
         service.execute(1L, "agronomo-1");
 
-        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        SoilAnalysisLayer camada = camadasGravadas().get(0);
         assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.OK);
         assertThat(camada.getMaxDivergencePct()).isGreaterThan(BigDecimal.ZERO);
         assertThat(camada.getMaxDivergencePct()).isLessThan(new BigDecimal("1"));
@@ -298,7 +314,7 @@ class ExtractSoilAnalysisServiceTest {
 
         service.execute(1L, "agronomo-1");
 
-        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        SoilAnalysisLayer camada = camadasGravadas().get(0);
         assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.DIVERGENT);
         assertThat(camada.getIndexChecks()).hasSize(4);
         assertThat(camada.getIndexChecks())
@@ -320,7 +336,7 @@ class ExtractSoilAnalysisServiceTest {
 
         service.execute(1L, "agronomo-1");
 
-        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        SoilAnalysisLayer camada = camadasGravadas().get(0);
         assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.OUT_OF_RANGE);
         assertThat(camada.getOutOfRangeValues())
                 .extracting(OutOfRangeValue::attribute)
@@ -335,7 +351,7 @@ class ExtractSoilAnalysisServiceTest {
 
         service.execute(1L, "agronomo-1");
 
-        SoilAnalysisLayerJpaEntity camada = camadasGravadas().get(0);
+        SoilAnalysisLayer camada = camadasGravadas().get(0);
         assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.OK);
         assertThat(camada.getOutOfRangeValues()).isEmpty();
     }
@@ -358,7 +374,7 @@ class ExtractSoilAnalysisServiceTest {
 
         service.execute(1L, "agronomo-1");
 
-        List<SoilAnalysisLayerJpaEntity> camadas = camadasGravadas();
+        List<SoilAnalysisLayer> camadas = camadasGravadas();
         assertThat(camadas).hasSize(1);
         assertThat(camadas.get(0).getConsistencyStatus()).isEqualTo(ConsistencyStatus.NOT_POSSIBLE);
     }
@@ -385,6 +401,55 @@ class ExtractSoilAnalysisServiceTest {
         ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
         verify(savePort).save(captor.capture());
         assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.FAILED);
+    }
+
+    /* M2: a falha não grava a cópia lida antes da chamada ao modelo: relê o laudo e troca só o status. */
+    @Test
+    void execute_extractionThrows_gravaOStatusSobreOLaudoReLido() {
+        SoilAnalysis stale = SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").labName("Antigo")
+                .extractionStatus(ExtractionStatus.PENDING).build();
+        SoilAnalysis fresh = SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").labName("Atual")
+                .extractionStatus(ExtractionStatus.PENDING).build();
+        given(findSoilAnalysisService.execute(1L)).willReturn(stale, fresh);
+        given(extractionPort.extract(any())).willThrow(new RuntimeException("modelo fora do ar"));
+
+        service.execute(1L, "agronomo-1");
+
+        ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
+        verify(savePort).save(captor.capture());
+        assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.FAILED);
+        assertThat(captor.getValue().getLabName()).isEqualTo("Atual");
+    }
+
+    /* M2: uma leitura concorrente que deu certo não é rebaixada por esta falha. */
+    @Test
+    void execute_extractionThrows_laudoJaExtraidoNaoViraFailed() {
+        SoilAnalysis fresh = SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k")
+                .extractionStatus(ExtractionStatus.EXTRACTED).build();
+        given(findSoilAnalysisService.execute(1L)).willReturn(
+                SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").extractionStatus(ExtractionStatus.PENDING).build(),
+                fresh);
+        given(extractionPort.extract(any())).willThrow(new RuntimeException("modelo fora do ar"));
+
+        service.execute(1L, "agronomo-1");
+
+        verify(savePort, never()).save(any());
+    }
+
+    /* M2: releitura que falha num laudo com camadas válidas devolve o status de quem tem leitura, não FAILED. */
+    @Test
+    void execute_releituraFalhaComCamadasValidas_voltaAExtraido() {
+        SoilAnalysis pending = SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k")
+                .extractionStatus(ExtractionStatus.PENDING).build();
+        given(findSoilAnalysisService.execute(1L)).willReturn(pending, pending);
+        given(layerListPort.listBySoilAnalysisId(1L)).willReturn(List.of(SoilAnalysisLayer.builder().id(5L).build()));
+        given(extractionPort.extract(any())).willThrow(new RuntimeException("modelo fora do ar"));
+
+        service.execute(1L, "agronomo-1");
+
+        ArgumentCaptor<SoilAnalysis> captor = ArgumentCaptor.forClass(SoilAnalysis.class);
+        verify(savePort).save(captor.capture());
+        assertThat(captor.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.EXTRACTED);
     }
 
     /* EXT-10: cada extração conta nas métricas, com o status de cada camada lida. */

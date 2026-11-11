@@ -80,19 +80,21 @@ public class UploadSoilAnalysisService {
             }
         }
 
+        // Sem safra ativa não há onde guardar o laudo: confere ANTES de subir o PDF, para não deixar
+        // arquivo órfão no storage nem esconder o motivo atrás de um erro genérico.
+        Cycle activeCycle = cycleFindPort.findActiveByFieldId(fieldId)
+                .orElseThrow(() -> new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID,
+                        "Ciclo ativo não encontrado para o talhão", fieldId));
+
         try {
             // O UUID no nome é o que garante chave única: só a data prefixada fazia
             // dois envios do MESMO arquivo no mesmo dia colidirem — o MinIO
             // sobrescrevia o objeto anterior e o INSERT batia na constraint unique
             // de object_key, com erro apontando para o storage. Mesmo remédio já
             // aplicado em StoreGeneratedReportService.
-            String objectKey = ObjectKeyUtils.generate(StorageFolder.ANALISES_SOLO,
+            String objectKey = ObjectKeyUtils.generate(StorageFolder.SOIL_ANALYSES,
                     UUID.randomUUID() + "-" + file.getOriginalFilename());
             storageUploadPort.upload(file.getBytes(), file.getContentType(), objectKey);
-
-            Cycle activeCycle = cycleFindPort.findActiveByFieldId(fieldId)
-                    .orElseThrow(() -> new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID,
-                            "Ciclo ativo não encontrado para o talhão", fieldId));
 
             SoilAnalysis soilAnalysis = SoilAnalysis.builder()
                     .fieldId(fieldId)

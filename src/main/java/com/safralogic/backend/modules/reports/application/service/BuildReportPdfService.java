@@ -5,9 +5,9 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.ai.application.worker.reports.ReportWorker;
-import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
+import com.safralogic.backend.modules.reports.domain.port.ReportSynthesisPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,19 +24,33 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class BuildReportPdfService {
 
-    private final GerarPdf gerarPdf;
-    private final ReportWorker reportWorker;
+    private final ReportDataLoader dataLoader;
+    private final ReportPdfBuilder pdfBuilder;
+    private final ReportSynthesisPort synthesisPort;
 
-    public byte[] build(ReportRequestDTO request, String userId) throws IOException {
+    public byte[] build(GenerateReportDomainRequest request, String userId) throws IOException {
         if (!request.isUseAi()) {
-            return gerarPdf.gerarPdfRelatorio(request, userId);
+            return pdfBuilder.buildReport(request, dataLoader.load(request, userId));
         }
-        Optional<AiReportResponseDTO> aiData = reportWorker.generateSynthesizedReport(request, userId);
+        requireCycleForAi(request);
+        Optional<AiReportResponseDTO> aiData = synthesisPort.synthesize(request, userId);
         if (aiData.isEmpty()) {
             log.warn("Síntese da IA indisponível; gerando relatório sem ela. farmId={}, cycleId={}",
                     request.getFarmId(), request.getCycleId());
-            return gerarPdf.gerarPdfRelatorio(request, userId);
+            return pdfBuilder.buildReport(request, dataLoader.load(request, userId));
         }
-        return gerarPdf.gerarPdfRelatorioAi(request, aiData.get(), userId);
+        return pdfBuilder.buildAiReport(request, dataLoader.load(request, userId), aiData.get());
+    }
+
+    /**
+     * A síntese da IA consulta os dados pela safra, e o PDF com IA exige o ciclo. Sem safra o pedido
+     * falharia depois de pagar a chamada da IA, e repetir cobraria de novo: recusa antes. O relatório sem
+     * IA aceita talhão sem safra e continua disponível.
+     */
+    static void requireCycleForAi(GenerateReportDomainRequest request) {
+        if (request.isUseAi() && request.getCycleId() == null) {
+            throw new IllegalArgumentException(
+                    "O relatório com inteligência artificial exige uma safra. Escolha a safra ou desmarque a opção.");
+        }
     }
 }

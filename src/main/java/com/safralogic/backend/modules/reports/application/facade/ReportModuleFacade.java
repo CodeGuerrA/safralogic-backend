@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 
 /**
@@ -17,7 +17,7 @@ import com.safralogic.backend.modules.reports.domain.entity.Report;
 public interface ReportModuleFacade {
 
     /** Registra o pedido e responde sem esperar o PDF (RNF07). */
-    Report request(ReportRequestDTO request, String userId, String userName);
+    Report request(GenerateReportDomainRequest request, String userId, String userName);
 
     Optional<Report> findOwned(Long id, String userId);
 

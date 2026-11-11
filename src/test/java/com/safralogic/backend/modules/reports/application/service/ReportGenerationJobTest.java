@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.reports.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -22,8 +23,8 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.retry.support.RetryTemplate;
 
 import com.safralogic.backend.modules.ai.application.worker.reports.ReportWorker;
-import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.application.event.ReportRequestedEvent;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
@@ -43,7 +44,8 @@ class ReportGenerationJobTest {
 
     private static final byte[] PDF = { 37, 80, 68, 70 };
 
-    private final GerarPdf gerarPdf = mock(GerarPdf.class);
+    private final ReportDataLoader dataLoader = mock(ReportDataLoader.class);
+    private final ReportPdfBuilder pdfBuilder = mock(ReportPdfBuilder.class);
     private final ReportWorker reportWorker = mock(ReportWorker.class);
     private final StorageUploadPort upload = mock(StorageUploadPort.class);
     private final ReportGenerationPort generationPort = mock(ReportGenerationPort.class);
@@ -53,7 +55,7 @@ class ReportGenerationJobTest {
             .status(ReportStatus.GENERATING).build();
 
     private ReportGenerationJob job(RetryTemplate retry) {
-        return new ReportGenerationJob(new BuildReportPdfService(gerarPdf, reportWorker),
+        return new ReportGenerationJob(new BuildReportPdfService(dataLoader, pdfBuilder, reportWorker),
                 new StoreGeneratedReportService(upload, savePort), generationPort, savePort, retry);
     }
 
@@ -62,7 +64,7 @@ class ReportGenerationJobTest {
     }
 
     private ReportRequestedEvent event(boolean useAi) {
-        return new ReportRequestedEvent(9L, ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(2L))
+        return new ReportRequestedEvent(9L, GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(2L)).cycleId(3L)
                 .type(ReportType.VISIT).useAi(useAi).build());
     }
 
@@ -80,7 +82,7 @@ class ReportGenerationJobTest {
 
     @Test
     void builtAndArchived_isReady_inTheKeyReservedByTheRequest() throws Exception {
-        when(gerarPdf.gerarPdfRelatorio(any(), eq("ana"))).thenReturn(PDF);
+        when(pdfBuilder.buildReport(any(), any())).thenReturn(PDF);
 
         job(threeAttemptsWithoutWaiting()).generate(event(false));
 
@@ -90,8 +92,8 @@ class ReportGenerationJobTest {
 
     @Test
     void storageFailsTwiceThenAccepts_isReady_andTheAiIsCalledOnlyOnce() throws Exception {
-        when(reportWorker.generateSynthesizedReport(any(), eq("ana"))).thenReturn(Optional.of(new AiReportResponseDTO()));
-        when(gerarPdf.gerarPdfRelatorioAi(any(), any(), eq("ana"))).thenReturn(PDF);
+        when(reportWorker.synthesize(any(), eq("ana"))).thenReturn(Optional.of(new AiReportResponseDTO()));
+        when(pdfBuilder.buildAiReport(any(), any(), any())).thenReturn(PDF);
         when(upload.upload(any(), anyString(), anyString()))
                 .thenThrow(new IllegalStateException("storage fora"))
                 .thenThrow(new IllegalStateException("storage fora"))
@@ -100,13 +102,13 @@ class ReportGenerationJobTest {
         job(threeAttemptsWithoutWaiting()).generate(event(true));
 
         verify(upload, times(3)).upload(PDF, "application/pdf", "relatorios/9.pdf");
-        verify(reportWorker, times(1)).generateSynthesizedReport(any(), eq("ana"));
+        verify(reportWorker, times(1)).synthesize(any(), eq("ana"));
         assertThat(lastSaved().getStatus()).isEqualTo(ReportStatus.READY);
     }
 
     @Test
     void storageNeverAccepts_isFailedAsStorageUnavailable_afterTheConfiguredAttempts() throws Exception {
-        when(gerarPdf.gerarPdfRelatorio(any(), eq("ana"))).thenReturn(PDF);
+        when(pdfBuilder.buildReport(any(), any())).thenReturn(PDF);
         when(upload.upload(any(), anyString(), anyString())).thenThrow(new IllegalStateException("storage fora"));
 
         // A política de produção (3 tentativas, esperas de 1 s e 2 s), não uma cópia dela.
@@ -119,23 +121,23 @@ class ReportGenerationJobTest {
 
     @Test
     void pdfThatCannotBeBuilt_isFailedAsGenerationError_withoutRetryingNorUploading() throws Exception {
-        when(gerarPdf.gerarPdfRelatorio(any(), eq("ana"))).thenThrow(new IOException("fonte ausente"));
+        when(pdfBuilder.buildReport(any(), any())).thenThrow(new IOException("fonte ausente"));
 
         job(threeAttemptsWithoutWaiting()).generate(event(false));
 
-        verify(gerarPdf, times(1)).gerarPdfRelatorio(any(), eq("ana"));
+        verify(pdfBuilder, times(1)).buildReport(any(), any());
         verifyNoInteractions(upload);
         assertThat(lastSaved().getFailureCode()).isEqualTo(ReportFailureCode.GENERATION_ERROR);
     }
 
     @Test
     void aiUnavailable_stillDeliversTheReportWithoutTheSynthesis() throws Exception {
-        when(reportWorker.generateSynthesizedReport(any(), eq("ana"))).thenReturn(Optional.empty());
-        when(gerarPdf.gerarPdfRelatorio(any(), eq("ana"))).thenReturn(PDF);
+        when(reportWorker.synthesize(any(), eq("ana"))).thenReturn(Optional.empty());
+        when(pdfBuilder.buildReport(any(), any())).thenReturn(PDF);
 
         job(threeAttemptsWithoutWaiting()).generate(event(true));
 
-        verify(gerarPdf, never()).gerarPdfRelatorioAi(any(), any(), any());
+        verify(pdfBuilder, never()).buildAiReport(any(), any(), any());
         assertThat(lastSaved().getStatus()).isEqualTo(ReportStatus.READY);
     }
 
@@ -145,7 +147,35 @@ class ReportGenerationJobTest {
 
         job(threeAttemptsWithoutWaiting()).generate(event(false));
 
-        verifyNoInteractions(gerarPdf, upload);
+        verifyNoInteractions(dataLoader, pdfBuilder, upload);
         verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void errorThatIsNotAnException_isFailedAsGenerationError_notLeftGenerating() throws Exception {
+        when(pdfBuilder.buildReport(any(), any())).thenThrow(new OutOfMemoryError("fotos demais"));
+
+        job(threeAttemptsWithoutWaiting()).generate(event(false));
+
+        verifyNoInteractions(upload);
+        assertThat(lastSaved().getStatus()).isEqualTo(ReportStatus.FAILED);
+        assertThat(lastSaved().getFailureCode()).isEqualTo(ReportFailureCode.GENERATION_ERROR);
+    }
+
+    @Test
+    void failureThatCannotBeRecorded_doesNotBlowUpTheJob_theScheduledRecoveryFinishesIt() throws Exception {
+        when(pdfBuilder.buildReport(any(), any())).thenThrow(new IOException("fonte ausente"));
+        when(savePort.save(any())).thenThrow(new IllegalStateException("banco fora"));
+
+        assertThatCode(() -> job(threeAttemptsWithoutWaiting()).generate(event(false))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void storageFailureThatCannotBeRecorded_doesNotBlowUpTheJobEither() throws Exception {
+        when(pdfBuilder.buildReport(any(), any())).thenReturn(PDF);
+        when(upload.upload(any(), anyString(), anyString())).thenThrow(new IllegalStateException("storage fora"));
+        when(savePort.save(any())).thenThrow(new IllegalStateException("banco fora"));
+
+        assertThatCode(() -> job(threeAttemptsWithoutWaiting()).generate(event(false))).doesNotThrowAnyException();
     }
 }

@@ -28,4 +28,29 @@ public class GenericExceptionHandler {
         log.error("Unexpected error at {}", WebRequestUtils.extractPath(request), ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
+
+    /**
+     * Exceção do próprio Spring MVC (id fora do formato, parâmetro faltando, rota inexistente, método errado):
+     * mantém o status que o Spring escolheu, no corpo de erro da API. Erro de quem chamou é aviso no log; só
+     * 5xx leva a pilha, e a resposta nunca carrega a causa.
+     */
+    public ResponseEntity<AdvancedErrorResponse> handleFrameworkError(Exception ex, HttpStatus status,
+            WebRequest request) {
+        String baseKey = switch (status) {
+            case NOT_FOUND -> "error.notfound";
+            case METHOD_NOT_ALLOWED -> "error.method-not-allowed";
+            case UNSUPPORTED_MEDIA_TYPE -> "error.unsupported-media-type";
+            default -> status.is5xxServerError() ? "error.internal" : "error.badrequest";
+        };
+        AdvancedErrorResponse response = responseBuilder.build(status, messageResolver.resolve(baseKey),
+                messageResolver.resolveWithDetail(baseKey), request);
+
+        if (status.is5xxServerError()) {
+            log.error("Erro do Spring MVC em {}", WebRequestUtils.extractPath(request), ex);
+        } else {
+            log.warn("Requisição recusada em {}: {} ({})", WebRequestUtils.extractPath(request),
+                    ex.getClass().getSimpleName(), status.value());
+        }
+        return ResponseEntity.status(status).body(response);
+    }
 }

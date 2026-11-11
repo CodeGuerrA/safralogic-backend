@@ -138,4 +138,46 @@ class AuthFacadeImplTest {
         // Fila cheia não pode virar 500: seria a diferença que denuncia a conta
         assertThatCode(() -> authFacade.requestPasswordRecovery("joao.silva@email.com")).doesNotThrowAnyException();
     }
+
+    @Test
+    void should_ConsumeRecoveryCodeOnlyAfterKeycloakAcceptsTheNewPassword() {
+        User user = UserFixture.validUser();
+        when(passwordRecoveryValidationService.validate(user.getEmail(), "123456")).thenReturn(true);
+        when(userFindPort.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+
+        authFacade.resetPassword(user.getEmail(), "123456", "NovaSenha#1");
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(userPermanentPasswordService,
+                passwordRecoveryValidationService);
+        order.verify(userPermanentPasswordService).setPermanentPassword(user.getKeycloakId(), "NovaSenha#1");
+        order.verify(passwordRecoveryValidationService).consume(user.getEmail());
+    }
+
+    @Test
+    void should_KeepRecoveryCode_when_KeycloakRefusesTheNewPassword() {
+        User user = UserFixture.validUser();
+        when(passwordRecoveryValidationService.validate(user.getEmail(), "123456")).thenReturn(true);
+        when(userFindPort.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        doThrow(new UserBusinessException(UserErrorCode.USER_UPDATE_FAILED, "senha recusada", null))
+                .when(userPermanentPasswordService).setPermanentPassword(any(), any());
+
+        assertThatThrownBy(() -> authFacade.resetPassword(user.getEmail(), "123456", "fraca"))
+                .isInstanceOf(UserBusinessException.class);
+
+        // Senha recusada não pode obrigar a pedir outro código
+        org.mockito.Mockito.verify(passwordRecoveryValidationService, org.mockito.Mockito.never()).consume(any());
+    }
+
+    @Test
+    void should_NotPutTheEmailInTheMessage_when_ResetFindsNoUser() {
+        String email = "ana.souza@fazenda.com";
+        when(passwordRecoveryValidationService.validate(email, "123456")).thenReturn(true);
+        when(userFindPort.findByEmail(email)).thenReturn(Optional.empty());
+
+        Throwable thrown = org.assertj.core.api.Assertions
+                .catchThrowable(() -> authFacade.resetPassword(email, "123456", "NovaSenha#1"));
+
+        assertThat(thrown).isInstanceOf(com.safralogic.backend.modules.user.application.exception.UserNotFoundException.class);
+        assertThat(thrown.getMessage()).doesNotContain(email);
+    }
 }

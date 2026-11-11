@@ -3,7 +3,6 @@ package com.safralogic.backend.modules.user;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -27,7 +26,6 @@ import com.safralogic.backend.modules.user.application.service.auth.UserLogout;
 import com.safralogic.backend.modules.user.application.service.auth.UserTokenRefresher;
 import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryDispatcher;
 import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryValidationService;
-import com.safralogic.backend.modules.user.application.service.user.UserInitialPasswordService;
 import com.safralogic.backend.modules.user.application.service.user.UserPasswordChangeService;
 import com.safralogic.backend.modules.user.application.service.user.UserPermanentPasswordService;
 import com.safralogic.backend.modules.user.application.validator.UserPasswordValidator;
@@ -69,8 +67,7 @@ class PasswordChangeSessionRevocationTest {
         userResource = mock(UserResource.class);
         when(keycloak.realm("realm").users().get(KEYCLOAK_ID)).thenReturn(userResource);
 
-        KeycloakPropertiesClient properties = new KeycloakPropertiesClient("http://kc", "realm", "client", "secret",
-                "password");
+        KeycloakPropertiesClient properties = new KeycloakPropertiesClient("http://kc", "realm", "client", "secret");
         KeycloakPermanentPassword permanentPassword = new KeycloakPermanentPassword(keycloak, properties,
                 new CredentialFactory());
         identityProvider = new KeycloakIdentityProviderAdapter(null, null, null, null, permanentPassword);
@@ -128,21 +125,11 @@ class PasswordChangeSessionRevocationTest {
     }
 
     @Test
-    void should_EndSessions_when_InitialPasswordIsSetByUsername() {
-        when(userFindPort.findIdByLogin("agronomo")).thenReturn(KEYCLOAK_ID);
-
-        new UserInitialPasswordService(identityProvider, userFindPort).setInitialPassword("agronomo", NEW_PASSWORD);
-
-        verifySessionsEndedAfterReset();
-    }
-
-    @Test
     void should_KeepPasswordChangeAndNotFail_when_EndingSessionsFails() {
         doThrow(new InternalServerErrorException("keycloak fora do ar")).when(userResource).logout();
-        when(userFindPort.findIdByLogin(anyString())).thenReturn(KEYCLOAK_ID);
 
-        assertThatCode(() -> new UserInitialPasswordService(identityProvider, userFindPort)
-                .setInitialPassword("agronomo", NEW_PASSWORD)).doesNotThrowAnyException();
+        assertThatCode(() -> identityProvider.setPermanentPassword(KEYCLOAK_ID, NEW_PASSWORD))
+                .doesNotThrowAnyException();
 
         verify(userResource).resetPassword(any());
     }
@@ -150,10 +137,9 @@ class PasswordChangeSessionRevocationTest {
     @Test
     void should_NotEndSessions_when_PasswordResetFails() {
         doThrow(new InternalServerErrorException("falhou")).when(userResource).resetPassword(any());
-        when(userFindPort.findIdByLogin(anyString())).thenReturn(KEYCLOAK_ID);
 
-        assertThatThrownBy(() -> new UserInitialPasswordService(identityProvider, userFindPort)
-                .setInitialPassword("agronomo", NEW_PASSWORD)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> identityProvider.setPermanentPassword(KEYCLOAK_ID, NEW_PASSWORD))
+                .isInstanceOf(RuntimeException.class);
 
         verify(userResource, never()).logout();
     }

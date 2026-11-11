@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
@@ -21,16 +22,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationOrigin;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilDiagnosis;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
@@ -166,6 +170,31 @@ class GenerateSoilDiagnosisServiceTest {
         verify(saveService).saveLiming(eq(1L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER));
     }
 
+    /* Sem camada de 0-20 cm (ex.: laudo de 0-10 cm) não há calagem: a pendência diz o que informar. */
+    @Test
+    void semCamadaDe0a20_calagemEGessoViramPendenciaPedindoAProfundidade() {
+        talhao("GO", "Soja", List.of(camada(11L, 0, 0, 10, ConsistencyStatus.OK)));
+
+        SoilDiagnosis diagnosis = service.generate(14L, USER);
+
+        verify(saveService, never()).saveLiming(any(), any(), any(), any());
+        verify(saveService, never()).saveGypsum(any(), any(), any(), any());
+        assertThat(diagnosis.pending()).hasSize(2);
+        assertThat(diagnosis.pending().get(0)).contains("Calagem").contains("0 a 20 cm").contains("profundidade");
+        assertThat(diagnosis.pending().get(1)).contains("Gesso").contains("20 a 40 cm").contains("profundidade");
+    }
+
+    /* Só a 0-20: a calagem sai e o gesso explica por que não saiu. */
+    @Test
+    void semCamadaDe20a40_soOGessoViraPendencia() {
+        talhao("GO", "Soja", List.of(camada(11L, 0, 0, 20, ConsistencyStatus.OK)));
+
+        SoilDiagnosis diagnosis = service.generate(14L, USER);
+
+        verify(saveService).saveLiming(eq(1L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER));
+        assertThat(diagnosis.pending()).singleElement().asString().contains("Gesso").contains("profundidade");
+    }
+
     /* EXT-09: amostra sem ligação não vai para talhão nenhum; vira pendência, uma por amostra. */
     @Test
     void variasAmostrasSemLigacao_viramPendencia() {
@@ -253,5 +282,38 @@ class GenerateSoilDiagnosisServiceTest {
 
         verify(saveService, never()).saveSmpLiming(any(), any(), any(), any());
         assertThat(diagnosis.pending()).anySatisfy(p -> assertThat(p).startsWith("Calagem:").contains("SMP"));
+    }
+
+    /* Uma calculadora que recusa os teores de uma camada (ex.: CTC zero) não derruba o diagnóstico das outras. */
+    @Test
+    void calculatorRefusingOneLayer_becomesPending_andTheOtherLayerStillGenerates() {
+        talhao("GO", "Soja", List.of(camada(11L, 0, 0, 20, ConsistencyStatus.OK),
+                camada(12L, 1, 20, 40, ConsistencyStatus.OK)));
+        when(saveService.saveCationBalance(eq(1L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER)))
+                .thenThrow(new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
+                        "CTC igual a zero"));
+
+        SoilDiagnosis diagnosis = service.generate(14L, USER);
+
+        verify(saveService).saveFertilityIndices(eq(1L), any(), eq(CalculationOrigin.automatic(12L)), eq(USER));
+        verify(saveService).saveCationBalance(eq(1L), any(), eq(CalculationOrigin.automatic(12L)), eq(USER));
+        assertThat(diagnosis.pending()).anySatisfy(p -> assertThat(p).contains("0 a 20").contains("CTC igual a zero"));
+        assertThat(diagnosis.generated()).isNotEmpty();
+    }
+
+    /* Falha ao gravar não é recusa de camada: sobe e desfaz o diagnóstico inteiro, sem virar pendência. */
+    @Test
+    void saveFailure_isNotTreatedAsLayerRefusal() {
+        talhao("GO", "Soja", List.of(camada(11L, 0, 0, 20, ConsistencyStatus.OK),
+                camada(12L, 1, 20, 40, ConsistencyStatus.OK)));
+        when(saveService.saveCationBalance(eq(1L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER)))
+                .thenThrow(new AgroCalculationBusinessException(
+                        AgroCalculationErrorCode.SOIL_CALCULATION_SAVE_FAILED, "Erro ao salvar cálculo agronômico"));
+
+        assertThatThrownBy(() -> service.generate(14L, USER))
+                .isInstanceOf(AgroCalculationBusinessException.class);
+
+        verify(saveService, never()).saveFertilityIndices(eq(1L), any(), eq(CalculationOrigin.automatic(12L)),
+                eq(USER));
     }
 }

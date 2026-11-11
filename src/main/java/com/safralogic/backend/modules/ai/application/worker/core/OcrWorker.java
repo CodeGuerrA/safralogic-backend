@@ -14,9 +14,11 @@ import org.springframework.util.MimeType;
 import com.safralogic.backend.modules.ai.application.exception.AiIntegrationException;
 import com.safralogic.backend.modules.ai.application.worker.operation.SoilAnalysisResultFormatter;
 
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+@Slf4j
 @Component
 public class OcrWorker {
 
@@ -52,19 +54,19 @@ public class OcrWorker {
       "image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf");
 
   private final ChatClient ocrAgent;
-  private final SoilAnalysisResultFormatter soilAnalysisWorker;
+  private final SoilAnalysisResultFormatter resultFormatter;
 
-  public OcrWorker(@Qualifier("ocrAgent") ChatClient ocrAgent, SoilAnalysisResultFormatter soilAnalysisWorker) {
+  public OcrWorker(@Qualifier("ocrAgent") ChatClient ocrAgent, SoilAnalysisResultFormatter resultFormatter) {
     this.ocrAgent = ocrAgent;
-    this.soilAnalysisWorker = soilAnalysisWorker;
+    this.resultFormatter = resultFormatter;
   }
 
-  public Flux<String> extractTextStream(String fileBase64, String mimeType, String userMessage) {
+  public Flux<String> extractTextStream(String fileBase64, String mimeType) {
     if (fileBase64 == null || fileBase64.isEmpty()) {
       return Flux.error(new AiIntegrationException("Arquivo obrigatório para extração OCR"));
     }
 
-    if (!ALLOWED_MIME_TYPES.contains(mimeType)) {
+    if (mimeType == null || !ALLOWED_MIME_TYPES.contains(mimeType)) {
       return Flux.error(new AiIntegrationException(
           "Formato não suportado: " + mimeType + ". Formatos aceitos: " + ALLOWED_MIME_TYPES));
     }
@@ -73,13 +75,13 @@ public class OcrWorker {
     try {
       fileBytes = Base64.getDecoder().decode(fileBase64);
     } catch (IllegalArgumentException e) {
-      return Flux.error(new AiIntegrationException("Base64 inválido: " + e.getMessage(), e));
+      return Flux.error(new AiIntegrationException("Base64 inválido: o arquivo enviado está corrompido ou incompleto.", e));
     }
 
     return extractRaw(fileBytes, mimeType)
         .filter(raw -> !raw.isBlank())
         .switchIfEmpty(Mono.error(new AiIntegrationException("Nenhum dado extraído do documento")))
-        .flatMapMany(soilAnalysisWorker::normalizeStream);
+        .flatMapMany(resultFormatter::normalizeStream);
   }
 
   private Mono<String> extractRaw(byte[] fileBytes, String mimeType) {
@@ -91,8 +93,12 @@ public class OcrWorker {
         .stream()
         .content()
         .collect(Collectors.joining())
+        // O usuário recebe a frase fixa; a falha de verdade (cota, 5xx, tempo esgotado) fica aqui, no log.
+        .doOnError(
+            e -> !(e instanceof AiIntegrationException),
+            e -> log.error("Falha do modelo na extração do documento", e))
         .onErrorMap(
             e -> !(e instanceof AiIntegrationException),
-            e -> new AiIntegrationException("Falha na extração Vision: " + e.getMessage(), e));
+            e -> new AiIntegrationException("Falha na extração dos dados do documento. Tente novamente em instantes.", e));
   }
 }

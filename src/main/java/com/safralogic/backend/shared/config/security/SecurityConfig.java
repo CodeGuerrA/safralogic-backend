@@ -1,5 +1,6 @@
 package com.safralogic.backend.shared.config.security;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -7,12 +8,18 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -35,9 +42,18 @@ import lombok.RequiredArgsConstructor;
 public class SecurityConfig {
 
         private final RateLimitingFilter rateLimitingFilter;
+        private final Environment environment;
 
         @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}")
         private String jwkSetUri;
+
+        /** O emissor que o Keycloak grava no token (claim iss): a URL pública do realm, não a interna. */
+        @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
+        private String issuerUri;
+
+        /** O cliente do backend no Keycloak (a mesma propriedade do login); só token emitido a ele vale. */
+        @Value("${keycloak.client-id}")
+        private String clientId;
 
         /** Origens do CORS separadas por vírgula (CORS_ALLOWED_ORIGINS). Vazio = nenhuma origem. */
         @Value("${safralogic.cors.allowed-origins}")
@@ -55,13 +71,9 @@ public class SecurityConfig {
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .authorizeHttpRequests(auth -> auth
-                                                .requestMatchers(
-                                                                "/v3/api-docs/**",
-                                                                "/swagger-ui/**",
-                                                                "/swagger-ui.html",
-                                                                "/api/v1/auth/**",
-                                                                "/actuator/health")
-                                                .permitAll()
+                                                // "O token atual é válido?" só responde com token: público, dizia sim a todos.
+                                                .requestMatchers(HttpMethod.GET, "/api/v1/auth/check").authenticated()
+                                                .requestMatchers(publicRoutes()).permitAll()
 
                                                 // Primeiro acesso: ainda não há token; a prova é a senha temporária
                                                 // (SEC-03). Criar conta NÃO é público: só DEV, no controller.
@@ -74,6 +86,15 @@ public class SecurityConfig {
                                                         jwt.decoder(jwtDecoder());
                                                 }));
                 return http.build();
+        }
+
+        /** O Swagger só é público quando está ligado (SWAGGER_ENABLED): a porta fecha junto com o recurso. */
+        private String[] publicRoutes() {
+                List<String> routes = new ArrayList<>(List.of("/api/v1/auth/**", "/actuator/health"));
+                if (environment.getProperty("springdoc.api-docs.enabled", Boolean.class, false)) {
+                        routes.addAll(List.of("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"));
+                }
+                return routes.toArray(String[]::new);
         }
 
         /**
@@ -114,8 +135,28 @@ public class SecurityConfig {
                                 .toList();
         }
 
+        /**
+         * As chaves vêm do jwk-set-uri (endereço interno, sem consulta ao Keycloak no boot); o emissor é
+         * conferido à parte. Sem isso o decoder montado à mão só confere assinatura e prazo.
+         * Fonte: Spring Security, "OAuth 2.0 Resource Server JWT", JwtValidators.createDefaultWithIssuer.
+         */
         @Bean
         public JwtDecoder jwtDecoder() {
-                return NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+                NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+                decoder.setJwtValidator(jwtValidator(issuerUri, clientId));
+                return decoder;
+        }
+
+        /**
+         * Emissor e prazo, mais o cliente que emitiu o token (azp). Sem isso, qualquer cliente do realm que
+         * aceite senha direta (como o admin-cli) geraria token válido e contornaria o /auth/login do backend.
+         * Token sem azp é recusado: o predicado recebe null e devolve falso.
+         * Fonte: Spring Security, "OAuth 2.0 Resource Server JWT" (JwtClaimValidator com
+         * DelegatingOAuth2TokenValidator); o Keycloak grava o cliente solicitante em azp.
+         */
+        static OAuth2TokenValidator<Jwt> jwtValidator(String issuerUri, String clientId) {
+                OAuth2TokenValidator<Jwt> authorizedParty = new JwtClaimValidator<String>("azp", clientId::equals);
+                return new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuerUri),
+                                authorizedParty);
         }
 }

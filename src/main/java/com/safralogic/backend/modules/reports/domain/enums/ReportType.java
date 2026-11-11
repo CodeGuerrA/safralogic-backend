@@ -1,8 +1,5 @@
 package com.safralogic.backend.modules.reports.domain.enums;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonValue;
-
 /**
  * Tipo do relatório, que determina qual seção o PDF recebe.
  *
@@ -22,7 +19,6 @@ public enum ReportType {
         this.wireValue = wireValue;
     }
 
-    @JsonValue
     public String getWireValue() {
         return wireValue;
     }
@@ -32,7 +28,6 @@ public enum ReportType {
      * constante ("FULL_SEASON"), porque as duas formas circulam: a primeira vem
      * do select da tela, a segunda de quem consome a API direto.
      */
-    @JsonCreator
     public static ReportType fromValue(String value) {
         if (value == null) {
             return null;

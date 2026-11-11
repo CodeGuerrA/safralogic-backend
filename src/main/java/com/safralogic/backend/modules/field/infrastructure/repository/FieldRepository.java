@@ -58,38 +58,13 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
                         + "WHERE id = :id AND active = false", nativeQuery = true)
         int reactivate(@Param("id") Long id, @Param("now") LocalDateTime now);
 
-        @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.id = :id AND fi.farm.id = :farmId")
-        Optional<FieldJpaEntity> findByIdAndFarmId(@Param("id") Long id, @Param("farmId") Long farmId);
-
-        /**
-         * Lista todos os talhões ativos de uma fazenda com paginação.
-         *
-         * ENTENDENDO A QUERY E SEGURANÇA:
-         * - "SELECT fi FROM FieldJpaEntity fi": Busca a entidade Java (FieldJpaEntity)
-         * e dá a ela o alias 'fi', não acessando a tabela do banco diretamente.
-         * - "WHERE fi.farm.id = :farmId": Filtra pelo ID da fazenda relacionada. O
-         * ':farmId'
-         * é um parâmetro nomeado (injetado via @Param), o que passa o valor como um
-         * PreparedStatement para o banco, prevenindo totalmente SQL Injection.
-         * - O @SQLRestriction("active = true") na classe da entidade injeta
-         * silenciosamente
-         * este filtro no final da query. Por isso não precisamos escrever "AND
-         * fi.active = true".
-         *
-         * PERFORMANCE (countQuery):
-         * - O countQuery separado é executado para saber o Total de registros (para a
-         * Paginação).
-         * - Escrevê-lo na mão (fazendo um SELECT COUNT simples) evita que o Hibernate
-         * tente
-         * adivinhar a query de contagem e acabe fazendo JOINs pesados e desnecessários.
-         *
-         * @param farmId   ID da fazenda (parâmetro nomeado — previne SQL Injection)
-         * @param pageable parâmetros de paginação e ordenação
-         * @return página de talhões ativos da fazenda
-         */
         /**
          * Lista todos os talhões ativos de uma fazenda garantindo o vínculo com o
          * usuário.
+         *
+         * O dono entra na própria consulta (fi.farm.userId), e a consulta de contagem é escrita à mão
+         * para o Hibernate não derivar uma contagem com junções desnecessárias. O
+         * @SQLRestriction("active = true") da entidade já filtra os inativos.
          *
          * @param farmId   ID da fazenda
          * @param userId   ID do usuário (JWT Subject)

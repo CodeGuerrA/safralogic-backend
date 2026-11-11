@@ -8,10 +8,10 @@ import java.math.MathContext;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CorrectionCosts;
@@ -138,8 +138,8 @@ public class LimingRequirementCalculator {
             throw missing("targetBaseSaturation");
         }
         if (target.signum() < 0 || target.compareTo(ONE_HUNDRED) > 0) {
-            throw new AgroCalculationBusinessException(
-                    AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
+            throw new AgroCalculationInputException(
+                    AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
                     "Saturação por bases desejada fora da faixa de 0 a 100: " + target);
         }
         return target;
@@ -150,15 +150,15 @@ public class LimingRequirementCalculator {
             throw missing("limestonePrnt");
         }
         if (prnt.signum() <= 0) {
-            throw new AgroCalculationBusinessException(
+            throw new AgroCalculationInputException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
                     "PRNT do calcário deve ser maior que zero: " + prnt);
         }
         return prnt;
     }
 
-    private static AgroCalculationBusinessException missing(String field) {
-        return new AgroCalculationBusinessException(
+    private static AgroCalculationInputException missing(String field) {
+        return new AgroCalculationInputException(
                 AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                 "Dado obrigatório ausente: " + field);
     }

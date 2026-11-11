@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -31,15 +32,16 @@ public class Visit {
     private Long cycleId;
     private String title;
     private LocalDate date;
-    private LocalTime horaInicio;
-    private LocalDate dataFim;
-    private LocalTime horaFim;
-    private String diagnostico;
-    private String atividades;
-    private String proximasEtapas;
+    private LocalTime startTime;
+    private LocalDate endDate;
+    private LocalTime endTime;
+    private String diagnosis;
+    private String activities;
+    private String nextSteps;
 
-    private String fotos;
-    private String usuarioId;
+    /** Chaves de objeto das fotos, na ordem de exibição; o formato da coluna é assunto da persistência. */
+    private List<String> photos;
+    private String userId;
 
     /** Identificador de envio do cliente (idempotência da criação); null no cliente web. */
     private UUID clientRequestId;
@@ -66,11 +68,11 @@ public class Visit {
     private LocalDateTime updatedAt;
     private LocalDateTime deactivatedAt;
 
-    public void update(String title, String diagnostico, String atividades, String proximasEtapas) {
+    public void update(String title, String diagnosis, String activities, String nextSteps) {
         this.title = title;
-        this.diagnostico = diagnostico;
-        this.atividades = atividades;
-        this.proximasEtapas = proximasEtapas;
+        this.diagnosis = diagnosis;
+        this.activities = activities;
+        this.nextSteps = nextSteps;
     }
 
     /**
@@ -81,8 +83,13 @@ public class Visit {
         this.updatedAt = nowDateTime();
     }
 
-    public void addFoto(String fotosJson) {
-        this.fotos = fotosJson;
+    /** Nunca nulo: visita sem foto devolve lista vazia. */
+    public List<String> getPhotos() {
+        return photos == null ? List.of() : photos;
+    }
+
+    public void replacePhotos(List<String> photoKeys) {
+        this.photos = List.copyOf(photoKeys);
     }
 
     public boolean isFromField(Long fieldId) {
@@ -96,8 +103,8 @@ public class Visit {
 
     public void finish() {
         this.status = VisitStatus.FINALIZED;
-        this.dataFim = nowDate();
-        this.horaFim = nowTime();
+        this.endDate = nowDate();
+        this.endTime = nowTime();
     }
 
     /**
@@ -111,8 +118,8 @@ public class Visit {
         }
         this.status = VisitStatus.FINALIZED;
         this.finishedAtClient = finishedAt;
-        this.dataFim = finishedAt.atZone(BrazilDateTime.ZONE).toLocalDate();
-        this.horaFim = finishedAt.atZone(BrazilDateTime.ZONE).toLocalTime();
+        this.endDate = finishedAt.atZone(BrazilDateTime.ZONE).toLocalDate();
+        this.endTime = finishedAt.atZone(BrazilDateTime.ZONE).toLocalTime();
     }
 
     public void addDiagnosticItem(VisitDiagnosticItem item) {

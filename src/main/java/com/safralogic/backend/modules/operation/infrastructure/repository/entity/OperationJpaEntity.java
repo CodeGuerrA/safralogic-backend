@@ -99,7 +99,7 @@ public class OperationJpaEntity implements ChangeTracked {
     private String destination;
 
     @Column(name = "visita_vinculada")
-    private Long visitaVinculada;
+    private Long linkedVisitId;
 
     // Colunas anuláveis: com ddl-auto=update entram sem reescrever a tabela e as linhas antigas ficam nulas.
     @Column(name = "created_by")

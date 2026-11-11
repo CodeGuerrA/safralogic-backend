@@ -23,12 +23,14 @@ public class ReactivateUserOrchestrator {
 
         // Reativa no provedor de identidade primeiro (operação externa)
         identityProviderPort.reactivateUser(user.getKeycloakId());
+        // Se o banco falhar, o usuário não pode ficar habilitado no Keycloak e inativo no sistema.
+        AfterTransaction.rollback("reativação do userId=" + user.getKeycloakId(),
+                () -> identityProviderPort.deactivateUser(user.getKeycloakId()));
 
         // Reativa o usuário no domínio e salva
         user.reactivate();
         userSavePort.save(user);
 
-        log.info("Usuário reativado com sucesso (revertendo soft delete): userId={}, username={}", user.getKeycloakId(),
-                user.getUsername());
+        log.info("Usuário reativado com sucesso (revertendo soft delete): userId={}", user.getKeycloakId());
     }
 }

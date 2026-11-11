@@ -1,11 +1,8 @@
 package com.safralogic.backend.modules.visit.application.validator;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
@@ -23,30 +20,19 @@ import lombok.extern.slf4j.Slf4j;
 public class VisitPhotoValidator {
 
     static final long MAX_BYTES = 10L * 1024 * 1024;
-    private static final int HEADER_BYTES = 12;
 
     /** @return o formato detectado pela assinatura, que é o que decide a extensão e o tipo guardados. */
-    public VisitPhotoFormat validate(MultipartFile file) {
-        if (file.getSize() > MAX_BYTES) {
-            log.warn("Foto acima do teto: size={}", file.getSize());
+    public VisitPhotoFormat validate(byte[] content) {
+        if (content.length > MAX_BYTES) {
+            log.warn("Foto acima do teto: size={}", content.length);
             throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_TOO_LARGE,
-                    "Foto com " + file.getSize() + " bytes passa do teto de 10 MB.");
+                    "Foto com " + content.length + " bytes passa do teto de 10 MB.");
         }
-        byte[] header = readHeader(file);
-        return detect(header).orElseThrow(() -> {
-            log.warn("Foto com assinatura inválida: contentType={}", file.getContentType());
+        return detect(content).orElseThrow(() -> {
+            log.warn("Foto com assinatura inválida: size={}", content.length);
             return new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_INVALID_FILE_TYPE,
                     "O arquivo não é uma imagem JPEG, PNG ou WebP.");
         });
-    }
-
-    private byte[] readHeader(MultipartFile file) {
-        try (InputStream in = file.getInputStream()) {
-            return in.readNBytes(HEADER_BYTES);
-        } catch (IOException e) {
-            throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_UPLOAD_FAILED,
-                    "Não foi possível ler a foto enviada", e);
-        }
     }
 
     private Optional<VisitPhotoFormat> detect(byte[] h) {

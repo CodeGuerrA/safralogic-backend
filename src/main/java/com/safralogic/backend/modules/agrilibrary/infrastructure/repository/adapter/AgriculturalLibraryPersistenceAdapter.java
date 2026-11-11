@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.dao.DataAccessException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +19,9 @@ import com.safralogic.backend.modules.agrilibrary.domain.port.*;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.AgriculturalLibraryRepository;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.entity.AgriculturalLibraryJpaEntity;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
@@ -41,6 +43,8 @@ public class AgriculturalLibraryPersistenceAdapter
         UpdateAgriLibraryPort {
 
     private static final String CLIENT_REQUEST_CONSTRAINT = "uk_agri_library_user_client_request";
+    /** Índice único parcial criado por docs/sql/2026-11-agri-library-unique-name.sql. */
+    private static final String UNIQUE_NAME_INDEX = "uk_agri_library_user_name_active";
 
     private final AgriculturalLibraryRepository repository;
     private final AgriculturalLibraryPersistenceMapper persistenceMapper;
@@ -59,6 +63,7 @@ public class AgriculturalLibraryPersistenceAdapter
                 log.info("Envio repetido barrado pela constraint: userId={}", entity.getUserId());
                 throw new DuplicateClientRequestException(e);
             }
+            throwIfNameTaken(e, entity);
             log.error("Erro ao salvar item na biblioteca: erro={}", e.getMessage(), e);
             throw new AgriLibraryBusinessException(
                     AgriLibraryErrorCode.AGRILIBRARY_CREATION_FAILED,
@@ -80,12 +85,22 @@ public class AgriculturalLibraryPersistenceAdapter
             AgriculturalLibraryJpaEntity saved = repository.saveAndFlush(jpaEntity);
             return persistenceMapper.toDomainEntity(saved);
         } catch (DataAccessException e) {
+            throwIfNameTaken(e, entity);
             log.error("Erro ao atualizar item na biblioteca: id={}, erro={}", entity.getId(), e.getMessage(), e);
             throw new AgriLibraryBusinessException(
                     AgriLibraryErrorCode.AGRILIBRARY_UPDATE_FAILED,
                     "Erro ao atualizar item na biblioteca",
                     entity.getId(),
                     e);
+        }
+    }
+
+    /** Dois envios simultâneos passaram juntos pela conferência do serviço: o banco barrou o segundo. */
+    private static void throwIfNameTaken(DataAccessException e, AgriculturalLibrary entity) {
+        if (ClientRequestConstraints.violates(e, UNIQUE_NAME_INDEX)) {
+            log.info("Nome repetido barrado pelo índice único: userId={}", entity.getUserId());
+            throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_NAME_ALREADY_EXISTS,
+                    "Já existe um item com este nome na biblioteca", entity.getId(), e);
         }
     }
 
@@ -152,15 +167,17 @@ public class AgriculturalLibraryPersistenceAdapter
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name,
-            Pageable pageable) {
+    public PageResult<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name,
+            PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Pesquisando itens da biblioteca: userId={}, type={}, name={}", userId, type, name);
         try {
             String sanitizedName = name != null ? name.trim().replaceAll("[%_\\\\]", "") : null;
             if (sanitizedName != null && sanitizedName.isEmpty()) {
                 sanitizedName = null;
             }
-            return repository.search(userId, type, sanitizedName, pageable).map(persistenceMapper::toDomainEntity);
+            return SpringPages.toResult(
+                    repository.search(userId, type, sanitizedName, pageable).map(persistenceMapper::toDomainEntity));
         } catch (DataAccessException e) {
             log.error("Erro ao pesquisar itens da biblioteca: userId={}, erro={}", userId, e.getMessage(), e);
             throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,
@@ -190,15 +207,16 @@ public class AgriculturalLibraryPersistenceAdapter
     }
 
     @Override
-    public Optional<Long> findIdByNameAndUserId(String name, String userId) {
-        log.debug("Buscando id do item da biblioteca: name={}, userId={}", name, userId);
+    @Transactional(readOnly = true)
+    public boolean existsActiveByName(String userId, String name, Long excludeId) {
         try {
-            return repository.findIdByNameAndUserId(name, userId);
-        } catch (Exception e) {
-            log.error("Erro ao buscar id do item da biblioteca: name={}, userId={}, erro={}", name, userId,
-                    e.getMessage());
+            return excludeId == null
+                    ? repository.existsByUserIdAndNameIgnoreCase(userId, name)
+                    : repository.existsByUserIdAndNameIgnoreCaseAndIdNot(userId, name, excludeId);
+        } catch (DataAccessException e) {
+            log.error("Erro ao conferir nome repetido na biblioteca: userId={}, erro={}", userId, e.getMessage(), e);
             throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,
-                    "Erro ao buscar id do item da biblioteca", null, e);
+                    "Erro ao conferir nome repetido na biblioteca", excludeId, e);
         }
     }
 

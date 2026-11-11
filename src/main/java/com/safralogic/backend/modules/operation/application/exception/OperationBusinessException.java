@@ -15,7 +15,6 @@ import lombok.Getter;
 @Getter
 public class OperationBusinessException extends BusinessException {
 
-    private static final String METADATA_OPERATION_ID = "operationId";
     private final OperationErrorCode operationErrorCode;
     private final Long operationId;
 
@@ -24,7 +23,7 @@ public class OperationBusinessException extends BusinessException {
             case OPERATION_CREATION_FAILED, OPERATION_UPDATE_FAILED, OPERATION_DEACTIVATION_FAILED,
                     OPERATION_READ_FAILED ->
                 HttpStatus.INTERNAL_SERVER_ERROR;
-            case OPERATION_NO_ACTIVE_CYCLE -> HttpStatus.UNPROCESSABLE_ENTITY;
+            case OPERATION_NO_ACTIVE_CYCLE, OPERATION_CYCLE_COMPLETED -> HttpStatus.UNPROCESSABLE_ENTITY;
             case OPERATION_CLIENT_REQUEST_ID_CONFLICT -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };
@@ -41,9 +40,6 @@ public class OperationBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.operationErrorCode = errorCode;
         this.operationId = operationId;
-        if (operationId != null) {
-            addMetadata(METADATA_OPERATION_ID, operationId);
-        }
     }
 
     /**
@@ -58,8 +54,5 @@ public class OperationBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.operationErrorCode = errorCode;
         this.operationId = operationId;
-        if (operationId != null) {
-            addMetadata(METADATA_OPERATION_ID, operationId);
-        }
     }
 }

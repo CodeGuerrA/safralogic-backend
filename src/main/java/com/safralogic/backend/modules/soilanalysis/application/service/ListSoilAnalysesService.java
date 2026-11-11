@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ public class ListSoilAnalysesService {
         }
 
         // EXT-09: entram também os laudos de outro talhão com amostra ligada a este.
-        return listPort.listByCycleOrLinkedField(cycleOptional.get().getId(), fieldId, pageable);
+        return SpringPages.toPage(
+                listPort.listByCycleOrLinkedField(cycleOptional.get().getId(), fieldId, SpringPages.toQuery(pageable)), pageable);
     }
 }

@@ -1,8 +1,6 @@
 package com.safralogic.backend.modules.user.infrastructure.external.email.config;
 
 import java.lang.reflect.Method;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
 import org.springframework.stereotype.Component;
@@ -30,21 +28,12 @@ public class EmailAsyncExceptionHandler implements AsyncUncaughtExceptionHandler
      *
      * @param ex     excecao lancada pelo metodo assincrono
      * @param method metodo que lancou a excecao
-     * @param params parametros passados ao metodo
+     * @param params parametros do metodo; ignorados de proposito, podem conter segredos
      */
     @Override
     public void handleUncaughtException(Throwable ex, Method method, Object... params) {
-        log.error("Excecao assincrona no metodo [{}]: {}", method.getName(), ex.getMessage(), ex);
-
-        if (params.length > 0) {
-            String formattedParams = formatParameters(params);
-            log.error("Parametros: {}", formattedParams);
-        }
-    }
-
-    private String formatParameters(Object[] params) {
-        return IntStream.range(0, params.length)
-                .mapToObj(i -> String.format("[%d]=%s", i, params[i]))
-                .collect(Collectors.joining(" "));
+        // Os parametros nunca vao para o log: os metodos de e-mail recebem senha temporaria e codigo de recuperacao.
+        log.error("Excecao assincrona no metodo [{}.{}]: {}", method.getDeclaringClass().getSimpleName(),
+                method.getName(), ex.getMessage(), ex);
     }
 }

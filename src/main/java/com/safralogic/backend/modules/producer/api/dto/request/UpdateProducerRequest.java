@@ -19,7 +19,7 @@ public record UpdateProducerRequest(
 
                 @Schema(description = "Email do produtor", example = "joao.novo@email.com") @NotBlank(message = "O email é obrigatório") @Email(message = "O email deve ser válido") String email,
 
-                @Schema(description = "WhatsApp do produtor", example = "(34) 99999-8888") String whatsapp,
+                @Schema(description = "WhatsApp do produtor", example = "(34) 99999-8888") @Size(max = 255, message = "O WhatsApp deve ter no máximo 255 caracteres") String whatsapp,
 
                 @Schema(description = "CPF do produtor (preencher se pessoa física)", example = "123.456.789-09") @CPF(message = "CPF inválido") String cpf,
 
@@ -38,8 +38,8 @@ public record UpdateProducerRequest(
          */
         @AssertTrue(message = "Informe CPF ou CNPJ, não ambos")
         public boolean isDocumentValid() {
-                boolean temCpf = cpf != null && !cpf.isBlank();
-                boolean temCnpj = cnpj != null && !cnpj.isBlank();
-                return !(temCpf && temCnpj);
+                boolean hasCpf = cpf != null && !cpf.isBlank();
+                boolean hasCnpj = cnpj != null && !cnpj.isBlank();
+                return !(hasCpf && hasCnpj);
         }
 }

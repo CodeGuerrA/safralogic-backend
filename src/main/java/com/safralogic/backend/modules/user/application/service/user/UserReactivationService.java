@@ -26,7 +26,7 @@ public class UserReactivationService {
                     return new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, "Usuário não encontrado para reativação: " + userId, userId);
                 });
 
-        log.info("Usuário encontrado para reativação: userId={}, username={}", userId, user.getUsername());
+        log.info("Usuário encontrado para reativação: userId={}", userId);
         return user;
     }
 }

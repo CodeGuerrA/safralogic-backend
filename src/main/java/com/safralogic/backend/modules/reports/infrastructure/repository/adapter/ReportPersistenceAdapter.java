@@ -7,7 +7,6 @@ import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -25,6 +24,9 @@ import com.safralogic.backend.modules.reports.domain.port.ReportListPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportSavePort;
 import com.safralogic.backend.modules.reports.infrastructure.repository.ReportRepository;
 import com.safralogic.backend.modules.reports.infrastructure.repository.mapper.ReportPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
@@ -35,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Delega ao repositório sem envolver a exceção em um tipo próprio: a política de
  * falha do relatório vive em um lugar só — {@code StoreGeneratedReportService},
- * que decide que perder o histórico não pode custar o PDF ao usuário.
+ * que deixa a falha de gravação PROPAGAR (o job retenta e, esgotadas as tentativas, marca FAILED).
  */
 @Slf4j
 @Component
@@ -78,9 +80,10 @@ public class ReportPersistenceAdapter
     }
 
     @Override
-    public Page<Report> listByOwner(String generatedBy, Pageable pageable) {
+    public PageResult<Report> listByOwner(String generatedBy, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando relatórios do usuário, página {}", pageable.getPageNumber());
-        return repository.findAllByGeneratedBy(generatedBy, pageable).map(mapper::toDomainEntity);
+        return SpringPages.toResult(repository.findAllByGeneratedBy(generatedBy, pageable).map(mapper::toDomainEntity));
     }
 
     @Override

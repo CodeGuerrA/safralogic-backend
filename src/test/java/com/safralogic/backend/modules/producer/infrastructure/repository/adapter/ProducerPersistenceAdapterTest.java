@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.producer.infrastructure.repository.adapte
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -9,13 +10,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 
 import com.safralogic.backend.SafraLogicBackendApplication;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerMapperDetailsImpl;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapperImpl;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 /**
  * Testes de integração para os adapters de persistência do módulo Producer.
@@ -102,10 +103,10 @@ class ProducerPersistenceAdapterTest {
         persistenceAdapter.save(producer);
 
         // Act
-        Page<Producer> page = queryAdapter.findAll("user-test", PageRequest.of(0, 10));
+        PageResult<Producer> page = queryAdapter.findAll("user-test", new PageQuery(0, 10, List.of()));
 
         // Assert
-        assertFalse(page.isEmpty());
-        assertEquals(1, page.getTotalElements());
+        assertFalse(page.content().isEmpty());
+        assertEquals(1, page.totalElements());
     }
 }

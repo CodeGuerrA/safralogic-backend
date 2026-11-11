@@ -38,14 +38,11 @@ public interface FindAgriLibraryPort {
     Optional<AgriculturalLibrary> findByUserIdAndClientRequestId(String userId, UUID clientRequestId);
 
     /**
-     * Recupera o ID de um item da biblioteca agrícola buscando pelo seu nome exato.
-     * Garante o isolamento de dados validando o userId.
+     * Existe item ATIVO deste usuário com este nome (sem diferenciar maiúsculas)?
      *
-     * @param name   O nome do item a ser buscado.
-     * @param userId O ID do usuário dono do dado.
-     * @return Um Optional contendo o ID se encontrado.
+     * @param excludeId item a ignorar (o próprio, na atualização); nulo na criação
      */
-    Optional<Long> findIdByNameAndUserId(String name, String userId);
+    boolean existsActiveByName(String userId, String name, Long excludeId);
 
     /**
      * Recupera um item completo da biblioteca agrícola pelo nome exato e userId.

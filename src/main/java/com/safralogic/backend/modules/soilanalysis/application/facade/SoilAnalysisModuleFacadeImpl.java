@@ -14,7 +14,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.soilanalysis.application.service.DeleteSoilAnalysisService;
 import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService;
-import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService.LayerWithReport;
 import com.safralogic.backend.modules.soilanalysis.application.service.GetSoilAnalysisPdfService;
 import com.safralogic.backend.modules.soilanalysis.application.service.LinkSoilSampleToFieldService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesByCycleService;
@@ -130,6 +129,12 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     public LayerWithReport findLayer(Long layerId, String userId) {
         log.debug("Facade: buscando camada de análise de solo. layerId={}", layerId);
         return findLayerService.execute(layerId, userId);
+    }
+
+    @Override
+    public LayerWithReport findLayerOfReport(Long soilAnalysisId, Long layerId, String userId) {
+        log.debug("Facade: buscando camada do laudo. soilAnalysisId={}, layerId={}", soilAnalysisId, layerId);
+        return findLayerService.execute(soilAnalysisId, layerId, userId);
     }
 
     @Override

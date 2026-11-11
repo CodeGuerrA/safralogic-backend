@@ -46,8 +46,16 @@ public class PasswordRecoveryValidationService {
             return false;
         }
 
+        return true;
+    }
+
+    /**
+     * Gasta o código. Quem chama só o faz depois que o Keycloak aceitar a senha nova: senha recusada
+     * (política do realm) não pode obrigar a pessoa a pedir outro código.
+     */
+    public void consume(String email) {
+        String normalizedEmail = EmailNormalizer.normalize(email);
         passwordRecoveryCodePort.delete(normalizedEmail);
         passwordRecoveryCodePort.clearAttempts(normalizedEmail);
-        return true;
     }
 }

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.dao.DataAccessException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +55,8 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
             // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
             OperationJpaEntity saved = repository.saveAndFlush(entity);
             return mapper.toDomain(saved);
+        } catch (ObjectOptimisticLockingFailureException gone) {
+            throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
             if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
                 log.info("Envio repetido barrado pela constraint: createdBy={}", operation.getCreatedBy());
@@ -94,6 +97,8 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
             OperationJpaEntity entity = mapper.toJpaEntity(operation);
             OperationJpaEntity saved = repository.saveAndFlush(entity);
             return mapper.toDomain(saved);
+        } catch (ObjectOptimisticLockingFailureException gone) {
+            throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar operacao no banco: id={}, erro={}", operation.getId(), e.getMessage(), e);
             throw new OperationBusinessException(

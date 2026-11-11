@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.farm.infrastructure.repository.adapter;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -11,14 +12,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmDetailsMapperImpl;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapperImpl;
 import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 @DataJpaTest
 @Import({ FarmPersistenceAdapter.class, FarmQueryAdapter.class, FarmPersistenceMapperImpl.class,
@@ -115,16 +116,16 @@ class FarmPersistenceAdapterTest {
         persistenceAdapter.save(createValidFarm());
 
         // Act
-        Page<Farm> page = queryAdapter.listAll(producerId, "user-test", PageRequest.of(0, 10));
+        PageResult<Farm> page = queryAdapter.listAll(producerId, "user-test", new PageQuery(0, 10, List.of()));
 
         // Assert
-        assertFalse(page.isEmpty());
-        assertEquals(1, page.getTotalElements());
+        assertFalse(page.content().isEmpty());
+        assertEquals(1, page.totalElements());
     }
 
     @Test
     @DisplayName("Deve persistir e recuperar a coordenada da fazenda")
-    void save_farmWithLocation_gravaERecuperaCoordenada() {
+    void save_farmWithLocation_savesAndReadsCoordinate() {
         // Arrange
         Farm farm = createValidFarm();
         farm.updateLocation(-13.452134, -56.089201);
@@ -148,7 +149,7 @@ class FarmPersistenceAdapterTest {
 
     @Test
     @DisplayName("Deve manter a fazenda sem coordenada quando ela não foi localizada")
-    void save_farmWithoutLocation_mantemCoordenadaNula() {
+    void save_farmWithoutLocation_keepsNullCoordinate() {
         // Arrange
         Farm farm = createValidFarm();
 

@@ -1,14 +1,19 @@
 package com.safralogic.backend.modules.visit.api.controller;
 
+import java.io.IOException;
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import java.time.Instant;
 import jakarta.validation.Valid;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -52,6 +57,16 @@ import lombok.extern.slf4j.Slf4j;
 @Tag(name = "Visits", description = "Endpoints para gerenciamento de Visitas Técnicas nos talhões")
 public class VisitController {
 
+        private static final Map<String, String> SORT_CONTRACT_TO_FIELD = Map.of(
+                        "horaInicio", "startTime",
+                        "dataFim", "endDate",
+                        "horaFim", "endTime",
+                        "diagnostico", "diagnosis",
+                        "atividades", "activities",
+                        "proximasEtapas", "nextSteps",
+                        "usuarioId", "userId",
+                        "fotos", "photos");
+
         private final VisitModuleFacade facade;
         private final VisitApiMapper mapper;
 
@@ -74,7 +89,7 @@ public class VisitController {
 
                 CreateVisitDomainRequest domainRequest = new CreateVisitDomainRequest(
                                 fieldId, userId, request.title(), request.date(),
-                                request.diagnostico(), request.atividades(), request.proximasEtapas(),
+                                request.diagnosis(), request.activities(), request.nextSteps(),
                                 mapper.toDomainRequests(request.diagnosticItems()), request.clientRequestId(),
                                 request.cycleId(), request.startedAt() == null ? null : request.startedAt().toInstant());
 
@@ -98,11 +113,11 @@ public class VisitController {
                     @Parameter(description = "Filtra por talhão (opcional)") @RequestParam(required = false) Long fieldId,
                     @Parameter(description = "Data inicial, inclusiva (opcional)") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                     @Parameter(description = "Data final, inclusiva (opcional)") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                    @ParameterObject @PageableDefault(size = 20, sort = { "date", "horaInicio", "id" }, direction = Sort.Direction.DESC) Pageable pageable,
+                    @ParameterObject @PageableDefault(size = 20, sort = { "date", "startTime", "id" }, direction = Sort.Direction.DESC) Pageable pageable,
                     @AuthenticationPrincipal Jwt jwt) {
 
             log.debug("Listando visitas do usuário: fieldId={}, from={}, to={}", fieldId, from, to);
-            Page<VisitResponse> response = facade.listByOwner(jwt.getSubject(), fieldId, from, to, pageable)
+            Page<VisitResponse> response = facade.listByOwner(jwt.getSubject(), fieldId, from, to, sortByFieldNames(pageable))
                             .map(mapper::toResponse);
             return ResponseEntity.ok(response);
     }
@@ -116,7 +131,7 @@ public class VisitController {
                         @AuthenticationPrincipal Jwt jwt) {
 
                 log.debug("Listando visitas do ciclo: cycleId={}", cycleId);
-                Page<VisitResponse> response = facade.listByCycle(cycleId, pageable, jwt.getSubject()).map(mapper::toResponse);
+                Page<VisitResponse> response = facade.listByCycle(cycleId, sortByFieldNames(pageable), jwt.getSubject()).map(mapper::toResponse);
                 return ResponseEntity.ok(response);
         }
 
@@ -129,7 +144,7 @@ public class VisitController {
                         @AuthenticationPrincipal Jwt jwt) {
 
                 log.debug("Listando visitas: fieldId={}", fieldId);
-                Page<VisitResponse> response = facade.listByField(fieldId, pageable, jwt.getSubject()).map(mapper::toResponse);
+                Page<VisitResponse> response = facade.listByField(fieldId, sortByFieldNames(pageable), jwt.getSubject()).map(mapper::toResponse);
                 return ResponseEntity.ok(response);
         }
 
@@ -162,7 +177,7 @@ public class VisitController {
                 Instant finishedAt = request == null || request.finishedAt() == null ? null
                                 : request.finishedAt().toInstant();
                 Visit finalized = facade.finalizeVisit(new FinalizeVisitDomainRequest(id, finishedAt), jwt.getSubject());
-                log.info("Visita finalizada: id={}, horaFim={}", id, finalized.getHoraFim());
+                log.info("Visita finalizada: id={}, horaFim={}", id, finalized.getEndTime());
                 return ResponseEntity.ok(mapper.toResponse(finalized));
         }
 
@@ -182,10 +197,10 @@ public class VisitController {
                 log.info("Atualizando visita: id={}, userId={}", id, userId);
 
                 UpdateVisitDomainRequest domainRequest = new UpdateVisitDomainRequest(
-                                id, request.title(), request.diagnostico(),
-                                request.atividades(), request.proximasEtapas(),
+                                id, request.title(), request.diagnosis(),
+                                request.activities(), request.nextSteps(),
                                 mapper.toDomainRequests(request.diagnosticItems()),
-                                request.fotos());
+                                request.photos());
 
                 return ResponseEntity.ok(mapper.toResponse(facade.updateVisit(domainRequest, userId)));
         }
@@ -218,8 +233,18 @@ public class VisitController {
                         @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Upload de foto: visitId={}, fileName={}", id, file.getOriginalFilename());
-                Visit updated = facade.uploadPhoto(id, file, clientPhotoId, jwt.getSubject());
+                Visit updated = facade.uploadPhoto(id, contentOf(file), clientPhotoId, jwt.getSubject());
                 return ResponseEntity.ok(mapper.toResponse(updated));
+        }
+
+        /** A aplicação recebe só os bytes: o tipo de upload do Spring fica na borda. */
+        private static byte[] contentOf(MultipartFile file) {
+                try {
+                        return file.getBytes();
+                } catch (IOException e) {
+                        throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_UPLOAD_FAILED,
+                                        "Não foi possível ler a foto enviada", e);
+                }
         }
 
         @GetMapping("/visits/photos/{objectKey:.+}")
@@ -233,15 +258,28 @@ public class VisitController {
                         @AuthenticationPrincipal Jwt jwt) {
 
                 log.debug("Proxy de foto: objectKey={}", objectKey);
-                try {
-                        MediaType mediaType = MediaType.parseMediaType(MediaTypeUtils.fromFilename(objectKey));
-                        return ResponseEntity.ok()
-                                        .contentType(mediaType)
-                                        .body(new InputStreamResource(facade.getPhoto(objectKey, jwt.getSubject())));
-                } catch (Exception e) {
-                        log.warn("Foto não encontrada: {}", objectKey);
-                        return ResponseEntity.notFound().build();
-                }
+                // Sem catch: foto de outra conta ou ausente sai 404 com corpo, e falha do storage sai 500
+                // (os dois já traduzidos pelo handler global), em vez de tudo virar 404 vazio.
+                MediaType mediaType = MediaType.parseMediaType(MediaTypeUtils.fromFilename(objectKey));
+                return ResponseEntity.ok()
+                                .contentType(mediaType)
+                                .body(new InputStreamResource(facade.getPhoto(objectKey, jwt.getSubject())));
         }
 
+
+        /**
+         * O parâmetro {@code sort} usa os nomes do JSON ({@code ?sort=horaInicio,desc}), que o web e o app já enviam.
+         * Os campos Java foram renomeados para inglês; aqui o nome do contrato vira o nome do campo antes de chegar
+         * à consulta. Nome desconhecido passa como veio e a consulta o recusa como antes (400).
+         */
+        static Pageable sortByFieldNames(Pageable pageable) {
+                if (pageable.isUnpaged() || pageable.getSort().isUnsorted()) {
+                        return pageable;
+                }
+                Sort sort = Sort.by(pageable.getSort().stream()
+                                .map(order -> order.withProperty(
+                                                SORT_CONTRACT_TO_FIELD.getOrDefault(order.getProperty(), order.getProperty())))
+                                .toList());
+                return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
+        }
 }
