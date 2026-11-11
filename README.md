@@ -444,9 +444,9 @@ ALTER TABLE soil_calculations DROP CONSTRAINT soil_calculations_method_check;
 ./mvnw test
 ```
 
-Medição de 11/11/2026 (`./mvnw clean test`): **1.718 testes executados, 0 falhas, 0 erros, 19
+Medição de 11/11/2026 (`./mvnw clean test`): **1.727 testes executados, 0 falhas, 0 erros, 19
 ignorados** (os 19 pedem um PostgreSQL real, ver "Limitações conhecidas"). Os testes ficam em
-`src/test` (356 classes `*Test`): unitários de domínio, serviços com mocks, testes de arquitetura
+`src/test` (358 classes `*Test`): unitários de domínio, serviços com mocks, testes de arquitetura
 que leem os imports e as chamadas de log de `src/main` (pacote `architecture`),
 controllers com `MockMvc` e adapters com `@DataJpaTest` sobre H2 em memória
 (`src/test/resources/application.properties`). Os testes marcados com o grupo `llm`, que chamam
@@ -511,6 +511,8 @@ Planos e decisões de projeto ficam em [`docs/plans/`](docs/plans/) e
 - A validação por tipo de operação existe só nas ferramentas do chat, não na API REST.
 - Edição simultânea do mesmo registro sem `If-Match`: vale a última gravação. Finalizar uma
   operação enquanto outra requisição a edita ainda pode regravar `PENDING`.
+- A foto removida de uma visita sai do storage depois do commit, sem repetição: se o storage
+  falhar nessa hora, o objeto fica órfão e o caso é registrado em WARN.
 - Os testes que precisam de PostgreSQL real só rodam com `SYNC_PG_URL` definido; sem ele são
   ignorados.
 - O plano gratuito do Open-Meteo não permite uso comercial.
