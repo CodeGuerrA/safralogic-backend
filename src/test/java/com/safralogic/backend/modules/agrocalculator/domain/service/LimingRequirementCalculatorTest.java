@@ -94,6 +94,27 @@ class LimingRequirementCalculatorTest {
                 .isEqualTo(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE);
     }
 
+    @Test
+    void calculate_targetBaseSaturationAboveOneHundred_lancaForaDaFaixa() {
+        assertThatThrownBy(() -> calculator.calculate(request("100.5", "100", null)))
+                .isInstanceOf(AgroCalculationBusinessException.class)
+                .extracting("agroCalculationErrorCode")
+                .isEqualTo(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE);
+    }
+
+    @Test
+    void calculate_targetBaseSaturationBelowZero_lancaForaDaFaixa() {
+        assertThatThrownBy(() -> calculator.calculate(request("-1", "100", null)))
+                .isInstanceOf(AgroCalculationBusinessException.class)
+                .extracting("agroCalculationErrorCode")
+                .isEqualTo(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE);
+    }
+
+    @Test
+    void calculate_targetBaseSaturationOfOneHundred_estaNaFaixa() {
+        assertThat(calculator.calculate(request("100", "100", null)).dosePerHectareTons()).isEqualByComparingTo("6.00");
+    }
+
     private static LimingRequirementDomainRequest withApplication(String target, String prnt,
             String depth, String surface, String area) {
         return new LimingRequirementDomainRequest(
