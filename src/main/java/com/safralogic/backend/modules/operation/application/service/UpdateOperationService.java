@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.operation.application.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -33,10 +34,11 @@ public class UpdateOperationService {
      * @param request dados para atualização
      * @return operação atualizada
      */
+    @Transactional
     public Operation execute(UpdateOperationDomainRequest request) {
         log.info("Iniciando atualizacao de operacao: id={}, userId={}", request.id(), request.userId());
 
-        Operation existing = findOperationService.execute(request.id(), request.userId());
+        Operation existing = findOperationService.executeForUpdate(request.id(), request.userId());
 
         // Validação de Área: a edição não troca o talhão; o limite é o do talhão da própria operação
         Field field = fieldFindPort.findById(existing.getFieldId())

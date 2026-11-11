@@ -40,7 +40,7 @@ class RescheduleOperationServiceTest {
 
     @Test
     void should_AnswerNotFound404_when_OperationDoesNotExistOrBelongsToAnotherUser() {
-        when(findPort.findByIdAndUserId(9L, "user-1")).thenReturn(Optional.empty());
+        when(findPort.findByIdAndUserIdForUpdate(9L, "user-1")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute("user-1", 9L, LocalDate.now(), LocalTime.NOON))
                 .isInstanceOfSatisfying(OperationNotFoundException.class,

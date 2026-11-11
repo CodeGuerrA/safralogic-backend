@@ -36,7 +36,7 @@ public class RescheduleOperationService {
          * consulta resolve e ainda faz o registro alheio responder como inexistente,
          * sem revelar que aquele id existe.
          */
-        Operation operation = findOperationService.execute(operationId, userId);
+        Operation operation = findOperationService.executeForUpdate(operationId, userId);
 
         /*
          * 2. Delega a mudança à própria entidade: é ela que sabe que operação

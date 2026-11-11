@@ -9,6 +9,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
@@ -73,6 +74,19 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             return repository.findByIdAndUserId(id, userId).map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro na busca de operacao: id={}, userId={}, erro={}", id, userId, e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED, "Erro ao buscar operacao",
+                    id, e);
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Operation> findByIdAndUserIdForUpdate(Long id, String userId) {
+        log.debug("Buscando operacao com trava por id e dono: id={}, userId={}", id, userId);
+        try {
+            return repository.lockByIdAndUserId(id, userId).map(mapper::toDomain);
+        } catch (DataAccessException e) {
+            log.error("Erro na busca de operacao com trava: id={}, userId={}, erro={}", id, userId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED, "Erro ao buscar operacao",
                     id, e);
         }

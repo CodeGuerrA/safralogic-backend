@@ -35,7 +35,7 @@ class ReopenOperationServiceTest {
     @Test
     void execute_completedOperation_voltaParaPendenteEGrava() {
         Operation operation = Operation.builder().id(1L).status(OperationStatus.COMPLETED).build();
-        when(findOperationService.execute(1L, DONO)).thenReturn(operation);
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
         when(updatePort.update(operation)).thenReturn(operation);
 
         Operation reaberta = service.execute(1L, DONO);
@@ -47,7 +47,7 @@ class ReopenOperationServiceTest {
     @Test
     void execute_pendingOperation_recusaSemGravar() {
         Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
-        when(findOperationService.execute(1L, DONO)).thenReturn(operation);
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
 
         assertThatThrownBy(() -> service.execute(1L, DONO))
                 .isInstanceOf(OperationBusinessException.class);
