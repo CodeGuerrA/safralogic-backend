@@ -9,6 +9,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationByFieldNameCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOperationRequest;
@@ -70,7 +71,7 @@ public class OperationTools {
             return "Operação reagendada com sucesso para " + request.newDate() + " às " + request.newTime() + ".";
         } catch (Exception e) {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"rescheduleOperation\"}");
-            return "Erro ao reagendar operação: " + e.getMessage();
+            return UserFacingError.of("Erro ao reagendar operação", e);
         }
     }
 
@@ -188,7 +189,7 @@ public class OperationTools {
         } catch (Exception e) {
             log.error("Erro ao criar operação por nome de talhão: {}", e.getMessage());
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"createOperationByFieldName\"}");
-            return "Erro ao agendar operação: " + e.getMessage();
+            return UserFacingError.of("Erro ao agendar operação", e);
         }
     }
 }

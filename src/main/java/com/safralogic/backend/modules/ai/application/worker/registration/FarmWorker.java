@@ -7,6 +7,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
@@ -151,7 +152,7 @@ public class FarmWorker {
           }
         })
         .doFinally(sig -> toolCallEventBus.complete(requestId))
-        .onErrorResume(e -> Flux.just("Erro ao processar cadastro de fazenda: " + e.getMessage()));
+        .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao processar cadastro de fazenda", e)));
 
     return Flux.merge(toolEvents.asFlux(), textStream);
   }

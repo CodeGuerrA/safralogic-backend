@@ -9,6 +9,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
@@ -170,7 +171,7 @@ public class OperationWorker {
                 .stream()
                 .content()
                 .doFinally(sig -> toolCallEventBus.complete(requestId))
-                .onErrorResume(e -> Flux.just("Erro ao buscar operações: " + e.getMessage()));
+                .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao buscar operações", e)));
 
         return Flux.merge(toolEvents.asFlux(), textStream);
     }
