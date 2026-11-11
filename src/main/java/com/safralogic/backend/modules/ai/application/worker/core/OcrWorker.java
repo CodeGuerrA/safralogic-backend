@@ -52,11 +52,11 @@ public class OcrWorker {
       "image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf");
 
   private final ChatClient ocrAgent;
-  private final SoilAnalysisResultFormatter soilAnalysisWorker;
+  private final SoilAnalysisResultFormatter resultFormatter;
 
-  public OcrWorker(@Qualifier("ocrAgent") ChatClient ocrAgent, SoilAnalysisResultFormatter soilAnalysisWorker) {
+  public OcrWorker(@Qualifier("ocrAgent") ChatClient ocrAgent, SoilAnalysisResultFormatter resultFormatter) {
     this.ocrAgent = ocrAgent;
-    this.soilAnalysisWorker = soilAnalysisWorker;
+    this.resultFormatter = resultFormatter;
   }
 
   public Flux<String> extractTextStream(String fileBase64, String mimeType) {
@@ -79,7 +79,7 @@ public class OcrWorker {
     return extractRaw(fileBytes, mimeType)
         .filter(raw -> !raw.isBlank())
         .switchIfEmpty(Mono.error(new AiIntegrationException("Nenhum dado extraído do documento")))
-        .flatMapMany(soilAnalysisWorker::normalizeStream);
+        .flatMapMany(resultFormatter::normalizeStream);
   }
 
   private Mono<String> extractRaw(byte[] fileBytes, String mimeType) {
