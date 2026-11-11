@@ -100,19 +100,15 @@ public class InterpretSoilLayerService {
 
     /** Só para a camada de 0-20 cm: a de 20-40 cm da mesma amostra, se o laudo a traz. */
     private static BigDecimal subsoilSulfur(SoilAnalysisLayer layer, List<SoilAnalysisLayer> layers) {
-        if (!isDepth(layer, 0, 20)) {
+        if (!layer.isDepth(0, 20)) {
             return null;
         }
         return layers.stream()
-                .filter(other -> isDepth(other, 20, 40) && Objects.equals(other.getSampleLabel(), layer.getSampleLabel()))
+                .filter(other -> other.isDepth(20, 40) && Objects.equals(other.getSampleLabel(), layer.getSampleLabel()))
                 .map(SoilAnalysisLayer::getSulfur)
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
-    }
-
-    private static boolean isDepth(SoilAnalysisLayer layer, int from, int to) {
-        return Integer.valueOf(from).equals(layer.getDepthFromCm()) && Integer.valueOf(to).equals(layer.getDepthToCm());
     }
 
     private static Map<InterpretedAttribute, PrintedContent> printed(SoilAnalysisLayer layer) {

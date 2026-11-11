@@ -1,12 +1,17 @@
 package com.safralogic.backend.modules.agrocalculator.application.service;
 
+import java.util.Optional;
+
+import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ReportedExtractor;
+import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.OrganicMatterUnit;
 
 /**
- * Tradução explícita dos enums do laudo para os da calculadora. Antes era {@code valueOf(x.name())}:
+ * Tradução do laudo para os tipos da calculadora: enums e amostra de solo. Antes era {@code valueOf(x.name())}:
  * se um lado ganhasse ou renomeasse uma constante, o erro só apareceria em execução. Com o
  * {@code switch} sem {@code default}, o compilador acusa a constante que ficou sem tradução.
  */
@@ -41,5 +46,19 @@ final class SoilAnalysisEnumMapping {
             case OTHER -> ReportedExtractor.OTHER;
             case UNKNOWN -> ReportedExtractor.UNKNOWN;
         };
+    }
+
+    /**
+     * A amostra da camada em cmolc/dm3 (o laudo já vem assim), com o mínimo da soma de bases e da
+     * CTC: Ca, Mg, K e H+Al lidos. Vazia quando falta algum. Regra única do diagnóstico e da
+     * recomendação.
+     */
+    static Optional<SoilSample> cmolcSample(SoilAnalysisLayer layer) {
+        if (layer.getCalcium() == null || layer.getMagnesium() == null || layer.getPotassium() == null
+                || layer.getPotentialAcidity() == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new SoilSample(layer.getCalcium(), layer.getMagnesium(), layer.getPotassium(),
+                layer.getSodium(), layer.getAluminum(), layer.getPotentialAcidity(), CationUnit.CMOLC_DM3));
     }
 }

@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
@@ -98,7 +97,7 @@ public class GenerateSoilDiagnosisService {
             } else if (!isUsable(layer)) {
                 pending.add("A " + name + " tem teores que não batem com o laudo ou fora do plausível: revise "
                         + "a camada antes de calcular.");
-            } else if (sample(layer).isEmpty()) {
+            } else if (SoilAnalysisEnumMapping.cmolcSample(layer).isEmpty()) {
                 pending.add("A " + name + " não tem Ca, Mg, K e H+Al lidos: complete na revisão do laudo.");
             } else {
                 usable.add(layer);
@@ -111,17 +110,17 @@ public class GenerateSoilDiagnosisService {
             FieldContext context = contexts.computeIfAbsent(SampleField.of(report, layer, multiSample),
                     fieldId -> fieldContext(fieldId, userId));
             try {
-                SoilSample sample = sample(layer).orElseThrow();
+                SoilSample sample = SoilAnalysisEnumMapping.cmolcSample(layer).orElseThrow();
                 CalculationOrigin origin = CalculationOrigin.automatic(layer.getId());
                 generated.add(saved(AgronomicMethod.SOIL_FERTILITY_INDICES, layer,
                         saveService.saveFertilityIndices(context.fieldId(), sample, origin, userId)));
                 generated.add(saved(AgronomicMethod.CATION_BALANCE, layer,
                         saveService.saveCationBalance(context.fieldId(), sample, origin, userId)));
-                if (isDepth(layer, 0, 20)) {
+                if (layer.isDepth(0, 20)) {
                     fieldsWithSurface.add(context.fieldId());
                     liming(context, layer, sample, userId, generated, pending);
                 }
-                if (isDepth(layer, 20, 40)) {
+                if (layer.isDepth(20, 40)) {
                     fieldsWithSubsurface.add(context.fieldId());
                     gypsum(context, layer, sample, userId, generated, pending);
                 }
@@ -235,20 +234,6 @@ public class GenerateSoilDiagnosisService {
     private static String reason(FieldContext context) {
         String reason = context.defaults().limingReason();
         return reason != null ? reason : "a cultura do talhão não dá alvo para esta região.";
-    }
-
-    /** Ca, Mg, K e H+Al lidos: o mínimo da soma de bases e da CTC. O laudo já vem em cmolc/dm3. */
-    private static Optional<SoilSample> sample(SoilAnalysisLayer layer) {
-        if (layer.getCalcium() == null || layer.getMagnesium() == null || layer.getPotassium() == null
-                || layer.getPotentialAcidity() == null) {
-            return Optional.empty();
-        }
-        return Optional.of(new SoilSample(layer.getCalcium(), layer.getMagnesium(), layer.getPotassium(),
-                layer.getSodium(), layer.getAluminum(), layer.getPotentialAcidity(), CationUnit.CMOLC_DM3));
-    }
-
-    private static boolean isDepth(SoilAnalysisLayer layer, int from, int to) {
-        return Integer.valueOf(from).equals(layer.getDepthFromCm()) && Integer.valueOf(to).equals(layer.getDepthToCm());
     }
 
     private static String name(SoilAnalysisLayer layer) {
