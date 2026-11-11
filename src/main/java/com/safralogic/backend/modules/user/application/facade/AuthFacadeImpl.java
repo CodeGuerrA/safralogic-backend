@@ -113,7 +113,7 @@ public class AuthFacadeImpl implements AuthFacade {
         var user = userFindPort.findByEmail(email)
                 .orElseThrow(
                         () -> new UserNotFoundException(UserErrorCode.USER_NOT_FOUND, 
-                                "Usuário não encontrado com email: " + email, email));
+                                "Usuário não encontrado para a recuperação de senha", email));
 
         userPermanentPasswordService.setPermanentPassword(user.getKeycloakId(), newPassword);
 

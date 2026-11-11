@@ -111,8 +111,11 @@ class SaveUserOrchestratorTest {
         when(save.save(any())).thenThrow(new IllegalStateException("banco fora"));
         doThrow(new IllegalStateException("keycloak fora")).when(rollback).performRollback(any());
 
+        // A causa não vai na exceção (a mensagem do banco pode trazer o e-mail); o erro original é o que aparece,
+        // pela classe, e o da reversão não o substitui.
         assertThatThrownBy(() -> orchestrator.execute(user)).isInstanceOf(UserBusinessException.class)
-                .hasRootCauseMessage("banco fora");
+                .hasMessageContaining("IllegalStateException").hasNoCause();
+        verify(rollback).performRollback("kc-new");
     }
 
     @Test

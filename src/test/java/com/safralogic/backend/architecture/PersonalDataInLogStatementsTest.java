@@ -39,6 +39,39 @@ class PersonalDataInLogStatementsTest {
         assertThat(offenders).isEmpty();
     }
 
+    /*
+     * A mensagem da exceção vai para o log em WARN, com a pilha, pelo BusinessExceptionHandler. Texto fixo
+     * concatenado com e-mail ou username ("... com email: " + email) leva o dado a esse log. A resposta da API
+     * não muda: ela usa a chave i18n. Só esta forma é pegável sem falso positivo; o getMessage() de uma causa
+     * não se distingue mecanicamente (muitas são inofensivas) e é coberto por teste de comportamento.
+     */
+    @Test
+    void productionCode_buildsNoTextWithUsernameOrEmailForAMessage() throws IOException {
+        List<String> offenders;
+        try (Stream<Path> files = Files.walk(MAIN)) {
+            offenders = files.filter(path -> path.toString().endsWith(".java"))
+                    .flatMap(PersonalDataInLogStatementsTest::concatenatedPersonalData)
+                    .sorted()
+                    .toList();
+        }
+
+        assertThat(offenders).isEmpty();
+    }
+
+    @Test
+    void concatenatesPersonalData_literalPlusEmailOrUsername_isCaught() {
+        assertThat(CONCATENATED_PERSONAL_DATA.matcher("\"Usuário não encontrado com email: \" + email").find()).isTrue();
+        assertThat(CONCATENATED_PERSONAL_DATA.matcher("\"Login \" + request.getUsername()").find()).isTrue();
+        assertThat(CONCATENATED_PERSONAL_DATA.matcher("\"Falha: \" + user.email()").find()).isTrue();
+    }
+
+    @Test
+    void concatenatesPersonalData_otherValuesOrWordsInTheText_areAllowed() {
+        assertThat(CONCATENATED_PERSONAL_DATA.matcher("\"Usuário não encontrado: \" + userId").find()).isFalse();
+        assertThat(CONCATENATED_PERSONAL_DATA.matcher("\"Erro ao atualizar email\" + suffix").find()).isFalse();
+        assertThat(CONCATENATED_PERSONAL_DATA.matcher("\"email\"").find()).isFalse();
+    }
+
     @Test
     void carriesPersonalData_labelledValueOrPersonalArgument_isCaught() {
         assertThat(carriesPersonalData("\"Usuário criado: username={}\", name")).isTrue();
@@ -50,6 +83,22 @@ class PersonalDataInLogStatementsTest {
     void carriesPersonalData_wordInTheMessageWithoutTheValue_isAllowed() {
         assertThat(carriesPersonalData("\"Erro ao buscar usuario por email: {}\", e.getMessage(), e")).isFalse();
         assertThat(carriesPersonalData("\"Usuário criado: userId={}\", userId")).isFalse();
+    }
+
+    // Quantificadores possessivos: sem eles a alternância recursa por caractere e estoura a pilha em arquivo grande.
+    private static final Pattern CONCATENATED_PERSONAL_DATA = Pattern
+            .compile("\"(?:[^\"\\\\]++|\\\\.)*+\"\\s*\\+\\s*(?:\\w+\\.)*(?:get)?(?:email|username)(?:\\(\\))?\\b",
+                    Pattern.CASE_INSENSITIVE);
+
+    private static Stream<String> concatenatedPersonalData(Path file) {
+        String source = read(file);
+        Matcher concatenation = CONCATENATED_PERSONAL_DATA.matcher(source);
+        Stream.Builder<String> offenders = Stream.builder();
+        while (concatenation.find()) {
+            long line = source.substring(0, concatenation.start()).lines().count() + 1;
+            offenders.add(MAIN.relativize(file) + ":" + line);
+        }
+        return offenders.build();
     }
 
     private static Stream<String> offendingStatements(Path file) {

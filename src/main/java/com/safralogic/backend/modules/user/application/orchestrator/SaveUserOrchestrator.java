@@ -48,19 +48,23 @@ public class SaveUserOrchestrator {
 
         } catch (BusinessException e) {
             // Já traz código, mensagem e status próprios (409, 503...): repassa sem trocar por 500.
-            log.error("Erro ao criar usuário: {}", e.getMessage(), e);
+            // Sem mensagem nem pilha acima de DEBUG: o texto do erro pode trazer o e-mail da pessoa.
+            log.error("Erro ao criar usuário: causa={}, codigo={}", e.getClass().getSimpleName(), e.getErrorCode());
+            log.debug("Detalhe do erro ao criar usuário", e);
             undoIdentityProviderCreation(identityProviderId, user, e);
             throw e;
 
         } catch (Exception e) {
-            log.error("Erro ao criar usuário: {}", e.getMessage(), e);
+            // A causa fica de fora da exceção: o handler a registra em WARN com a pilha, e a mensagem do banco
+            // ou do Keycloak pode trazer o e-mail ("Key (user_email)=(...)"). A pilha completa vai só em DEBUG.
+            log.error("Erro ao criar usuário: causa={}", e.getClass().getSimpleName());
+            log.debug("Detalhe do erro ao criar usuário", e);
             undoIdentityProviderCreation(identityProviderId, user, e);
 
             throw new UserBusinessException(
                     UserErrorCode.USER_CREATION_FAILED,
-                    "Erro ao criar usuário: " + e.getMessage(),
-                    user.getEmail(),
-                    e);
+                    "Erro ao criar usuário: " + e.getClass().getSimpleName(),
+                    user.getEmail());
         }
 
         log.info("Usuário criado com sucesso: userId={}", savedUser.getKeycloakId());

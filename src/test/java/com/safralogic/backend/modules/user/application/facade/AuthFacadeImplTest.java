@@ -167,4 +167,17 @@ class AuthFacadeImplTest {
         // Senha recusada não pode obrigar a pedir outro código
         org.mockito.Mockito.verify(passwordRecoveryValidationService, org.mockito.Mockito.never()).consume(any());
     }
+
+    @Test
+    void should_NotPutTheEmailInTheMessage_when_ResetFindsNoUser() {
+        String email = "ana.souza@fazenda.com";
+        when(passwordRecoveryValidationService.validate(email, "123456")).thenReturn(true);
+        when(userFindPort.findByEmail(email)).thenReturn(Optional.empty());
+
+        Throwable thrown = org.assertj.core.api.Assertions
+                .catchThrowable(() -> authFacade.resetPassword(email, "123456", "NovaSenha#1"));
+
+        assertThat(thrown).isInstanceOf(com.safralogic.backend.modules.user.application.exception.UserNotFoundException.class);
+        assertThat(thrown.getMessage()).doesNotContain(email);
+    }
 }
