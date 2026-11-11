@@ -59,13 +59,7 @@ public class CreateOperationService {
 
                 Long cycleId = resolveCycleId(request);
 
-                // Validação de Área: Não pode ser maior que a área do talhão
-                if (request.area().compareTo(field.getArea()) > 0) {
-                        String errMsg = String.format(
-                                        "A área da operação (%.2f ha) não pode ser maior que a área do talhão '%s' (%.2f ha).",
-                                        request.area(), field.getIdentification(), field.getArea());
-                        throw new OperationBusinessException(OperationErrorCode.OPERATION_INVALID_AREA, errMsg, null);
-                }
+                OperationAreaPolicy.requireWithin(request.area(), field, null);
 
                 // A safra precisa ser do talhão da operação, como na visita.
                 Cycle cycle = cycleFindPort.findById(cycleId)

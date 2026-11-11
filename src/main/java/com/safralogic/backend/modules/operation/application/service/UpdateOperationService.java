@@ -45,12 +45,7 @@ public class UpdateOperationService {
                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                         "Talhão não encontrado", existing.getFieldId()));
 
-        if (request.area().compareTo(field.getArea()) > 0) {
-            String errMsg = String.format(
-                    "A área ajustada (%.2f ha) supera o limite total do talhão '%s' (%.2f ha).",
-                    request.area(), field.getIdentification(), field.getArea());
-            throw new OperationBusinessException(OperationErrorCode.OPERATION_INVALID_AREA, errMsg, existing.getId());
-        }
+        OperationAreaPolicy.requireWithin(request.area(), field, existing.getId());
 
         // Centralizado na entidade: mapeamento e limpeza de campos
         existing.update(request);
