@@ -3,7 +3,9 @@ package com.safralogic.backend.modules.operation.application.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.exception.OperationStateException;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 
 import lombok.RequiredArgsConstructor;
@@ -26,7 +28,11 @@ public class ReopenOperationService {
     public Operation execute(Long id, String userId) {
         log.info("Reabrindo operação: id={}, userId={}", id, userId);
         Operation operation = findOperationService.executeForUpdate(id, userId);
-        operation.reopen();
+        try {
+            operation.reopen();
+        } catch (OperationStateException refusal) {
+            throw new OperationBusinessException(refusal);
+        }
         Operation saved = updatePort.update(operation);
         log.info("Operação reaberta: id={}", saved.getId());
         return saved;

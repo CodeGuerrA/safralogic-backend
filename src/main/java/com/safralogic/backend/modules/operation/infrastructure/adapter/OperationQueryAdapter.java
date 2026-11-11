@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;

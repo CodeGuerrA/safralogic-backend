@@ -13,7 +13,7 @@ import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.shared.sync.ClientRequestResult;
 import com.safralogic.backend.shared.sync.IdempotentCreation;
-import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;

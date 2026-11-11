@@ -9,10 +9,10 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
-import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+import com.safralogic.backend.modules.operation.domain.exception.OperationStateException;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -154,7 +154,7 @@ public class Operation {
      */
     public void reopen() {
         if (this.status != OperationStatus.COMPLETED) {
-            throw new OperationBusinessException(
+            throw new OperationStateException(
                     OperationErrorCode.OPERATION_NOT_COMPLETED,
                     "Só operação finalizada pode ser reaberta.", this.id);
         }
@@ -163,7 +163,7 @@ public class Operation {
 
     private void rejectIfCompleted(String message) {
         if (this.status == OperationStatus.COMPLETED) {
-            throw new OperationBusinessException(
+            throw new OperationStateException(
                     OperationErrorCode.OPERATION_ALREADY_COMPLETED, message, this.id);
         }
     }

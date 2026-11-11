@@ -18,8 +18,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.application.exception.OperationNotFoundException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
+import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 
@@ -45,6 +48,20 @@ class RescheduleOperationServiceTest {
         assertThatThrownBy(() -> service.execute("user-1", 9L, LocalDate.now(), LocalTime.NOON))
                 .isInstanceOfSatisfying(OperationNotFoundException.class,
                         e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+        verify(updatePort, never()).update(any());
+    }
+
+    @Test
+    void execute_completedOperation_isRefusedAsBusinessErrorWithoutSaving() {
+        Operation completed = Operation.builder().id(9L).status(OperationStatus.COMPLETED).build();
+        when(findPort.findByIdAndUserIdForUpdate(9L, "user-1")).thenReturn(Optional.of(completed));
+
+        assertThatThrownBy(() -> service.execute("user-1", 9L, LocalDate.now(), LocalTime.NOON))
+                .isInstanceOfSatisfying(OperationBusinessException.class, e -> {
+                    assertThat(e.getOperationErrorCode()).isEqualTo(OperationErrorCode.OPERATION_ALREADY_COMPLETED);
+                    assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(e.getOperationId()).isEqualTo(9L);
+                });
         verify(updatePort, never()).update(any());
     }
 }

@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -26,14 +25,6 @@ class DomainFrameworkIndependenceTest {
                     + "|com\\.fasterxml|org\\.hibernate)\\.",
             Pattern.MULTILINE);
 
-    /**
-     * Pendência conhecida, com data de saída: a entidade Operation lança esta exceção, que escolhe o status HTTP
-     * com HttpStatus. Sair daqui pede decidir onde a regra de "operação já finalizada" mora (ver o relatório da
-     * limpeza de imports do domínio). Lista só encolhe: item novo aqui é recusado em revisão.
-     */
-    private static final Set<String> KNOWN_PENDING = Set.of(
-            "operation/domain/exception/OperationBusinessException.java");
-
     @Test
     void domainOfEveryModule_doesNotImportFrameworks() throws IOException {
         List<String> offenders;
@@ -42,21 +33,11 @@ class DomainFrameworkIndependenceTest {
                     .filter(DomainFrameworkIndependenceTest::isDomainFile)
                     .filter(DomainFrameworkIndependenceTest::importsFramework)
                     .map(path -> MODULES.relativize(path).toString())
-                    .filter(path -> !KNOWN_PENDING.contains(path))
                     .sorted()
                     .toList();
         }
 
         assertThat(offenders).isEmpty();
-    }
-
-    @Test
-    void knownPendingList_onlyHoldsFilesThatStillBreakTheRule() {
-        for (String pending : KNOWN_PENDING) {
-            Path file = MODULES.resolve(pending);
-            assertThat(file).exists();
-            assertThat(importsFramework(file)).as(pending + " já está limpo: tire da lista").isTrue();
-        }
     }
 
     private static boolean isDomainFile(Path file) {

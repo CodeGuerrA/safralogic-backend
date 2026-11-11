@@ -14,7 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.fixture.OperationFixture;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;

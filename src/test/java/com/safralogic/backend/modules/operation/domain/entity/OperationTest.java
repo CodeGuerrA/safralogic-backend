@@ -10,11 +10,11 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+import com.safralogic.backend.modules.operation.domain.exception.OperationStateException;
 
 class OperationTest {
 
@@ -79,7 +79,7 @@ class OperationTest {
     }
 
     @Test
-    void reschedule_completedOperation_throwsBusinessException() {
+    void reschedule_completedOperation_throwsStateException() {
         Operation operation = Operation.builder()
                 .status(OperationStatus.COMPLETED)
                 .date(LocalDate.of(2026, 8, 12))
@@ -88,7 +88,7 @@ class OperationTest {
 
         assertThatThrownBy(
                 () -> operation.reschedule(LocalDate.of(2026, 8, 20), LocalTime.of(14, 30)))
-                .isInstanceOf(OperationBusinessException.class);
+                .isInstanceOf(OperationStateException.class);
     }
 
     @Test
@@ -103,7 +103,7 @@ class OperationTest {
 
         assertThatThrownBy(
                 () -> operation.reschedule(LocalDate.of(2026, 8, 20), LocalTime.of(14, 30)))
-                .isInstanceOf(OperationBusinessException.class);
+                .isInstanceOf(OperationStateException.class);
 
         assertThat(operation.getDate()).isEqualTo(LocalDate.of(2026, 8, 12));
         assertThat(operation.getTime()).isEqualTo(LocalTime.of(8, 0));
@@ -116,7 +116,7 @@ class OperationTest {
     }
 
     @Test
-    void update_completedOperation_throwsBusinessExceptionWithoutChangingAnything() {
+    void update_completedOperation_throwsStateExceptionWithoutChangingAnything() {
         // Finalizada registra o que já aconteceu no campo: para corrigir, reabre antes.
         Operation operation = Operation.builder()
                 .status(OperationStatus.COMPLETED)
@@ -125,8 +125,8 @@ class OperationTest {
                 .build();
 
         assertThatThrownBy(() -> operation.update(editarParaColheitaEm(LocalDate.of(2026, 9, 1))))
-                .isInstanceOfSatisfying(OperationBusinessException.class,
-                        e -> assertThat(e.getOperationErrorCode())
+                .isInstanceOfSatisfying(OperationStateException.class,
+                        e -> assertThat(e.getErrorCode())
                                 .isEqualTo(OperationErrorCode.OPERATION_ALREADY_COMPLETED));
 
         assertThat(operation.getType()).isEqualTo(OperationType.PLANTING);
@@ -177,12 +177,12 @@ class OperationTest {
     }
 
     @Test
-    void reopen_pendingOperation_throwsBusinessException() {
+    void reopen_pendingOperation_throwsStateException() {
         Operation operation = Operation.builder().status(OperationStatus.PENDING).build();
 
         assertThatThrownBy(operation::reopen)
-                .isInstanceOfSatisfying(OperationBusinessException.class,
-                        e -> assertThat(e.getOperationErrorCode())
+                .isInstanceOfSatisfying(OperationStateException.class,
+                        e -> assertThat(e.getErrorCode())
                                 .isEqualTo(OperationErrorCode.OPERATION_NOT_COMPLETED));
         assertThat(operation.getStatus()).isEqualTo(OperationStatus.PENDING);
     }

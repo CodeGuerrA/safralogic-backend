@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.operation.application.service;
 import java.math.BigDecimal;
 
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 
 /** Regra única: a área da operação não passa da área do talhão. Vale na criação e na edição. */

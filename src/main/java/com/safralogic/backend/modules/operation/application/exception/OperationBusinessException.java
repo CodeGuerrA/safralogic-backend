@@ -1,8 +1,9 @@
-package com.safralogic.backend.modules.operation.domain.exception;
+package com.safralogic.backend.modules.operation.application.exception;
 
 import org.springframework.http.HttpStatus;
 
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
+import com.safralogic.backend.modules.operation.domain.exception.OperationStateException;
 import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.Getter;
@@ -54,5 +55,13 @@ public class OperationBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.operationErrorCode = errorCode;
         this.operationId = operationId;
+    }
+
+    /**
+     * A recusa da entidade, que não conhece HTTP, vira a exceção que a API e o chat sabem responder, com o
+     * mesmo código e a mesma mensagem.
+     */
+    public OperationBusinessException(OperationStateException refusal) {
+        this(refusal.getErrorCode(), refusal.getMessage(), refusal.getOperationId(), refusal);
     }
 }

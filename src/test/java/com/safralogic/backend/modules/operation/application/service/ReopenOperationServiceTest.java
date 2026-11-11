@@ -12,9 +12,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
-import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 
@@ -45,12 +47,16 @@ class ReopenOperationServiceTest {
     }
 
     @Test
-    void execute_pendingOperation_refusesWithoutSaving() {
+    void execute_pendingOperation_isRefusedAsBusinessErrorWithoutSaving() {
         Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
         when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
 
         assertThatThrownBy(() -> service.execute(1L, DONO))
-                .isInstanceOf(OperationBusinessException.class);
+                .isInstanceOfSatisfying(OperationBusinessException.class, e -> {
+                    assertThat(e.getOperationErrorCode()).isEqualTo(OperationErrorCode.OPERATION_NOT_COMPLETED);
+                    assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(e.getOperationId()).isEqualTo(1L);
+                });
         verify(updatePort, never()).update(any());
     }
 }
