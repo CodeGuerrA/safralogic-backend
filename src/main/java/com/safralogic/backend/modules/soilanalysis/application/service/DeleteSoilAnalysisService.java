@@ -26,8 +26,16 @@ public class DeleteSoilAnalysisService {
         SoilAnalysis soilAnalysis = findPort.findById(id)
                 .orElseThrow(() -> new SoilAnalysisNotFoundException(id));
 
-        storageDeletePort.delete(soilAnalysis.getObjectKey());
+        // O registro primeiro: se o banco falhar, o laudo não fica apontando para um PDF já apagado.
+        // O arquivo só sai depois; se o storage falhar aqui, sobra um objeto sem dono (só custo), e o
+        // pedido, que já foi atendido, não deve responder erro.
         deletePort.delete(id);
+        try {
+            storageDeletePort.delete(soilAnalysis.getObjectKey());
+        } catch (RuntimeException e) {
+            log.warn("Laudo excluído, mas o PDF ficou no storage: id={}, objectKey={}, erro={}", id,
+                    soilAnalysis.getObjectKey(), e.getMessage());
+        }
 
         log.info("Análise de solo excluída: id={}", id);
     }

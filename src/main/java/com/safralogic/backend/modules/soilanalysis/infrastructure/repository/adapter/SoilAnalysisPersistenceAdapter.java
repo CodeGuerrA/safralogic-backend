@@ -146,10 +146,11 @@ public class SoilAnalysisPersistenceAdapter
     public void delete(Long id) {
         log.debug("Deletando análise de solo do banco: id={}", id);
         try {
-            // Lápides antes da exclusão, na mesma transação: o laudo e as camadas dele (que a exclusão deixa
-            // órfãs) saem do app. Com o laudo apagado o feed não entrega mais as camadas dele.
+            // Lápides antes da exclusão, na mesma transação: o laudo e as camadas dele saem do app. Com o laudo apagado o feed não entrega mais as camadas dele.
             syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS_LAYER, layerRepository.findIdsBySoilAnalysisId(id));
             syncDeletions.recordDeleted(SyncEntity.SOIL_ANALYSIS, List.of(id));
+            // As camadas saem na mesma transação: não há chave estrangeira e elas ficariam órfãs no banco.
+            layerRepository.deleteAllBySoilAnalysisId(id);
             repository.deleteById(id);
             // Sem o flush a falha só apareceria no commit, fora deste try, e perderia o erro de negócio de antes.
             repository.flush();
