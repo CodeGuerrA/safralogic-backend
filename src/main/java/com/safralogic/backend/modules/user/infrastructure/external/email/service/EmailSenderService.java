@@ -60,17 +60,17 @@ public class EmailSenderService {
             log.debug("Tentando enviar email para: {}", to);
             MimeMessage message = createMimeMessage(to, subject, htmlContent);
             javaMailSender.send(message);
-            log.info("Email enviado com sucesso para: {}", to);
+            log.info("Email enviado com sucesso");
 
         } catch (MailException e) {
-            log.warn("Falha ao enviar email para {} (sera feito retry): {}", to, e.getMessage());
+            log.warn("Falha ao enviar email (sera feito retry): {}", e.getMessage());
             throw e;
         } catch (MessagingException e) {
-            log.warn("Erro de mensagem ao enviar email para {} (sera feito retry): {}", to, e.getMessage());
+            log.warn("Erro de mensagem ao enviar email (sera feito retry): {}", e.getMessage());
             throw new MailException("Erro ao criar mensagem de email", e) {
             };
         } catch (Exception e) {
-            log.error("Erro inesperado ao enviar email para {}", to, e);
+            log.error("Erro inesperado ao enviar email", e);
             throw new EmailSendException(
                     "Falha ao enviar email: " + e.getMessage(),
                     to,
@@ -90,8 +90,7 @@ public class EmailSenderService {
      */
     @Recover
     public void recoverFromMailException(MailException e, String to, String subject, String htmlContent) {
-        log.error("Falha definitiva ao enviar email para {} apos {} tentativas",
-                to, MAX_RETRY_ATTEMPTS, e);
+        log.error("Falha definitiva ao enviar email apos {} tentativas", MAX_RETRY_ATTEMPTS, e);
         throw new EmailSendException(
                 "Falha ao enviar email apos " + MAX_RETRY_ATTEMPTS + " tentativas: " + e.getMessage(),
                 to,
