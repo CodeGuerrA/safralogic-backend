@@ -11,7 +11,7 @@ import com.safralogic.backend.modules.user.infrastructure.external.keycloak.conf
 class KeycloakRequestFactoryTest {
 
     private final KeycloakRequestFactory factory = new KeycloakRequestFactory(
-            new KeycloakPropertiesClient("http://kc", "realm", "client", "secret", "password"));
+            new KeycloakPropertiesClient("http://kc", "realm", "client", "secret"));
 
     @Test
     void should_RequestOfflineAccessScope_when_OfflineAccessIsTrue() {

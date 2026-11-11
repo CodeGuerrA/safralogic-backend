@@ -13,32 +13,33 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
+import org.keycloak.admin.client.Keycloak;
 
 import com.sun.net.httpserver.HttpServer;
 
 /**
  * Cliente da API de administração do Keycloak (revogar sessões, trocar senha, criar usuário). A
- * biblioteca montava um cliente sem prazo; o provedor agora monta o mesmo cliente, com prazo.
+ * biblioteca montava um cliente sem prazo; o KeycloakConfig monta o mesmo cliente, com prazo.
  */
-class KeycloakClientProviderTimeoutTest {
+class KeycloakAdminClientTimeoutTest {
 
     private static final KeycloakHttpProperties SHORT = new KeycloakHttpProperties(Duration.ofSeconds(1),
             Duration.ofMillis(300));
 
-    private static KeycloakPropertiesAdmin adminAt(int port) {
-        return new KeycloakPropertiesAdmin("http://127.0.0.1:" + port, "master", "admin", "senha-de-teste",
-                "admin-cli");
+    private static Keycloak adminClientAt(int port) {
+        return new KeycloakConfig().keycloakAdminClient(new KeycloakPropertiesClient("http://127.0.0.1:" + port,
+                "safralogic-realm", "safralogic-client", "segredo-de-teste"), SHORT);
     }
 
     @Test
     void adminClient_keycloakThatNeverAnswers_givesUpAtTheReadTimeout() throws Exception {
         // nosemgrep: java.lang.security.audit.crypto.unencrypted-socket.unencrypted-socket - servidor mudo em localhost só para medir o timeout; nenhum dado trafega
         try (ServerSocket silentKeycloak = new ServerSocket(0)) {
-            KeycloakClientProvider provider = new KeycloakClientProvider(adminAt(silentKeycloak.getLocalPort()), SHORT);
-
-            assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThatThrownBy(
-                    () -> provider.getClient().tokenManager().getAccessToken())
-                    .hasRootCauseInstanceOf(SocketTimeoutException.class));
+            try (Keycloak client = adminClientAt(silentKeycloak.getLocalPort())) {
+                assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThatThrownBy(
+                        () -> client.tokenManager().getAccessToken())
+                        .hasRootCauseInstanceOf(SocketTimeoutException.class));
+            }
         }
     }
 
@@ -46,7 +47,7 @@ class KeycloakClientProviderTimeoutTest {
     void adminClient_withTheTimeouts_stillReadsTheKeycloakJson() throws Exception {
         // Trocar o cliente da biblioteca não pode perder o leitor de JSON (JacksonProvider).
         HttpServer keycloak = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        keycloak.createContext("/realms/master/protocol/openid-connect/token", exchange -> {
+        keycloak.createContext("/realms/safralogic-realm/protocol/openid-connect/token", exchange -> {
             byte[] body = "{\"access_token\":\"token-de-teste\",\"expires_in\":60,\"token_type\":\"Bearer\"}"
                     .getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
@@ -58,10 +59,8 @@ class KeycloakClientProviderTimeoutTest {
             }
         });
         keycloak.start();
-        try {
-            KeycloakClientProvider provider = new KeycloakClientProvider(adminAt(keycloak.getAddress().getPort()), SHORT);
-
-            assertThat(provider.getClient().tokenManager().getAccessTokenString()).isEqualTo("token-de-teste");
+        try (Keycloak client = adminClientAt(keycloak.getAddress().getPort())) {
+            assertThat(client.tokenManager().getAccessTokenString()).isEqualTo("token-de-teste");
         } finally {
             keycloak.stop(0);
         }

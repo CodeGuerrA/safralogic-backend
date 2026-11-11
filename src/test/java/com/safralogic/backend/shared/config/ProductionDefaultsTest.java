@@ -29,11 +29,15 @@ class ProductionDefaultsTest {
     }
 
     @Test
+    void theKeycloakAdministratorPasswordNeverReachesTheBackend() {
+        assertThat(PROPERTIES.stringPropertyNames()).noneMatch(name -> name.startsWith("keycloak.admin-"));
+    }
+
+    @Test
     void secretsHaveNoDefaultValue() {
         assertThat(PROPERTIES.getProperty("minio.secret-key")).isEqualTo("${MINIO_SECRET_KEY}");
         assertThat(PROPERTIES.getProperty("app.security.document-pepper")).isEqualTo("${DOCUMENT_PEPPER}");
         assertThat(PROPERTIES.getProperty("spring.datasource.password")).isEqualTo("${SPRING_DATASOURCE_PASSWORD}");
-        assertThat(PROPERTIES.getProperty("keycloak.admin-password")).isEqualTo("${KEYCLOAK_ADMIN_PASSWORD}");
         assertThat(PROPERTIES.getProperty("keycloak.client-secret")).isEqualTo("${KEYCLOAK_CLIENT_SECRET}");
     }
 
