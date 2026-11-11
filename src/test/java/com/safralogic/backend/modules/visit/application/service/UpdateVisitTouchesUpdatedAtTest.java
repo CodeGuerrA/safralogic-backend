@@ -15,7 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
@@ -48,6 +50,7 @@ class UpdateVisitTouchesUpdatedAtTest {
     @Autowired private VisitPersistenceAdapter persistence;
     @Autowired private VisitRepository visitRepository;
     @Autowired private AgriculturalLibraryRepository libraryRepository;
+    @Autowired private PlatformTransactionManager transactionManager;
 
     @Test
     void changingOnlyTheDiagnosticItems_setsUpdatedAt() {
@@ -74,8 +77,10 @@ class UpdateVisitTouchesUpdatedAtTest {
         UpdateVisitService service = new UpdateVisitService(query, persistence, resolver,
                 mock(VisitPhotoSyncService.class));
         // mesmos textos de antes: só os itens mudam
-        service.execute(new UpdateVisitDomainRequest(created.getId(), created.getTitle(), null, null, null,
-                List.of(), null), "ana");
+        // O serviço manual não passa pelo proxy: a transação (exigida pela leitura travada) abre aqui.
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> service.execute(
+                new UpdateVisitDomainRequest(created.getId(), created.getTitle(), null, null, null, List.of(), null),
+                "ana"));
 
         assertThat(visitRepository.findById(created.getId()).orElseThrow().getUpdatedAt())
                 .as("updated_at depois de alterar só os itens").isNotNull();

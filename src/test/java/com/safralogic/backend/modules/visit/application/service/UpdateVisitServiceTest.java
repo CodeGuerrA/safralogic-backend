@@ -19,13 +19,13 @@ import com.safralogic.backend.modules.visit.application.exception.VisitBusinessE
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitLockPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateVisitServiceTest {
 
-    @Mock private VisitFindPort findPort;
+    @Mock private VisitLockPort lockPort;
     @Mock private VisitSavePort savePort;
     @Mock private VisitDiagnosticItemsResolver diagnosticItemsResolver;
     @Mock private VisitPhotoSyncService photoSyncService;
@@ -41,7 +41,7 @@ class UpdateVisitServiceTest {
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "Updated", "New diag", "Atividades", "Proximas etapas", null, null);
 
-        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Visit result = service.execute(request, userId);
@@ -55,7 +55,7 @@ class UpdateVisitServiceTest {
 
     @Test
     void should_throw_VisitNotFoundException_when_not_found() {
-        when(findPort.findById(99L)).thenReturn(Optional.empty());
+        when(lockPort.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(99L, null, null, null, null, null, null);
         assertThrows(VisitNotFoundException.class, () -> service.execute(request, userId));
@@ -69,7 +69,7 @@ class UpdateVisitServiceTest {
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "V1", "diag", "ativ", "prox", null, remainingKeys);
 
-        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.execute(request, userId);
@@ -83,7 +83,7 @@ class UpdateVisitServiceTest {
         List<String> remainingKeys = List.of("photo-a.jpg");
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "V1", "diag", "ativ", "prox", null, remainingKeys);
-        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(photoSyncService.sync(visit, remainingKeys)).thenReturn(List.of("photo-b.jpg"));
         when(savePort.save(any())).thenThrow(new IllegalStateException("412 If-Match"));
 
@@ -98,7 +98,7 @@ class UpdateVisitServiceTest {
         List<String> remainingKeys = List.of("photo-a.jpg");
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "V1", "diag", "ativ", "prox", null, remainingKeys);
-        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(photoSyncService.sync(visit, remainingKeys)).thenReturn(List.of("photo-b.jpg"));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -116,7 +116,7 @@ class UpdateVisitServiceTest {
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "V1", "diag", "ativ", "prox", null, null);
 
-        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.execute(request, userId);
@@ -129,12 +129,19 @@ class UpdateVisitServiceTest {
         Visit visit = Visit.builder().id(1L).title("V1").build();
         visit.finish();
 
-        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
 
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "Updated", "diag", "ativ", "prox", null, null);
 
         assertThrows(VisitBusinessException.class, () -> service.execute(request, userId));
         verify(savePort, never()).save(any());
+    }
+
+    /* Sem transação aberta o VisitLockPort recusa a chamada (MANDATORY): a trava só vale se a leitura e a gravação dividem a transação. */
+    @Test
+    void should_run_inside_one_transaction_so_the_row_lock_covers_the_save() {
+        assertThat(UpdateVisitService.class.isAnnotationPresent(org.springframework.transaction.annotation.Transactional.class))
+                .as("UpdateVisitService precisa de @Transactional").isTrue();
     }
 }
