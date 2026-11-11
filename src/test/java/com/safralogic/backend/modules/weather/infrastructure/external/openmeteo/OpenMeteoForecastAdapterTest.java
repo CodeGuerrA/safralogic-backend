@@ -39,7 +39,7 @@ class OpenMeteoForecastAdapterTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         server.expect(anything()).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
         OpenMeteoProperties properties = new OpenMeteoProperties("https://provedor.test/v1/forecast",
-                "https://provedor.test/geo", 16, 5, 5);
+                "https://provedor.test/geo", 16, 5, 5, 15);
         return new OpenMeteoForecastAdapter(builder.build(), properties);
     }
 
