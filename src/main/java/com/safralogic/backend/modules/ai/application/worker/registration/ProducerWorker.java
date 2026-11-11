@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
-import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
@@ -132,15 +131,12 @@ public class ProducerWorker {
       """;
 
   private final ChatClient toolsAgent;
-  private final FlowStateService flowStateService;
   private final ToolCallEventBus toolCallEventBus;
 
   public ProducerWorker(
       @Qualifier("producerAgent") ChatClient toolsAgent,
-      FlowStateService flowStateService,
       ToolCallEventBus toolCallEventBus) {
     this.toolsAgent = toolsAgent;
-    this.flowStateService = flowStateService;
     this.toolCallEventBus = toolCallEventBus;
   }
 
@@ -157,11 +153,6 @@ public class ProducerWorker {
         .toolContext(ExtractUtils.toolContext(requestId, userId))
         .stream()
         .content()
-        .doOnNext(chunk -> {
-          if (chunk.contains("cadastrado com sucesso")) {
-            flowStateService.clearFlow(userId);
-          }
-        })
         .doFinally(sig -> toolCallEventBus.complete(requestId))
         .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao processar cadastro", e)));
 

@@ -6,6 +6,7 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
@@ -23,6 +24,7 @@ public class ProducerTools {
     private final CreateProducerService createProducerService;
     private final FindAllProducerDetailsService findAllProducerDetailsService;
     private final ToolCallEventBus toolCallEventBus;
+    private final FlowStateService flowStateService;
 
     // Ferramenta para meu agente listar os produtores.
     @Tool(description = "Lists all active producers (produtores) associated with the authenticated user. This should be the first step when the user wants to manage, update, or associate farms with a producer. It returns detailed information about each producer, including name, contact info, and documents.")
@@ -52,6 +54,8 @@ public class ProducerTools {
             createProducerService
                     .execute(new CreateProducerDomainRequest(request.name(), request.email(), request.whatsapp(),
                             request.document(), request.documentType(), userId));
+            // O cadastro terminou de verdade: o fluxo de conversa acaba aqui, sem depender do texto do modelo.
+            flowStateService.clearFlow(userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"createProducer\"}");
         } catch (Exception e) {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"createProducer\"}");

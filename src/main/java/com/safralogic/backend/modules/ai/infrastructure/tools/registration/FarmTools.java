@@ -6,6 +6,7 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FarmCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
@@ -25,6 +26,7 @@ public class FarmTools {
     private final CreateFarmService createFarmService;
     private final SearchProducerService searchProducerService;
     private final ToolCallEventBus toolCallEventBus;
+    private final FlowStateService flowStateService;
     private final FindFarmsByUserIdService findFarmsByUserIdService;
 
     // Ferramenta para meu agente fazer o cadastro de uma fazenda.
@@ -52,6 +54,8 @@ public class FarmTools {
             Long producerId = producers.get(0).getId();
             createFarmService.execute(new CreateFarmDomainRequest(request.farmName(), request.city(), request.state(),
                     producerId, userId));
+            // O cadastro terminou de verdade: o fluxo de conversa acaba aqui, sem depender do texto do modelo.
+            flowStateService.clearFlow(userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"createFarm\"}");
             return "Fazenda '" + request.farmName() + "' criada com sucesso para o produtor "
                     + producers.get(0).getName() + ".";
