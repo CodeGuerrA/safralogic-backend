@@ -7,8 +7,6 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
-
 import reactor.core.publisher.Flux;
 
 @Component
@@ -52,13 +50,9 @@ public class AgrofitWorker {
       """;
 
   private final ChatClient agrofitAgent;
-  private final ToolCallEventBus toolCallEventBus;
 
-  public AgrofitWorker(
-      @Qualifier("agrofitAgent") ChatClient agrofitAgent,
-      ToolCallEventBus toolCallEventBus) {
+  public AgrofitWorker(@Qualifier("agrofitAgent") ChatClient agrofitAgent) {
     this.agrofitAgent = agrofitAgent;
-    this.toolCallEventBus = toolCallEventBus;
   }
 
   public Flux<String> queryAsSubAgent(String message, String userId, String parentRequestId) {

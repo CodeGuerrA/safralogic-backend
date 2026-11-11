@@ -7,8 +7,6 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
-
 import reactor.core.publisher.Flux;
 
 @Component
@@ -88,13 +86,9 @@ public class RespondeAgroWorker {
       """;
 
   private final ChatClient respondeAgroAgent;
-  private final ToolCallEventBus toolCallEventBus;
 
-  public RespondeAgroWorker(
-      @Qualifier("respondeAgroAgent") ChatClient respondeAgroAgent,
-      ToolCallEventBus toolCallEventBus) {
+  public RespondeAgroWorker(@Qualifier("respondeAgroAgent") ChatClient respondeAgroAgent) {
     this.respondeAgroAgent = respondeAgroAgent;
-    this.toolCallEventBus = toolCallEventBus;
   }
 
   /**
