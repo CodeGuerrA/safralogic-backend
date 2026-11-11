@@ -105,17 +105,29 @@ class OcrWorkerTest {
     }
 
     @Test
-    void modelFailure_becomesAnIntegrationError() {
+    void modelFailure_becomesAnIntegrationErrorWithoutTheThirdPartyText() {
+        IllegalStateException thirdParty = new IllegalStateException("SEGREDO-DO-TERCEIRO https://api.interna/x");
         CapturingChatModel failing = new CapturingChatModel() {
             @Override
             public Flux<ChatResponse> stream(Prompt prompt) {
-                return Flux.error(new IllegalStateException("boom"));
+                return Flux.error(thirdParty);
             }
         };
 
         assertThatThrownBy(() -> run(workerOver(failing), PDF_BASE64, "application/pdf"))
                 .isInstanceOf(AiIntegrationException.class)
-                .hasMessageContaining("Falha na extração Vision");
+                .hasMessageContaining("Falha na extração")
+                .hasMessageNotContaining("SEGREDO")
+                .hasMessageNotContaining("api.interna")
+                .hasRootCause(thirdParty);
         verifyNoInteractions(formatter);
+    }
+
+    @Test
+    void invalidBase64_keepsTheJdkDetailOutOfTheMessageButInTheCause() {
+        assertThatThrownBy(() -> run(workerOver(new CapturingChatModel("x")), "isto não é base64!!", "application/pdf"))
+                .isInstanceOf(AiIntegrationException.class)
+                .hasMessageNotContaining("Illegal base64")
+                .hasCauseInstanceOf(IllegalArgumentException.class);
     }
 }

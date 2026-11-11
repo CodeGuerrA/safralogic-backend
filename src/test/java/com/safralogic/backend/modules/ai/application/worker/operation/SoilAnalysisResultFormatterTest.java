@@ -50,14 +50,18 @@ class SoilAnalysisResultFormatterTest {
 
   @Test
   void modelFailureStaysAnErrorAndNoticeIsNotEmitted() {
+    IllegalStateException thirdParty = new IllegalStateException("SEGREDO-DO-TERCEIRO https://api.interna/x");
     var failing = new CapturingChatModel() {
       @Override
       public Flux<ChatResponse> stream(Prompt prompt) {
-        return Flux.error(new IllegalStateException("boom"));
+        return Flux.error(thirdParty);
       }
     };
 
     assertThatThrownBy(() -> formatterOver(failing).normalizeStream("{\"campos\":{}}").collectList().block())
-        .isInstanceOf(AiIntegrationException.class);
+        .isInstanceOf(AiIntegrationException.class)
+        .hasMessageNotContaining("SEGREDO")
+        .hasMessageNotContaining("api.interna")
+        .hasRootCause(thirdParty);
   }
 }

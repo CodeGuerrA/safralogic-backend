@@ -61,7 +61,7 @@ public class RespondeAgro {
                     .toList();
         } catch (Exception e) {
             log.error("AgroAPI search failed for query '{}': {}", query, e.getMessage());
-            throw new AiIntegrationException("Falha ao buscar na base RespondeAgro: " + e.getMessage(), e);
+            throw new AiIntegrationException("Falha ao buscar na base RespondeAgro. Tente novamente em instantes.", e);
         }
     }
 

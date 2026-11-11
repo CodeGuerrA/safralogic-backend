@@ -73,7 +73,7 @@ public class OcrWorker {
     try {
       fileBytes = Base64.getDecoder().decode(fileBase64);
     } catch (IllegalArgumentException e) {
-      return Flux.error(new AiIntegrationException("Base64 inválido: " + e.getMessage(), e));
+      return Flux.error(new AiIntegrationException("Base64 inválido: o arquivo enviado está corrompido ou incompleto.", e));
     }
 
     return extractRaw(fileBytes, mimeType)
@@ -93,6 +93,6 @@ public class OcrWorker {
         .collect(Collectors.joining())
         .onErrorMap(
             e -> !(e instanceof AiIntegrationException),
-            e -> new AiIntegrationException("Falha na extração Vision: " + e.getMessage(), e));
+            e -> new AiIntegrationException("Falha na extração dos dados do documento. Tente novamente em instantes.", e));
   }
 }

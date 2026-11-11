@@ -96,7 +96,7 @@ public class AgrofitClient {
 
             } catch (Exception e) {
                 log.error("AGROFIT products search failed on page {}: {}", page, e.getMessage());
-                throw new AiIntegrationException("Falha ao buscar produtos: " + e.getMessage(), e);
+                throw new AiIntegrationException("Falha ao buscar produtos no Agrofit. Tente novamente em instantes.", e);
             }
         }
 
