@@ -19,7 +19,7 @@ import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitPhotoLookupPort;
 
 /**
  * SEC-02: a visita é de quem é dono do talhão dela. A foto é pedida pela chave
@@ -29,7 +29,7 @@ import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 class VisitAccessGuardTest {
 
     @Mock private FindVisitService findVisitService;
-    @Mock private VisitFindPort findPort;
+    @Mock private VisitPhotoLookupPort photoLookupPort;
     @Mock private FieldModuleFacade fieldModuleFacade;
     @Mock private CycleModuleFacade cycleModuleFacade;
 
@@ -37,7 +37,7 @@ class VisitAccessGuardTest {
 
     @BeforeEach
     void setUp() {
-        guard = new VisitAccessGuard(findVisitService, findPort, fieldModuleFacade, cycleModuleFacade);
+        guard = new VisitAccessGuard(findVisitService, photoLookupPort, fieldModuleFacade, cycleModuleFacade);
     }
 
     private static FarmNotFoundException notTheOwner() {
@@ -66,7 +66,7 @@ class VisitAccessGuardTest {
 
     @Test
     void photoInAVisitOfTheUser_isAllowed() {
-        when(findPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg"))
+        when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg"))
                 .thenReturn(List.of(visitWithPhotos(7L, "fotos/21-03-2026-a1.jpg")));
 
         assertThatCode(() -> guard.requireOwnedPhoto("fotos/21-03-2026-a1.jpg", "dono")).doesNotThrowAnyException();
@@ -75,7 +75,7 @@ class VisitAccessGuardTest {
     /* A busca por texto pode trazer candidata parecida: só a chave exata conta. */
     @Test
     void similarButDifferentKey_doesNotGrantAccess() {
-        when(findPort.findAllWithPhoto("fotos/21-03-2026-1.jpg"))
+        when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-1.jpg"))
                 .thenReturn(List.of(visitWithPhotos(7L, "x-fotos/21-03-2026-1.jpg")));
 
         assertThatThrownBy(() -> guard.requireOwnedPhoto("fotos/21-03-2026-1.jpg", "dono"))
@@ -84,7 +84,7 @@ class VisitAccessGuardTest {
 
     @Test
     void photoOfAnotherUsersVisit_isNotFound() {
-        when(findPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg"))
+        when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg"))
                 .thenReturn(List.of(visitWithPhotos(7L, "fotos/21-03-2026-a1.jpg")));
         when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
 
@@ -94,7 +94,7 @@ class VisitAccessGuardTest {
 
     @Test
     void photoOfNoVisit_isNotFound() {
-        when(findPort.findAllWithPhoto("fotos/qualquer.jpg")).thenReturn(List.of());
+        when(photoLookupPort.findAllWithPhoto("fotos/qualquer.jpg")).thenReturn(List.of());
 
         assertThatThrownBy(() -> guard.requireOwnedPhoto("fotos/qualquer.jpg", "dono"))
                 .isInstanceOf(VisitNotFoundException.class);

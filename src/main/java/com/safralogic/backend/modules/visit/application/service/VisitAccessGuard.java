@@ -7,7 +7,7 @@ import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitPhotoLookupPort;
 import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.RequiredArgsConstructor;
@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class VisitAccessGuard {
 
     private final FindVisitService findVisitService;
-    private final VisitFindPort findPort;
+    private final VisitPhotoLookupPort photoLookupPort;
     private final FieldModuleFacade fieldModuleFacade;
     private final CycleModuleFacade cycleModuleFacade;
 
@@ -47,7 +47,7 @@ public class VisitAccessGuard {
      * candidatas; a chave exata é conferida aqui.
      */
     public void requireOwnedPhoto(String objectKey, String userId) {
-        boolean owned = findPort.findAllWithPhoto(objectKey).stream()
+        boolean owned = photoLookupPort.findAllWithPhoto(objectKey).stream()
                 .filter(visit -> visit.getPhotos().contains(objectKey))
                 .anyMatch(visit -> ownsField(visit.getFieldId(), userId));
         if (!owned) {

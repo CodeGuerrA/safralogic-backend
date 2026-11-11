@@ -16,7 +16,7 @@ import com.safralogic.backend.modules.visit.application.validator.VisitPhotoVali
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitPhotoFormat;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitLockPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 import lombok.RequiredArgsConstructor;
@@ -33,7 +33,7 @@ public class UploadVisitPhotoService {
     /** Teto de fotos por visita: cada foto pode ter 10 MB (VisitPhotoValidator) e a lista vive numa coluna só. */
     static final int MAX_PHOTOS_PER_VISIT = 10;
 
-    private final VisitFindPort findPort;
+    private final VisitLockPort lockPort;
     private final VisitSavePort savePort;
     private final StorageUploadPort storageUploadPort;
     private final VisitPhotoValidator photoValidator;
@@ -46,7 +46,7 @@ public class UploadVisitPhotoService {
     public Visit execute(Long visitId, byte[] content, UUID clientPhotoId) {
         log.info("Upload de foto para visita: visitId={}", visitId);
 
-        Visit visit = findPort.findByIdForUpdate(visitId)
+        Visit visit = lockPort.findByIdForUpdate(visitId)
                 .orElseThrow(() -> new VisitNotFoundException(visitId));
 
         // Formato pela assinatura dos bytes: a extensão e o tipo guardados são os detectados,

@@ -25,7 +25,7 @@ import com.safralogic.backend.modules.visit.application.exception.VisitBusinessE
 import com.safralogic.backend.modules.visit.application.validator.VisitPhotoValidator;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitLockPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 /** Teto de fotos por visita: cada foto pode ter 10 MB e não havia limite de quantidade. */
@@ -34,7 +34,7 @@ class UploadVisitPhotoLimitTest {
     private static final byte[] JPEG = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F' };
     private static final int LIMIT = 10;
 
-    private final VisitFindPort findPort = mock(VisitFindPort.class);
+    private final VisitLockPort lockPort = mock(VisitLockPort.class);
     private final VisitSavePort savePort = mock(VisitSavePort.class);
     private final StorageUploadPort storage = mock(StorageUploadPort.class);
     private UploadVisitPhotoService service;
@@ -42,8 +42,8 @@ class UploadVisitPhotoLimitTest {
 
     @BeforeEach
     void setUp() {
-        service = new UploadVisitPhotoService(findPort, savePort, storage, new VisitPhotoValidator());
-        when(findPort.findByIdForUpdate(9L)).thenAnswer(inv -> Optional.of(stored));
+        service = new UploadVisitPhotoService(lockPort, savePort, storage, new VisitPhotoValidator());
+        when(lockPort.findByIdForUpdate(9L)).thenAnswer(inv -> Optional.of(stored));
         when(savePort.save(any())).thenAnswer(inv -> stored = inv.getArgument(0));
     }
 

@@ -19,6 +19,8 @@ import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitLockPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitPhotoLookupPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitListPort;
 import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepository;
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
@@ -35,7 +37,7 @@ import java.util.List;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
+public class VisitQueryAdapter implements VisitFindPort, VisitLockPort, VisitPhotoLookupPort, VisitListPort {
 
     private final VisitRepository repository;
     private final VisitPersistenceMapper mapper;
