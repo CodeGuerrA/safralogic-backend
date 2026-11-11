@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -25,6 +26,11 @@ import com.safralogic.backend.modules.user.domain.port.identity.UserRollbackPort
 import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserSavePort;
 import com.safralogic.backend.modules.user.fixture.UserFixture;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * O cadastro vale o que o banco confirmou: o e-mail de boas-vindas sai depois disso e, se falhar, não desfaz
@@ -116,6 +122,31 @@ class SaveUserOrchestratorTest {
         assertThatThrownBy(() -> orchestrator.execute(user)).isInstanceOf(UserBusinessException.class)
                 .hasMessageContaining("IllegalStateException").hasNoCause();
         verify(rollback).performRollback("kc-new");
+    }
+
+    @Test
+    void failedRollback_goesWithTheDebugDetailOfTheOriginalError() {
+        Logger logger = (Logger) LoggerFactory.getLogger(SaveUserOrchestrator.class);
+        Level previous = logger.getLevel();
+        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        logs.start();
+        logger.setLevel(Level.DEBUG);
+        logger.addAppender(logs);
+        when(identity.createUser(any())).thenReturn(new IdentityProviderCreationResponse("kc-new", "Temp#123"));
+        when(save.save(any())).thenThrow(new IllegalStateException("banco fora"));
+        doThrow(new IllegalStateException("keycloak fora")).when(rollback).performRollback(any());
+
+        try {
+            assertThatThrownBy(() -> orchestrator.execute(user)).isInstanceOf(UserBusinessException.class);
+        } finally {
+            logger.detachAppender(logs);
+            logger.setLevel(previous);
+        }
+
+        assertThat(logs.list).filteredOn(e -> e.getLevel() == Level.DEBUG && e.getThrowableProxy() != null)
+                .singleElement()
+                .satisfies(e -> assertThat(e.getThrowableProxy().getSuppressed())
+                        .extracting(suppressed -> suppressed.getMessage()).containsExactly("keycloak fora"));
     }
 
     @Test

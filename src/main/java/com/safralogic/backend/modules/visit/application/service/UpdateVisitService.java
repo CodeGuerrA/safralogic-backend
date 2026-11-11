@@ -13,6 +13,7 @@ import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitLockPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
+import com.safralogic.backend.shared.transaction.AfterCommit;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -59,8 +60,9 @@ public class UpdateVisitService {
         visit.touch();
 
         Visit saved = savePort.save(visit);
-        // Só depois de gravar: se o save falhar (412), o storage continua com as fotos.
-        photoSyncService.deleteFromStorage(removedPhotoKeys);
+        // Só depois do commit: gravação recusada (412) ou transação desfeita deixam as fotos no storage, e a
+        // visita não fica travada enquanto o storage responde.
+        AfterCommit.run(() -> photoSyncService.deleteFromStorage(removedPhotoKeys));
         log.info("Visita atualizada: id={}", saved.getId());
         return saved;
     }

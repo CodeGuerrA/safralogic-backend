@@ -22,9 +22,9 @@ public class VisitPhotoSyncService {
 
     /**
      * Ajusta a lista de fotos da visita (só remove ou reordena) e devolve as chaves removidas. Não
-     * apaga nada do storage: quem chama grava a visita primeiro e só então chama
-     * {@link #deleteFromStorage}, para uma gravação recusada (412) não deixar a visita apontando
-     * para foto que já sumiu.
+     * apaga nada do storage: quem chama grava a visita e só depois do commit chama
+     * {@link #deleteFromStorage}, para uma gravação recusada (412) ou desfeita não deixar a visita
+     * apontando para foto que já sumiu.
      */
     public List<String> sync(Visit visit, List<String> remainingKeys) {
         List<String> currentKeys = visit.getPhotos();
