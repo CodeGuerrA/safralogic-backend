@@ -12,6 +12,7 @@ import com.safralogic.backend.modules.user.domain.port.identity.UserRollbackPort
 import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserSavePort;
 import com.safralogic.backend.shared.exception.BusinessException;
+import com.safralogic.backend.shared.transaction.AfterCommit;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -91,7 +92,7 @@ public class SaveUserOrchestrator {
     // (a pessoa recupera a senha pelo "esqueci minha senha"). Registra sem dado pessoal: a mensagem
     // da exceção pode trazer o e-mail do destinatário.
     private void sendWelcomeAfterCommit(User savedUser, String temporaryPassword) {
-        AfterTransaction.commit(() -> {
+        AfterCommit.run(() -> {
             try {
                 notificationPort.sendWelcomeNotification(savedUser, temporaryPassword);
             } catch (RuntimeException e) {

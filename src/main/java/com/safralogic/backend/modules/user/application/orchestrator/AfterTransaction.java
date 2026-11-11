@@ -6,29 +6,13 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Agenda trabalho para depois que a transação em curso termina.
+ * Compensa no provedor de identidade quando a transação em curso é desfeita. O trabalho de depois do
+ * commit fica em {@code shared.transaction.AfterCommit}.
  */
 @Slf4j
 final class AfterTransaction {
 
     private AfterTransaction() {
-    }
-
-    /**
-     * Roda depois do commit; se a transação for desfeita, não roda. Sem transação ativa, o que já foi
-     * gravado está confirmado e o trabalho roda na hora.
-     */
-    static void commit(Runnable work) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            work.run();
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                work.run();
-            }
-        });
     }
 
     /**
