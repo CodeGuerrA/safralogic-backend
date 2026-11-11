@@ -7,13 +7,13 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.GypsumRequirement;
 
@@ -192,8 +192,8 @@ class Boletim100GypsumCalculatorTest {
     @Test
     void missingOrNegativeClay_isRefused() {
         assertThatThrownBy(() -> calculator.calculate(request(null, ClayUnit.G_KG, null, null, null, null, null)))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
         assertThatThrownBy(() -> calculator.calculate(clayOnly("-1", ClayUnit.G_KG)))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
     }
 }

@@ -5,8 +5,8 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.soilanalysis.domain.model.CationComplex;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
@@ -34,7 +34,7 @@ public class SoilSampleCationComplexCalculator implements CationComplexCalculato
             sample = new SoilSample(contents.calcium(), contents.magnesium(), contents.potassium(),
                     contents.sodium(), contents.aluminum(), contents.potentialAcidity(),
                     CationUnit.CMOLC_DM3);
-        } catch (AgroCalculationBusinessException invalid) {
+        } catch (AgroCalculationInputException invalid) {
             return Optional.empty();
         }
         BigDecimal totalCec = sample.totalCec();

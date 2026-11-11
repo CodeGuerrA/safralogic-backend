@@ -7,10 +7,10 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
@@ -87,26 +87,26 @@ class LimingRequirementCalculatorTest {
     }
 
     @Test
-    void calculate_zeroPrnt_lancaBusinessException() {
+    void calculate_zeroPrnt_throwsInputException() {
         assertThatThrownBy(() -> calculator.calculate(request("70", "0", null)))
-                .isInstanceOf(AgroCalculationBusinessException.class)
-                .extracting("agroCalculationErrorCode")
+                .isInstanceOf(AgroCalculationInputException.class)
+                .extracting("errorCode")
                 .isEqualTo(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE);
     }
 
     @Test
     void calculate_targetBaseSaturationAboveOneHundred_lancaForaDaFaixa() {
         assertThatThrownBy(() -> calculator.calculate(request("100.5", "100", null)))
-                .isInstanceOf(AgroCalculationBusinessException.class)
-                .extracting("agroCalculationErrorCode")
+                .isInstanceOf(AgroCalculationInputException.class)
+                .extracting("errorCode")
                 .isEqualTo(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE);
     }
 
     @Test
     void calculate_targetBaseSaturationBelowZero_lancaForaDaFaixa() {
         assertThatThrownBy(() -> calculator.calculate(request("-1", "100", null)))
-                .isInstanceOf(AgroCalculationBusinessException.class)
-                .extracting("agroCalculationErrorCode")
+                .isInstanceOf(AgroCalculationInputException.class)
+                .extracting("errorCode")
                 .isEqualTo(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE);
     }
 
@@ -240,13 +240,13 @@ class LimingRequirementCalculatorTest {
     }
 
     @Test
-    void calculate_missingTargetBaseSaturation_lancaBusinessException() {
+    void calculate_missingTargetBaseSaturation_throwsInputException() {
         LimingRequirementDomainRequest withoutTarget = new LimingRequirementDomainRequest(
                 sampleWithFortyPercentBaseSaturation(), null, new BigDecimal("100"), null);
 
         assertThatThrownBy(() -> calculator.calculate(withoutTarget))
-                .isInstanceOf(AgroCalculationBusinessException.class)
-                .extracting("agroCalculationErrorCode")
+                .isInstanceOf(AgroCalculationInputException.class)
+                .extracting("errorCode")
                 .isEqualTo(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE);
     }
 

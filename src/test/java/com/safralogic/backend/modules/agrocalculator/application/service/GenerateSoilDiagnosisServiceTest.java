@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.agrocalculator.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
@@ -33,6 +34,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100Gyps
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.TargetPh;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationOrigin;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilDiagnosis;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
@@ -288,7 +290,7 @@ class GenerateSoilDiagnosisServiceTest {
         talhao("GO", "Soja", List.of(camada(11L, 0, 0, 20, ConsistencyStatus.OK),
                 camada(12L, 1, 20, 40, ConsistencyStatus.OK)));
         when(saveService.saveCationBalance(eq(1L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER)))
-                .thenThrow(new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
+                .thenThrow(new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
                         "CTC igual a zero"));
 
         SoilDiagnosis diagnosis = service.generate(14L, USER);
@@ -297,5 +299,21 @@ class GenerateSoilDiagnosisServiceTest {
         verify(saveService).saveCationBalance(eq(1L), any(), eq(CalculationOrigin.automatic(12L)), eq(USER));
         assertThat(diagnosis.pending()).anySatisfy(p -> assertThat(p).contains("0 a 20").contains("CTC igual a zero"));
         assertThat(diagnosis.generated()).isNotEmpty();
+    }
+
+    /* Falha ao gravar não é recusa de camada: sobe e desfaz o diagnóstico inteiro, sem virar pendência. */
+    @Test
+    void saveFailure_isNotTreatedAsLayerRefusal() {
+        talhao("GO", "Soja", List.of(camada(11L, 0, 0, 20, ConsistencyStatus.OK),
+                camada(12L, 1, 20, 40, ConsistencyStatus.OK)));
+        when(saveService.saveCationBalance(eq(1L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER)))
+                .thenThrow(new AgroCalculationBusinessException(
+                        AgroCalculationErrorCode.SOIL_CALCULATION_SAVE_FAILED, "Erro ao salvar cálculo agronômico"));
+
+        assertThatThrownBy(() -> service.generate(14L, USER))
+                .isInstanceOf(AgroCalculationBusinessException.class);
+
+        verify(saveService, never()).saveFertilityIndices(eq(1L), any(), eq(CalculationOrigin.automatic(12L)),
+                eq(USER));
     }
 }

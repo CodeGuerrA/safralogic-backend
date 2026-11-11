@@ -35,7 +35,6 @@ import com.safralogic.backend.modules.agrocalculator.api.dto.response.GypsumRequ
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.LimingRequirementResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SmpLimingResponse;
 import com.safralogic.backend.modules.agrocalculator.api.dto.response.SoilFertilityIndicesResponse;
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CroppingOrder;
@@ -45,6 +44,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretedAtt
 import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.PreviousCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ReportedExtractor;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CropHistoryEntry;
 import com.safralogic.backend.modules.agrocalculator.domain.model.FertilizationRecommendation;
 import com.safralogic.backend.modules.agrocalculator.domain.model.FertilizationRequest;
@@ -188,10 +188,10 @@ final class CalculatorHarness {
             }
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
-        } catch (AgroCalculationBusinessException e) {
+        } catch (AgroCalculationInputException e) {
             out.clear();
             out.put("status", "business");
-            out.put("code", e.getAgroCalculationErrorCode().name());
+            out.put("code", e.getErrorCode().name());
             out.put("message", e.getMessage());
         }
         return out;
