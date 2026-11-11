@@ -41,7 +41,7 @@ public class FinalizeVisitService {
         visit.finish(ClientClock.requireNotFarFuture(request.finishedAt(), "finishedAt", Instant.now()));
 
         Visit saved = savePort.save(visit);
-        log.info("Visita finalizada: id={}, dataFim={}, horaFim={}", saved.getId(), saved.getDataFim(), saved.getHoraFim());
+        log.info("Visita finalizada: id={}, dataFim={}, horaFim={}", saved.getId(), saved.getEndDate(), saved.getEndTime());
         return saved;
     }
 }

@@ -102,7 +102,7 @@ class FarmControllerTest {
 
     @Test
     @DisplayName("Deve retornar 200 ao atualizar a localização da fazenda")
-    void updateFarmLocation_validRequest_retorna200() {
+    void updateFarmLocation_validRequest_returns200() {
         // Arrange
         UpdateFarmLocationRequest request = new UpdateFarmLocationRequest(-13.452134, -56.089201);
         Farm farm = FarmFixture.validFarmWithId();

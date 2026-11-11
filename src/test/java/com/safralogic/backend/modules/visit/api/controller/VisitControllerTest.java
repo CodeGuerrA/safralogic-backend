@@ -79,12 +79,12 @@ class VisitControllerTest {
         ArgumentCaptor<CreateVisitDomainRequest> sent = ArgumentCaptor.forClass(CreateVisitDomainRequest.class);
         org.mockito.Mockito.verify(facade).createVisit(sent.capture());
         assertThat(sent.getValue().clientRequestId()).isEqualTo(clientRequestId);
-        assertThat(sent.getValue().usuarioId()).isEqualTo("user-id");
+        assertThat(sent.getValue().userId()).isEqualTo("user-id");
     }
 
     @Test
     void should_finalizeVisit_andReturn200() {
-        Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).horaFim(LocalTime.now()).build();
+        Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).endTime(LocalTime.now()).build();
         VisitResponse response = new VisitResponse(1L, 5L, 10L, "Monitoramento", LocalDate.now(),
                 LocalTime.now(), LocalDate.now(), LocalTime.now(), null, null, null, List.of(), "user-id",
                 VisitStatus.FINALIZED, null, null, null);

@@ -44,8 +44,7 @@ class UploadVisitPhotoLimitTest {
 
     @BeforeEach
     void setUp() {
-        service = new UploadVisitPhotoService(findPort, savePort, storage, new ObjectMapper(),
-                new VisitPhotoValidator());
+        service = new UploadVisitPhotoService(findPort, savePort, storage, new VisitPhotoValidator());
         when(findPort.findByIdForUpdate(9L)).thenAnswer(inv -> Optional.of(stored));
         when(savePort.save(any())).thenAnswer(inv -> stored = inv.getArgument(0));
     }
@@ -64,7 +63,7 @@ class UploadVisitPhotoLimitTest {
 
     @Test
     void visitWithTheLimitReached_refusesAnotherPhotoBeforeUploading() {
-        stored = Visit.builder().id(9L).fotos(photosJson(LIMIT)).build();
+        stored = Visit.builder().id(9L).photos(photosJson(LIMIT)).build();
 
         assertThatThrownBy(() -> service.execute(9L, file()))
                 .isInstanceOfSatisfying(VisitBusinessException.class, e -> {
@@ -78,18 +77,18 @@ class UploadVisitPhotoLimitTest {
 
     @Test
     void visitJustBelowTheLimit_stillAcceptsThePhoto() throws Exception {
-        stored = Visit.builder().id(9L).fotos(photosJson(LIMIT - 1)).build();
+        stored = Visit.builder().id(9L).photos(photosJson(LIMIT - 1)).build();
 
         Visit result = service.execute(9L, file());
 
-        assertThat(new ObjectMapper().readValue(result.getFotos(), String[].class)).hasSize(LIMIT);
+        assertThat(new ObjectMapper().readValue(result.getPhotos(), String[].class)).hasSize(LIMIT);
         verify(storage).upload(any(byte[].class), anyString(), anyString());
     }
 
     @Test
     void resendOfAPhotoTheVisitAlreadyHas_atTheLimit_returnsTheVisitInsteadOfFailing() {
         UUID photoId = UUID.randomUUID();
-        stored = Visit.builder().id(9L).fotos(photosJson(LIMIT - 1, "fotos-v9-" + photoId + ".jpg")).build();
+        stored = Visit.builder().id(9L).photos(photosJson(LIMIT - 1, "fotos-v9-" + photoId + ".jpg")).build();
 
         Visit result = service.execute(9L, file(), photoId);
 

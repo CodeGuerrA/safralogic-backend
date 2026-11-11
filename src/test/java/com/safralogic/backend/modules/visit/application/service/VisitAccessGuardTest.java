@@ -13,7 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
@@ -39,16 +38,15 @@ class VisitAccessGuardTest {
 
     @BeforeEach
     void setUp() {
-        guard = new VisitAccessGuard(findVisitService, findPort, fieldModuleFacade, cycleModuleFacade,
-                new ObjectMapper());
+        guard = new VisitAccessGuard(findVisitService, findPort, fieldModuleFacade, cycleModuleFacade);
     }
 
     private static FarmNotFoundException notTheOwner() {
         return new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 3L);
     }
 
-    private static Visit visitWithPhotos(long fieldId, String fotosJson) {
-        return Visit.builder().id(1L).fieldId(fieldId).fotos(fotosJson).build();
+    private static Visit visitWithPhotos(long fieldId, String photosJson) {
+        return Visit.builder().id(1L).fieldId(fieldId).photos(photosJson).build();
     }
 
     @Test

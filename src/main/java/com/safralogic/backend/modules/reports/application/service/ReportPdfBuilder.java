@@ -188,9 +188,9 @@ public class ReportPdfBuilder {
             pw.writeSpacing(4);
             pw.writeLine(defaultText(visit.getTitle(), "Visita sem título"), 11, bold);
             pw.writeLine("Data: " + formatDate(visit.getDate()), 10, regular);
-            pw.writeLine("Diagnóstico: " + defaultText(visit.getDiagnostico(), "Não informado"), 10, regular);
-            pw.writeLine("Observações: " + defaultText(visit.getAtividades(), "Sem observações."), 10, regular);
-            pw.writeLine("Próximas etapas: " + defaultText(visit.getProximasEtapas(), "Não informado."), 10, regular);
+            pw.writeLine("Diagnóstico: " + defaultText(visit.getDiagnosis(), "Não informado"), 10, regular);
+            pw.writeLine("Observações: " + defaultText(visit.getActivities(), "Sem observações."), 10, regular);
+            pw.writeLine("Próximas etapas: " + defaultText(visit.getNextSteps(), "Não informado."), 10, regular);
             writeVisitPhotos(document, pw, visit, regular);
         }
     }
@@ -231,7 +231,7 @@ public class ReportPdfBuilder {
     }
 
     private List<String> parsePhotoKeys(Visit visit) {
-        String json = visit.getFotos();
+        String json = visit.getPhotos();
         if (json == null || json.isBlank()) {
             return List.of();
         }

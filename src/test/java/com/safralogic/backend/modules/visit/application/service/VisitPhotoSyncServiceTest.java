@@ -35,15 +35,15 @@ class VisitPhotoSyncServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new VisitPhotoSyncService(storageDeletePort, objectMapper);
+        service = new VisitPhotoSyncService(storageDeletePort);
     }
 
     private Visit visitWith(String... keys) throws Exception {
-        return Visit.builder().id(1L).fotos(objectMapper.writeValueAsString(List.of(keys))).build();
+        return Visit.builder().id(1L).photos(objectMapper.writeValueAsString(List.of(keys))).build();
     }
 
     private List<String> photosOf(Visit visit) throws Exception {
-        return List.of(objectMapper.readValue(visit.getFotos(), String[].class));
+        return List.of(objectMapper.readValue(visit.getPhotos(), String[].class));
     }
 
     @Test
@@ -79,11 +79,11 @@ class VisitPhotoSyncServiceTest {
 
     @Test
     void unreadablePhotoList_failsInsteadOfAnsweringOkWithoutRemovingAnything() {
-        Visit visit = Visit.builder().id(1L).fotos("isto-nao-e-json").build();
+        Visit visit = Visit.builder().id(1L).photos("isto-nao-e-json").build();
 
         assertThatThrownBy(() -> service.sync(visit, List.of("fotos/a.jpg")))
                 .isInstanceOfSatisfying(VisitBusinessException.class,
                         e -> assertThat(e.getVisitErrorCode()).isEqualTo(VisitErrorCode.VISIT_UPDATE_FAILED));
-        assertThat(visit.getFotos()).isEqualTo("isto-nao-e-json");
+        assertThat(visit.getPhotos()).isEqualTo("isto-nao-e-json");
     }
 }

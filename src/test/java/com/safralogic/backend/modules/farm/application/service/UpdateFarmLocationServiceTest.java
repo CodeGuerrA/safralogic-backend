@@ -37,7 +37,7 @@ class UpdateFarmLocationServiceTest {
 
     @Test
     @DisplayName("Deve gravar a coordenada quando a fazenda existe e é do usuário")
-    void updateLocation_validCoordinates_gravaLatitudeLongitude() {
+    void updateLocation_validCoordinates_savesLatitudeLongitude() {
         // Arrange
         Farm farm = FarmFixture.validFarmWithId();
         UpdateFarmLocationDomainRequest request =
@@ -57,7 +57,7 @@ class UpdateFarmLocationServiceTest {
 
     @Test
     @DisplayName("Deve lançar 404 quando a fazenda é de outro dono")
-    void updateLocation_otherOwnerFarm_lancaFarmNotFound() {
+    void updateLocation_otherOwnerFarm_throwsFarmNotFound() {
         // Arrange
         UpdateFarmLocationDomainRequest request =
                 new UpdateFarmLocationDomainRequest(1L, -13.452134, -56.089201, "outro-user");
@@ -70,7 +70,7 @@ class UpdateFarmLocationServiceTest {
 
     @Test
     @DisplayName("Deve recusar coordenada fora de faixa antes de persistir")
-    void updateLocation_latitudeOutOfRange_lancaIllegalArgument() {
+    void updateLocation_latitudeOutOfRange_throwsIllegalArgument() {
         // Arrange
         Farm farm = FarmFixture.validFarmWithId();
         UpdateFarmLocationDomainRequest request =

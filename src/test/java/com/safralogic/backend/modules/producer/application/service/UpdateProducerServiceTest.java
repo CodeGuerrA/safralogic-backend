@@ -95,7 +95,7 @@ class UpdateProducerServiceTest {
      */
     @Test
     @DisplayName("Sem documento no pedido, mantem o que ja estava gravado")
-    void execute_requestWithoutDocument_preservaDocumentoAtual() {
+    void execute_requestWithoutDocument_keepsCurrentDocument() {
         Producer existente = ProducerFixture.validProducer();
         String documentoOriginal = existente.getDocument();
         UpdateProducerDomainRequest request = new UpdateProducerDomainRequest(

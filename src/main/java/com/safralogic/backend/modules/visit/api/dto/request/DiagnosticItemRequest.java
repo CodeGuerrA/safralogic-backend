@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.visit.api.dto.request;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.safralogic.backend.modules.visit.domain.enums.SeverityLevel;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -15,7 +16,8 @@ public record DiagnosticItemRequest(
 
         @NotNull
         @Schema(description = "Nível de severidade observado", example = "MODERADO")
-        SeverityLevel nivel,
+        @JsonProperty("nivel")
+        SeverityLevel severity,
 
         @Schema(description = "ID do item na Biblioteca Agrícola (opcional). Quando enviado vale mais que o nome: sobrevive a um item renomeado em outro aparelho.", example = "12")
         Long libraryItemId

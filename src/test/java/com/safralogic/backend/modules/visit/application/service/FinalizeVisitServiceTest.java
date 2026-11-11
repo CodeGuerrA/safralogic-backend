@@ -33,7 +33,7 @@ class FinalizeVisitServiceTest {
     private FinalizeVisitService service;
 
     @Test
-    void should_finalize_visit_and_set_horaFim() {
+    void should_finalize_visit_and_set_endTime() {
         Visit visit = Visit.builder().id(1L).status(VisitStatus.OPEN).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -41,8 +41,8 @@ class FinalizeVisitServiceTest {
         Visit result = service.execute(new FinalizeVisitDomainRequest(1L));
 
         assertThat(result.getStatus()).isEqualTo(VisitStatus.FINALIZED);
-        assertThat(result.getDataFim()).isNotNull();
-        assertThat(result.getHoraFim()).isNotNull();
+        assertThat(result.getEndDate()).isNotNull();
+        assertThat(result.getEndTime()).isNotNull();
         verify(savePort).save(visit);
     }
 
@@ -58,16 +58,16 @@ class FinalizeVisitServiceTest {
     @Test
     void should_returnTheSameVisitWithoutChanging_when_alreadyFinalized() {
         // Reenvio do app offline: a finalização é um estado final absoluto, repetir é inofensivo.
-        LocalDate dataFim = LocalDate.of(2026, 3, 21);
-        LocalTime horaFim = LocalTime.of(16, 30);
-        Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).dataFim(dataFim).horaFim(horaFim).build();
+        LocalDate endDate = LocalDate.of(2026, 3, 21);
+        LocalTime endTime = LocalTime.of(16, 30);
+        Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).endDate(endDate).endTime(endTime).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
 
         Visit result = service.execute(new FinalizeVisitDomainRequest(1L));
 
         assertThat(result).isSameAs(visit);
-        assertThat(result.getHoraFim()).isEqualTo(horaFim);
-        assertThat(result.getDataFim()).isEqualTo(dataFim);
+        assertThat(result.getEndTime()).isEqualTo(endTime);
+        assertThat(result.getEndDate()).isEqualTo(endDate);
         verify(savePort, never()).save(any());
     }
 
@@ -80,8 +80,8 @@ class FinalizeVisitServiceTest {
 
         Visit result = service.execute(new FinalizeVisitDomainRequest(1L, finished));
 
-        assertThat(result.getHoraFim()).isEqualTo(LocalTime.of(10, 40));
-        assertThat(result.getDataFim()).isEqualTo(LocalDate.of(2026, 11, 3));
+        assertThat(result.getEndTime()).isEqualTo(LocalTime.of(10, 40));
+        assertThat(result.getEndDate()).isEqualTo(LocalDate.of(2026, 11, 3));
         assertThat(result.getFinishedAtClient()).isEqualTo(finished);
     }
 
@@ -99,12 +99,12 @@ class FinalizeVisitServiceTest {
 
     @Test
     void should_ignoreTheDeviceClock_whenTheVisitWasAlreadyFinalized() {
-        Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).horaFim(LocalTime.of(9, 0)).build();
+        Visit visit = Visit.builder().id(1L).status(VisitStatus.FINALIZED).endTime(LocalTime.of(9, 0)).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(visit));
 
         Visit result = service.execute(new FinalizeVisitDomainRequest(1L, java.time.Instant.now()));
 
-        assertThat(result.getHoraFim()).isEqualTo(LocalTime.of(9, 0));
+        assertThat(result.getEndTime()).isEqualTo(LocalTime.of(9, 0));
         verify(savePort, never()).save(any());
     }
 }

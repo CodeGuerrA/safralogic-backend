@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -23,13 +24,16 @@ public record CreateVisitRequest(
         LocalDate date,
 
         @Schema(description = "Diagnóstico geral da situação")
-        String diagnostico,
+        @JsonProperty("diagnostico")
+        String diagnosis,
 
         @Schema(description = "Atividades realizadas na visita")
-        String atividades,
+        @JsonProperty("atividades")
+        String activities,
 
         @Schema(description = "Recomendações técnicas e próximas etapas")
-        String proximasEtapas,
+        @JsonProperty("proximasEtapas")
+        String nextSteps,
 
         @Schema(description = "Itens diagnósticos observados na visita (praga/doença + severidade)")
         List<DiagnosticItemRequest> diagnosticItems,
@@ -45,8 +49,8 @@ public record CreateVisitRequest(
 ) {
 
     /** Forma anterior (sem safra nem hora do campo): clientes que não conhecem os campos novos. */
-    public CreateVisitRequest(String title, LocalDate date, String diagnostico, String atividades,
-            String proximasEtapas, List<DiagnosticItemRequest> diagnosticItems, UUID clientRequestId) {
-        this(title, date, diagnostico, atividades, proximasEtapas, diagnosticItems, clientRequestId, null, null);
+    public CreateVisitRequest(String title, LocalDate date, String diagnosis, String activities,
+            String nextSteps, List<DiagnosticItemRequest> diagnosticItems, UUID clientRequestId) {
+        this(title, date, diagnosis, activities, nextSteps, diagnosticItems, clientRequestId, null, null);
     }
 }

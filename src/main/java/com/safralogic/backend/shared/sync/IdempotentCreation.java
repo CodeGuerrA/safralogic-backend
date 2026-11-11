@@ -2,6 +2,7 @@ package com.safralogic.backend.shared.sync;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -28,34 +29,49 @@ public final class IdempotentCreation {
      */
     public static <T> ClientRequestResult<T> run(UUID clientRequestId, Supplier<Optional<T>> findExisting,
             Predicate<T> sameTarget, Supplier<T> create) {
+        return run(clientRequestId, findExisting, sameTarget, create, ClientRequestConflictException::new);
+    }
+
+    /**
+     * Como {@link #run(UUID, Supplier, Predicate, Supplier)}, com a exceção de conflito (409) do próprio módulo
+     * quando o contrato dele já publica um código de erro para isso (visita e operação).
+     *
+     * @param conflict recebe o clientRequestId e devolve a exceção que responde 409
+     */
+    public static <T> ClientRequestResult<T> run(UUID clientRequestId, Supplier<Optional<T>> findExisting,
+            Predicate<T> sameTarget, Supplier<T> create, Function<UUID, ? extends RuntimeException> conflict) {
         if (clientRequestId == null) {
             return new ClientRequestResult<>(create.get(), true);
         }
         Optional<T> already = findExisting.get();
         if (already.isPresent()) {
-            return replay(already.get(), sameTarget, clientRequestId);
+            return replay(already.get(), sameTarget, clientRequestId, conflict);
         }
         try {
             return new ClientRequestResult<>(create.get(), true);
         } catch (DuplicateClientRequestException raceLost) {
             log.info("Envio simultâneo com o mesmo clientRequestId: relendo o registro existente");
             return findExisting.get()
-                    .map(existing -> replay(existing, sameTarget, clientRequestId))
-                    .orElseThrow(() -> new ClientRequestConflictException(clientRequestId));
+                    .map(existing -> replay(existing, sameTarget, clientRequestId, conflict))
+                    .orElseThrow(() -> conflict.apply(clientRequestId));
         } catch (RuntimeException failure) {
             // Perdeu a corrida de outro jeito (validador de e-mail ou documento viu a linha do vencedor):
             // se a chave já tem registro, o reenvio é um replay e não um erro.
             Optional<T> winner = findExisting.get();
             if (winner.isPresent()) {
                 log.info("Falha na criação, mas a chave já tem registro: devolvendo o existente");
-                return replay(winner.get(), sameTarget, clientRequestId);
+                return replay(winner.get(), sameTarget, clientRequestId, conflict);
             }
             throw failure;
         }
     }
 
-    private static <T> ClientRequestResult<T> replay(T existing, Predicate<T> sameTarget, UUID clientRequestId) {
-        return new ClientRequestResult<>(requireSameTarget(existing, sameTarget, clientRequestId), false);
+    private static <T> ClientRequestResult<T> replay(T existing, Predicate<T> sameTarget, UUID clientRequestId,
+            Function<UUID, ? extends RuntimeException> conflict) {
+        if (!sameTarget.test(existing)) {
+            throw conflict.apply(clientRequestId);
+        }
+        return new ClientRequestResult<>(existing, false);
     }
 
     /**

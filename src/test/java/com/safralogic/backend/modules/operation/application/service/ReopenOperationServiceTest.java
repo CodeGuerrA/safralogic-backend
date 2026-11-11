@@ -45,7 +45,7 @@ class ReopenOperationServiceTest {
     }
 
     @Test
-    void execute_pendingOperation_recusaSemGravar() {
+    void execute_pendingOperation_refusesWithoutSaving() {
         Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
         when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
 

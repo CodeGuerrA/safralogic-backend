@@ -64,7 +64,7 @@ class ReportPdfBuilderAiImagesTest {
         when(cycleFacade.findById(5L, USER))
                 .thenReturn(Cycle.builder().id(5L).fieldId(10L).name("Safra 25/26").culture("Soja").build());
         when(visitFacade.listByCycle(eq(5L), any(), eq(USER))).thenReturn(new PageImpl<>(List.of(
-                Visit.builder().id(1L).fieldId(10L).fotos("[\"" + OWN_KEY + "\"]").build())));
+                Visit.builder().id(1L).fieldId(10L).photos("[\"" + OWN_KEY + "\"]").build())));
         when(operationFacade.listByCycle(eq(5L), any(), eq(USER))).thenReturn(new PageImpl<>(List.of()));
         when(storage.getObject(OWN_KEY)).thenAnswer(call -> new ByteArrayInputStream(tinyPng()));
     }

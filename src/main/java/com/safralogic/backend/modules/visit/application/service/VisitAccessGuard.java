@@ -1,15 +1,11 @@
 package com.safralogic.backend.modules.visit.application.service;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
-import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
+import com.safralogic.backend.modules.visit.application.util.VisitPhotoList;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
@@ -26,14 +22,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class VisitAccessGuard {
 
-    private static final TypeReference<List<String>> PHOTO_LIST = new TypeReference<>() {
-    };
-
     private final FindVisitService findVisitService;
     private final VisitFindPort findPort;
     private final FieldModuleFacade fieldModuleFacade;
     private final CycleModuleFacade cycleModuleFacade;
-    private final ObjectMapper objectMapper;
 
     public Visit requireOwned(Long visitId, String userId) {
         Visit visit = findVisitService.execute(visitId);
@@ -57,20 +49,10 @@ public class VisitAccessGuard {
      */
     public void requireOwnedPhoto(String objectKey, String userId) {
         boolean owned = findPort.findAllWithPhoto(objectKey).stream()
-                .filter(visit -> photosOf(visit).contains(objectKey))
+                .filter(visit -> VisitPhotoList.keysOrEmpty(visit.getPhotos()).contains(objectKey))
                 .anyMatch(visit -> ownsField(visit.getFieldId(), userId));
         if (!owned) {
             throw new VisitNotFoundException(null);
-        }
-    }
-
-    /** Fotos antigas guardavam a URL inteira do MinIO: compara pela chave dentro dela. */
-    private List<String> photosOf(Visit visit) {
-        try {
-            String json = visit.getFotos() == null ? "[]" : visit.getFotos();
-            return objectMapper.readValue(json, PHOTO_LIST).stream().map(ObjectKeyUtils::extractObjectKey).toList();
-        } catch (Exception e) {
-            return List.of();
         }
     }
 

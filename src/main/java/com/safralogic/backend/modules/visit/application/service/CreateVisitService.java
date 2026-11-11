@@ -3,7 +3,6 @@ package com.safralogic.backend.modules.visit.application.service;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowTime;
 
 import java.time.Instant;
-import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -14,7 +13,8 @@ import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.ClientRequestResult;
+import com.safralogic.backend.shared.sync.IdempotentCreation;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
@@ -51,55 +51,53 @@ public class CreateVisitService {
          * o envio repetido viraria 500. Medido em Postgres real: 240 envios concorrentes, nenhum 5xx.
          */
         public CreateVisitResult execute(CreateVisitDomainRequest request) {
-                log.info("Criando visita: fieldId={}, usuarioId={}", request.fieldId(), request.usuarioId());
+                log.info("Criando visita: fieldId={}, usuarioId={}", request.fieldId(), request.userId());
 
                 fieldFindPort.findById(request.fieldId())
                                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                                                 "Talhão não encontrado", request.fieldId()));
 
-                if (request.clientRequestId() != null) {
-                        Optional<Visit> alreadySent = findAlreadySent(request);
-                        if (alreadySent.isPresent()) {
-                                return alreadySentResult(alreadySent.get(), request);
-                        }
-                }
+                // Reenvio com a mesma chave devolve a visita da primeira vez; em outro talhão, 409.
+                // A regra é a de IdempotentCreation, a mesma dos demais módulos do cadastro.
+                ClientRequestResult<Visit> result = IdempotentCreation.run(request.clientRequestId(),
+                                () -> visitFindPort.findByUserIdAndClientRequestId(request.userId(),
+                                                request.clientRequestId()),
+                                existing -> existing.isFromField(request.fieldId()),
+                                () -> savePort.save(newVisit(request)),
+                                clientRequestId -> new VisitBusinessException(
+                                                VisitErrorCode.VISIT_CLIENT_REQUEST_ID_CONFLICT,
+                                                "clientRequestId já usado por outra visita: " + clientRequestId));
+                return new CreateVisitResult(result.value(), result.created());
+        }
 
+        /** Confere safra e itens e monta a visita nova; só roda quando o envio não é um reenvio. */
+        private Visit newVisit(CreateVisitDomainRequest request) {
                 Instant startedAt = ClientClock.requireNotFarFuture(request.startedAt(), "startedAt", Instant.now());
                 Cycle cycle = resolveCycle(request);
 
                 Visit visit = Visit.builder()
                                 .fieldId(request.fieldId())
                                 .cycleId(cycle.getId())
-                                .usuarioId(request.usuarioId())
+                                .userId(request.userId())
                                 .clientRequestId(request.clientRequestId())
                                 .title(request.title())
                                 .date(request.date())
-                                .horaInicio(startedAt != null ? startedAt.atZone(BrazilDateTime.ZONE).toLocalTime()
+                                .startTime(startedAt != null ? startedAt.atZone(BrazilDateTime.ZONE).toLocalTime()
                                                 : nowTime())
                                 .occurredAtClient(startedAt)
-                                .diagnostico(request.diagnostico())
-                                .atividades(request.atividades())
-                                .proximasEtapas(request.proximasEtapas())
+                                .diagnosis(request.diagnosis())
+                                .activities(request.activities())
+                                .nextSteps(request.nextSteps())
                                 .status(VisitStatus.OPEN)
                                 .build();
 
                 if (request.diagnosticItems() != null) {
                         // Com a chave de envio (app offline) item não encontrado é 422, não descarte silencioso (F7).
-                        diagnosticItemsResolver.resolve(request.diagnosticItems(), request.usuarioId(),
+                        diagnosticItemsResolver.resolve(request.diagnosticItems(), request.userId(),
                                         request.clientRequestId() != null).forEach(visit::addDiagnosticItem);
                 }
 
-                try {
-                        Visit saved = savePort.save(visit);
-                        log.info("Visita criada: id={}, fieldId={}", saved.getId(), saved.getFieldId());
-                        return new CreateVisitResult(saved, true);
-                } catch (DuplicateClientRequestException raceLost) {
-                        // Dois envios simultâneos: o outro gravou primeiro. Relê a visita dele.
-                        log.info("Envio simultâneo com o mesmo clientRequestId: relendo a visita existente");
-                        return findAlreadySent(request)
-                                        .map(existing -> alreadySentResult(existing, request))
-                                        .orElseThrow(() -> clientRequestConflict(request));
-                }
+                return visit;
         }
 
         /**
@@ -128,21 +126,4 @@ public class CreateVisitService {
                 return cycle;
         }
 
-        private Optional<Visit> findAlreadySent(CreateVisitDomainRequest request) {
-                return visitFindPort.findByUsuarioIdAndClientRequestId(request.usuarioId(), request.clientRequestId());
-        }
-
-        private CreateVisitResult alreadySentResult(Visit existing, CreateVisitDomainRequest request) {
-                if (!existing.isFromField(request.fieldId())) {
-                        throw clientRequestConflict(request);
-                }
-                log.info("Envio repetido: devolvendo a visita existente id={}", existing.getId());
-                return new CreateVisitResult(existing, false);
-        }
-
-        /** UUID já gasto por visita de outro talhão ou por visita excluída (a constraint o mantém preso). */
-        private VisitBusinessException clientRequestConflict(CreateVisitDomainRequest request) {
-                return new VisitBusinessException(VisitErrorCode.VISIT_CLIENT_REQUEST_ID_CONFLICT,
-                                "clientRequestId já usado por outra visita: " + request.clientRequestId());
-        }
 }

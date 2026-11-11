@@ -26,7 +26,7 @@ public class UpdateVisitService {
     private final VisitDiagnosticItemsResolver diagnosticItemsResolver;
     private final VisitPhotoSyncService photoSyncService;
 
-    public Visit execute(UpdateVisitDomainRequest request, String usuarioId) {
+    public Visit execute(UpdateVisitDomainRequest request, String userId) {
         log.info("Atualizando visita: id={}", request.id());
 
         Visit visit = findPort.findById(request.id())
@@ -39,16 +39,16 @@ public class UpdateVisitService {
 
         visit.update(
                 request.title(),
-                request.diagnostico(),
-                request.atividades(),
-                request.proximasEtapas());
+                request.diagnosis(),
+                request.activities(),
+                request.nextSteps());
 
         if (request.diagnosticItems() != null) {
-            visit.setDiagnosticItems(diagnosticItemsResolver.resolve(request.diagnosticItems(), usuarioId));
+            visit.setDiagnosticItems(diagnosticItemsResolver.resolve(request.diagnosticItems(), userId));
         }
 
-        List<String> removedPhotoKeys = request.fotos() != null
-                ? photoSyncService.sync(visit, request.fotos())
+        List<String> removedPhotoKeys = request.photos() != null
+                ? photoSyncService.sync(visit, request.photos())
                 : List.of();
 
         // Só os itens podem ter mudado: sem isto o updated_at ficaria parado (F10 do estudo de offline).

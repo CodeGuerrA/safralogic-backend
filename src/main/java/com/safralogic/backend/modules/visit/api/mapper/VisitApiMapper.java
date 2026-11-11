@@ -12,7 +12,7 @@ import com.safralogic.backend.modules.visit.domain.dto.DiagnosticItemDomainReque
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.entity.VisitDiagnosticItem;
 
-@Mapper(componentModel = "spring", uses = FotosJsonConverter.class)
+@Mapper(componentModel = "spring", uses = PhotosJsonConverter.class)
 public interface VisitApiMapper {
 
     VisitResponse toResponse(Visit visit);

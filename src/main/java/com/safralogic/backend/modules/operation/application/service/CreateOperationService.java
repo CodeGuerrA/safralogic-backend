@@ -1,7 +1,5 @@
 package com.safralogic.backend.modules.operation.application.service;
 
-import java.util.Optional;
-
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
@@ -13,7 +11,8 @@ import com.safralogic.backend.modules.field.application.exception.FieldNotFoundE
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
+import com.safralogic.backend.shared.sync.ClientRequestResult;
+import com.safralogic.backend.shared.sync.IdempotentCreation;
 import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
@@ -50,13 +49,22 @@ public class CreateOperationService {
                                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                                                 "Talhão não encontrado", request.fieldId()));
 
-                if (request.clientRequestId() != null) {
-                        Optional<Operation> alreadySent = findAlreadySent(request);
-                        if (alreadySent.isPresent()) {
-                                return alreadySentResult(alreadySent.get(), request);
-                        }
-                }
+                // Reenvio com a mesma chave devolve a operação da primeira vez; em outro talhão, 409.
+                // A regra é a de IdempotentCreation, a mesma dos demais módulos do cadastro.
+                ClientRequestResult<Operation> result = IdempotentCreation.run(request.clientRequestId(),
+                                () -> findPort.findByCreatorAndClientRequestId(request.userId(),
+                                                request.clientRequestId()),
+                                existing -> existing.isFromField(request.fieldId()),
+                                () -> savePort.save(validatedNewOperation(request, field)),
+                                clientRequestId -> new OperationBusinessException(
+                                                OperationErrorCode.OPERATION_CLIENT_REQUEST_ID_CONFLICT,
+                                                "clientRequestId já usado por outra operação: " + clientRequestId,
+                                                null));
+                return new CreateOperationResult(result.value(), result.created());
+        }
 
+        /** Confere safra e área e monta a operação nova; só roda quando o envio não é um reenvio. */
+        private Operation validatedNewOperation(CreateOperationDomainRequest request, Field field) {
                 Long cycleId = resolveCycleId(request);
 
                 OperationAreaPolicy.requireWithin(request.area(), field, null);
@@ -94,33 +102,7 @@ public class CreateOperationService {
                                 .build();
 
                 operation.sanitizeFieldsByType();
-                try {
-                        return new CreateOperationResult(savePort.save(operation), true);
-                } catch (DuplicateClientRequestException raceLost) {
-                        // Dois envios simultâneos: o outro gravou primeiro. Relê a operação dele.
-                        log.info("Envio simultâneo com o mesmo clientRequestId: relendo a operação existente");
-                        return findAlreadySent(request)
-                                        .map(existing -> alreadySentResult(existing, request))
-                                        .orElseThrow(() -> clientRequestConflict(request));
-                }
-        }
-
-        private Optional<Operation> findAlreadySent(CreateOperationDomainRequest request) {
-                return findPort.findByCreatorAndClientRequestId(request.userId(), request.clientRequestId());
-        }
-
-        private CreateOperationResult alreadySentResult(Operation existing, CreateOperationDomainRequest request) {
-                if (!existing.isFromField(request.fieldId())) {
-                        throw clientRequestConflict(request);
-                }
-                log.info("Envio repetido: devolvendo a operação existente id={}", existing.getId());
-                return new CreateOperationResult(existing, false);
-        }
-
-        /** UUID já gasto por operação de outro talhão ou por operação excluída (a constraint o mantém preso). */
-        private OperationBusinessException clientRequestConflict(CreateOperationDomainRequest request) {
-                return new OperationBusinessException(OperationErrorCode.OPERATION_CLIENT_REQUEST_ID_CONFLICT,
-                                "clientRequestId já usado por outra operação: " + request.clientRequestId(), null);
+                return operation;
         }
 
         /**

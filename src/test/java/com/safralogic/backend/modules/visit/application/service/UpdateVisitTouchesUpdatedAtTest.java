@@ -57,7 +57,7 @@ class UpdateVisitTouchesUpdatedAtTest {
         newLib.setUserId("ana");
         AgriculturalLibraryJpaEntity lib = libraryRepository.save(newLib);
         Visit created = persistence.save(Visit.builder().fieldId(7L).cycleId(5L).title("Visita")
-                .date(LocalDate.of(2026, 3, 21)).horaInicio(LocalTime.NOON).usuarioId("ana")
+                .date(LocalDate.of(2026, 3, 21)).startTime(LocalTime.NOON).userId("ana")
                 .status(VisitStatus.OPEN).build());
         assertThat(visitRepository.findById(created.getId()).orElseThrow().getUpdatedAt()).isNull();
 
@@ -69,7 +69,7 @@ class UpdateVisitTouchesUpdatedAtTest {
         VisitDiagnosticItemsResolver resolver = mock(VisitDiagnosticItemsResolver.class);
         when(resolver.resolve(any(), any())).thenReturn(Set.of(
                 VisitDiagnosticItem.builder().agriLibraryId(item.getId()).agriLibraryName(item.getName())
-                        .agriLibraryType(item.getType().name()).nivel(SeverityLevel.values()[0]).build()));
+                        .agriLibraryType(item.getType().name()).severity(SeverityLevel.values()[0]).build()));
 
         UpdateVisitService service = new UpdateVisitService(query, persistence, resolver,
                 mock(VisitPhotoSyncService.class));
