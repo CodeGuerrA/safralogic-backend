@@ -34,18 +34,25 @@ modules/<modulo>/
 Alguns módulos têm pastas a mais (`sync/domain/model`, `weather/infrastructure/config`,
 `soilanalysis/infrastructure/pdf`), mas a divisão em quatro camadas é a mesma.
 
-- **Domínio sem JPA e quase sem Spring.** Entidades e serviços de domínio são classes Java
+- **Domínio sem JPA e sem framework.** Entidades e serviços de domínio são classes Java
   simples; as entidades JPA ficam em `infrastructure/repository/entity` e os mappers convertem.
-  Duas exceções reais: as portas de listagem (`FarmListPort`, `FieldListPort` e outras 8) usam
-  `Page` e `Pageable` do Spring Data, e `OperationWeatherRiskAnalyzer` (módulo `weather`) é
-  anotado com `@Service`.
+  Os serviços de domínio não levam anotação do Spring: cada módulo os registra numa
+  `*DomainConfig` da própria infraestrutura. As portas de listagem recebem `PageQuery` e
+  devolvem `PageResult` (`shared/pagination`); `Page` e `Pageable` do Spring Data ficam da
+  aplicação para fora. Um teste lê os imports de `modules/*/domain` e falha se aparecer Spring,
+  Jakarta, JPA, AWS, Jackson ou Hibernate (`DomainFrameworkIndependenceTest`). O Lombok, que só
+  gera código na compilação, continua no domínio.
 - **Valores numéricos:** `BigDecimal` criado a partir de `String`, com escala e `RoundingMode`
   explícitos nas divisões dos serviços de cálculo.
 - **Ports & Adapters:** o domínio declara as portas (`*Port`); a infraestrutura implementa
   (`*PersistenceAdapter`, `*QueryAdapter`, `MinioStorageAdapter`, `OpenMeteoForecastAdapter`,
   `SpringAiSoilReportExtractionAdapter`, `KeycloakIdentityProviderAdapter`,
   `RedisPasswordRecoveryCodeAdapter`).
-- **Comunicação entre módulos:** por *facades* (`*ModuleFacade`) e por eventos Spring.
+- **Comunicação entre módulos:** por *facades* (`*ModuleFacade`), portas públicas e eventos
+  Spring. As fronteiras são conferidas por testes que leem os imports de `src/main`
+  (`CadastroModuleBoundariesTest`, `PlatformModuleBoundariesTest`): dependência nova entre
+  módulos falha no teste. A dívida que ainda existe (relações JPA entre módulos) está listada,
+  em conjunto fechado, dentro do próprio teste.
 - **Exclusão lógica:** flag `active` com `@SQLRestriction("active = true")` em 7 entidades JPA:
   agrilibrary, farm, field, operation, producer, user e visit.
 - **Mapeamento:** MapStruct (28 mappers, gerados em compilação).
@@ -113,8 +120,12 @@ O módulo `sync` expõe `GET /api/v1/sync/changes/{entity}` com cursor e pagina�
 padrão 200, máximo 500). As entidades são `library`, `producers`, `farms`, `fields`, `cycles`,
 `operations`, `visits`, `soil-analyses`, `soil-analysis-layers`, `soil-calculations` e `reports`.
 Exclusões chegam como lápides (`sync_tombstones`) guardadas por 180 dias; cursor mais velho
-recebe 410 e o aplicativo refaz a carga daquela entidade. Para escrita, `shared/sync` oferece
-criação idempotente por `clientRequestId` e `ETag` com `If-Match` opcional em PUT e PATCH. A
+recebe 410 e o aplicativo refaz a carga daquela entidade. Uma rotina diária (3h30, horário de
+Brasília, `SyncTombstonePurgeJob`) apaga as lápides vencidas em lotes de 5.000. Cada módulo
+entrega o próprio carregador de sincronização (`*SyncConfig`), e um teste confere que toda
+entidade do feed tem exatamente um. Para escrita, `shared/sync` oferece criação idempotente por
+`clientRequestId` (`IdempotentCreation`, a única implementação) e `ETag` com `If-Match` opcional
+em PUT e PATCH. Editar um registro que foi excluído no meio do caminho responde 404. A
 limpeza remota (`POST /users/{id}/remote-wipe`) só pode ser pedida pelo dono da conta e faz o
 `/auth/refresh-token` recusar o token anterior.
 
@@ -124,7 +135,8 @@ limpeza remota (`POST /users/{id}/remote-wipe`) só pode ser pedida pelo dono da
 
 Sistema multiagente construído com **Spring AI 1.1.3 e Anthropic Claude**. A resposta é
 transmitida por **Server-Sent Events** (`Flux<String>`, WebFlux). Além do texto, o fluxo envia
-os eventos `{"event":"thinking"}` e `{"event":"done"}`.
+os eventos `{"event":"thinking"}` e `{"event":"done"}` e, a cada ferramenta chamada,
+`tool_start` seguido de `tool_done` ou `tool_error` (`ToolCalls`, a fonte única desse protocolo).
 
 ```mermaid
 flowchart TD
@@ -140,7 +152,7 @@ flowchart TD
     E -- OPERATION --> I["OperationWorker"]
     E -- SOIL_ANALYSIS --> J["SoilAnalysisWorker"]
     E -- SIMPLE_AGRO --> K["SimpleAgroWorker<br/>AGROFIT + RespondeAgro"]
-    F & G & H & I & J & K --> L["Tools que chamam<br/>as facades dos módulos"]
+    F & G & H & I & J & K --> L["Tools que chamam<br/>os módulos"]
     L --> M["Resposta em streaming SSE"]
     AV --> M
 ```
@@ -151,7 +163,7 @@ flowchart TD
   `claude-sonnet-4-6` e o formatador (`safralogic.ai.normalization-model`) usa
   `claude-haiku-4-5-20251001`. Temperatura 0 nos agentes.
 - **Arquivo anexo:** quando a requisição traz arquivo (JPEG, PNG, WebP, GIF ou PDF), ela não
-  passa pelo roteador: o `OcrWorker` lê o laudo e o `SoilAnalysisResultFormatter` apresenta os
+  passa pelo roteador (anexo sem tipo de arquivo é recusado com a mensagem de formato): o `OcrWorker` lê o laudo e o `SoilAnalysisResultFormatter` apresenta os
   teores em tabelas. **O laudo respondido no chat termina sempre com um aviso fixo**
   (`SoilAnalysisResultFormatter.CONSULTATION_NOTICE`, escrito no código, não pelo modelo): os
   teores são uma leitura para consulta, não passaram pela conferência com os índices do
@@ -159,14 +171,17 @@ flowchart TD
   e revisado. A ferramenta `extractSoilAnalysisData` passa pelo mesmo formatador e recebe o mesmo
   aviso.
 - **Estado do fluxo por usuário** (`FlowState`) em cache Caffeine, expirando 30 minutos após a
-  escrita: o roteador sabe em que fluxo a pessoa está.
+  escrita: o roteador sabe em que fluxo a pessoa está. O fluxo de cadastro termina quando a
+  ferramenta grava com sucesso, e não quando o modelo escreve uma frase de conclusão.
 - **Tool calling:** `ProducerTools`, `FarmTools`, `FieldTools`, `OperationTools` e
   `SoilAnalysisTools` (cliente `toolsAgent`), `SimpleAgroTools` (que usa `AgrofitWorker` e
-  `RespondeAgroWorker`), `AgrofitTools` e `RespondeAgroApiTools` chamam as facades dos módulos; o
-  modelo não grava nada diretamente.
+  `RespondeAgroWorker`), `AgrofitTools` e `RespondeAgroApiTools` chamam os módulos; o modelo não
+  grava nada diretamente. Criação e listagem passam pelas facades; as buscas por nome ainda
+  chamam serviços dos módulos (ver "Limitações conhecidas").
 - **Embrapa AgroAPI:** `RespondeAgro` (perguntas técnicas) e `AGROFIT` (defensivos registrados),
   com um único par de credenciais e token OAuth. Timeouts próprios de 5 s (conexão) e 20 s
-  (leitura).
+  (leitura); a busca inteira do AGROFIT, que percorre até 10 páginas, tem teto de 30 s
+  (`agroapi.agrofit-search-budget`).
 - **Memória de conversa:** janela de 20 mensagens (`MessageWindowChatMemory`).
 
 ---
@@ -241,6 +256,11 @@ premissas**; a resposta da API devolve a fórmula e o manual que sustentam o nú
 geocodificação por cidade (`OpenMeteoGeocodingAdapter`). `GET /api/v1/weather/farms/{farmId}/forecast`
 devolve a previsão de 16 dias para o aplicativo guardar no aparelho.
 
+A previsão de cada coordenada (arredondada a 2 casas, cerca de 1,1 km) fica em cache por 15
+minutos (`openmeteo.forecast-cache-minutes`, `CachedWeatherForecastPort`), para cada consulta de
+risco não virar uma chamada ao provedor. Falha do provedor não é guardada: a consulta seguinte
+tenta de novo. Na geocodificação, candidata sem latitude ou longitude é ignorada.
+
 Timeouts curtos (3 s de conexão, 4 s de leitura): clima é acessório e não deve travar o
 agendamento. `availability=NO_FORECAST` fora da janela de previsão (16 dias) e `UNAVAILABLE`
 quando a consulta falha; nesses casos a ausência de risco **não** significa operação segura.
@@ -256,8 +276,9 @@ quando a consulta falha; nesses casos a ausência de risco **não** significa op
   Keycloak (realm `safralogic-realm`, papéis `AGRONOMO` e `DEV`, lidos de `realm_access.roles`).
   CSRF desabilitado por não haver sessão nem cookie.
 - **Rotas públicas** (`SecurityConfig`): `/api/v1/auth/**`, `PUT /api/v1/users/*/set-password`
-  (primeiro acesso, com a senha temporária), Swagger/OpenAPI e `/actuator/health`. As demais
-  exigem token, inclusive `/actuator/metrics`. **Criar usuário não é público:** `POST /users`,
+  (primeiro acesso, com a senha temporária) e `/actuator/health`. O Swagger/OpenAPI só existe e
+  só é público com `SWAGGER_ENABLED=true` (o padrão é desligado). As demais exigem token,
+  inclusive `/actuator/metrics`. **Criar usuário não é público:** `POST /users`,
   exclusão, reativação e gestão de papéis exigem o papel `DEV` (`@PreAuthorize`).
 - **Dono do recurso:** as consultas e alterações recebem o `sub` do JWT; por exemplo, relatórios
   filtram por `generated_by`, foto de visita e PDF de laudo só são servidos ao dono, e a limpeza
@@ -268,8 +289,18 @@ quando a consulta falha; nesses casos a ausência de risco **não** significa op
 - **CORS:** origens permitidas por `CORS_ALLOWED_ORIGINS` (lista separada por vírgula; vazio
   significa nenhuma origem, nunca `*`). O padrão cobre `localhost` e `127.0.0.1` nas portas de
   desenvolvimento.
+- **Keycloak endurecido** (`keycloak/realm-export.json`): senha com no mínimo 8 caracteres,
+  diferente do nome de usuário e do e-mail; depois de 10 tentativas erradas a conta fica
+  bloqueada por um tempo que cresce de 60 em 60 segundos, até 15 minutos. O backend fala com o
+  Keycloak pela conta de serviço do `safralogic-client` (papel `manage-users`), sem usuário
+  administrador. Realm importado antes dessa mudança: rode
+  [`docs/keycloak/harden-existing-realm.sh`](docs/keycloak/harden-existing-realm.sh).
+- **Portas locais:** o `docker-compose.yml` publica todas as portas só em `127.0.0.1`; nada fica
+  exposto na rede.
 - **LGPD:** CPF/CNPJ gravado como HMAC-SHA256 com *pepper* (`DOCUMENT_PEPPER`); trocar o pepper
-  invalida os hashes existentes.
+  invalida os hashes existentes. Nome de usuário e e-mail só aparecem em log no nível `DEBUG`; o
+  `PersonalDataInLogStatementsTest` lê as chamadas de log de `src/main` e falha se um dos dois
+  aparecer em `INFO`, `WARN` ou `ERROR`.
 - **Segredos** só por variáveis de ambiente (`.env`, ignorado pelo git).
 
 ---
@@ -321,33 +352,37 @@ quando a consulta falha; nesses casos a ausência de risco **não** significa op
 
    | Serviço | Porta no host | Observação |
    |---|---|---|
-   | `backend` | **8092** (container 8082) | API + Swagger (`http://localhost:8092/swagger-ui.html`) |
+   | `backend` | **8092** (container 8082) | API; Swagger em `http://localhost:8092/swagger-ui.html` com `SWAGGER_ENABLED=true` |
    | `postgres` | 5440 | banco principal |
    | `keycloak` | 8081 | console admin |
    | `keycloak-db` (MySQL) | 3310 | banco do Keycloak |
    | `redis` | 6382 | códigos de recuperação de senha |
    | `seaweedfs` | 9010 | API S3 |
-   | `seaweedfs-admin` | 9011 (só em `127.0.0.1`) | painel |
+   | `seaweedfs-admin` | 9011 | painel |
    | `seaweedfs-init` | n/a | cria o bucket e termina |
 
-   As portas do host são configuráveis pela seção 0 do `.env.example`. O serviço `backend` do
-   `docker-compose.yml` não repassa `CORS_ALLOWED_ORIGINS` ao container: para mudar as origens
-   permitidas dentro do Docker, é preciso acrescentar a variável ao bloco `environment` do
-   `backend`.
+   As portas do host são configuráveis pela seção 0 do `.env.example` e ficam publicadas só em
+   `127.0.0.1`. Para o emulador Android alcançar a API: `adb reverse tcp:8092 tcp:8092`. As
+   origens de CORS dentro do Docker vêm de `CORS_ALLOWED_ORIGINS` no `.env` (o
+   `docker-compose.yml` repassa a variável, com `localhost` como padrão).
 
 4. **Keycloak: realm automático**
    O realm `safralogic-realm` (client `safralogic-client`, papéis `AGRONOMO` e `DEV`) é importado
    de `keycloak/realm-export.json` no primeiro boot (`start-dev --import-realm`). Copie o *Client
    Secret* em `http://localhost:8081` → `safralogic-realm` → Clients → `safralogic-client` →
-   Credentials para `KEYCLOAK_CLIENT_SECRET` no `.env` e reinicie o backend.
+   Credentials para `KEYCLOAK_CLIENT_SECRET` no `.env` e reinicie o backend. A porta 8081 é o
+   padrão de `KEYCLOAK_PORT`. O realm já nasce com a política de senha, o bloqueio por tentativas
+   e o papel `manage-users` da conta de serviço; para um realm importado antes disso, rode
+   `sh docs/keycloak/harden-existing-realm.sh` (repetível).
 
 5. **Primeiro usuário.** `POST /api/v1/users` exige o papel `DEV`, e o realm importado só traz a
    conta de serviço do client (nenhum usuário humano; o código não cria usuário na subida).
    A primeira conta com papel `DEV` precisa, portanto, ser criada no console do Keycloak (Users →
    Add user, senha em Credentials, papel em Role mapping). Uma conta criada só no Keycloak não
-   passa por `UserModuleFacade.createUser`, que grava também o registro local; esse caminho de
-   bootstrap não foi exercitado ao escrever este documento. Com um usuário `DEV`, as demais
-   contas saem pela API:
+   passa por `UserModuleFacade.createUser`, que grava também o registro local, e mesmo assim
+   serve para o bootstrap: em 11/11/2026, na stack local, uma conta `DEV` criada só no Keycloak
+   entrou por `POST /auth/login` (200) e criou outra conta por `POST /users` (201). Com um
+   usuário `DEV`, as demais contas saem pela API:
    ```bash
    curl -X POST http://localhost:8092/api/v1/users \
      -H "Authorization: Bearer <token de um usuário DEV>" \
@@ -370,15 +405,19 @@ O PostgreSQL é mantido pelo Hibernate com **`spring.jpa.hibernate.ddl-auto=upda
 (`application.properties`): as tabelas e colunas novas são criadas na subida da aplicação. Não
 há Flyway nem Liquibase neste repositório. O que o `update` não faz (remover constraint antiga,
 criar índice com expressão, preencher dados antigos, limpar lápides) fica em scripts SQL manuais
-em [`docs/sql/`](docs/sql/), que devem ser executados à mão em cada banco já existente:
+em [`docs/sql/`](docs/sql/), que devem ser executados à mão em cada banco já existente (a
+ordem e o momento de cada um estão em [`docs/README.md`](docs/README.md)):
 
 | Script | Para que serve |
 |---|---|
 | `2026-11-report-status.sql` | colunas de status do relatório assíncrono e índice do feed |
 | `2026-11-producer-unique-per-account.sql` | CPF/CNPJ e e-mail do produtor únicos por conta |
+| `2026-11-producer-unique-among-active.sql` | a mesma unicidade só entre os produtores ativos (o excluído libera o CPF/CNPJ) |
+| `2026-11-cycle-one-active-per-field.sql` | no máximo uma safra ativa por talhão, garantido pelo banco |
+| `2026-11-agri-library-unique-name.sql` | nome do item da biblioteca único por conta, entre os ativos |
 | `2026-11-sync-backfill-created-at.sql` | datas das linhas antigas para o feed de sincronização |
 | `2026-11-sync-feed-indexes.sql` | índices do feed `/sync/changes/{entity}` |
-| `2026-11-sync-tombstones-purge.sql` | limpeza das lápides com mais de 180 dias |
+| `2026-11-sync-tombstones-purge.sql` | limpeza manual das lápides com mais de 180 dias (a rotina diária da aplicação já faz o mesmo) |
 | `2026-11-orphan-operations-and-legacy-diagnosis.sql` | correção de dados deixados por bugs já corrigidos |
 
 Bancos criados antes de 18/09/2026 também carregam uma `CHECK` antiga na coluna
@@ -394,13 +433,14 @@ ALTER TABLE soil_calculations DROP CONSTRAINT soil_calculations_method_check;
 ./mvnw test
 ```
 
-Medição de 09/11/2026 (`./mvnw test`): **1.421 testes executados, 0 falhas, 18 ignorados.** Os
-testes ficam em `src/test` (257 classes `*Test`): unitários de domínio, serviços com mocks,
+Medição de 11/11/2026 (`./mvnw clean test`): **1.691 testes executados, 0 falhas, 0 erros, 19
+ignorados** (os 19 pedem um PostgreSQL real, ver "Limitações conhecidas"). Os testes ficam em
+`src/test` (349 classes `*Test`): unitários de domínio, serviços com mocks, testes de arquitetura
+que leem os imports e as chamadas de log de `src/main` (pacote `architecture`),
 controllers com `MockMvc` e adapters com `@DataJpaTest` sobre H2 em memória
 (`src/test/resources/application.properties`). Os testes marcados com o grupo `llm`, que chamam
 o modelo de verdade, ficam fora da execução padrão (`surefire.excludedGroups=llm` no `pom.xml`);
-para rodá-los: `./mvnw test -Dgroups=llm -Dsurefire.excludedGroups=`. A suíte não foi
-reexecutada ao escrever este documento.
+para rodá-los: `./mvnw test -Dgroups=llm -Dsurefire.excludedGroups=`.
 
 ---
 
@@ -440,8 +480,21 @@ Planos e decisões de projeto ficam em [`docs/plans/`](docs/plans/) e
 - O schema depende de `ddl-auto=update` mais scripts manuais; não há migração versionada.
 - O rate limit é em memória e por instância: com mais de uma réplica, cada uma conta separado.
 - O Keycloak sobe em modo desenvolvimento (`start-dev`) no `docker-compose.yml`.
-- `ReportWorker` e `ReportTools` (módulo `ai`) existem, mas o `AiService` não roteia nenhuma
-  categoria para eles; o relatório pelo chat não está ligado.
+- `ReportTools` (módulo `ai`) existe, mas o `AiService` não roteia nenhuma categoria para ela;
+  pedir relatório pelo chat não está ligado. O `ReportWorker` só escreve a síntese do relatório
+  pedido pela API (`ReportSynthesisPort`).
+- As ferramentas de cadastro do chat ainda chamam direto alguns serviços de busca dos módulos
+  (`SearchProducerService`, `SearchFarmByNameService`, `FindFarmsByUserIdService`,
+  `FindAllProducerDetailsService`, `FindFieldByFarmNameService`) e a porta `CycleFindPort`,
+  porque as facades não oferecem a operação equivalente.
+- A validação por tipo de operação existe só nas ferramentas do chat, não na API REST.
+- No módulo `agrocalculator`, nove classes do domínio (modelos e calculadoras) lançam
+  `AgroCalculationBusinessException`, que mora na camada de aplicação: é a única dependência do
+  domínio para a aplicação no código.
+- Edição simultânea do mesmo registro sem `If-Match`: vale a última gravação. Finalizar uma
+  operação enquanto outra requisição a edita ainda pode regravar `PENDING`.
+- Os testes que precisam de PostgreSQL real só rodam com `SYNC_PG_URL` definido; sem ele são
+  ignorados.
 - O plano gratuito do Open-Meteo não permite uso comercial.
 
 ---
@@ -451,7 +504,9 @@ Planos e decisões de projeto ficam em [`docs/plans/`](docs/plans/) e
 - **Identificadores em inglês**; mensagens, rótulos e textos para o agrônomo em português.
 - **Domínio separado da persistência:** entidades de domínio sem JPA; adapters implementam as
   portas (com as exceções listadas em "Arquitetura").
-- **Injeção por construtor** com `@RequiredArgsConstructor`.
+- **Injeção por construtor**, um por classe, com `@RequiredArgsConstructor` e campos `final`.
+  Código de produção não usa `@Autowired`; o que precisa de montagem própria nasce num `@Bean`
+  da configuração do módulo. O `ConstructorInjectionTest` trava as duas regras.
 - **Nomenclatura de contratos:** `*Request` / `*Response`; o módulo `reports` ainda mantém
   `*DTO`.
 - **Números:** `BigDecimal` a partir de `String`; `divide` e `setScale` com escala e
@@ -459,5 +514,5 @@ Planos e decisões de projeto ficam em [`docs/plans/`](docs/plans/) e
 - **Fórmulas:** toda fórmula entra em `AgronomicMethod` com nome, fórmula, fonte e premissas.
 - **Testes:** para cálculo, o oráculo é o exemplo do manual, não um valor gerado pela
   implementação.
-- **Exceções:** as exceções de negócio (31 classes) herdam de `BusinessException` e viram HTTP
+- **Exceções:** as exceções de negócio (32 classes) herdam de `BusinessException` e viram HTTP
   nos handlers globais de `shared/exception`.
