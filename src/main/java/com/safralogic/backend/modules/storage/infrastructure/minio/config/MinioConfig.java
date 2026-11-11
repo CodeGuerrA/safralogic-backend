@@ -9,9 +9,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Configuração do cliente MinIO.
- * Cria o bean {@link MinioClient} com as credenciais do application.yml
- * e garante que o bucket existe ao subir a aplicação (cria automaticamente se não existir).
+ * Configuração do cliente S3 (SDK do MinIO) que fala com o SeaweedFS.
+ * Cria o bean {@link MinioClient} com as propriedades "minio.*" do application.properties
+ * e confere o bucket ao subir. No compose o bucket é criado antes pelo seaweedfs-init, porque a credencial
+ * da API só lê, grava e lista; a criação aqui só tem efeito onde a credencial puder criar (ambiente local).
  */
 @Configuration
 @RequiredArgsConstructor

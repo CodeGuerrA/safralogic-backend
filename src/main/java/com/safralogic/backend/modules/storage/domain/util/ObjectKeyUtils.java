@@ -6,9 +6,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 /**
- * Utilitário para geração e extração de objectKeys do MinIO.
+ * Utilitário para geração e extração de objectKeys do storage (SeaweedFS).
  *
- * ObjectKey é o caminho do arquivo dentro do bucket, ex: "fotos/21-03-2026-1.jpg".
+ * ObjectKey é o caminho do arquivo dentro do bucket, ex: "fotos-21-03-2026-3f2a...-9c1e.jpg".
  * Sempre use este utilitário para gerar keys — nunca monte Strings manualmente no código.
  */
 public final class ObjectKeyUtils {
@@ -25,7 +25,7 @@ public final class ObjectKeyUtils {
      * Gera um objectKey para documentos e PDFs.
      *
      * Exemplo: generate(StorageFolder.REPORTS, "laudo-visita.pdf")
-     * Resultado: "relatorios/2026-03-21-laudo-visita.pdf"
+     * Resultado: "relatorios-2026-03-21-laudo-visita.pdf"
      *
      * @param folder   pasta de destino no bucket
      * @param filename nome do arquivo com extensão
@@ -55,10 +55,11 @@ public final class ObjectKeyUtils {
     }
 
     /**
-     * Extrai o objectKey de uma URL completa do MinIO.
+     * Extrai o objectKey de uma URL completa do storage.
      * Se o valor já for um objectKey puro, retorna como está.
      *
-     * Exemplo: "http://minio:9000/bucket/fotos/21-03-2026-1.jpg" → "fotos/21-03-2026-1.jpg"
+     * Exemplo: "http://seaweedfs:8333/safralogic/fotos-21-03-2026-3f2a...-9c1e.jpg" → "fotos-21-03-2026-3f2a...-9c1e.jpg"
+     * (a chave não tem barra: vale o que vem depois da última)
      *
      * @param value URL completa ou objectKey puro
      */

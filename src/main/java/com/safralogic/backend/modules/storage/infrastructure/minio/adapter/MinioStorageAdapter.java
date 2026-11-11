@@ -21,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Adapter de storage que implementa upload, leitura e exclusão de arquivos no MinIO.
+ * Adapter de storage que implementa upload, leitura e exclusão de arquivos (SeaweedFS, pelo SDK S3 do MinIO).
  *
  * É a única classe do projeto que conhece o SDK do MinIO.
  * Todos os outros módulos se comunicam com o storage exclusivamente pelos ports:
