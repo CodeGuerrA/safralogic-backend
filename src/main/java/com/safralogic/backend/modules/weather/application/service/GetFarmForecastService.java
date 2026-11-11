@@ -11,7 +11,6 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.weather.domain.model.Coordinates;
 import com.safralogic.backend.modules.weather.domain.model.DailyForecast;
 import com.safralogic.backend.modules.weather.domain.model.FarmForecast;
-import com.safralogic.backend.modules.weather.domain.port.GeocodingPort;
 import com.safralogic.backend.modules.weather.domain.port.WeatherForecastPort;
 
 import lombok.RequiredArgsConstructor;
@@ -30,21 +29,18 @@ import lombok.extern.slf4j.Slf4j;
 public class GetFarmForecastService {
 
     private final FarmModuleFacade farmModuleFacade;
-    private final GeocodingPort geocodingPort;
+    private final FarmCoordinatesResolver coordinatesResolver;
     private final WeatherForecastPort weatherForecastPort;
 
     public FarmForecast execute(Long farmId, String userId) {
         Farm farm = farmModuleFacade.findFarmById(farmId, userId);
         Instant now = Instant.now();
 
-        Optional<Coordinates> coordinates = farm.hasLocation()
-                ? Optional.of(new Coordinates(farm.getLatitude(), farm.getLongitude()))
-                : geocodingPort.findCoordinates(farm.getCity(), farm.getState());
+        Optional<Coordinates> coordinates = coordinatesResolver.resolve(farm);
         if (coordinates.isEmpty()) {
             log.warn("context=farmForecast, action=geocode, result=notFound, farmId={}", farm.getId());
             return FarmForecast.unavailable(now,
-                    "Não foi possível localizar %s/%s para consultar a previsão."
-                            .formatted(farm.getCity(), farm.getState()));
+                    coordinatesResolver.notFoundMessage(farm));
         }
 
         Optional<List<DailyForecast>> days = weatherForecastPort.findForecast(coordinates.get());
