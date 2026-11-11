@@ -89,14 +89,13 @@ public class InterpretSoilLayerService {
         return new SoilExtendedContents(layer.getClayPercent(), layer.getPhosphorus(),
                 extractor(layer.getPhosphorusMethod()), extractor(layer.getPotassiumMethod()),
                 layer.getOrganicMatter(),
-                layer.getOrganicMatterUnit() == null ? null
-                        : InterpretationUnit.valueOf(layer.getOrganicMatterUnit().name()),
+                SoilAnalysisEnumMapping.organicMatterUnit(layer.getOrganicMatterUnit()),
                 layer.getSulfur(), subsoilSulfur(layer, layers), layer.getBoron(), layer.getCopper(), layer.getIron(),
                 layer.getManganese(), layer.getZinc());
     }
 
     private static ReportedExtractor extractor(NutrientExtractor extractor) {
-        return extractor == null ? null : ReportedExtractor.valueOf(extractor.name());
+        return SoilAnalysisEnumMapping.extractor(extractor);
     }
 
     /** Só para a camada de 0-20 cm: a de 20-40 cm da mesma amostra, se o laudo a traz. */

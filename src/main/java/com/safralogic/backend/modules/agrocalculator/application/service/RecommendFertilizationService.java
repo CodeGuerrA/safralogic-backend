@@ -51,7 +51,7 @@ public class RecommendFertilizationService {
                 || layer.getOrganicMatterUnit() == null
                 ? null
                 : OrganicMatterConversion.convert(layer.getOrganicMatter(),
-                        InterpretationUnit.valueOf(layer.getOrganicMatterUnit().name()), InterpretationUnit.PERCENT,
+                        SoilAnalysisEnumMapping.organicMatterUnit(layer.getOrganicMatterUnit()), InterpretationUnit.PERCENT,
                         assumptions);
         FertilizationRecommendation recommendation = recommender.recommend(new FertilizationRequest(analysis.region(),
                 crop, input.expectedYield(), analysis.interpretation(),
