@@ -17,8 +17,5 @@ public class VisitNotFoundException extends BusinessException {
                 "Visita não encontrada: id=" + visitId,
                 HttpStatus.NOT_FOUND);
         this.visitId = visitId;
-        if (visitId != null) {
-            addMetadata("visitId", visitId);
-        }
     }
 }

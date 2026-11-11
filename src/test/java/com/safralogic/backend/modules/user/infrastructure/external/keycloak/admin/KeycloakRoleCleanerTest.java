@@ -1,6 +1,9 @@
 package com.safralogic.backend.modules.user.infrastructure.external.keycloak.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -8,6 +11,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+
+import jakarta.ws.rs.WebApplicationException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +22,8 @@ import org.keycloak.representations.idm.RoleRepresentation;
 import org.mockito.ArgumentCaptor;
 
 import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesClient;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakErrorCode;
+import com.safralogic.backend.modules.user.infrastructure.external.keycloak.exception.KeycloakException;
 
 /**
  * Ao trocar o papel do sistema, só os papéis que a aplicação gerencia (UserRole) saem. As roles padrão do
@@ -66,5 +73,25 @@ class KeycloakRoleCleanerTest {
         cleaner.removeAllRealmRoles(KEYCLOAK_ID);
 
         verify(realmLevel, never()).remove(org.mockito.ArgumentMatchers.anyList());
+    }
+
+    @Test
+    void keycloakFailureWhileListingRoles_becomesAKeycloakRoleError() {
+        when(finder.findUserRealmRoles(KEYCLOAK_ID)).thenThrow(new WebApplicationException(500));
+
+        assertThatThrownBy(() -> cleaner.removeAllRealmRoles(KEYCLOAK_ID))
+                .isInstanceOfSatisfying(KeycloakException.class,
+                        e -> assertThat(e.getKeycloakErrorCode()).isEqualTo(KeycloakErrorCode.KEYCLOAK_ROLE_ERROR))
+                .hasCauseInstanceOf(WebApplicationException.class);
+    }
+
+    @Test
+    void keycloakFailureWhileRemoving_becomesAKeycloakRoleError_notALeakedClientException() {
+        when(finder.findUserRealmRoles(KEYCLOAK_ID)).thenReturn(List.of(role("DEV")));
+        doThrow(new WebApplicationException(404)).when(realmLevel).remove(anyList());
+
+        assertThatThrownBy(() -> cleaner.removeAllRealmRoles(KEYCLOAK_ID))
+                .isInstanceOfSatisfying(KeycloakException.class,
+                        e -> assertThat(e.getKeycloakErrorCode()).isEqualTo(KeycloakErrorCode.KEYCLOAK_ROLE_ERROR));
     }
 }

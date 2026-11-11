@@ -31,11 +31,23 @@ class SyncTombstoneAdapter implements SyncTombstonePort, SyncTombstonePurgePort 
                 .executeUpdate();
     }
 
+    /**
+     * Um lote por chamada, e cada chamada é uma transação: a trava das linhas e o trabalho de WAL e vacuum
+     * ficam em fatias pequenas, em vez de um DELETE único sobre o acúmulo inteiro. Mesma ideia do script
+     * docs/sql/2026-11-sync-tombstones-purge.sql. O ORDER BY dá a mesma ordem de trava a quem purgar ao
+     * mesmo tempo (duas instâncias), o que evita deadlock; o índice em deleted_at atende o filtro.
+     */
     @Override
     @Transactional
-    public int deleteOlderThan(LocalDateTime cutoff) {
-        return entityManager.createQuery("delete from SyncTombstoneJpaEntity t where t.deletedAt < :cutoff")
+    public int deleteBatchOlderThan(LocalDateTime cutoff, int batchSize) {
+        return entityManager.createNativeQuery("""
+                DELETE FROM sync_tombstones
+                 WHERE id IN (SELECT id FROM sync_tombstones
+                               WHERE deleted_at < :cutoff
+                               ORDER BY deleted_at, id
+                               LIMIT :batchSize)""")
                 .setParameter("cutoff", cutoff)
+                .setParameter("batchSize", batchSize)
                 .executeUpdate();
     }
 }

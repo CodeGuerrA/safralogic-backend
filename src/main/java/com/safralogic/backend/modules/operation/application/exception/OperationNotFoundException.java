@@ -14,7 +14,6 @@ import lombok.Getter;
 @Getter
 public class OperationNotFoundException extends BusinessException {
 
-    private static final String METADATA_OPERATION_ID = "operationId";
     private final OperationErrorCode operationErrorCode;
     private final Long operationId;
 
@@ -36,8 +35,5 @@ public class OperationNotFoundException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.operationErrorCode = errorCode;
         this.operationId = operationId;
-        if (operationId != null) {
-            addMetadata(METADATA_OPERATION_ID, operationId);
-        }
     }
 }

@@ -48,7 +48,14 @@ public class UpdateUserOrchestrator {
         } catch (RuntimeException ex) {
             // Qualquer falha, não só BusinessException: o Keycloak já tem o e-mail novo e o banco não.
             log.error("Falha ao atualizar email no banco, revertendo Keycloak: userId={}", userId, ex);
-            identityProviderPort.updateUser(user.getKeycloakId(), previousEmail);
+            // Compensação que falha não pode esconder a causa original: é registrada e anexada como suprimida.
+            try {
+                identityProviderPort.updateUser(user.getKeycloakId(), previousEmail);
+            } catch (RuntimeException compensationFailure) {
+                log.error("Reversão do e-mail no Keycloak falhou, os dois lados podem estar diferentes: userId={}",
+                        userId, compensationFailure);
+                ex.addSuppressed(compensationFailure);
+            }
             throw ex;
         }
     }

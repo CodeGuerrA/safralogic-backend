@@ -22,8 +22,5 @@ public class CycleNotFoundException extends BusinessException {
     public CycleNotFoundException(CycleErrorCode errorCode, String message, Long cycleId) {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.cycleId = cycleId;
-        if (cycleId != null) {
-            addMetadata("cycleId", cycleId);
-        }
     }
 }

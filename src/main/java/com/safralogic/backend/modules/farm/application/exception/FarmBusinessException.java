@@ -15,7 +15,6 @@ import lombok.Getter;
 @Getter
 public class FarmBusinessException extends BusinessException {
 
-    private static final String METADATA_FARM_ID = "farmId";
     private final FarmErrorCode farmErrorCode;
     private final Long farmId;
 
@@ -35,7 +34,6 @@ public class FarmBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus());
         this.farmErrorCode = errorCode;
         this.farmId = farmId;
-        addMetadata(METADATA_FARM_ID, farmId);
     }
 
     /**
@@ -51,6 +49,5 @@ public class FarmBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, cause, resolveStatus());
         this.farmErrorCode = errorCode;
         this.farmId = farmId;
-        addMetadata(METADATA_FARM_ID, farmId);
     }
 }

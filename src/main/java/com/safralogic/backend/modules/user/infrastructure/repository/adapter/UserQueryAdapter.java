@@ -76,7 +76,7 @@ public class UserQueryAdapter implements UserFindPort {
         try {
             return userRepository.findUsernamesByBaseUsernameIncludingInactive(baseUsername);
         } catch (DataAccessException e) {
-            log.error("Erro ao buscar usernames por baseUsername={}: {}", baseUsername, e.getMessage(), e);
+            log.error("Erro ao buscar usernames por baseUsername: {}", e.getMessage(), e);
             throw new UserBusinessException(UserErrorCode.USER_READ_FAILED, "Erro ao buscar usernames", null, e);
         }
     }

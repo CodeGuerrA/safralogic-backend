@@ -17,8 +17,5 @@ public class SoilAnalysisNotFoundException extends BusinessException {
                 "Análise de solo não encontrada: id=" + id,
                 HttpStatus.NOT_FOUND);
         this.soilAnalysisId = id;
-        if (id != null) {
-            addMetadata("soilAnalysisId", id);
-        }
     }
 }

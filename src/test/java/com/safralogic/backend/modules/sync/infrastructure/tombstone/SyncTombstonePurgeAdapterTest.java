@@ -30,6 +30,13 @@ class SyncTombstonePurgeAdapterTest {
         entityManager.persist(row);
     }
 
+    private List<Long> remainingIds() {
+        entityManager.clear();
+        return entityManager.getEntityManager()
+                .createQuery("select t.entityId from SyncTombstoneJpaEntity t order by t.entityId", Long.class)
+                .getResultList();
+    }
+
     @Test
     void deletesOnlyTheTombstonesOlderThanTheCutoff() {
         tombstone(1L, CUTOFF.minusDays(1));
@@ -38,13 +45,53 @@ class SyncTombstonePurgeAdapterTest {
         tombstone(4L, CUTOFF.plusDays(30));
         entityManager.flush();
 
-        int deleted = adapter.deleteOlderThan(CUTOFF);
-        entityManager.clear();
+        int deleted = adapter.deleteBatchOlderThan(CUTOFF, 100);
 
         assertThat(deleted).isEqualTo(2);
-        List<Long> remaining = entityManager.getEntityManager()
-                .createQuery("select t.entityId from SyncTombstoneJpaEntity t order by t.entityId", Long.class)
-                .getResultList();
-        assertThat(remaining).containsExactly(3L, 4L);
+        assertThat(remainingIds()).containsExactly(3L, 4L);
+    }
+
+    @Test
+    void aBatchDeletesNoMoreThanTheBatchSize_theOldestFirst() {
+        tombstone(1L, CUTOFF.minusDays(5));
+        tombstone(2L, CUTOFF.minusDays(4));
+        tombstone(3L, CUTOFF.minusDays(3));
+        tombstone(4L, CUTOFF.minusDays(2));
+        tombstone(5L, CUTOFF.minusDays(1));
+        tombstone(6L, CUTOFF.plusDays(1));
+        entityManager.flush();
+
+        int deleted = adapter.deleteBatchOlderThan(CUTOFF, 2);
+
+        assertThat(deleted).isEqualTo(2);
+        assertThat(remainingIds()).containsExactly(3L, 4L, 5L, 6L);
+    }
+
+    @Test
+    void repeatingBatchesDrainsEverythingExpired_andTheLastBatchComesBackShort() {
+        for (long id = 1; id <= 7; id++) {
+            tombstone(id, CUTOFF.minusHours(id));
+        }
+        tombstone(8L, CUTOFF.plusHours(1));
+        entityManager.flush();
+
+        List<Integer> batches = new java.util.ArrayList<>();
+        int deleted;
+        do {
+            deleted = adapter.deleteBatchOlderThan(CUTOFF, 3);
+            batches.add(deleted);
+        } while (deleted == 3);
+
+        assertThat(batches).containsExactly(3, 3, 1);
+        assertThat(remainingIds()).containsExactly(8L);
+    }
+
+    @Test
+    void nothingExpired_deletesNothing() {
+        tombstone(1L, CUTOFF.plusDays(1));
+        entityManager.flush();
+
+        assertThat(adapter.deleteBatchOlderThan(CUTOFF, 5_000)).isZero();
+        assertThat(remainingIds()).containsExactly(1L);
     }
 }

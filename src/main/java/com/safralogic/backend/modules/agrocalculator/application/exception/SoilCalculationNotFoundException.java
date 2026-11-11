@@ -16,6 +16,5 @@ public class SoilCalculationNotFoundException extends BusinessException {
         super(AgroCalculationErrorCode.SOIL_CALCULATION_NOT_FOUND.getMessageKey(),
                 "Cálculo agronômico não encontrado: id=" + id, HttpStatus.NOT_FOUND);
         this.agroCalculationErrorCode = AgroCalculationErrorCode.SOIL_CALCULATION_NOT_FOUND;
-        addMetadata("id", id);
     }
 }
