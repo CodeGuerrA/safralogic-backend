@@ -3,12 +3,17 @@ package com.safralogic.backend.architecture;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.lang.reflect.Constructor;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.stereotype.Component;
 
 /**
  * Injeção só pelo construtor, um por classe ({@code @RequiredArgsConstructor} com campos {@code final}).
@@ -18,6 +23,7 @@ import org.junit.jupiter.api.Test;
 class ConstructorInjectionTest {
 
     private static final Path MAIN = Path.of("src/main/java");
+    private static final String BASE_PACKAGE = "com.safralogic.backend";
 
     @Test
     void productionCode_neverUsesAutowired() throws IOException {
@@ -31,6 +37,36 @@ class ConstructorInjectionTest {
         }
 
         assertThat(offenders).isEmpty();
+    }
+
+    @Test
+    void everyAnnotatedBean_hasASingleConstructor() {
+        // Com mais de um construtor e nenhum vazio, o Spring não sabe qual usar e a aplicação inteira não
+        // sobe ("No default constructor found"). Teste de unidade não vê: monta a classe com new.
+        ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
+        scanner.addIncludeFilter(new AnnotationTypeFilter(Component.class));
+
+        List<String> offenders = scanner.findCandidateComponents(BASE_PACKAGE).stream()
+                .map(definition -> load(definition.getBeanClassName()))
+                .filter(ConstructorInjectionTest::hasNoConstructorSpringCanChoose)
+                .map(Class::getName)
+                .sorted()
+                .toList();
+
+        assertThat(offenders).isEmpty();
+    }
+
+    private static boolean hasNoConstructorSpringCanChoose(Class<?> type) {
+        Constructor<?>[] constructors = type.getDeclaredConstructors();
+        return constructors.length > 1 && Arrays.stream(constructors).noneMatch(c -> c.getParameterCount() == 0);
+    }
+
+    private static Class<?> load(String className) {
+        try {
+            return Class.forName(className, false, ConstructorInjectionTest.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static boolean mentionsAutowired(Path file) {
