@@ -20,6 +20,9 @@ import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepos
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldMapperDetails;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -77,7 +80,8 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Field> findAll(Long farmId, String userId, Pageable pageable) {
+    public PageResult<Field> findAll(Long farmId, String userId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         try {
             log.debug("Listando talhoes: farmId={}, userId={}, page={}, size={}",
                     farmId, userId, pageable.getPageNumber(), pageable.getPageSize());
@@ -89,7 +93,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
                 entities = repository.findAllByFarmUserId(userId, pageable);
             }
 
-            return entities.map(mapper::toDomainEntity);
+            return SpringPages.toResult(entities.map(mapper::toDomainEntity));
         } catch (DataAccessException e) {
             log.error("Erro na listagem de talhoes: farmId={}, userId={}, erro={}", farmId, userId, e.getMessage(), e);
             throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao listar talhoes", farmId, e);

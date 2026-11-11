@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +20,7 @@ public class ListSoilAnalysesByCycleService {
 
     public Page<SoilAnalysis> execute(Long cycleId, Pageable pageable) {
         log.debug("Listando análises de solo por ciclo: cycleId={}", cycleId);
-        return listPort.listByCycle(cycleId, pageable);
+        return SpringPages.toPage(
+                listPort.listByCycle(cycleId, SpringPages.toQuery(pageable)), pageable);
     }
 }

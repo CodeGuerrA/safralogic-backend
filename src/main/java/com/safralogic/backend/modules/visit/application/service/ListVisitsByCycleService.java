@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitListPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +20,7 @@ public class ListVisitsByCycleService {
 
     public Page<Visit> execute(Long cycleId, Pageable pageable) {
         log.debug("Listando visitas por ciclo: cycleId={}", cycleId);
-        return listPort.findAllByCycleId(cycleId, pageable);
+        return SpringPages.toPage(
+                listPort.findAllByCycleId(cycleId, SpringPages.toQuery(pageable)), pageable);
     }
 }

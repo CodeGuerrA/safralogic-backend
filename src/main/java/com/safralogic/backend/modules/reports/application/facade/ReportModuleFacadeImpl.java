@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.port.ReportFindPort;
 import com.safralogic.backend.modules.reports.domain.port.ReportListPort;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 
@@ -44,7 +45,7 @@ public class ReportModuleFacadeImpl implements ReportModuleFacade {
 
     @Override
     public Page<Report> listOwned(String userId, Pageable pageable) {
-        return reportListPort.listByOwner(userId, pageable);
+        return SpringPages.toPage(reportListPort.listByOwner(userId, SpringPages.toQuery(pageable)), pageable);
     }
 
     @Override

@@ -9,6 +9,7 @@ import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +36,8 @@ public class ListFieldService {
                             farmId));
         }
 
-        Page<Field> fields = listPort.findAll(farmId, userId, pageable);
+        Page<Field> fields = SpringPages.toPage(
+                listPort.findAll(farmId, userId, SpringPages.toQuery(pageable)), pageable);
 
         log.debug("Talhoes listados: farmId={}, userId={}, total={}", farmId, userId, fields.getTotalElements());
         return fields;

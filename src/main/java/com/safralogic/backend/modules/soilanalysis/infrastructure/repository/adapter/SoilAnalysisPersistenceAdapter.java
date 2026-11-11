@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -24,6 +23,9 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSaveP
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
 import com.safralogic.backend.shared.util.BrazilDateTime;
@@ -111,10 +113,11 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
-    public Page<SoilAnalysis> listByCycle(Long cycleId, Pageable pageable) {
+    public PageResult<SoilAnalysis> listByCycle(Long cycleId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando análises de solo por ciclo: cycleId={}", cycleId);
         try {
-            return repository.findAllByCycleId(cycleId, pageable).map(mapper::toDomainEntity);
+            return SpringPages.toResult(repository.findAllByCycleId(cycleId, pageable).map(mapper::toDomainEntity));
         } catch (Exception e) {
             log.error("Erro ao listar análises de solo por ciclo: cycleId={}", cycleId, e);
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_READ_FAILED,
@@ -123,8 +126,10 @@ public class SoilAnalysisPersistenceAdapter
     }
 
     @Override
-    public Page<SoilAnalysis> listByCycleOrLinkedField(Long cycleId, Long fieldId, Pageable pageable) {
-        return repository.findAllByCycleIdOrLinkedFieldId(cycleId, fieldId, pageable).map(mapper::toDomainEntity);
+    public PageResult<SoilAnalysis> listByCycleOrLinkedField(Long cycleId, Long fieldId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
+        return SpringPages.toResult(
+                repository.findAllByCycleIdOrLinkedFieldId(cycleId, fieldId, pageable).map(mapper::toDomainEntity));
     }
 
     @Override

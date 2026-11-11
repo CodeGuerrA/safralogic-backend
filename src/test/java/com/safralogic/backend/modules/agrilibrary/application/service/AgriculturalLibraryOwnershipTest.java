@@ -25,6 +25,8 @@ import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibra
 import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
 import com.safralogic.backend.modules.agrilibrary.domain.port.ListAgriLibraryPort;
 import com.safralogic.backend.modules.agrilibrary.domain.port.UpdateAgriLibraryPort;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 /**
  * A biblioteca é por usuário: buscar, atualizar e listar sempre perguntam pelo dono. O item de outro usuário
@@ -95,10 +97,14 @@ class AgriculturalLibraryOwnershipTest {
     @Test
     void list_alwaysFiltersByTheUser() {
         Pageable page = PageRequest.of(0, 20);
-        Page<AgriculturalLibrary> result = new PageImpl<>(List.of(item(1L, "Ferrugem")));
-        when(listPort.search("kc-dono", AgriculturalLibraryType.DISEASE, "ferr", page)).thenReturn(result);
+        AgriculturalLibrary ferrugem = item(1L, "Ferrugem");
+        when(listPort.search("kc-dono", AgriculturalLibraryType.DISEASE, "ferr", PageQuery.of(0, 20)))
+                .thenReturn(new PageResult<>(List.of(ferrugem), 1));
 
-        assertThat(new ListAgriculturalLibraryService(listPort)
-                .execute("kc-dono", AgriculturalLibraryType.DISEASE, "ferr", page)).isSameAs(result);
+        Page<AgriculturalLibrary> result = new ListAgriculturalLibraryService(listPort)
+                .execute("kc-dono", AgriculturalLibraryType.DISEASE, "ferr", page);
+
+        assertThat(result.getContent()).containsExactly(ferrugem);
+        assertThat(result.getTotalElements()).isEqualTo(1);
     }
 }

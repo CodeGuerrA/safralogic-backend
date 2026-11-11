@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.dao.DataAccessException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +19,9 @@ import com.safralogic.backend.modules.producer.domain.port.ProducerSearchPort;
 import com.safralogic.backend.modules.producer.infrastructure.repository.ProducerRepository;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerMapperDetails;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -108,11 +110,12 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
      * A @SQLRestriction na ProducerJpaEntity filtra automaticamente inativos.
      */
     @Override
-    public Page<Producer> findAll(String userId, Pageable pageable) {
+    public PageResult<Producer> findAll(String userId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando produtores para o userId={}: page={}, size={}", userId, pageable.getPageNumber(),
                 pageable.getPageSize());
         try {
-            return producerRepository.findAllProducers(userId, pageable).map(mapper::toDomain);
+            return SpringPages.toResult(producerRepository.findAllProducers(userId, pageable).map(mapper::toDomain));
         } catch (DataAccessException e) {
             log.error("Erro ao listar produtores para o usuário {}: {}", userId, e.getMessage(), e);
             throw new ProducerBusinessException(
@@ -128,11 +131,12 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
      * é guardado como hash. Usada pela barra de pesquisa do frontend.
      */
     @Override
-    public Page<Producer> search(String userId, String query, Pageable pageable) {
+    public PageResult<Producer> search(String userId, String query, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Buscando produtores para o userId={}: query='{}', page={}, size={}", userId, query,
                 pageable.getPageNumber(), pageable.getPageSize());
         try {
-            return producerRepository.search(userId, query, pageable).map(mapper::toDomain);
+            return SpringPages.toResult(producerRepository.search(userId, query, pageable).map(mapper::toDomain));
         } catch (DataAccessException e) {
             log.error("Erro ao buscar produtores para o usuário {} com query='{}': {}", userId, query, e.getMessage(),
                     e);

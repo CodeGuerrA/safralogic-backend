@@ -25,6 +25,9 @@ import com.safralogic.backend.modules.visit.domain.port.VisitListPort;
 import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepository;
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -83,7 +86,9 @@ public class VisitQueryAdapter implements VisitFindPort, VisitLockPort, VisitPho
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Visit> findAllByOwner(String userId, Long fieldId, LocalDate from, LocalDate to, Pageable pageable) {
+    public PageResult<Visit> findAllByOwner(String userId, Long fieldId, LocalDate from, LocalDate to,
+            PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         try {
             log.debug("Listando visitas do usuário: fieldId={}, from={}, to={}", fieldId, from, to);
             Page<VisitJpaEntity> page = repository.findAll(ownedBy(userId, fieldId, from, to), pageable);
@@ -91,7 +96,7 @@ public class VisitQueryAdapter implements VisitFindPort, VisitLockPort, VisitPho
             if (!ids.isEmpty()) {
                 repository.fetchDiagnosticItems(ids);
             }
-            return page.map(mapper::toDomainEntity);
+            return SpringPages.toResult(page.map(mapper::toDomainEntity));
         } catch (DataAccessException e) {
             log.error("Erro ao listar visitas do usuário: erro={}", e.getMessage(), e);
             throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
@@ -123,10 +128,11 @@ public class VisitQueryAdapter implements VisitFindPort, VisitLockPort, VisitPho
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Visit> findAllByCycleId(Long cycleId, Pageable pageable) {
+    public PageResult<Visit> findAllByCycleId(Long cycleId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         try {
             log.debug("Listando visitas do ciclo: cycleId={}", cycleId);
-            return repository.findAllByCycleId(cycleId, pageable).map(mapper::toDomainEntity);
+            return SpringPages.toResult(repository.findAllByCycleId(cycleId, pageable).map(mapper::toDomainEntity));
         } catch (DataAccessException e) {
             log.error("Erro ao listar visitas do ciclo: cycleId={}, erro={}", cycleId, e.getMessage(), e);
             throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,

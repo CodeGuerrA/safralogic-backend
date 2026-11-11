@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.dao.DataAccessException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +19,9 @@ import com.safralogic.backend.modules.agrilibrary.domain.port.*;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.AgriculturalLibraryRepository;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.entity.AgriculturalLibraryJpaEntity;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
@@ -165,15 +167,17 @@ public class AgriculturalLibraryPersistenceAdapter
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name,
-            Pageable pageable) {
+    public PageResult<AgriculturalLibrary> search(String userId, AgriculturalLibraryType type, String name,
+            PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Pesquisando itens da biblioteca: userId={}, type={}, name={}", userId, type, name);
         try {
             String sanitizedName = name != null ? name.trim().replaceAll("[%_\\\\]", "") : null;
             if (sanitizedName != null && sanitizedName.isEmpty()) {
                 sanitizedName = null;
             }
-            return repository.search(userId, type, sanitizedName, pageable).map(persistenceMapper::toDomainEntity);
+            return SpringPages.toResult(
+                    repository.search(userId, type, sanitizedName, pageable).map(persistenceMapper::toDomainEntity));
         } catch (DataAccessException e) {
             log.error("Erro ao pesquisar itens da biblioteca: userId={}, erro={}", userId, e.getMessage(), e);
             throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,

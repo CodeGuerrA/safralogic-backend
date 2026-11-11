@@ -2,26 +2,28 @@ package com.safralogic.backend.modules.reports.infrastructure.repository.adapter
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 import com.safralogic.backend.modules.reports.infrastructure.repository.ReportRepository;
 import com.safralogic.backend.modules.reports.infrastructure.repository.mapper.ReportPersistenceMapperImpl;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SortOrder;
 
 /** Histórico paginado: o dono é filtro da consulta, a ordem é total e o total vem escrito na página. */
 @DataJpaTest
 @Import({ ReportPersistenceAdapter.class, ReportPersistenceMapperImpl.class })
 class ReportPersistenceAdapterPagingTest {
 
-    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt", "id");
+    private static final List<SortOrder> NEWEST_FIRST = List.of(SortOrder.desc("createdAt"), SortOrder.desc("id"));
 
     @Autowired private ReportPersistenceAdapter adapter;
     @Autowired private ReportRepository repository;
@@ -43,21 +45,21 @@ class ReportPersistenceAdapterPagingTest {
         }
         save("bruno", 99);
 
-        Page<Report> first = adapter.listByOwner("ana", PageRequest.of(0, 20, NEWEST_FIRST));
-        Page<Report> second = adapter.listByOwner("ana", PageRequest.of(1, 20, NEWEST_FIRST));
+        PageResult<Report> first = adapter.listByOwner("ana", new PageQuery(0, 20, NEWEST_FIRST));
+        PageResult<Report> second = adapter.listByOwner("ana", new PageQuery(1, 20, NEWEST_FIRST));
 
-        assertThat(first.getTotalElements()).isEqualTo(25);
-        assertThat(first.getContent()).hasSize(20);
-        assertThat(second.getContent()).hasSize(5);
-        assertThat(first.getContent().get(0).getFileName()).isEqualTo("r25.pdf");
-        assertThat(second.getContent().get(4).getFileName()).isEqualTo("r1.pdf");
-        assertThat(first.getContent()).allMatch(r -> r.getGeneratedBy().equals("ana"));
+        assertThat(first.totalElements()).isEqualTo(25);
+        assertThat(first.content()).hasSize(20);
+        assertThat(second.content()).hasSize(5);
+        assertThat(first.content().get(0).getFileName()).isEqualTo("r25.pdf");
+        assertThat(second.content().get(4).getFileName()).isEqualTo("r1.pdf");
+        assertThat(first.content()).allMatch(r -> r.getGeneratedBy().equals("ana"));
     }
 
     @Test
     void ownerWithoutReports_getsAnEmptyPage() {
         save("bruno", 1);
 
-        assertThat(adapter.listByOwner("ana", PageRequest.of(0, 20, NEWEST_FIRST)).getTotalElements()).isZero();
+        assertThat(adapter.listByOwner("ana", new PageQuery(0, 20, NEWEST_FIRST)).totalElements()).isZero();
     }
 }
