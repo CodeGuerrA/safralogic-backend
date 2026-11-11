@@ -38,7 +38,7 @@ import com.safralogic.backend.modules.visit.domain.entity.Visit;
  * As chaves de imagem do relatório com IA vêm da resposta do modelo, que lê texto livre do usuário: só vale
  * a foto de uma visita do dono do relatório. Chave de outra conta nunca chega ao storage.
  */
-class GerarPdfAiImagesTest {
+class ReportPdfBuilderAiImagesTest {
 
     private static final String USER = "user-1";
     private static final String OWN_KEY = "visitas/user-1/foto-propria.png";
@@ -50,8 +50,9 @@ class GerarPdfAiImagesTest {
     private final VisitModuleFacade visitFacade = mock(VisitModuleFacade.class);
     private final OperationModuleFacade operationFacade = mock(OperationModuleFacade.class);
     private final StorageReadPort storage = mock(StorageReadPort.class);
-    private final GerarPdf gerarPdf = new GerarPdf(farmFacade, fieldFacade, cycleFacade,
-            mock(ProducerModuleFacade.class), visitFacade, operationFacade, storage, new ObjectMapper());
+    private final ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, cycleFacade,
+            mock(ProducerModuleFacade.class), visitFacade, operationFacade);
+    private final ReportPdfBuilder builder = new ReportPdfBuilder(storage, new ObjectMapper());
 
     @BeforeEach
     void ownedData() throws Exception {
@@ -59,7 +60,6 @@ class GerarPdfAiImagesTest {
                 .state("MT").build());
         when(fieldFacade.listFields(eq(1L), eq(USER), any()))
                 .thenReturn(new PageImpl<>(List.of(Field.builder().id(10L).identification("T-01").build())));
-        when(fieldFacade.findFieldById(10L, USER)).thenReturn(Field.builder().id(10L).identification("T-01").build());
         when(cycleFacade.findById(5L, USER))
                 .thenReturn(Cycle.builder().id(5L).fieldId(10L).name("Safra 25/26").culture("Soja").build());
         when(visitFacade.listByCycle(eq(5L), any(), eq(USER))).thenReturn(new PageImpl<>(List.of(
@@ -81,7 +81,7 @@ class GerarPdfAiImagesTest {
         AiReportResponseDTO ai = AiReportResponseDTO.builder().farmSummary("Resumo")
                 .imagePaths(List.of(OWN_KEY, FOREIGN_KEY)).build();
 
-        gerarPdf.gerarPdfRelatorioAi(request, ai, USER);
+        builder.buildAiReport(request, loader.load(request, USER), ai);
 
         verify(storage).getObject(OWN_KEY);
         verify(storage, never()).getObject(FOREIGN_KEY);

@@ -24,21 +24,22 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class BuildReportPdfService {
 
-    private final GerarPdf gerarPdf;
+    private final ReportDataLoader dataLoader;
+    private final ReportPdfBuilder pdfBuilder;
     private final ReportWorker reportWorker;
 
     public byte[] build(ReportRequestDTO request, String userId) throws IOException {
         if (!request.isUseAi()) {
-            return gerarPdf.gerarPdfRelatorio(request, userId);
+            return pdfBuilder.buildReport(request, dataLoader.load(request, userId));
         }
         requireCycleForAi(request);
         Optional<AiReportResponseDTO> aiData = reportWorker.generateSynthesizedReport(request, userId);
         if (aiData.isEmpty()) {
             log.warn("Síntese da IA indisponível; gerando relatório sem ela. farmId={}, cycleId={}",
                     request.getFarmId(), request.getCycleId());
-            return gerarPdf.gerarPdfRelatorio(request, userId);
+            return pdfBuilder.buildReport(request, dataLoader.load(request, userId));
         }
-        return gerarPdf.gerarPdfRelatorioAi(request, aiData.get(), userId);
+        return pdfBuilder.buildAiReport(request, dataLoader.load(request, userId), aiData.get());
     }
 
     /**

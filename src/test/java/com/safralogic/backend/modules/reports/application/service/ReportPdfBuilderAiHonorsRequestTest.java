@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
@@ -35,7 +38,7 @@ import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade
  * O pedido (tipo, período, observação) vale também com a síntese da IA: o documento diz o que foi pedido e
  * traz a observação e o rodapé de páginas, como o relatório sem IA.
  */
-class GerarPdfAiHonorsRequestTest {
+class ReportPdfBuilderAiHonorsRequestTest {
 
     private static final String USER = "user-1";
 
@@ -44,9 +47,9 @@ class GerarPdfAiHonorsRequestTest {
     private final CycleModuleFacade cycleFacade = mock(CycleModuleFacade.class);
     private final VisitModuleFacade visitFacade = mock(VisitModuleFacade.class);
     private final OperationModuleFacade operationFacade = mock(OperationModuleFacade.class);
-    private final GerarPdf gerarPdf = new GerarPdf(farmFacade, fieldFacade, cycleFacade,
-            mock(ProducerModuleFacade.class), visitFacade, operationFacade, mock(StorageReadPort.class),
-            new ObjectMapper());
+    private final ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, cycleFacade,
+            mock(ProducerModuleFacade.class), visitFacade, operationFacade);
+    private final ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), new ObjectMapper());
 
     @BeforeEach
     void ownedData() {
@@ -54,7 +57,6 @@ class GerarPdfAiHonorsRequestTest {
                 .state("MT").build());
         when(fieldFacade.listFields(eq(1L), eq(USER), any()))
                 .thenReturn(new PageImpl<>(List.of(Field.builder().id(10L).identification("T-01").build())));
-        when(fieldFacade.findFieldById(10L, USER)).thenReturn(Field.builder().id(10L).identification("T-01").build());
         when(cycleFacade.findById(5L, USER))
                 .thenReturn(Cycle.builder().id(5L).fieldId(10L).name("Safra 25/26").culture("Soja").build());
         when(visitFacade.listByCycle(eq(5L), any(), eq(USER))).thenReturn(new PageImpl<>(List.of()));
@@ -74,12 +76,23 @@ class GerarPdfAiHonorsRequestTest {
                 .observation("Conferir a calagem antes do plantio").useAi(true).build();
         AiReportResponseDTO ai = AiReportResponseDTO.builder().farmSummary("Resumo da IA").build();
 
-        String text = pdfText(gerarPdf.gerarPdfRelatorioAi(request, ai, USER));
+        String text = pdfText(builder.buildAiReport(request, loader.load(request, USER), ai));
 
         assertThat(text).contains("Relatório de Manejo");
         assertThat(text).contains("01/09/2026 até 30/09/2026");
         assertThat(text).contains("Conferir a calagem antes do plantio");
         assertThat(text).contains("Página 1 de 1");
         assertThat(text).contains("Resumo da IA");
+    }
+
+    @Test
+    void loadingTheDataOfAnAiReport_listsTheFarmFieldsOnce_insteadOfOneQueryPerRequestedField() {
+        ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(5L)
+                .type(ReportType.VISIT).useAi(true).build();
+
+        loader.load(request, USER);
+
+        verify(fieldFacade, times(1)).listFields(eq(1L), eq(USER), any());
+        verify(fieldFacade, never()).findFieldById(any(), any());
     }
 }

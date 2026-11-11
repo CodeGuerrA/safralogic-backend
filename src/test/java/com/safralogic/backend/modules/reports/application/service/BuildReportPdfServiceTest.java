@@ -15,9 +15,10 @@ import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 /** A IA é paga: pedido que sabidamente não consegue virar PDF não pode chegar a ela. */
 class BuildReportPdfServiceTest {
 
-    private final GerarPdf gerarPdf = mock(GerarPdf.class);
+    private final ReportDataLoader dataLoader = mock(ReportDataLoader.class);
+    private final ReportPdfBuilder pdfBuilder = mock(ReportPdfBuilder.class);
     private final ReportWorker reportWorker = mock(ReportWorker.class);
-    private final BuildReportPdfService service = new BuildReportPdfService(gerarPdf, reportWorker);
+    private final BuildReportPdfService service = new BuildReportPdfService(dataLoader, pdfBuilder, reportWorker);
 
     @Test
     void aiWithoutCycle_isRefusedBeforeTheAiIsCalled() {

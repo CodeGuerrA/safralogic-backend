@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
@@ -25,23 +24,22 @@ import com.safralogic.backend.modules.operation.application.facade.OperationModu
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
-import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 
 /**
  * A conferência que o pedido faz antes de responder 202: um id alheio continua sendo recusado na hora,
  * como antes da geração em segundo plano, em vez de virar um relatório falho depois.
  */
-class GerarPdfCheckAccessTest {
+class ReportAccessCheckerTest {
 
     private static final String USER = "user-1";
 
     private final FarmModuleFacade farmFacade = mock(FarmModuleFacade.class);
     private final FieldModuleFacade fieldFacade = mock(FieldModuleFacade.class);
     private final CycleModuleFacade cycleFacade = mock(CycleModuleFacade.class);
-    private final GerarPdf gerarPdf = new GerarPdf(farmFacade, fieldFacade, cycleFacade, mock(ProducerModuleFacade.class),
-            mock(VisitModuleFacade.class), mock(OperationModuleFacade.class), mock(StorageReadPort.class),
-            new ObjectMapper());
+    private final ReportAccessChecker checker = new ReportAccessChecker(farmFacade,
+            new ReportDataLoader(farmFacade, fieldFacade, cycleFacade, mock(ProducerModuleFacade.class),
+                    mock(VisitModuleFacade.class), mock(OperationModuleFacade.class)));
 
     @BeforeEach
     void ownFarmWithTwoFields() {
@@ -59,18 +57,18 @@ class GerarPdfCheckAccessTest {
     void ownFieldsAndOwnCycle_pass_evenWithARepeatedField() {
         when(cycleFacade.findById(5L, USER)).thenReturn(Cycle.builder().id(5L).fieldId(11L).build());
 
-        assertThatCode(() -> gerarPdf.checkAccess(request(5L, 10L, 11L, 10L), USER)).doesNotThrowAnyException();
+        assertThatCode(() -> checker.check(request(5L, 10L, 11L, 10L), USER)).doesNotThrowAnyException();
     }
 
     @Test
     void aFieldOutsideTheFarm_refusesTheWholeRequest() {
-        assertThatThrownBy(() -> gerarPdf.checkAccess(request(null, 10L, 99L), USER))
+        assertThatThrownBy(() -> checker.check(request(null, 10L, 99L), USER))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void aNullFieldId_isA400_notA500() {
-        assertThatThrownBy(() -> gerarPdf.checkAccess(request(null, 10L, null), USER))
+        assertThatThrownBy(() -> checker.check(request(null, 10L, null), USER))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -79,14 +77,14 @@ class GerarPdfCheckAccessTest {
         ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(null)
                 .type(ReportType.VISIT).useAi(true).build();
 
-        assertThatThrownBy(() -> gerarPdf.checkAccess(request, USER)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> checker.check(request, USER)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void aCycleOfAnotherField_isRefused() {
         when(cycleFacade.findById(6L, USER)).thenReturn(Cycle.builder().id(6L).fieldId(77L).build());
 
-        assertThatThrownBy(() -> gerarPdf.checkAccess(request(6L, 10L), USER))
+        assertThatThrownBy(() -> checker.check(request(6L, 10L), USER))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

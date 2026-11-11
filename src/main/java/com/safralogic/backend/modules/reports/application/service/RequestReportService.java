@@ -51,7 +51,7 @@ public class RequestReportService {
     private static final int OWNER_LOCK_STRIPES = 64;
     private final ReentrantLock[] ownerLocks = newOwnerLocks();
 
-    private final GerarPdf gerarPdf;
+    private final ReportAccessChecker accessChecker;
     private final ReportSavePort reportSavePort;
     private final ReportReplayPort reportReplayPort;
     private final ReportInProgressPort reportInProgressPort;
@@ -88,7 +88,7 @@ public class RequestReportService {
             if (reportInProgressPort.countGeneratingByOwner(userId) >= MAX_GENERATING_PER_OWNER) {
                 throw new ReportsInProgressLimitException(MAX_GENERATING_PER_OWNER);
             }
-            gerarPdf.checkAccess(request, userId);
+            accessChecker.check(request, userId);
             return reportSavePort.save(pendingReport(request, userId, userName));
         } finally {
             lock.unlock();
