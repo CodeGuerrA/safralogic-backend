@@ -81,4 +81,15 @@ class UserCreationServiceTest {
 
         verify(find, never()).findUsernamesByBaseUsername(any());
     }
+
+    /* A consulta compara sem diferenciar maiúsculas, mas não apara: o espaço em volta escondia a duplicata. */
+    @Test
+    void create_registeredEmailTypedWithSpacesAndCapitals_isRefused() {
+        when(existence.existsByEmail("joao.silva@email.com")).thenReturn(true);
+
+        assertThatThrownBy(
+                () -> service.create(new CreateUserDomainRequest("  Joao.Silva@Email.COM ", "Joao", "Silva")))
+                .isInstanceOfSatisfying(UserBusinessException.class,
+                        e -> assertThat(e.getUserErrorCode()).isEqualTo(UserErrorCode.EMAIL_ALREADY_EXISTS));
+    }
 }
