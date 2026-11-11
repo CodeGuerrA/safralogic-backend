@@ -28,7 +28,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.application.service.CreateFieldService;
 import com.safralogic.backend.modules.field.application.service.RestoreFieldService;

@@ -25,7 +25,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import com.safralogic.backend.modules.farm.application.service.CreateFarmService;
 import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmDetailsMapperImpl;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapperImpl;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;

@@ -19,7 +19,7 @@ import com.safralogic.backend.modules.cycle.infrastructure.repository.entity.Cyc
 import com.safralogic.backend.modules.cycle.infrastructure.repository.mapper.CyclePersistenceMapper;
 import com.safralogic.backend.modules.farm.api.mapper.FarmApiMapper;
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
 import com.safralogic.backend.modules.field.api.mapper.FieldApiMapper;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;

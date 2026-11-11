@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.operation.application.exception.OperationNotFoundException;
 import com.safralogic.backend.modules.operation.application.service.RestoreOperationService;

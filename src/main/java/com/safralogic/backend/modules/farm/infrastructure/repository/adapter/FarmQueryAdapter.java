@@ -16,7 +16,7 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmListPort;
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmDetailsMapper;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
 
@@ -45,11 +45,7 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
     private final FarmPersistenceMapper mapper;
     private final FarmDetailsMapper farmDetailsMapper;
 
-    /**
-     * Busca uma fazenda por ID.
-     * Retorna Optional.empty() se não existir ou estiver inativa
-     * (via @SQLRestriction).
-     */
+    /** Fazenda ativa que este usuário criou com este identificador de envio (idempotência do app offline). */
     @Override
     public Optional<Farm> findByUserIdAndClientRequestId(String userId, UUID clientRequestId) {
         log.debug("Buscando fazenda por clientRequestId, userId={}", userId);
@@ -114,7 +110,6 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
 
     /**
      * Lista todas as fazendas ativas de um produtor com paginação.
-     * vim aqui dps
      */
     @Override
     public Page<Farm> listAll(Long producerId, String userId, Pageable pageable) {

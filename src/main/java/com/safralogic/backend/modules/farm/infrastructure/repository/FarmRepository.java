@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.farm.infrastructure.repository.entity;
+package com.safralogic.backend.modules.farm.infrastructure.repository;
 
 import org.springframework.data.jpa.repository.Lock;
 import jakarta.persistence.LockModeType;
@@ -12,6 +12,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 
 /**
  * Repositório JPA para a entidade FarmJpaEntity.
