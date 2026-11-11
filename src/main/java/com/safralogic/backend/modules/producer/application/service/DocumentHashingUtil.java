@@ -1,4 +1,4 @@
-package com.safralogic.backend.shared.util;
+package com.safralogic.backend.modules.producer.application.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;

@@ -5,7 +5,7 @@ import org.mapstruct.Mapping;
 
 import com.safralogic.backend.modules.producer.api.dto.response.ProducerResponse;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
-import com.safralogic.backend.shared.util.DocumentHashingUtil;
+import com.safralogic.backend.modules.producer.application.service.DocumentHashingUtil;
 
 /**
  * API MAPPER: Converte entre o Domínio (regras de negócio) e o Mundo Externo

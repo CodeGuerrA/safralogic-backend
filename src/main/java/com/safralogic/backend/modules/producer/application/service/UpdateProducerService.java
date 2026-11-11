@@ -11,7 +11,6 @@ import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
 import com.safralogic.backend.modules.user.domain.service.EmailNormalizer;
-import com.safralogic.backend.shared.util.DocumentHashingUtil;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

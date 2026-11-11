@@ -9,7 +9,6 @@ import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 import com.safralogic.backend.modules.user.domain.service.EmailNormalizer;
-import com.safralogic.backend.shared.util.DocumentHashingUtil;
 
 import com.safralogic.backend.shared.sync.IdempotentCreation;
 
