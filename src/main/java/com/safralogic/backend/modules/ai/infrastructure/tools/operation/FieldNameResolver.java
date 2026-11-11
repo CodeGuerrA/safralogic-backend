@@ -7,8 +7,8 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldListPort;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FieldNameResolver {
 
-    private final FieldListPort fieldListPort;
+    private final FieldModuleFacade fieldFacade;
 
     /** Talhão achado ({@code field}) ou o aviso para o usuário ({@code message}). */
     public record Resolution(Field field, String message) {
@@ -34,7 +34,7 @@ public class FieldNameResolver {
     public Resolution resolve(String userId, String typedName) {
         String typed = typedName == null ? "" : typedName.strip();
         String needle = typed.toLowerCase(Locale.ROOT);
-        List<Field> partial = fieldListPort.findAll(null, userId, Pageable.unpaged()).getContent().stream()
+        List<Field> partial = fieldFacade.listFields(null, userId, Pageable.unpaged()).getContent().stream()
                 .filter(f -> f.getIdentification() != null
                         && f.getIdentification().toLowerCase(Locale.ROOT).contains(needle))
                 .toList();

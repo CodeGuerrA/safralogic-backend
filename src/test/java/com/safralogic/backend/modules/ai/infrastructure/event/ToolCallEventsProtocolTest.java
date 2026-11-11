@@ -21,7 +21,7 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.operation.Operatio
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
-import com.safralogic.backend.modules.farm.application.service.CreateFarmService;
+import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.application.service.FindFarmsByUserIdService;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.producer.application.service.SearchProducerService;
@@ -100,7 +100,7 @@ class ToolCallEventsProtocolTest {
 
     // ---------- uma ferramenta de cadastro
 
-    private FarmTools farmTools(CreateFarmService create, SearchProducerService search) {
+    private FarmTools farmTools(FarmModuleFacade create, SearchProducerService search) {
         return new FarmTools(create, search, bus, new FlowStateService(), mock(FindFarmsByUserIdService.class));
     }
 
@@ -113,7 +113,7 @@ class ToolCallEventsProtocolTest {
         SearchProducerService search = mock(SearchProducerService.class);
         when(search.execute(USER, "João")).thenReturn(List.of(producer()));
 
-        farmTools(mock(CreateFarmService.class), search)
+        farmTools(mock(FarmModuleFacade.class), search)
                 .createFarm(new FarmCreationRequest("Esperança", "Sorriso", "MT", "João"), context);
 
         assertThat(events).containsExactly(ev(START_FARM), ev(DONE_FARM));
@@ -124,7 +124,7 @@ class ToolCallEventsProtocolTest {
         SearchProducerService search = mock(SearchProducerService.class);
         when(search.execute(USER, "João")).thenReturn(List.of());
 
-        String result = farmTools(mock(CreateFarmService.class), search)
+        String result = farmTools(mock(FarmModuleFacade.class), search)
                 .createFarm(new FarmCreationRequest("Esperança", "Sorriso", "MT", "João"), context);
 
         assertThat(result).isEqualTo("Erro: Produtor 'João' não encontrado.");
@@ -135,8 +135,8 @@ class ToolCallEventsProtocolTest {
     void createFarm_serviceThrows_emitsStartThenError_andRethrows() {
         SearchProducerService search = mock(SearchProducerService.class);
         when(search.execute(USER, "João")).thenReturn(List.of(producer()));
-        CreateFarmService create = mock(CreateFarmService.class);
-        doThrow(new IllegalStateException("falha")).when(create).execute(any());
+        FarmModuleFacade create = mock(FarmModuleFacade.class);
+        doThrow(new IllegalStateException("falha")).when(create).createFarm(any());
 
         assertThatThrownBy(() -> farmTools(create, search)
                 .createFarm(new FarmCreationRequest("Esperança", "Sorriso", "MT", "João"), context))

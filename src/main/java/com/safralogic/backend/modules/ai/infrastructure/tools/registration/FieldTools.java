@@ -13,7 +13,7 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FieldCreationR
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.farm.application.service.SearchFarmByNameService;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.service.CreateFieldService;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.application.service.FindFieldByFarmNameService;
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class FieldTools {
 
-    private final CreateFieldService createFieldService;
+    private final FieldModuleFacade fieldFacade;
     private final ToolCallEventBus toolCallEventBus;
     private final FlowStateService flowStateService;
     private final FindFieldByFarmNameService findFieldByFarmNameService;
@@ -52,7 +52,7 @@ public class FieldTools {
             }
 
             Farm farm = farms.get(0);
-            createFieldService.execute(new CreateFieldDomainRequest(farm.getId(), request.identification(),
+            fieldFacade.createField(new CreateFieldDomainRequest(farm.getId(), request.identification(),
                     request.area(), request.currentCrop(), request.soilType(), userId));
             // O cadastro terminou de verdade: o fluxo de conversa acaba aqui, sem depender do texto do modelo.
             flowStateService.clearFlow(userId);

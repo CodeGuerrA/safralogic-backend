@@ -11,7 +11,7 @@ import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.producer.application.service.CreateProducerService;
+import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.producer.application.service.FindAllProducerDetailsService;
 import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.dto.response.ProducerResponseDetails;
@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ProducerTools {
 
-    private final CreateProducerService createProducerService;
+    private final ProducerModuleFacade producerFacade;
     private final FindAllProducerDetailsService findAllProducerDetailsService;
     private final ToolCallEventBus toolCallEventBus;
     private final FlowStateService flowStateService;
@@ -44,8 +44,8 @@ public class ProducerTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         ToolCalls.trackVoid(toolCallEventBus, requestId, "createProducer", () -> {
-            createProducerService
-                    .execute(new CreateProducerDomainRequest(request.name(), request.email(), request.whatsapp(),
+            producerFacade
+                    .createProducer(new CreateProducerDomainRequest(request.name(), request.email(), request.whatsapp(),
                             request.document(), request.documentType(), userId));
             // O cadastro terminou de verdade: o fluxo de conversa acaba aqui, sem depender do texto do modelo.
             flowStateService.clearFlow(userId);

@@ -20,13 +20,13 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FarmCreationRe
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FieldCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.farm.application.service.CreateFarmService;
+import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.application.service.FindFarmsByUserIdService;
 import com.safralogic.backend.modules.farm.application.service.SearchFarmByNameService;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.service.CreateFieldService;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.application.service.FindFieldByFarmNameService;
-import com.safralogic.backend.modules.producer.application.service.CreateProducerService;
+import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.producer.application.service.FindAllProducerDetailsService;
 import com.safralogic.backend.modules.producer.application.service.SearchProducerService;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
@@ -44,11 +44,11 @@ class RegistrationToolsFlowEndTest {
     private final ToolCallEventBus bus = mock(ToolCallEventBus.class);
     private final FlowStateService flow = new FlowStateService();
 
-    private final CreateFarmService createFarm = mock(CreateFarmService.class);
+    private final FarmModuleFacade createFarm = mock(FarmModuleFacade.class);
     private final SearchProducerService searchProducer = mock(SearchProducerService.class);
-    private final CreateFieldService createField = mock(CreateFieldService.class);
+    private final FieldModuleFacade createField = mock(FieldModuleFacade.class);
     private final SearchFarmByNameService searchFarm = mock(SearchFarmByNameService.class);
-    private final CreateProducerService createProducer = mock(CreateProducerService.class);
+    private final ProducerModuleFacade createProducer = mock(ProducerModuleFacade.class);
 
     private final FarmTools farmTools = new FarmTools(createFarm, searchProducer, bus,
             flow, mock(FindFarmsByUserIdService.class));
@@ -94,7 +94,7 @@ class RegistrationToolsFlowEndTest {
     void createFarm_serviceFails_keepsTheFlow() {
         startFlow(FlowState.FARM_ACTIVE);
         when(searchProducer.execute(USER, "João")).thenReturn(List.of(producer("João")));
-        doThrow(new IllegalStateException("falha")).when(createFarm).execute(any());
+        doThrow(new IllegalStateException("falha")).when(createFarm).createFarm(any());
 
         assertThatThrownBy(
                 () -> farmTools.createFarm(new FarmCreationRequest("Esperança", "Sorriso", "MT", "João"), context))
@@ -139,7 +139,7 @@ class RegistrationToolsFlowEndTest {
     @Test
     void createProducer_serviceFails_keepsTheFlow() {
         startFlow(FlowState.REGISTRATION_ACTIVE);
-        doThrow(new IllegalStateException("falha")).when(createProducer).execute(any());
+        doThrow(new IllegalStateException("falha")).when(createProducer).createProducer(any());
 
         assertThatThrownBy(() -> producerTools.createProducer(
                 new ProducerCreationRequest("João", "j@x.com", "6599999999", "52998224725", DocumentType.CPF), context))
