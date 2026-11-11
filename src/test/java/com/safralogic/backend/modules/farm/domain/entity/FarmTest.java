@@ -59,7 +59,7 @@ class FarmTest {
 
     @Test
     @DisplayName("Deve gravar latitude e longitude ao chamar updateLocation")
-    void updateLocation_validCoordinates_gravaLatitudeLongitude() {
+    void updateLocation_validCoordinates_savesLatitudeLongitude() {
         // Arrange
         Farm farm = Farm.builder().name("Fazenda Boa Vista").build();
 
@@ -73,7 +73,7 @@ class FarmTest {
 
     @Test
     @DisplayName("Deve reportar hasLocation=true quando as duas coordenadas existem")
-    void hasLocation_bothCoordinatesPresent_retornaTrue() {
+    void hasLocation_bothCoordinatesPresent_returnsTrue() {
         // Arrange
         Farm farm = Farm.builder().latitude(-13.452134).longitude(-56.089201).build();
 
@@ -83,7 +83,7 @@ class FarmTest {
 
     @Test
     @DisplayName("Deve reportar hasLocation=false quando falta a latitude")
-    void hasLocation_nullLatitude_retornaFalse() {
+    void hasLocation_nullLatitude_returnsFalse() {
         // Arrange
         Farm farm = Farm.builder().longitude(-56.089201).build();
 
@@ -93,7 +93,7 @@ class FarmTest {
 
     @Test
     @DisplayName("Deve recusar latitude fora da faixa -90..90")
-    void updateLocation_latitudeOutOfRange_lancaIllegalArgument() {
+    void updateLocation_latitudeOutOfRange_throwsIllegalArgument() {
         // Arrange
         Farm farm = Farm.builder().name("Fazenda Boa Vista").build();
 
@@ -104,7 +104,7 @@ class FarmTest {
 
     @Test
     @DisplayName("Deve recusar longitude fora da faixa -180..180")
-    void updateLocation_longitudeOutOfRange_lancaIllegalArgument() {
+    void updateLocation_longitudeOutOfRange_throwsIllegalArgument() {
         // Arrange
         Farm farm = Farm.builder().name("Fazenda Boa Vista").build();
 
@@ -127,7 +127,7 @@ class FarmTest {
 
     @Test
     @DisplayName("Deve recusar coordenada pela metade — latitude sem longitude")
-    void updateLocation_nullLongitude_lancaIllegalArgument() {
+    void updateLocation_nullLongitude_throwsIllegalArgument() {
         // Arrange
         Farm farm = Farm.builder().name("Fazenda Boa Vista").build();
 
@@ -138,7 +138,7 @@ class FarmTest {
 
     @Test
     @DisplayName("Deve recusar coordenada NaN, que escapa da comparação ingênua de faixa")
-    void updateLocation_nanCoordinates_lancaIllegalArgument() {
+    void updateLocation_nanCoordinates_throwsIllegalArgument() {
         // Arrange
         Farm farm = Farm.builder().name("Fazenda Boa Vista").build();
 

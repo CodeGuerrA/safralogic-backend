@@ -124,7 +124,7 @@ class FarmPersistenceAdapterTest {
 
     @Test
     @DisplayName("Deve persistir e recuperar a coordenada da fazenda")
-    void save_farmWithLocation_gravaERecuperaCoordenada() {
+    void save_farmWithLocation_savesAndReadsCoordinate() {
         // Arrange
         Farm farm = createValidFarm();
         farm.updateLocation(-13.452134, -56.089201);
@@ -148,7 +148,7 @@ class FarmPersistenceAdapterTest {
 
     @Test
     @DisplayName("Deve manter a fazenda sem coordenada quando ela não foi localizada")
-    void save_farmWithoutLocation_mantemCoordenadaNula() {
+    void save_farmWithoutLocation_keepsNullCoordinate() {
         // Arrange
         Farm farm = createValidFarm();
 

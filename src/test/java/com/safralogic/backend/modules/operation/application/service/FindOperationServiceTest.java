@@ -31,7 +31,7 @@ class FindOperationServiceTest {
     private FindOperationService service;
 
     @Test
-    void execute_owner_retornaOperacao() {
+    void execute_owner_returnsOperation() {
         Operation operation = OperationFixture.validPlantingOperation();
         when(findPort.findByIdAndUserId(1L, DONO)).thenReturn(Optional.of(operation));
 
@@ -45,7 +45,7 @@ class FindOperationServiceTest {
      * excluir operação estavam — recebiam o userId e o ignoravam.
      */
     @Test
-    void execute_operationFromAnotherUser_lancaNotFound() {
+    void execute_operationFromAnotherUser_throwsNotFound() {
         when(findPort.findByIdAndUserId(1L, OUTRO_USUARIO)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.execute(1L, OUTRO_USUARIO))

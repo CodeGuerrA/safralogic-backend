@@ -79,7 +79,7 @@ class OperationTest {
     }
 
     @Test
-    void reschedule_completedOperation_lancaBusinessException() {
+    void reschedule_completedOperation_throwsBusinessException() {
         Operation operation = Operation.builder()
                 .status(OperationStatus.COMPLETED)
                 .date(LocalDate.of(2026, 8, 12))
@@ -116,7 +116,7 @@ class OperationTest {
     }
 
     @Test
-    void update_completedOperation_lancaBusinessExceptionSemAlterarNada() {
+    void update_completedOperation_throwsBusinessExceptionWithoutChangingAnything() {
         // Finalizada registra o que já aconteceu no campo: para corrigir, reabre antes.
         Operation operation = Operation.builder()
                 .status(OperationStatus.COMPLETED)
@@ -148,7 +148,7 @@ class OperationTest {
     }
 
     @Test
-    void update_pendingOperation_mantemTalhaoESafraDeOrigem() {
+    void update_pendingOperation_keepsFieldAndOriginCycle() {
         // A edição não move a operação: o web reenvia o cycleId da safra ativa, que pode ser outra.
         Operation operation = Operation.builder()
                 .status(OperationStatus.PENDING)
@@ -177,7 +177,7 @@ class OperationTest {
     }
 
     @Test
-    void reopen_pendingOperation_lancaBusinessException() {
+    void reopen_pendingOperation_throwsBusinessException() {
         Operation operation = Operation.builder().status(OperationStatus.PENDING).build();
 
         assertThatThrownBy(operation::reopen)
