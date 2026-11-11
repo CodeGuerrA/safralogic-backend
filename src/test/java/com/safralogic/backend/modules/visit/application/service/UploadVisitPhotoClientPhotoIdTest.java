@@ -14,7 +14,6 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
 
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.visit.application.validator.VisitPhotoValidator;
@@ -44,16 +43,12 @@ class UploadVisitPhotoClientPhotoIdTest {
         when(savePort.save(any())).thenAnswer(inv -> stored = inv.getArgument(0));
     }
 
-    private MockMultipartFile file() {
-        return new MockMultipartFile("file", "foto.jpg", "image/jpeg", JPEG);
-    }
-
     @Test
     void sameClientPhotoIdTwice_storesOnePhotoAndUploadsOnce() throws Exception {
         UUID photoId = UUID.randomUUID();
 
-        service.execute(9L, file(), photoId);
-        Visit second = service.execute(9L, file(), photoId);
+        service.execute(9L, JPEG, photoId);
+        Visit second = service.execute(9L, JPEG, photoId);
 
         assertThat(second.getPhotos()).hasSize(1);
         verify(storage, times(1)).upload(any(byte[].class), anyString(), anyString());
@@ -62,9 +57,9 @@ class UploadVisitPhotoClientPhotoIdTest {
     @Test
     void anotherPhotoAddedByTheWebInTheMiddle_doesNotMakeTheAppSkipItsOwn() throws Exception {
         UUID photoId = UUID.randomUUID();
-        service.execute(9L, file(), null); // foto do web, sem chave
+        service.execute(9L, JPEG, null); // foto do web, sem chave
 
-        Visit result = service.execute(9L, file(), photoId);
+        Visit result = service.execute(9L, JPEG, photoId);
 
         assertThat(result.getPhotos()).hasSize(2).anyMatch(key -> key.contains(photoId.toString()));
     }
@@ -73,15 +68,15 @@ class UploadVisitPhotoClientPhotoIdTest {
     void theObjectKeyCarriesTheVisitId_soAnotherVisitCannotReachTheSameObject() throws Exception {
         UUID photoId = UUID.randomUUID();
 
-        Visit result = service.execute(9L, file(), photoId);
+        Visit result = service.execute(9L, JPEG, photoId);
 
         assertThat(result.getPhotos()).singleElement().asString().contains("v9-" + photoId);
     }
 
     @Test
     void withoutClientPhotoId_everyUploadIsANewPhoto() throws Exception {
-        service.execute(9L, file(), null);
-        Visit second = service.execute(9L, file(), null);
+        service.execute(9L, JPEG, null);
+        Visit second = service.execute(9L, JPEG, null);
 
         assertThat(second.getPhotos()).hasSize(2);
         verify(storage, times(2)).upload(any(byte[].class), anyString(), anyString());

@@ -6,7 +6,6 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
@@ -39,16 +38,12 @@ public class UploadVisitPhotoService {
     private final StorageUploadPort storageUploadPort;
     private final VisitPhotoValidator photoValidator;
 
-    public Visit execute(Long visitId, MultipartFile file) {
-        return execute(visitId, file, null);
-    }
-
     /**
      * Com clientPhotoId a chave do objeto é derivada dele e da visita: o reenvio cai na mesma chave e,
      * se a visita já a lista, volta sem subir de novo nem duplicar. Sem ele, cada envio é uma foto nova.
      * A chave leva o id da visita para um UUID repetido nunca alcançar o objeto de outra visita.
      */
-    public Visit execute(Long visitId, MultipartFile file, UUID clientPhotoId) {
+    public Visit execute(Long visitId, byte[] content, UUID clientPhotoId) {
         log.info("Upload de foto para visita: visitId={}", visitId);
 
         Visit visit = findPort.findByIdForUpdate(visitId)
@@ -56,7 +51,7 @@ public class UploadVisitPhotoService {
 
         // Formato pela assinatura dos bytes: a extensão e o tipo guardados são os detectados,
         // nunca os que o cliente declarou (o GET da foto serve o tipo pela extensão da chave).
-        VisitPhotoFormat format = photoValidator.validate(file);
+        VisitPhotoFormat format = photoValidator.validate(content);
 
         try {
             List<String> photos = new ArrayList<>(visit.getPhotos());
@@ -72,7 +67,7 @@ public class UploadVisitPhotoService {
                 throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_LIMIT_REACHED,
                         "Visita com o limite de fotos: visitId=" + visitId);
             }
-            storageUploadPort.upload(file.getBytes(), format.getMimeType(), objectKey);
+            storageUploadPort.upload(content, format.getMimeType(), objectKey);
 
             photos.add(objectKey);
             visit.replacePhotos(photos);

@@ -19,7 +19,6 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
 
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
@@ -55,15 +54,11 @@ class UploadVisitPhotoLimitTest {
                 .toList();
     }
 
-    private MockMultipartFile file() {
-        return new MockMultipartFile("file", "foto.jpg", "image/jpeg", JPEG);
-    }
-
     @Test
     void visitWithTheLimitReached_refusesAnotherPhotoBeforeUploading() {
         stored = Visit.builder().id(9L).photos(photoKeys(LIMIT)).build();
 
-        assertThatThrownBy(() -> service.execute(9L, file()))
+        assertThatThrownBy(() -> service.execute(9L, JPEG, null))
                 .isInstanceOfSatisfying(VisitBusinessException.class, e -> {
                     assertThat(e.getVisitErrorCode()).isEqualTo(VisitErrorCode.VISIT_PHOTO_LIMIT_REACHED);
                     assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
@@ -77,7 +72,7 @@ class UploadVisitPhotoLimitTest {
     void visitJustBelowTheLimit_stillAcceptsThePhoto() throws Exception {
         stored = Visit.builder().id(9L).photos(photoKeys(LIMIT - 1)).build();
 
-        Visit result = service.execute(9L, file());
+        Visit result = service.execute(9L, JPEG, null);
 
         assertThat(result.getPhotos()).hasSize(LIMIT);
         verify(storage).upload(any(byte[].class), anyString(), anyString());
@@ -88,7 +83,7 @@ class UploadVisitPhotoLimitTest {
         UUID photoId = UUID.randomUUID();
         stored = Visit.builder().id(9L).photos(photoKeys(LIMIT - 1, "fotos-v9-" + photoId + ".jpg")).build();
 
-        Visit result = service.execute(9L, file(), photoId);
+        Visit result = service.execute(9L, JPEG, photoId);
 
         assertThat(result).isSameAs(stored);
         verify(storage, never()).upload(any(byte[].class), anyString(), anyString());

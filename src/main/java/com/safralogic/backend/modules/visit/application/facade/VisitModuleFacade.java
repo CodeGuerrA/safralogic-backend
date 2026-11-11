@@ -6,7 +6,6 @@ import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
@@ -29,6 +28,6 @@ public interface VisitModuleFacade {
     Visit updateVisit(UpdateVisitDomainRequest request, String userId);
     void deleteVisit(Long id, String userId);
     /** Foto com identificador do app: reenviar o mesmo clientPhotoId não duplica a foto. */
-    Visit uploadPhoto(Long visitId, MultipartFile file, UUID clientPhotoId, String userId);
+    Visit uploadPhoto(Long visitId, byte[] content, UUID clientPhotoId, String userId);
     InputStream getPhoto(String objectKey, String userId);
 }

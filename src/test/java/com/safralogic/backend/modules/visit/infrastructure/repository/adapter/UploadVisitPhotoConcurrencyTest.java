@@ -15,7 +15,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,8 +69,7 @@ class UploadVisitPhotoConcurrencyTest {
                 .date(LocalDate.of(2026, 3, 21)).startTime(LocalTime.NOON).userId("ana")
                 .status(VisitStatus.OPEN).build());
 
-        SyncTestSupport.sendConcurrently(2, () -> service.execute(visit.getId(),
-                new MockMultipartFile("file", "foto.jpg", "image/jpeg", JPEG)));
+        SyncTestSupport.sendConcurrently(2, () -> service.execute(visit.getId(), JPEG, null));
 
         List<String> photos = query.findById(visit.getId()).orElseThrow().getPhotos();
         assertThat(photos).hasSize(2).doesNotHaveDuplicates();

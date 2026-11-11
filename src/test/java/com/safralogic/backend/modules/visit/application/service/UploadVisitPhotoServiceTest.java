@@ -19,8 +19,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
@@ -56,7 +54,7 @@ class UploadVisitPhotoServiceTest {
         when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        Visit result = service.execute(1L, new MockMultipartFile("foto", "foto.jpg", "image/jpeg", JPEG));
+        Visit result = service.execute(1L, JPEG, null);
 
         ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
         verify(storageUploadPort).upload(any(byte[].class), eq("image/jpeg"), key.capture());
@@ -69,7 +67,7 @@ class UploadVisitPhotoServiceTest {
         when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        Visit result = service.execute(1L, new MockMultipartFile("foto", "foto2.jpg", "image/jpeg", JPEG));
+        Visit result = service.execute(1L, JPEG, null);
 
         ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
         verify(storageUploadPort).upload(any(byte[].class), anyString(), key.capture());
@@ -79,20 +77,18 @@ class UploadVisitPhotoServiceTest {
 
     @Test
     void should_throw_VisitNotFoundException_when_not_found() {
-        MultipartFile file = new MockMultipartFile("foto", new byte[] {});
         when(findPort.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
-        assertThrows(VisitNotFoundException.class, () -> service.execute(99L, file));
+        assertThrows(VisitNotFoundException.class, () -> service.execute(99L, new byte[0], null));
     }
 
     @Test
     void should_reject_a_file_that_is_not_an_image_even_declared_as_image_jpeg() {
         Visit visit = Visit.builder().id(1L).photos(List.of()).build();
-        MultipartFile file = new MockMultipartFile("foto", "foto.jpg", "image/jpeg",
-                "<html></html>".getBytes(StandardCharsets.UTF_8));
+        byte[] html = "<html></html>".getBytes(StandardCharsets.UTF_8);
         when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
 
-        assertThrows(VisitBusinessException.class, () -> service.execute(1L, file));
+        assertThrows(VisitBusinessException.class, () -> service.execute(1L, html, null));
 
         verify(storageUploadPort, never()).upload(any(byte[].class), anyString(), anyString());
         verify(savePort, never()).save(any());
@@ -101,11 +97,10 @@ class UploadVisitPhotoServiceTest {
     @Test
     void should_name_and_type_the_stored_object_by_the_detected_format_not_by_the_client() {
         Visit visit = Visit.builder().id(1L).photos(List.of()).build();
-        MultipartFile file = new MockMultipartFile("foto", "foto.html", "text/html", JPEG);
         when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        service.execute(1L, file);
+        service.execute(1L, JPEG, null);
 
         ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
         verify(storageUploadPort).upload(any(byte[].class), eq("image/jpeg"), key.capture());

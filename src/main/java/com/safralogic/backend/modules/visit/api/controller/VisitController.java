@@ -1,5 +1,8 @@
 package com.safralogic.backend.modules.visit.api.controller;
 
+import java.io.IOException;
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import java.time.Instant;
 import jakarta.validation.Valid;
 
@@ -230,8 +233,18 @@ public class VisitController {
                         @AuthenticationPrincipal Jwt jwt) {
 
                 log.info("Upload de foto: visitId={}, fileName={}", id, file.getOriginalFilename());
-                Visit updated = facade.uploadPhoto(id, file, clientPhotoId, jwt.getSubject());
+                Visit updated = facade.uploadPhoto(id, contentOf(file), clientPhotoId, jwt.getSubject());
                 return ResponseEntity.ok(mapper.toResponse(updated));
+        }
+
+        /** A aplicação recebe só os bytes: o tipo de upload do Spring fica na borda. */
+        private static byte[] contentOf(MultipartFile file) {
+                try {
+                        return file.getBytes();
+                } catch (IOException e) {
+                        throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_UPLOAD_FAILED,
+                                        "Não foi possível ler a foto enviada", e);
+                }
         }
 
         @GetMapping("/visits/photos/{objectKey:.+}")

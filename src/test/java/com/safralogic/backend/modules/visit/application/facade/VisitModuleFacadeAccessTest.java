@@ -17,7 +17,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
-import org.springframework.mock.web.MockMultipartFile;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
@@ -92,8 +91,7 @@ class VisitModuleFacadeAccessTest {
         assertThatThrownBy(() -> facade.updateVisit(
                 new UpdateVisitDomainRequest(1L, "t", null, null, null, null, List.of()), "outro"))
                 .isInstanceOf(FarmNotFoundException.class);
-        assertThatThrownBy(() -> facade.uploadPhoto(1L,
-                new MockMultipartFile("file", "f.jpg", "image/jpeg", new byte[] { 1 }), null, "outro"))
+        assertThatThrownBy(() -> facade.uploadPhoto(1L, new byte[] { 1 }, null, "outro"))
                 .isInstanceOf(FarmNotFoundException.class);
         assertThatThrownBy(() -> facade.findById(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
         verifyNoInteractions(deleteVisitService, finalizeVisitService, updateVisitService, uploadVisitPhotoService);
