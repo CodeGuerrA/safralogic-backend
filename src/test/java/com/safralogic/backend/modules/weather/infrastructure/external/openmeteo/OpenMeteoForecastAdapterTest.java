@@ -1,0 +1,66 @@
+package com.safralogic.backend.modules.weather.infrastructure.external.openmeteo;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.anything;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+import com.safralogic.backend.modules.weather.domain.model.Coordinates;
+import com.safralogic.backend.modules.weather.domain.model.DailyForecast;
+import com.safralogic.backend.modules.weather.infrastructure.config.OpenMeteoProperties;
+
+/**
+ * Dado que o provedor não trouxe continua ausente: virar 0 km/h de vento ou 0% de umidade faria a avaliação
+ * concluir "sem deriva" sobre um dado que não existe. O servidor do provedor é um dublê local.
+ */
+class OpenMeteoForecastAdapterTest {
+
+    private static final String BODY = """
+            {"daily":{
+              "time":["2026-11-20","2026-11-21"],
+              "wind_speed_10m_max":[12.5,null],
+              "precipitation_sum":[1.2,0.0],
+              "precipitation_probability_max":[40],
+              "relative_humidity_2m_mean":[null,55.0],
+              "temperature_2m_max":[31.0,30.0],
+              "temperature_2m_min":[19.0,18.0]}}
+            """;
+
+    private OpenMeteoForecastAdapter adapterAnswering(String body) {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(anything()).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+        OpenMeteoProperties properties = new OpenMeteoProperties("https://provedor.test/v1/forecast",
+                "https://provedor.test/geo", 16, 5, 5);
+        return new OpenMeteoForecastAdapter(builder.build(), properties);
+    }
+
+    @Test
+    void missingValues_stayMissing_theyDoNotBecomeZero() {
+        Optional<DailyForecast> day = adapterAnswering(BODY)
+                .findDailyForecast(new Coordinates(-13.4, -56.0), LocalDate.of(2026, 11, 21));
+
+        assertThat(day).isPresent();
+        assertThat(day.get().maxWindSpeedKmh()).isNull();
+        assertThat(day.get().precipitationProbabilityPercent()).isNull();
+        assertThat(day.get().meanHumidityPercent()).isEqualTo(55.0);
+        assertThat(day.get().precipitationMm()).isEqualTo(0.0);
+    }
+
+    @Test
+    void presentValues_areKept_andNullHumidityOfTheFirstDayStaysMissing() {
+        Optional<DailyForecast> day = adapterAnswering(BODY)
+                .findDailyForecast(new Coordinates(-13.4, -56.0), LocalDate.of(2026, 11, 20));
+
+        assertThat(day.get().maxWindSpeedKmh()).isEqualTo(12.5);
+        assertThat(day.get().precipitationProbabilityPercent()).isEqualTo(40);
+        assertThat(day.get().meanHumidityPercent()).isNull();
+    }
+}

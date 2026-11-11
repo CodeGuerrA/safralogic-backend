@@ -102,17 +102,25 @@ public class OpenMeteoForecastAdapter implements WeatherForecastPort {
                 date,
                 valueAt(daily.windSpeedMax(), index),
                 valueAt(daily.precipitationSum(), index),
-                (int) valueAt(daily.precipitationProbabilityMax(), index),
+                intAt(daily.precipitationProbabilityMax(), index),
                 valueAt(daily.humidityMean(), index),
                 valueAt(daily.temperatureMax(), index),
                 valueAt(daily.temperatureMin(), index)));
     }
 
-    /** O Open-Meteo pode devolver null numa posição quando a variável falta no modelo. */
-    private double valueAt(List<? extends Number> values, int index) {
+    /**
+     * O Open-Meteo pode devolver null numa posição, ou uma lista mais curta, quando a variável falta no
+     * modelo. Ausente continua ausente (null): virar 0.0 faria "sem dado de vento" valer "vento 0 km/h".
+     */
+    private Double valueAt(List<? extends Number> values, int index) {
         if (values == null || index >= values.size() || values.get(index) == null) {
-            return 0.0;
+            return null;
         }
         return values.get(index).doubleValue();
+    }
+
+    private Integer intAt(List<? extends Number> values, int index) {
+        Double value = valueAt(values, index);
+        return value == null ? null : value.intValue();
     }
 }
