@@ -51,16 +51,18 @@ public class SaveUserOrchestrator {
             // Já traz código, mensagem e status próprios (409, 503...): repassa sem trocar por 500.
             // Sem mensagem nem pilha acima de DEBUG: o texto do erro pode trazer o e-mail da pessoa.
             log.error("Erro ao criar usuário: causa={}, codigo={}", e.getClass().getSimpleName(), e.getErrorCode());
-            log.debug("Detalhe do erro ao criar usuário", e);
             undoIdentityProviderCreation(identityProviderId, user, e);
+            // Depois da reversão: se ela falhou, o detalhe já sai com a falha anexada.
+            log.debug("Detalhe do erro ao criar usuário", e);
             throw e;
 
         } catch (Exception e) {
             // A causa fica de fora da exceção: o handler a registra em WARN com a pilha, e a mensagem do banco
             // ou do Keycloak pode trazer o e-mail ("Key (user_email)=(...)"). A pilha completa vai só em DEBUG.
             log.error("Erro ao criar usuário: causa={}", e.getClass().getSimpleName());
-            log.debug("Detalhe do erro ao criar usuário", e);
             undoIdentityProviderCreation(identityProviderId, user, e);
+            // Depois da reversão: se ela falhou, o detalhe já sai com a falha anexada.
+            log.debug("Detalhe do erro ao criar usuário", e);
 
             throw new UserBusinessException(
                     UserErrorCode.USER_CREATION_FAILED,
@@ -74,7 +76,8 @@ public class SaveUserOrchestrator {
         return savedUser;
     }
 
-    // Rollback que falha não pode esconder a causa original: ele é registrado e anexado como suprimido.
+    // Rollback que falha não pode esconder a causa original: ele é registrado em ERROR e anexado a ela como
+    // suprimido. A causa só segue adiante quando é BusinessException; nos outros casos fica no log de DEBUG.
     private void undoIdentityProviderCreation(String identityProviderId, User user, Exception cause) {
         if (identityProviderId == null) {
             return;
