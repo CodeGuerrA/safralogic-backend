@@ -21,12 +21,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
@@ -278,5 +280,22 @@ class GenerateSoilDiagnosisServiceTest {
 
         verify(saveService, never()).saveSmpLiming(any(), any(), any(), any());
         assertThat(diagnosis.pending()).anySatisfy(p -> assertThat(p).startsWith("Calagem:").contains("SMP"));
+    }
+
+    /* Uma calculadora que recusa os teores de uma camada (ex.: CTC zero) não derruba o diagnóstico das outras. */
+    @Test
+    void calculatorRefusingOneLayer_becomesPending_andTheOtherLayerStillGenerates() {
+        talhao("GO", "Soja", List.of(camada(11L, 0, 0, 20, ConsistencyStatus.OK),
+                camada(12L, 1, 20, 40, ConsistencyStatus.OK)));
+        when(saveService.saveCationBalance(eq(1L), any(), eq(CalculationOrigin.automatic(11L)), eq(USER)))
+                .thenThrow(new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
+                        "CTC igual a zero"));
+
+        SoilDiagnosis diagnosis = service.generate(14L, USER);
+
+        verify(saveService).saveFertilityIndices(eq(1L), any(), eq(CalculationOrigin.automatic(12L)), eq(USER));
+        verify(saveService).saveCationBalance(eq(1L), any(), eq(CalculationOrigin.automatic(12L)), eq(USER));
+        assertThat(diagnosis.pending()).anySatisfy(p -> assertThat(p).contains("0 a 20").contains("CTC igual a zero"));
+        assertThat(diagnosis.generated()).isNotEmpty();
     }
 }

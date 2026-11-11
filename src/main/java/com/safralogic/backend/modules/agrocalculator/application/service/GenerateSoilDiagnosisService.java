@@ -12,6 +12,7 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
@@ -109,19 +110,27 @@ public class GenerateSoilDiagnosisService {
         for (SoilAnalysisLayer layer : usable) {
             FieldContext context = contexts.computeIfAbsent(SampleField.of(report, layer, multiSample),
                     fieldId -> fieldContext(fieldId, userId));
-            SoilSample sample = sample(layer).orElseThrow();
-            CalculationOrigin origin = CalculationOrigin.automatic(layer.getId());
-            generated.add(saved(AgronomicMethod.SOIL_FERTILITY_INDICES, layer,
-                    saveService.saveFertilityIndices(context.fieldId(), sample, origin, userId)));
-            generated.add(saved(AgronomicMethod.CATION_BALANCE, layer,
-                    saveService.saveCationBalance(context.fieldId(), sample, origin, userId)));
-            if (isDepth(layer, 0, 20)) {
-                fieldsWithSurface.add(context.fieldId());
-                liming(context, layer, sample, userId, generated, pending);
-            }
-            if (isDepth(layer, 20, 40)) {
-                fieldsWithSubsurface.add(context.fieldId());
-                gypsum(context, layer, sample, userId, generated, pending);
+            try {
+                SoilSample sample = sample(layer).orElseThrow();
+                CalculationOrigin origin = CalculationOrigin.automatic(layer.getId());
+                generated.add(saved(AgronomicMethod.SOIL_FERTILITY_INDICES, layer,
+                        saveService.saveFertilityIndices(context.fieldId(), sample, origin, userId)));
+                generated.add(saved(AgronomicMethod.CATION_BALANCE, layer,
+                        saveService.saveCationBalance(context.fieldId(), sample, origin, userId)));
+                if (isDepth(layer, 0, 20)) {
+                    fieldsWithSurface.add(context.fieldId());
+                    liming(context, layer, sample, userId, generated, pending);
+                }
+                if (isDepth(layer, 20, 40)) {
+                    fieldsWithSubsurface.add(context.fieldId());
+                    gypsum(context, layer, sample, userId, generated, pending);
+                }
+            } catch (AgroCalculationBusinessException e) {
+                // Uma calculadora recusou os teores desta camada (ex.: CTC zero): as outras seguem.
+                // Só a exceção de negócio, lançada antes de qualquer gravação; erro de banco continua desfazendo tudo.
+                log.warn("Diagnóstico do laudo {}: camada {} recusada pela calculadora: {}", soilAnalysisId,
+                        layer.getId(), e.getMessage());
+                pending.add("A " + name(layer) + " teve um cálculo recusado: " + e.getMessage());
             }
         }
 
