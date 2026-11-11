@@ -45,3 +45,9 @@ Scripts de banco aplicados à mão. O projeto não usa Flyway (`ddl-auto=update`
 | `2026-11-sync-tombstones-purge.sql` | Apaga lápides de sincronização com mais de 180 dias, em lotes de 5.000. | À mão ou em cron do banco; repetir até `DELETE 0`. |
 
 Leia o cabeçalho de cada script antes de rodar: ele traz o motivo, o bloqueio esperado e a reversão.
+
+## docs/keycloak
+
+| Arquivo | O que faz | Quando rodar |
+|---|---|---|
+| `harden-existing-realm.sh` | Dá à conta de serviço do `safralogic-client` o papel `manage-users` (é com ela que o backend cria usuário e troca senha), liga a proteção de força bruta no login e define a política de senha. | Uma vez em cada Keycloak cujo realm foi criado antes de novembro de 2026, com a stack de pé e antes de subir o backend novo. Realm novo já nasce assim pelo `keycloak/realm-export.json`. Pode repetir. |
