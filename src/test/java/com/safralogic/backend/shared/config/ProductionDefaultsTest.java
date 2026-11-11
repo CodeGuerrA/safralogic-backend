@@ -44,6 +44,11 @@ class ProductionDefaultsTest {
     }
 
     @Test
+    void noOriginIsAllowedUntilSomeoneNamesIt() {
+        assertThat(PROPERTIES.getProperty("safralogic.cors.allowed-origins")).isEqualTo("${CORS_ALLOWED_ORIGINS:}");
+    }
+
+    @Test
     void healthDetailsAreNotShownToAnonymousCallers() {
         assertThat(PROPERTIES.getProperty("management.endpoint.health.show-details")).isEqualTo("when-authorized");
     }

@@ -1,5 +1,6 @@
 package com.safralogic.backend.shared.config.security;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -7,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -38,6 +40,7 @@ import lombok.RequiredArgsConstructor;
 public class SecurityConfig {
 
         private final RateLimitingFilter rateLimitingFilter;
+        private final Environment environment;
 
         @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}")
         private String jwkSetUri;
@@ -64,13 +67,7 @@ public class SecurityConfig {
                                 .authorizeHttpRequests(auth -> auth
                                                 // "O token atual é válido?" só responde com token: público, dizia sim a todos.
                                                 .requestMatchers(HttpMethod.GET, "/api/v1/auth/check").authenticated()
-                                                .requestMatchers(
-                                                                "/v3/api-docs/**",
-                                                                "/swagger-ui/**",
-                                                                "/swagger-ui.html",
-                                                                "/api/v1/auth/**",
-                                                                "/actuator/health")
-                                                .permitAll()
+                                                .requestMatchers(publicRoutes()).permitAll()
 
                                                 // Primeiro acesso: ainda não há token; a prova é a senha temporária
                                                 // (SEC-03). Criar conta NÃO é público: só DEV, no controller.
@@ -83,6 +80,15 @@ public class SecurityConfig {
                                                         jwt.decoder(jwtDecoder());
                                                 }));
                 return http.build();
+        }
+
+        /** O Swagger só é público quando está ligado (SWAGGER_ENABLED): a porta fecha junto com o recurso. */
+        private String[] publicRoutes() {
+                List<String> routes = new ArrayList<>(List.of("/api/v1/auth/**", "/actuator/health"));
+                if (environment.getProperty("springdoc.api-docs.enabled", Boolean.class, false)) {
+                        routes.addAll(List.of("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"));
+                }
+                return routes.toArray(String[]::new);
         }
 
         /**
