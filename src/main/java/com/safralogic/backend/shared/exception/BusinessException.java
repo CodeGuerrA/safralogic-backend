@@ -1,8 +1,5 @@
 package com.safralogic.backend.shared.exception;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import org.springframework.http.HttpStatus;
 
 import lombok.Getter;
@@ -17,7 +14,6 @@ public abstract class BusinessException extends RuntimeException {
 
     private final String errorCode;
     private final HttpStatus httpStatus;
-    private final Map<String, Object> metadata = new HashMap<>();
 
     protected BusinessException(String errorCode, String message, HttpStatus httpStatus) {
         super(message);
@@ -34,11 +30,5 @@ public abstract class BusinessException extends RuntimeException {
     /** Código estável para o app decidir sem ler texto; nulo na maioria das exceções (e então fora do corpo). */
     public String getPublicCode() {
         return null;
-    }
-
-    public void addMetadata(String key, Object value) {
-        if (value != null) {
-            metadata.put(key, value);
-        }
     }
 }

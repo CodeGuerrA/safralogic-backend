@@ -15,7 +15,6 @@ import lombok.Getter;
 @Getter
 public class OperationBusinessException extends BusinessException {
 
-    private static final String METADATA_OPERATION_ID = "operationId";
     private final OperationErrorCode operationErrorCode;
     private final Long operationId;
 
@@ -41,9 +40,6 @@ public class OperationBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.operationErrorCode = errorCode;
         this.operationId = operationId;
-        if (operationId != null) {
-            addMetadata(METADATA_OPERATION_ID, operationId);
-        }
     }
 
     /**
@@ -58,8 +54,5 @@ public class OperationBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.operationErrorCode = errorCode;
         this.operationId = operationId;
-        if (operationId != null) {
-            addMetadata(METADATA_OPERATION_ID, operationId);
-        }
     }
 }

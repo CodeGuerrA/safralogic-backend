@@ -14,7 +14,6 @@ import lombok.Getter;
 @Getter
 public class AgriLibraryNotFoundException extends BusinessException {
 
-    private static final String METADATA_ITEM_ID = "agriLibraryItemId";
     private final AgriLibraryErrorCode operationErrorCode;
     private final Long agriLibraryItemId;
 
@@ -36,8 +35,5 @@ public class AgriLibraryNotFoundException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.operationErrorCode = errorCode;
         this.agriLibraryItemId = itemId;
-        if (itemId != null) {
-            addMetadata(METADATA_ITEM_ID, itemId);
-        }
     }
 }

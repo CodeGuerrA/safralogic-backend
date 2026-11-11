@@ -13,7 +13,6 @@ import lombok.Getter;
 @Getter
 public class FarmNotFoundException extends BusinessException {
 
-    private static final String METADATA_FARM_ID = "identifier";
     private final FarmErrorCode farmErrorCode;
     private final Long identifier;
 
@@ -36,6 +35,5 @@ public class FarmNotFoundException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.farmErrorCode = errorCode;
         this.identifier = identifier;
-        addMetadata(METADATA_FARM_ID, identifier);
     }
 }

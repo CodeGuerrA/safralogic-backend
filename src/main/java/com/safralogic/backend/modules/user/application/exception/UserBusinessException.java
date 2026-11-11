@@ -15,7 +15,6 @@ import lombok.Getter;
 @Getter
 public class UserBusinessException extends BusinessException {
 
-    private static final String METADATA_IDENTIFIER = "identifier";
     private final UserErrorCode userErrorCode;
     private final String identifier;
 
@@ -49,8 +48,6 @@ public class UserBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
         this.identifier = identifier;
-        if (identifier != null)
-            addMetadata(METADATA_IDENTIFIER, identifier);
     }
 
     /**
@@ -65,7 +62,5 @@ public class UserBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.userErrorCode = errorCode;
         this.identifier = identifier;
-        if (identifier != null)
-            addMetadata(METADATA_IDENTIFIER, identifier);
     }
 }

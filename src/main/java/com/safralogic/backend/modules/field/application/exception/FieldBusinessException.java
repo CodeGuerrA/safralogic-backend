@@ -15,7 +15,6 @@ import lombok.Getter;
 @Getter
 public class FieldBusinessException extends BusinessException {
 
-    private static final String METADATA_FIELD_ID = "fieldId";
     private final FieldErrorCode fieldErrorCode;
     private final Long fieldId;
 
@@ -38,9 +37,6 @@ public class FieldBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.fieldErrorCode = errorCode;
         this.fieldId = fieldId;
-        if (fieldId != null) {
-            addMetadata(METADATA_FIELD_ID, fieldId);
-        }
     }
 
     /**
@@ -55,8 +51,5 @@ public class FieldBusinessException extends BusinessException {
         super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.fieldErrorCode = errorCode;
         this.fieldId = fieldId;
-        if (fieldId != null) {
-            addMetadata(METADATA_FIELD_ID, fieldId);
-        }
     }
 }
