@@ -38,8 +38,8 @@ public record UpdateProducerRequest(
          */
         @AssertTrue(message = "Informe CPF ou CNPJ, não ambos")
         public boolean isDocumentValid() {
-                boolean temCpf = cpf != null && !cpf.isBlank();
-                boolean temCnpj = cnpj != null && !cnpj.isBlank();
-                return !(temCpf && temCnpj);
+                boolean hasCpf = cpf != null && !cpf.isBlank();
+                boolean hasCnpj = cnpj != null && !cnpj.isBlank();
+                return !(hasCpf && hasCnpj);
         }
 }
