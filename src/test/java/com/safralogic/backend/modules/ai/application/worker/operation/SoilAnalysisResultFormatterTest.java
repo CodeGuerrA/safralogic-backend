@@ -64,4 +64,24 @@ class SoilAnalysisResultFormatterTest {
         .hasMessageNotContaining("api.interna")
         .hasRootCause(thirdParty);
   }
+
+  @Test
+  void modelFailureIsLoggedWithItsCause() {
+    IllegalStateException thirdParty = new IllegalStateException("cota do modelo esgotada");
+    CapturingChatModel failing = new CapturingChatModel() {
+      @Override
+      public Flux<ChatResponse> stream(Prompt prompt) {
+        return Flux.error(thirdParty);
+      }
+    };
+
+    try (CapturedLogs logs = new CapturedLogs()) {
+      assertThatThrownBy(() -> formatterOver(failing).normalizeStream("{\"campos\":{}}").collectList().block())
+          .isInstanceOf(AiIntegrationException.class);
+
+      assertThat(logs.errors()).singleElement()
+          .satisfies(event -> assertThat(event.getThrowableProxy().getMessage())
+              .isEqualTo("cota do modelo esgotada"));
+    }
+  }
 }

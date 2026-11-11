@@ -14,9 +14,11 @@ import org.springframework.util.MimeType;
 import com.safralogic.backend.modules.ai.application.exception.AiIntegrationException;
 import com.safralogic.backend.modules.ai.application.worker.operation.SoilAnalysisResultFormatter;
 
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+@Slf4j
 @Component
 public class OcrWorker {
 
@@ -91,6 +93,10 @@ public class OcrWorker {
         .stream()
         .content()
         .collect(Collectors.joining())
+        // O usuário recebe a frase fixa; a falha de verdade (cota, 5xx, tempo esgotado) fica aqui, no log.
+        .doOnError(
+            e -> !(e instanceof AiIntegrationException),
+            e -> log.error("Falha do modelo na extração do documento", e))
         .onErrorMap(
             e -> !(e instanceof AiIntegrationException),
             e -> new AiIntegrationException("Falha na extração dos dados do documento. Tente novamente em instantes.", e));

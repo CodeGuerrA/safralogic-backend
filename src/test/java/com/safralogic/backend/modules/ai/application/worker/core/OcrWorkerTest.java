@@ -17,6 +17,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 
 import com.safralogic.backend.modules.ai.application.exception.AiIntegrationException;
+import com.safralogic.backend.modules.ai.application.worker.operation.CapturedLogs;
 import com.safralogic.backend.modules.ai.application.worker.operation.CapturingChatModel;
 import com.safralogic.backend.modules.ai.application.worker.operation.SoilAnalysisResultFormatter;
 
@@ -102,6 +103,27 @@ class OcrWorkerTest {
                 .hasMessageContaining("Nenhum dado extraído");
 
         verifyNoInteractions(formatter);
+    }
+
+    /* A frase fixa vai para o usuário; o que o modelo respondeu de verdade precisa ficar no log para o suporte. */
+    @Test
+    void modelFailure_isLoggedWithItsCause() {
+        IllegalStateException thirdParty = new IllegalStateException("cota do modelo esgotada");
+        CapturingChatModel failing = new CapturingChatModel() {
+            @Override
+            public Flux<ChatResponse> stream(Prompt prompt) {
+                return Flux.error(thirdParty);
+            }
+        };
+
+        try (CapturedLogs logs = new CapturedLogs()) {
+            assertThatThrownBy(() -> run(workerOver(failing), PDF_BASE64, "application/pdf"))
+                    .isInstanceOf(AiIntegrationException.class);
+
+            assertThat(logs.errors()).singleElement()
+                    .satisfies(event -> assertThat(event.getThrowableProxy().getMessage())
+                            .isEqualTo("cota do modelo esgotada"));
+        }
     }
 
     @Test
