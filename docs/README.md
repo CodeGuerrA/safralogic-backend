@@ -42,7 +42,7 @@ Scripts de banco aplicados à mão. O projeto não usa Flyway (`ddl-auto=update`
 | `2026-11-report-status.sql` | Bloco 1: colunas de situação do relatório em segundo plano. Bloco 2: índice do feed com a nova expressão. | Bloco 1 antes ou junto do deploy; bloco 2 depois do backend novo no ar, um comando por vez, fora de transação. |
 | `2026-11-sync-backfill-created-at.sql` | Preenche `created_at` das operações e camadas de laudo antigas. | Uma vez, depois do deploy que cria as colunas. Idempotente. |
 | `2026-11-sync-feed-indexes.sql` | Cria os índices do feed de sincronização (`CONCURRENTLY`). | Um comando por vez, fora de transação. Idempotente. |
-| `2026-11-sync-tombstones-purge.sql` | Apaga lápides de sincronização com mais de 180 dias, em lotes de 5.000. | À mão ou em cron do banco; repetir até `DELETE 0`. |
+| `2026-11-sync-tombstones-purge.sql` | Apaga lápides de sincronização com mais de 180 dias, em lotes de 5.000. | Reserva: a aplicação já limpa todo dia às 3h30 (`SyncTombstonePurgeJob`). À mão só se a rotina ficou parada; repetir até `DELETE 0`. |
 
 Leia o cabeçalho de cada script antes de rodar: ele traz o motivo, o bloqueio esperado e a reversão.
 
