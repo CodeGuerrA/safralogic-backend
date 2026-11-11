@@ -19,6 +19,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilRepor
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedValue;
 import com.safralogic.backend.modules.soilanalysis.application.event.SoilAnalysisExtractedEvent;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExchangeableCation;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
@@ -39,7 +40,6 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtract
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChecker;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
-import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
 import com.safralogic.backend.shared.util.BrazilDateTime;
 
 import lombok.RequiredArgsConstructor;
@@ -90,7 +90,7 @@ public class ExtractSoilAnalysisService {
             byte[] pdf = lerPdf(analise.getObjectKey());
             ExtractedSoilReport laudo = extractionPort.extract(pdf);
 
-            List<SoilAnalysisLayerJpaEntity> camadas = new ArrayList<>();
+            List<SoilAnalysisLayer> camadas = new ArrayList<>();
             for (int i = 0; i < laudo.layers().size(); i++) {
                 camadas.add(converterCamada(soilAnalysisId, laudo.layers().get(i), i));
             }
@@ -149,9 +149,9 @@ public class ExtractSoilAnalysisService {
      * Métricas e alerta de qualidade por laboratório (EXT-10). A janela vem do banco,
      * já com esta leitura gravada, para sobreviver a reinício e deploy.
      */
-    private void observarLeitura(String labName, List<SoilAnalysisLayerJpaEntity> camadas, Duration duracao) {
+    private void observarLeitura(String labName, List<SoilAnalysisLayer> camadas, Duration duracao) {
         observar(() -> metrics.recordSuccess(labName, ocrModel,
-                camadas.stream().map(SoilAnalysisLayerJpaEntity::getConsistencyStatus).toList(), duracao));
+                camadas.stream().map(SoilAnalysisLayer::getConsistencyStatus).toList(), duracao));
         observar(() -> {
             LabDivergenceWindow janela = LabDivergenceWindow.of(
                     quality.recentDivergence(labName, LabDivergenceWindow.SIZE));
@@ -182,7 +182,7 @@ public class ExtractSoilAnalysisService {
         return objectMapper.writeValueAsString(laudo);
     }
 
-    private SoilAnalysisLayerJpaEntity converterCamada(Long analiseId, ExtractedLayer camada, int ordem) {
+    private SoilAnalysisLayer converterCamada(Long analiseId, ExtractedLayer camada, int ordem) {
         BigDecimal calcio = emCmolc(camada.calcium(), ExchangeableCation.CALCIUM);
         BigDecimal magnesio = emCmolc(camada.magnesium(), ExchangeableCation.MAGNESIUM);
         BigDecimal potassio = emCmolc(camada.potassium(), ExchangeableCation.POTASSIUM);
@@ -214,7 +214,7 @@ public class ExtractSoilAnalysisService {
                         camada.declaredBaseSaturation(), camada.declaredAluminumSaturation()));
         List<OutOfRangeValue> foraDaFaixa = rangeChecker.check(camada);
 
-        return SoilAnalysisLayerJpaEntity.builder()
+        return SoilAnalysisLayer.builder()
                 .soilAnalysisId(analiseId)
                 .rowIndex(ordem)
                 .sampleLabel(camada.sampleLabel())
@@ -250,6 +250,9 @@ public class ExtractSoilAnalysisService {
                 .indexChecks(reconciliation.checks())
                 .outOfRangeValues(foraDaFaixa)
                 .readings(leituras)
+                // Nulos, como a camada nunca revisada era gravada: o mapa vazio do domínio viraria "{}" no banco.
+                .editedFields(null)
+                .originalReadings(null)
                 .build();
     }
 

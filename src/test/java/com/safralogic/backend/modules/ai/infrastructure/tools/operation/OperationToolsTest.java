@@ -21,8 +21,7 @@ import org.springframework.ai.chat.model.ToolContext;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOperationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.operation.application.service.ListScheduledOperationsService;
-import com.safralogic.backend.modules.operation.application.service.RescheduleOperationService;
+import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 
 /**
@@ -35,9 +34,7 @@ class OperationToolsTest {
     @Mock
     private ToolCallEventBus toolCallEventBus;
     @Mock
-    private ListScheduledOperationsService listScheduledOperationsService;
-    @Mock
-    private RescheduleOperationService rescheduleService;
+    private OperationModuleFacade operationFacade;
 
     @InjectMocks
     private OperationTools tools;
@@ -49,12 +46,12 @@ class OperationToolsTest {
     @Test
     void listScheduledOperations_usesTheUserFromTheContext() {
         List<OperationResponseDetails> expected = List.of();
-        when(listScheduledOperationsService.execute("kc-dono")).thenReturn(expected);
+        when(operationFacade.listScheduled("kc-dono")).thenReturn(expected);
 
         List<OperationResponseDetails> result = tools.listScheduledOperations(contextOf("kc-dono"));
 
         assertThat(result).isSameAs(expected);
-        verify(listScheduledOperationsService).execute("kc-dono");
+        verify(operationFacade).listScheduled("kc-dono");
     }
 
     @Test
@@ -64,7 +61,7 @@ class OperationToolsTest {
         assertThatThrownBy(() -> tools.listScheduledOperations(withoutUser))
                 .isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(listScheduledOperationsService);
+        verifyNoInteractions(operationFacade);
     }
 
     @Test
@@ -73,7 +70,7 @@ class OperationToolsTest {
 
         String message = tools.rescheduleOperation(request, contextOf("kc-dono"));
 
-        verify(rescheduleService).execute("kc-dono", 7L, LocalDate.of(2026, 10, 1), LocalTime.of(8, 30));
+        verify(operationFacade).rescheduleOperation(7L, "kc-dono", LocalDate.of(2026, 10, 1), LocalTime.of(8, 30));
         assertThat(message).contains("sucesso");
     }
 
@@ -84,6 +81,6 @@ class OperationToolsTest {
         assertThatThrownBy(() -> tools.rescheduleOperation(request, new ToolContext(Map.of("requestId", "req-1"))))
                 .isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(rescheduleService);
+        verifyNoInteractions(operationFacade);
     }
 }

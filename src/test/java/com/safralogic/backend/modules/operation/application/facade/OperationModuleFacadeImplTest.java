@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +25,9 @@ import org.springframework.data.domain.Pageable;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.operation.application.service.CreateOperationService;
+import com.safralogic.backend.modules.operation.application.service.FindOperationsByFieldNameService;
+import com.safralogic.backend.modules.operation.application.service.FindPendingOperationsByFieldNameService;
+import com.safralogic.backend.modules.operation.application.service.ListScheduledOperationsService;
 import com.safralogic.backend.modules.operation.application.service.ListOperationService;
 import com.safralogic.backend.modules.operation.application.service.ListOperationsByCycleService;
 import com.safralogic.backend.modules.operation.application.service.OperationAccessGuard;
@@ -46,6 +50,9 @@ class OperationModuleFacadeImplTest {
     @Mock private ListOperationService listService;
     @Mock private ListOperationsByCycleService listOperationsByCycleService;
     @Mock private UpdateOperationService updateService;
+    @Mock private FindOperationsByFieldNameService findByFieldNameService;
+    @Mock private FindPendingOperationsByFieldNameService findPendingByFieldNameService;
+    @Mock private ListScheduledOperationsService listScheduledService;
 
     @InjectMocks private OperationModuleFacadeImpl facade;
 
@@ -120,5 +127,21 @@ class OperationModuleFacadeImplTest {
         facade.listByCycle(3L, PAGE, OTHER_USER);
 
         verify(guard).requireOwnedCycle(3L, OTHER_USER);
+    }
+
+    /* Buscas do assistente por nome: sempre com o usuário do token, que o serviço usa para filtrar. */
+    @Test
+    void searchesByName_passTheUserToTheServices() {
+        when(findByFieldNameService.execute("Talhão 1", "user-a")).thenReturn(List.of());
+        when(findPendingByFieldNameService.execute("Talhão 1", "user-a")).thenReturn(List.of());
+        when(listScheduledService.execute("user-a")).thenReturn(List.of());
+
+        facade.listByFieldName("Talhão 1", "user-a");
+        facade.listPendingByFieldName("Talhão 1", "user-a");
+        facade.listScheduled("user-a");
+
+        verify(findByFieldNameService).execute("Talhão 1", "user-a");
+        verify(findPendingByFieldNameService).execute("Talhão 1", "user-a");
+        verify(listScheduledService).execute("user-a");
     }
 }

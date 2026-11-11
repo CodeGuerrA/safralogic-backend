@@ -5,12 +5,15 @@ import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.content.Media;
+import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeType;
 
 import java.util.List;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
@@ -74,10 +77,33 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
             // é o que funciona quando a estrutura do PDF não é aceita nem depois de
             // normalizada. Resposta fora do contrato já foi retentada no próprio PDF
             // pelo SoilReportOutputValidationAdvisor; chega aqui só se não corrigiu.
+            // Só esses dois motivos trocam de caminho: limite de taxa, chave inválida,
+            // timeout ou API fora do ar não melhoram por imagem e custariam uma segunda
+            // leitura paga à toa.
+            if (!arquivoRecusadoOuIlegivel(falhaNoPdf)) {
+                throw falhaNoPdf;
+            }
             log.warn("Leitura como PDF falhou ({}); caindo para imagem por página",
                     falhaNoPdf.getMessage());
             return lerComoImagens(normalizado).withPromptVersion(SoilReportExtractionPrompt.VERSION);
         }
+    }
+
+    /**
+     * A leitura em PDF falhou por causa do arquivo: a API devolveu 400 (requisição inválida, é como ela
+     * recusa um PDF) ou a resposta seguiu fora do contrato depois das retentativas (falha de parse).
+     * O Spring AI classifica todo 4xx como NonTransientAiException com a mensagem "<status> - <corpo>".
+     */
+    private static boolean arquivoRecusadoOuIlegivel(RuntimeException falha) {
+        for (Throwable causa = falha; causa != null; causa = causa.getCause() == causa ? null : causa.getCause()) {
+            if (causa instanceof JsonProcessingException) {
+                return true;
+            }
+            if (causa instanceof NonTransientAiException && String.valueOf(causa.getMessage()).startsWith("400")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private ExtractedSoilReport lerComoPdf(byte[] pdfBytes) {

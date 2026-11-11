@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.domain.service;
 
+import com.safralogic.backend.modules.agrocalculator.infrastructure.adapter.SoilSampleCationComplexCalculator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -25,7 +26,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReconciliat
  */
 class LayerReconcilerTest {
 
-    private final LayerReconciler reconciler = new LayerReconciler();
+    private final LayerReconciler reconciler = new LayerReconciler(new SoilSampleCationComplexCalculator());
 
     private static BigDecimal d(String value) {
         return value == null ? null : new BigDecimal(value);

@@ -23,8 +23,11 @@ public class AgroApiClient {
     private final AgroApiProperties props;
     private final RestClient restClient;
 
-    private String cachedToken;
-    private long tokenExpiresAt;
+    /** Token e validade juntos num objeto imutável: quem lê nunca vê um token com a validade de outro. */
+    private record CachedToken(String value, long expiresAt) {
+    }
+
+    private volatile CachedToken cached;
 
     /** restClient: o cliente da Embrapa, com prazo (AiConfig.restClient). */
     @Autowired
@@ -33,16 +36,24 @@ public class AgroApiClient {
         this.restClient = restClient;
     }
 
-    // Test helper to inject token
-    void injectTokenForTest(String token, long expiresAt) {
-        this.cachedToken = token;
-        this.tokenExpiresAt = expiresAt;
+    public String getValidToken() {
+        CachedToken current = cached;
+        if (isUsable(current)) {
+            return current.value();
+        }
+        return renewToken();
     }
 
-    public String getValidToken() {
-        long nowSeconds = Instant.now().getEpochSecond();
-        if (cachedToken != null && tokenExpiresAt > nowSeconds + TOKEN_EXPIRY_MARGIN_SECONDS) {
-            return cachedToken;
+    private static boolean isUsable(CachedToken token) {
+        return token != null
+                && token.expiresAt() > Instant.now().getEpochSecond() + TOKEN_EXPIRY_MARGIN_SECONDS;
+    }
+
+    /** Uma renovação por vez: as demais threads esperam e reaproveitam o token que a primeira buscou. */
+    private synchronized String renewToken() {
+        CachedToken current = cached;
+        if (isUsable(current)) {
+            return current.value();
         }
         return fetchNewToken();
     }
@@ -67,10 +78,9 @@ public class AgroApiClient {
                 throw new AiIntegrationException("Token OAuth2 da AgroAPI retornou vazio");
             }
 
-            this.cachedToken = token.accessToken();
-            this.tokenExpiresAt = Instant.now().getEpochSecond() + token.expiresIn();
+            this.cached = new CachedToken(token.accessToken(), Instant.now().getEpochSecond() + token.expiresIn());
             log.debug("AgroAPI token renovado, expira em {}s", token.expiresIn());
-            return this.cachedToken;
+            return token.accessToken();
         } catch (AiIntegrationException e) {
             throw e;
         } catch (Exception e) {

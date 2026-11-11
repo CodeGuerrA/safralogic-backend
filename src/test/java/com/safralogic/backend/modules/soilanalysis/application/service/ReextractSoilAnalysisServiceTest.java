@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -10,7 +11,6 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
@@ -44,6 +44,7 @@ class ReextractSoilAnalysisServiceTest {
     private void reportWithStatus(ExtractionStatus status) {
         when(guard.requireOwned(1L, "agronomo-1"))
                 .thenReturn(SoilAnalysis.builder().id(1L).fieldId(7L).extractionStatus(status).build());
+        lenient().when(savePort.claimForExtraction(1L)).thenReturn(true);
     }
 
     @Test
@@ -91,11 +92,25 @@ class ReextractSoilAnalysisServiceTest {
         verifyQueuedAsPending();
     }
 
-    /* A releitura não roda dentro da requisição: marca PENDING e publica o evento do pool do upload. */
+    /* Dois cliques no mesmo instante: ambos passam na leitura do status, só um ganha a marcação. */
+    @Test
+    void losingTheClaim_isAConflict_andNothingIsPublished() {
+        reportWithStatus(ExtractionStatus.EXTRACTED);
+        when(savePort.claimForExtraction(1L)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.execute(1L, false, "agronomo-1"))
+                .isInstanceOfSatisfying(SoilAnalysisBusinessException.class, e -> {
+                    assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(e.getSoilAnalysisErrorCode())
+                            .isEqualTo(SoilAnalysisErrorCode.SOIL_ANALYSIS_EXTRACTION_IN_PROGRESS);
+                });
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
+    }
+
+    /* A releitura não roda dentro da requisição: marca PENDING (condicional) e publica o evento do pool do upload. */
     private void verifyQueuedAsPending() {
-        ArgumentCaptor<SoilAnalysis> saved = ArgumentCaptor.forClass(SoilAnalysis.class);
-        verify(savePort).save(saved.capture());
-        assertThat(saved.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.PENDING);
+        verify(savePort).claimForExtraction(1L);
+        verify(savePort, never()).save(any());
         verify(eventPublisher).publishEvent(new SoilAnalysisUploadedEvent(1L, "agronomo-1"));
     }
 }

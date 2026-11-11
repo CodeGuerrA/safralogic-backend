@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.agrocalculator.application.service.InterpretSoilLayerService.LayerAnalysis;
-import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CroppingOrder;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.FieldCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretationUnit;
@@ -51,7 +50,7 @@ public class RecommendFertilizationService {
                 || layer.getOrganicMatterUnit() == null
                 ? null
                 : OrganicMatterConversion.convert(layer.getOrganicMatter(),
-                        InterpretationUnit.valueOf(layer.getOrganicMatterUnit().name()), InterpretationUnit.PERCENT,
+                        SoilAnalysisEnumMapping.organicMatterUnit(layer.getOrganicMatterUnit()), InterpretationUnit.PERCENT,
                         assumptions);
         FertilizationRecommendation recommendation = recommender.recommend(new FertilizationRequest(analysis.region(),
                 crop, input.expectedYield(), analysis.interpretation(),
@@ -68,11 +67,6 @@ public class RecommendFertilizationService {
 
     /** CTC a pH 7 (T) da camada, para a corretiva de K do Cerrado; nula quando falta teor. */
     private static BigDecimal totalCec(SoilAnalysisLayer layer) {
-        if (layer.getCalcium() == null || layer.getMagnesium() == null || layer.getPotassium() == null
-                || layer.getPotentialAcidity() == null) {
-            return null;
-        }
-        return new SoilSample(layer.getCalcium(), layer.getMagnesium(), layer.getPotassium(), layer.getSodium(),
-                layer.getAluminum(), layer.getPotentialAcidity(), CationUnit.CMOLC_DM3).totalCec();
+        return SoilAnalysisEnumMapping.cmolcSample(layer).map(SoilSample::totalCec).orElse(null);
     }
 }

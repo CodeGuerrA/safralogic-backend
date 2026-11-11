@@ -7,6 +7,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
@@ -74,7 +75,7 @@ public class SoilAnalysisWorker {
   private final ToolCallEventBus toolCallEventBus;
 
   public SoilAnalysisWorker(
-      @Qualifier("toolsAgent") ChatClient toolsAgent,
+      @Qualifier("soilAnalysisAgent") ChatClient toolsAgent,
       ToolCallEventBus toolCallEventBus) {
     this.toolsAgent = toolsAgent;
     this.toolCallEventBus = toolCallEventBus;
@@ -94,7 +95,7 @@ public class SoilAnalysisWorker {
         .stream()
         .content()
         .doFinally(sig -> toolCallEventBus.complete(requestId))
-        .onErrorResume(e -> Flux.just("Erro ao consultar análises de solo: " + e.getMessage()));
+        .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao consultar análises de solo", e)));
 
     return Flux.merge(toolEvents.asFlux(), textStream);
   }

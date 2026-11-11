@@ -90,4 +90,9 @@ public class SoilAnalysisLayer {
     /** Datas de gravação, preenchidas pela persistência; nulas em camada antiga ainda sem preenchimento. */
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    /** A camada é a de {@code fromCm} a {@code toCm} (ex.: 0-20 e 20-40, as que a calagem e o gesso usam). */
+    public boolean isDepth(int fromCm, int toCm) {
+        return Integer.valueOf(fromCm).equals(depthFromCm) && Integer.valueOf(toCm).equals(depthToCm);
+    }
 }

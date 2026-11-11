@@ -5,15 +5,14 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.List;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
-import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
-import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReconciledIndex;
+import com.safralogic.backend.modules.soilanalysis.domain.model.CationComplex;
 import com.safralogic.backend.modules.soilanalysis.domain.model.DeclaredIndices;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReconciliation;
+import com.safralogic.backend.modules.soilanalysis.domain.port.CationComplexCalculator;
 
 /**
  * Reconfere os índices que o laudo imprime contra os recalculados a partir
@@ -21,9 +20,10 @@ import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReconciliat
  * errada), que erra por ordem de grandeza; divergência não bloqueia a
  * gravação, só marca a camada.
  *
- * As fórmulas vêm do SoilSample, a mesma fonte da calculadora (Manual de
- * Métodos de Análise de Solo, Embrapa, 3. ed., 2017: S = Ca + Mg + Na + K no
- * cap. 6.2.2 e m = 100·Al/(S + Al) no cap. 7.2), e são usadas em precisão
+ * As fórmulas vêm do CationComplexCalculator, que a calculadora implementa
+ * sobre o SoilSample (Manual de Métodos de Análise de Solo, Embrapa, 3. ed.,
+ * 2017: S = Ca + Mg + Na + K no cap. 6.2.2 e m = 100·Al/(S + Al) no cap. 7.2),
+ * e são usadas em precisão
  * plena: comparar valor arredondado contra o arredondado do laudo zeraria a
  * divergência e esconderia a diferença real.
  *
@@ -59,40 +59,22 @@ public class LayerReconciler {
     private static final int VALUE_SCALE = 2;
     private static final int DIVERGENCE_SCALE = 3;
 
+    private final CationComplexCalculator calculator;
+
+    public LayerReconciler(CationComplexCalculator calculator) {
+        this.calculator = calculator;
+    }
+
     public LayerReconciliation reconcile(LayerContents contents, DeclaredIndices declared) {
-        SoilSample sample = toSample(contents);
+        CationComplex sample = calculator.calculate(contents).orElse(null);
         return LayerReconciliation.of(List.of(
                 relativeCheck(ReconciledIndex.SUM_OF_BASES,
                         sample == null ? null : sample.sumOfBases(), declared.sumOfBases()),
                 relativeCheck(ReconciledIndex.TOTAL_CEC,
                         sample == null ? null : sample.totalCec(), declared.totalCec()),
                 relativeCheck(ReconciledIndex.BASE_SATURATION,
-                        baseSaturation(sample), declared.baseSaturation()),
+                        sample == null ? null : sample.baseSaturation(), declared.baseSaturation()),
                 aluminumSaturationCheck(sample, contents, declared.aluminumSaturation())));
-    }
-
-    /**
-     * O SoilSample exige Ca, Mg, K e H+Al e rejeita teor negativo. Laudo
-     * incompleto ou lido com sinal errado não é recalculável: vira NOT_POSSIBLE
-     * em vez de derrubar a camada.
-     */
-    private static SoilSample toSample(LayerContents contents) {
-        if (contents.calcium() == null || contents.magnesium() == null
-                || contents.potassium() == null || contents.potentialAcidity() == null) {
-            return null;
-        }
-        try {
-            return new SoilSample(contents.calcium(), contents.magnesium(), contents.potassium(),
-                    contents.sodium(), contents.aluminum(), contents.potentialAcidity(),
-                    CationUnit.CMOLC_DM3);
-        } catch (AgroCalculationBusinessException e) {
-            return null;
-        }
-    }
-
-    /** V% é indefinido com T zero; o SoilSample lança nesse caso. */
-    private static BigDecimal baseSaturation(SoilSample sample) {
-        return sample == null || sample.totalCec().signum() == 0 ? null : sample.baseSaturation();
     }
 
     private static IndexCheck relativeCheck(ReconciledIndex index, BigDecimal calculated,
@@ -107,7 +89,7 @@ public class LayerReconciler {
         return new IndexCheck(index, rounded(calculated), declared, asPercent(ratio), status);
     }
 
-    private static IndexCheck aluminumSaturationCheck(SoilSample sample, LayerContents contents,
+    private static IndexCheck aluminumSaturationCheck(CationComplex sample, LayerContents contents,
             BigDecimal declared) {
         BigDecimal calculated = sample == null ? null : sample.aluminumSaturation();
         if (calculated == null || declared == null) {
@@ -128,7 +110,7 @@ public class LayerReconciler {
     }
 
     /** Quanto o m% pode variar, em pontos percentuais, só pelo arredondamento impresso. */
-    private static BigDecimal roundingBound(SoilSample sample, LayerContents contents) {
+    private static BigDecimal roundingBound(CationComplex sample, LayerContents contents) {
         BigDecimal sumOfBases = sample.sumOfBases();
         BigDecimal aluminum = contents.aluminum();
         BigDecimal effectiveCec = sample.effectiveCec();

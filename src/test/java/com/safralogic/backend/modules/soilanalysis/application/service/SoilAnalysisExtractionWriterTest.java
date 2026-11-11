@@ -30,7 +30,11 @@ import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.Soi
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.adapter.SoilAnalysisPersistenceAdapter;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisJpaEntity;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.entity.SoilAnalysisLayerJpaEntity;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.adapter.SoilAnalysisLayerPersistenceAdapter;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisLayerPersistenceMapperImpl;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisPersistenceMapperImpl;
+import com.safralogic.backend.shared.sync.IfMatchPrecondition;
+import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 
 /**
  * Reprocessar um laudo já lido troca as camadas: apagar as antigas exige
@@ -45,11 +49,13 @@ import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.map
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:extraction-writer;DB_CLOSE_DELAY=-1;"
         + "INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON")
 @Import({ SoilAnalysisExtractionWriter.class, SoilAnalysisPersistenceAdapter.class,
-        SoilAnalysisPersistenceMapperImpl.class })
+        SoilAnalysisPersistenceMapperImpl.class, SoilAnalysisLayerPersistenceAdapter.class,
+        SoilAnalysisLayerPersistenceMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SoilAnalysisExtractionWriterTest {
 
-    @MockitoBean private SyncDeletionRecorder syncDeletions; // a lápide tem teste próprio, no Postgres
+    @MockitoBean private SyncDeletionRecorder syncDeletions;
+    @MockitoBean private IfMatchPrecondition ifMatch; // a lápide tem teste próprio, no Postgres
     @Autowired private SoilAnalysisExtractionWriter writer;
     @Autowired private SoilAnalysisRepository analysisRepository;
     @Autowired private SoilAnalysisLayerRepository layerRepository;
@@ -79,13 +85,22 @@ class SoilAnalysisExtractionWriterTest {
                 .build();
     }
 
+    private SoilAnalysisLayer domainLayer(BigDecimal potassium) {
+        return SoilAnalysisLayer.builder()
+                .soilAnalysisId(analysisId).rowIndex(0).depthFromCm(0).depthToCm(20)
+                .potassium(potassium)
+                .readings(Map.of(EditableLayerField.POTASSIUM,
+                        new LayerReading(new BigDecimal("78"), LayerReadingUnit.MG_DM3)))
+                .build();
+    }
+
     @Test
     void rereading_replacesTheLayersAndMarksTheReportExtracted() {
         SoilAnalysis reviewed = SoilAnalysis.builder().id(analysisId).fieldId(1L).fileName("laudo.pdf")
                 .objectKey(analysisRepository.findById(analysisId).orElseThrow().getObjectKey())
                 .extractionStatus(ExtractionStatus.EXTRACTED).labName("Lab X").build();
 
-        writer.replace(analysisId, List.of(layer(new BigDecimal("0.1995"))), reviewed);
+        writer.replace(analysisId, List.of(domainLayer(new BigDecimal("0.1995"))), reviewed);
 
         List<SoilAnalysisLayerJpaEntity> layers = layerRepository.findAll();
         assertThat(layers).hasSize(1);
@@ -111,10 +126,9 @@ class SoilAnalysisExtractionWriterTest {
                 .extractionStatus(ExtractionStatus.EXTRACTED).build();
 
         writer.replace(analysisId, List.of(
-                SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(analysisId).rowIndex(0).sampleLabel("122913/19")
-                        .build(),
-                SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(analysisId).rowIndex(1).sampleLabel("122914/19")
-                        .build()), report);
+                SoilAnalysisLayer.builder().soilAnalysisId(analysisId).rowIndex(0).sampleLabel("122913/19").build(),
+                SoilAnalysisLayer.builder().soilAnalysisId(analysisId).rowIndex(1).sampleLabel("122914/19").build()),
+                report);
 
         List<SoilAnalysisLayerJpaEntity> reread = layerRepository.findAllBySoilAnalysisId(analysisId).stream()
                 .sorted(Comparator.comparing(SoilAnalysisLayerJpaEntity::getRowIndex)).toList();

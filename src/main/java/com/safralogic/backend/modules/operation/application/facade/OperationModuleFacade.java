@@ -6,9 +6,12 @@ import org.springframework.data.domain.Pageable;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.time.LocalTime;
 
 public interface OperationModuleFacade {
@@ -34,4 +37,13 @@ public interface OperationModuleFacade {
 
     /** Restaura uma operação excluída; a posse é checada na própria consulta. */
     Operation restoreOperation(Long id, String userId);
+
+    /** Operações do talhão pelo nome (busca do assistente); só do usuário. */
+    List<OperationResponseDetails> listByFieldName(String fieldName, String userId);
+
+    /** Operações pendentes do talhão pelo nome, com o id que o assistente usa para reagendar. */
+    List<OperationAIPendingResponse> listPendingByFieldName(String fieldName, String userId);
+
+    /** Agenda: todas as operações agendadas do usuário, em todos os talhões dele. */
+    List<OperationResponseDetails> listScheduled(String userId);
 }

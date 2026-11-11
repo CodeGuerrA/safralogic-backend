@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.execution.ToolCallResultConverter;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
@@ -18,12 +19,9 @@ import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
-import com.safralogic.backend.modules.field.application.service.FindFieldService;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisService;
-import com.safralogic.backend.modules.soilanalysis.application.service.GetSoilAnalysisPdfService;
+import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
-import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,10 +33,7 @@ public class SoilAnalysisTools {
 
     private final FieldNameResolver fieldNameResolver;
     private final CycleFindPort cycleFindPort;
-    private final SoilAnalysisListPort soilAnalysisListPort;
-    private final FindSoilAnalysisService findSoilAnalysisService;
-    private final FindFieldService findFieldService;
-    private final GetSoilAnalysisPdfService getPdfService;
+    private final SoilAnalysisModuleFacade soilAnalysisFacade;
     private final OcrWorker ocrWorker;
     private final ToolCallEventBus toolCallEventBus;
 
@@ -71,7 +66,7 @@ public class SoilAnalysisTools {
                 return "Talhão '" + field.getIdentification() + "' não possui ciclo ativo no momento.";
             }
 
-            List<SoilAnalysis> analyses = soilAnalysisListPort.listByCycle(activeCycle.getId());
+            List<SoilAnalysis> analyses = soilAnalysisFacade.listByCycle(activeCycle.getId(), Pageable.unpaged(), userId).getContent();
 
             if (analyses.isEmpty()) {
                 toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
@@ -123,10 +118,10 @@ public class SoilAnalysisTools {
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"extractSoilAnalysisData\"}");
 
         try {
-            SoilAnalysis analysis = findSoilAnalysisService.execute(analysisId);
-            findFieldService.execute(analysis.getFieldId(), userId);
+            // A posse do laudo (dono do talhão) é conferida pela facade do módulo, a mesma regra da API.
+            SoilAnalysis analysis = soilAnalysisFacade.findById(analysisId, userId);
 
-            InputStream pdfStream = getPdfService.execute(analysis.getObjectKey());
+            InputStream pdfStream = soilAnalysisFacade.getPdf(analysis.getObjectKey(), userId);
             byte[] pdfBytes;
             try {
                 pdfBytes = pdfStream.readAllBytes();
@@ -136,7 +131,7 @@ public class SoilAnalysisTools {
             String base64 = Base64.getEncoder().encodeToString(pdfBytes);
 
             String result = ocrWorker
-                    .extractTextStream(base64, "application/pdf", "Extraia todos os dados desta análise de solo.")
+                    .extractTextStream(base64, "application/pdf")
                     .collect(Collectors.joining())
                     .block();
 

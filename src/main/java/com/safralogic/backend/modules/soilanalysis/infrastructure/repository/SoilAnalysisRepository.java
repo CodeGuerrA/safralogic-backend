@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.repository;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.Collection;
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -17,10 +19,10 @@ import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.ent
 
 public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEntity, Long> {
 
-    /** A chave do PDF no MinIO; findFirst porque a coluna não tem UNIQUE. */
     /** Sempre restrita a quem enviou: o UUID sozinho nunca localiza o laudo de outra pessoa. */
     Optional<SoilAnalysisJpaEntity> findByCreatedByAndClientRequestId(String createdBy, UUID clientRequestId);
 
+    /** A chave do PDF no MinIO (a entidade declara unique = true; o findFirst fica por cautela, e a restrição no banco real não foi conferida). */
     Optional<SoilAnalysisJpaEntity> findFirstByObjectKey(String objectKey);
 
     Page<SoilAnalysisJpaEntity> findAllByCycleId(Long cycleId, Pageable pageable);
@@ -52,4 +54,17 @@ public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEnt
     List<Boolean> findRecentLayerStatusMatches(@Param("labName") String labName,
             @Param("status") ExtractionStatus status,
             @Param("layerStatuses") Collection<ConsistencyStatus> layerStatuses, Pageable pageable);
+
+    /**
+     * Passa o laudo para a situação dada só se ela ainda não for essa; devolve as linhas mudadas (0 ou 1).
+     * O updated_at anda junto, porque a atualização em massa não passa pelo @PreUpdate da entidade.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update SoilAnalysisJpaEntity a
+            set a.extractionStatus = :status, a.updatedAt = :now
+            where a.id = :id and (a.extractionStatus is null or a.extractionStatus <> :status)
+            """)
+    int updateStatusUnlessAlready(@Param("id") Long id, @Param("status") ExtractionStatus status,
+            @Param("now") LocalDateTime now);
 }

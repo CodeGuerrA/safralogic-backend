@@ -33,7 +33,7 @@ public class AiService {
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
         if (fileBase64 != null && !fileBase64.isEmpty()) {
-            return ocrWorker.extractTextStream(fileBase64, mimeType, message)
+            return ocrWorker.extractTextStream(fileBase64, mimeType)
                     .concatWith(Flux.just("{\"event\":\"done\"}"));
         }
 

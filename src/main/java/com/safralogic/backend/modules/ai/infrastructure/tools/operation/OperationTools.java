@@ -9,6 +9,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationByFieldNameCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOperationRequest;
@@ -16,7 +17,7 @@ import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.operation.application.service.*;
+import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
@@ -31,13 +32,9 @@ import lombok.extern.slf4j.Slf4j;
 public class OperationTools {
 
     private final ToolCallEventBus toolCallEventBus;
-    private final FindOperationsByFieldNameService findOperationsByFieldNameService;
-    private final ListScheduledOperationsService listScheduledOperationsService;
-    private final CreateOperationService createOperationService;
+    private final OperationModuleFacade operationFacade;
     private final FieldNameResolver fieldNameResolver;
     private final CycleFindPort cycleFindPort;
-    private final FindPendingOperationsByFieldNameService findPendingOperationsByFieldNameService;
-    private final RescheduleOperationService rescheduleService;
 
     @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
     public List<OperationAIPendingResponse> searchPendingOperationsByField(
@@ -48,8 +45,7 @@ public class OperationTools {
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchPendingOperationsByField\"}");
 
         try {
-            List<OperationAIPendingResponse> results = findPendingOperationsByFieldNameService.execute(fieldName,
-                    userId);
+            List<OperationAIPendingResponse> results = operationFacade.listPendingByFieldName(fieldName, userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchPendingOperationsByField\"}");
             return results;
         } catch (Exception e) {
@@ -69,13 +65,13 @@ public class OperationTools {
         try {
             LocalDate date = LocalDate.parse(request.newDate());
             LocalTime time = LocalTime.parse(request.newTime());
-            rescheduleService.execute(userId, request.operationId(), date, time);
+            operationFacade.rescheduleOperation(request.operationId(), userId, date, time);
 
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"rescheduleOperation\"}");
             return "Operação reagendada com sucesso para " + request.newDate() + " às " + request.newTime() + ".";
         } catch (Exception e) {
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"rescheduleOperation\"}");
-            return "Erro ao reagendar operação: " + e.getMessage();
+            return UserFacingError.of("Erro ao reagendar operação", e);
         }
     }
 
@@ -87,7 +83,7 @@ public class OperationTools {
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listOperationsByFieldName\"}");
 
         try {
-            List<OperationResponseDetails> operations = findOperationsByFieldNameService.execute(fieldName, userId);
+            List<OperationResponseDetails> operations = operationFacade.listByFieldName(fieldName, userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listOperationsByFieldName\"}");
             return operations;
         } catch (Exception e) {
@@ -103,7 +99,7 @@ public class OperationTools {
         toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listScheduledOperations\"}");
 
         try {
-            List<OperationResponseDetails> operations = listScheduledOperationsService.execute(userId);
+            List<OperationResponseDetails> operations = operationFacade.listScheduled(userId);
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listScheduledOperations\"}");
             return operations;
         } catch (Exception e) {
@@ -183,7 +179,7 @@ public class OperationTools {
                     userId);
 
             // 4. Executa a criação da operação
-            createOperationService.execute(domainRequest);
+            operationFacade.createOperation(domainRequest);
 
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"createOperationByFieldName\"}");
 
@@ -193,7 +189,7 @@ public class OperationTools {
         } catch (Exception e) {
             log.error("Erro ao criar operação por nome de talhão: {}", e.getMessage());
             toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"createOperationByFieldName\"}");
-            return "Erro ao agendar operação: " + e.getMessage();
+            return UserFacingError.of("Erro ao agendar operação", e);
         }
     }
 }
