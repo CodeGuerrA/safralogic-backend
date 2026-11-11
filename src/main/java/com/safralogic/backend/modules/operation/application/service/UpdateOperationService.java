@@ -7,7 +7,7 @@ import com.safralogic.backend.modules.field.application.exception.FieldNotFoundE
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;

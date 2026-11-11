@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.operation.application.exception;
+package com.safralogic.backend.modules.operation.domain.exception;
 
 import org.springframework.http.HttpStatus;
 
