@@ -8,10 +8,10 @@ import java.math.MathContext;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationBalanceRange;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CationBalance;
@@ -127,7 +127,7 @@ public class CationBalanceCalculator {
     private static BigDecimal requireNonZeroTotalCec(SoilSample sample) {
         BigDecimal totalCec = sample.totalCec();
         if (totalCec.signum() == 0) {
-            throw new AgroCalculationBusinessException(
+            throw new AgroCalculationInputException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_ZERO_TOTAL_CEC,
                     "CTC total igual a zero: participação dos cátions indefinida");
         }

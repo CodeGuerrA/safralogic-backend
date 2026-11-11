@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 
 /**
  * Custo da correção (CALC-10): sempre sobre a dose aplicada já arredondada (a que se compra)
@@ -86,10 +86,10 @@ class CorrectionCostsTest {
     @Test
     void invalidPrices_areRefused() {
         assertThatThrownBy(() -> ProductPrice.of(null, d("20")))
-                .isInstanceOf(AgroCalculationBusinessException.class).hasMessageContaining("preço");
+                .isInstanceOf(AgroCalculationInputException.class).hasMessageContaining("preço");
         assertThatThrownBy(() -> ProductPrice.of(d("0"), null))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
         assertThatThrownBy(() -> ProductPrice.of(d("180"), d("-1")))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
     }
 }

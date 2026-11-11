@@ -8,13 +8,13 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CropCycleType;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CorrectionCosts;
@@ -98,7 +98,7 @@ public class GypsumRequirementCalculator {
             throw missing("clayContent");
         }
         if (request.clayContent().signum() < 0) {
-            throw new AgroCalculationBusinessException(
+            throw new AgroCalculationInputException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
                     "Teor de argila negativo não é válido: " + request.clayContent());
         }
@@ -119,8 +119,8 @@ public class GypsumRequirementCalculator {
                 : dosePerHectare.multiply(areaHectares).setScale(DOSE_SCALE, AgronomicRounding.MODE);
     }
 
-    private static AgroCalculationBusinessException missing(String field) {
-        return new AgroCalculationBusinessException(
+    private static AgroCalculationInputException missing(String field) {
+        return new AgroCalculationInputException(
                 AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                 "Dado obrigatório ausente: " + field);
     }

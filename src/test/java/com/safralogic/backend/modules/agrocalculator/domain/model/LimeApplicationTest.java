@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 
 /**
  * QC = NC × SC/100 × PF/20 (Embrapa, 2021, cap. 9, p. 170; mesma regra da 5ª
@@ -52,7 +52,7 @@ class LimeApplicationTest {
     @CsvSource({ "4.9, 100", "40.1, 100", "20, 0.9", "20, 100.1", "20, 0" })
     void of_foraDaFaixaDoSistema_lanca(String depth, String surface) {
         assertThatThrownBy(() -> LimeApplication.of(new BigDecimal(depth), new BigDecimal(surface)))
-                .isInstanceOf(AgroCalculationBusinessException.class);
+                .isInstanceOf(AgroCalculationInputException.class);
     }
 
     @ParameterizedTest

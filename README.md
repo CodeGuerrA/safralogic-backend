@@ -42,6 +42,12 @@ Alguns módulos têm pastas a mais (`sync/domain/model`, `weather/infrastructure
   aplicação para fora. Um teste lê os imports de `modules/*/domain` e falha se aparecer Spring,
   Jakarta, JPA, AWS, Jackson ou Hibernate (`DomainFrameworkIndependenceTest`). O Lombok, que só
   gera código na compilação, continua no domínio.
+- **Domínio sem depender das camadas de fora.** Nenhum arquivo de `modules/*/domain` importa
+  `application`, `api` ou `infrastructure` (`DomainOuterLayerIndependenceTest`). Quando a
+  entidade ou a calculadora recusa um dado, lança uma `DomainRuleException`
+  (`shared/exception`), que não conhece HTTP: o tratador global responde 400 com a mensagem da
+  chave e o chat repassa a mensagem. Erro que pede outro status continua sendo
+  `BusinessException`, lançada da aplicação para fora.
 - **Valores numéricos:** `BigDecimal` criado a partir de `String`, com escala e `RoundingMode`
   explícitos nas divisões dos serviços de cálculo.
 - **Ports & Adapters:** o domínio declara as portas (`*Port`); a infraestrutura implementa
@@ -488,9 +494,6 @@ Planos e decisões de projeto ficam em [`docs/plans/`](docs/plans/) e
   `FindAllProducerDetailsService`, `FindFieldByFarmNameService`) e a porta `CycleFindPort`,
   porque as facades não oferecem a operação equivalente.
 - A validação por tipo de operação existe só nas ferramentas do chat, não na API REST.
-- No módulo `agrocalculator`, nove classes do domínio (modelos e calculadoras) lançam
-  `AgroCalculationBusinessException`, que mora na camada de aplicação: é a única dependência do
-  domínio para a aplicação no código.
 - Edição simultânea do mesmo registro sem `If-Match`: vale a última gravação. Finalizar uma
   operação enquanto outra requisição a edita ainda pode regravar `PENDING`.
 - Os testes que precisam de PostgreSQL real só rodam com `SYNC_PG_URL` definido; sem ele são

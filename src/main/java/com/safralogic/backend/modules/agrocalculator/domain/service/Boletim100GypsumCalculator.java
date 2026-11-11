@@ -8,13 +8,13 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.Boletim100GypsumCrop;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationStep;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CorrectionCosts;
@@ -96,11 +96,11 @@ public class Boletim100GypsumCalculator {
 
     private static BigDecimal clayGramsPerKilogram(Boletim100GypsumDomainRequest request) {
         if (request.clayContent() == null) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_MISSING_VALUE,
                     "Dado obrigatório ausente: clayContent");
         }
         if (request.clayContent().signum() < 0) {
-            throw new AgroCalculationBusinessException(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
+            throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
                     "Teor de argila negativo não é válido: " + request.clayContent());
         }
         ClayUnit unit = request.clayUnit() == null ? ClayUnit.PERCENT : request.clayUnit();

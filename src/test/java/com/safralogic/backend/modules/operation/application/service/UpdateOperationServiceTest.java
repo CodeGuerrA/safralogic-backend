@@ -28,6 +28,7 @@ import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+import com.safralogic.backend.modules.operation.domain.exception.OperationStateException;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 
 @ExtendWith(MockitoExtension.class)
@@ -93,7 +94,7 @@ class UpdateOperationServiceTest {
     }
 
     @Test
-    void execute_completedOperation_isRefusedAsBusinessErrorWithoutSaving() {
+    void execute_completedOperation_entityRefusalLeavesWithoutSaving() {
         Operation completed = Operation.builder().id(7L).fieldId(1L).status(OperationStatus.COMPLETED).build();
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(completed);
         when(fieldFindPort.findById(1L))
@@ -104,9 +105,8 @@ class UpdateOperationServiceTest {
                 BigDecimal.ONE, null, null, null, null, null, null, null, null, "user-1");
 
         assertThatThrownBy(() -> service.execute(request))
-                .isInstanceOfSatisfying(OperationBusinessException.class, e -> {
-                    assertThat(e.getOperationErrorCode()).isEqualTo(OperationErrorCode.OPERATION_ALREADY_COMPLETED);
-                    assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                .isInstanceOfSatisfying(OperationStateException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(OperationErrorCode.OPERATION_ALREADY_COMPLETED);
                     assertThat(e.getOperationId()).isEqualTo(7L);
                 });
         verify(updatePort, never()).update(any());

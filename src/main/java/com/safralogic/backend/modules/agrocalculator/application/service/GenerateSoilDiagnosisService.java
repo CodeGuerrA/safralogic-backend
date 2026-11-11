@@ -11,7 +11,6 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.GypsumRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
@@ -21,6 +20,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMetho
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CalculationOrigin;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CropDefaults;
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
@@ -124,9 +124,9 @@ public class GenerateSoilDiagnosisService {
                     fieldsWithSubsurface.add(context.fieldId());
                     gypsum(context, layer, sample, userId, generated, pending);
                 }
-            } catch (AgroCalculationBusinessException e) {
+            } catch (AgroCalculationInputException e) {
                 // Uma calculadora recusou os teores desta camada (ex.: CTC zero): as outras seguem.
-                // Só a exceção de negócio, lançada antes de qualquer gravação; erro de banco continua desfazendo tudo.
+                // Só a recusa do domínio, lançada antes de qualquer gravação; erro de banco continua desfazendo tudo.
                 log.warn("Diagnóstico do laudo {}: camada {} recusada pela calculadora: {}", soilAnalysisId,
                         layer.getId(), e.getMessage());
                 pending.add("A " + name(layer) + " teve um cálculo recusado: " + e.getMessage());

@@ -6,9 +6,7 @@ import java.time.LocalTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.operation.domain.exception.OperationStateException;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 
 import lombok.RequiredArgsConstructor;
@@ -47,11 +45,7 @@ public class RescheduleOperationService {
          * olhava o status -- qualquer campo novo na entidade passaria a ser
          * silenciosamente perdido no reagendamento.
          */
-        try {
-            operation.reschedule(newDate, newTime);
-        } catch (OperationStateException refusal) {
-            throw new OperationBusinessException(refusal);
-        }
+        operation.reschedule(newDate, newTime);
 
         // 3. Salva no banco
         return updatePort.update(operation);

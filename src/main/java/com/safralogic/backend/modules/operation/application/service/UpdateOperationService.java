@@ -7,10 +7,8 @@ import com.safralogic.backend.modules.field.application.exception.FieldNotFoundE
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.operation.domain.exception.OperationStateException;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 
 import lombok.RequiredArgsConstructor;
@@ -48,11 +46,7 @@ public class UpdateOperationService {
         OperationAreaPolicy.requireWithin(request.area(), field, existing.getId());
 
         // Centralizado na entidade: mapeamento e limpeza de campos
-        try {
-            existing.update(request);
-        } catch (OperationStateException refusal) {
-            throw new OperationBusinessException(refusal);
-        }
+        existing.update(request);
 
         return updatePort.update(existing);
     }

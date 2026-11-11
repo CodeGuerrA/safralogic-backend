@@ -1,5 +1,6 @@
 package com.safralogic.backend.shared.exception.handler;
 import com.safralogic.backend.shared.exception.BusinessException;
+import com.safralogic.backend.shared.exception.DomainRuleException;
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -75,6 +76,13 @@ public class AdvancedGlobalExceptionHandler extends ResponseEntityExceptionHandl
     public ResponseEntity<AdvancedErrorResponse> handleBusinessException(
             BusinessException ex, WebRequest request) {
         log.debug("Delegando para BusinessHandler: {} [{}]", ex.getClass().getSimpleName(), ex.getErrorCode());
+        return businessHandler.handle(ex, request);
+    }
+
+    @ExceptionHandler(DomainRuleException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleDomainRuleException(
+            DomainRuleException ex, WebRequest request) {
+        log.debug("Delegando para BusinessHandler: {} [{}]", ex.getClass().getSimpleName(), ex.getMessageKey());
         return businessHandler.handle(ex, request);
     }
 

@@ -3,8 +3,8 @@ package com.safralogic.backend.modules.agrocalculator.domain.model;
 import java.math.BigDecimal;
 import java.math.MathContext;
 
-import com.safralogic.backend.modules.agrocalculator.application.exception.AgroCalculationBusinessException;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
+import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 
 /**
  * Como o calcário vai ser aplicado: até que profundidade é incorporado (PF, cm)
@@ -85,7 +85,7 @@ public record LimeApplication(BigDecimal incorporationDepthCm, BigDecimal covere
 
     private static void requireWithin(BigDecimal value, BigDecimal min, BigDecimal max, String message) {
         if (value.compareTo(min) < 0 || value.compareTo(max) > 0) {
-            throw new AgroCalculationBusinessException(
+            throw new AgroCalculationInputException(
                     AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE, message);
         }
     }
