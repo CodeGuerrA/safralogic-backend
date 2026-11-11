@@ -74,7 +74,7 @@ public class SoilAnalysisWorker {
   private final ToolCallEventBus toolCallEventBus;
 
   public SoilAnalysisWorker(
-      @Qualifier("toolsAgent") ChatClient toolsAgent,
+      @Qualifier("soilAnalysisAgent") ChatClient toolsAgent,
       ToolCallEventBus toolCallEventBus) {
     this.toolsAgent = toolsAgent;
     this.toolCallEventBus = toolCallEventBus;

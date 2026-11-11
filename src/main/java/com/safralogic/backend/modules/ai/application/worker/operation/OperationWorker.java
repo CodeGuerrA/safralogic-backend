@@ -148,7 +148,7 @@ public class OperationWorker {
     private final ToolCallEventBus toolCallEventBus;
 
     public OperationWorker(
-            @Qualifier("toolsAgent") ChatClient toolsAgent,
+            @Qualifier("operationAgent") ChatClient toolsAgent,
             ToolCallEventBus toolCallEventBus) {
         this.toolsAgent = toolsAgent;
         this.toolCallEventBus = toolCallEventBus;

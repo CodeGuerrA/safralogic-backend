@@ -124,7 +124,7 @@ public class FarmWorker {
   private final ToolCallEventBus toolCallEventBus;
 
   public FarmWorker(
-      @Qualifier("toolsAgent") ChatClient toolsAgent,
+      @Qualifier("farmAgent") ChatClient toolsAgent,
       FlowStateService flowStateService,
       ToolCallEventBus toolCallEventBus) {
     this.toolsAgent = toolsAgent;

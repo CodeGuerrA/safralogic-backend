@@ -135,7 +135,7 @@ public class ProducerWorker {
   private final ToolCallEventBus toolCallEventBus;
 
   public ProducerWorker(
-      @Qualifier("toolsAgent") ChatClient toolsAgent,
+      @Qualifier("producerAgent") ChatClient toolsAgent,
       FlowStateService flowStateService,
       ToolCallEventBus toolCallEventBus) {
     this.toolsAgent = toolsAgent;
