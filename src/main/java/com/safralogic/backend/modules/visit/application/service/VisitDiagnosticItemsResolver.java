@@ -38,7 +38,10 @@ public class VisitDiagnosticItemsResolver {
         for (DiagnosticItemDomainRequest item : items) {
             Optional<AgriculturalLibrary> library = find(item, usuarioId);
             if (library.isPresent()) {
-                result.add(VisitDiagnosticItem.builder().agriLibrary(library.get()).nivel(item.nivel()).build());
+                AgriculturalLibrary found = library.get();
+                result.add(VisitDiagnosticItem.builder().agriLibraryId(found.getId())
+                        .agriLibraryName(found.getName()).agriLibraryType(found.getType().name())
+                        .nivel(item.nivel()).build());
             } else if (strict) {
                 throw new VisitBusinessException(VisitErrorCode.VISIT_DIAGNOSTIC_ITEM_UNRESOLVED,
                         "Item de diagnóstico não encontrado na biblioteca: "

@@ -1,6 +1,5 @@
 package com.safralogic.backend.modules.visit.domain.entity;
 
-import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
 import com.safralogic.backend.modules.visit.domain.enums.SeverityLevel;
 
 import lombok.AllArgsConstructor;
@@ -15,6 +14,10 @@ import lombok.NoArgsConstructor;
 public class VisitDiagnosticItem {
 
     private Long id;
-    private AgriculturalLibrary agriLibrary;
+    /** Item da biblioteca agrícola (outro módulo): a visita guarda só o que mostra, não a entidade dele. */
+    private Long agriLibraryId;
+    private String agriLibraryName;
+    /** Nome do tipo (PEST, DISEASE ou DEFICIENCY). */
+    private String agriLibraryType;
     private SeverityLevel nivel;
 }
