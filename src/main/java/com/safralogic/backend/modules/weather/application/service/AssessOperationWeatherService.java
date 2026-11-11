@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.weather.application.service;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -60,6 +61,14 @@ public class AssessOperationWeatherService {
         if (forecast.isEmpty()) {
             return OperationWeatherAssessment.noForecast(
                     "Sem previsão disponível para %s.".formatted(date));
+        }
+
+        List<String> missing = riskAnalyzer.missingVariables(type, forecast.get());
+        if (!missing.isEmpty()) {
+            // Dado ausente não vira zero nem "sem risco": sem o dado que a regra usa, não há avaliação.
+            return OperationWeatherAssessment.noForecast(
+                    "A previsão de %s não trouxe %s. Não dá para avaliar o risco.".formatted(
+                            date, String.join(" e ", missing)));
         }
 
         return OperationWeatherAssessment.assessed(riskAnalyzer.analyze(type, forecast.get()), forecast.get());

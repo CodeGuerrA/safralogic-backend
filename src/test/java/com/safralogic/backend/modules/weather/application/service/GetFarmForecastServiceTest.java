@@ -43,7 +43,7 @@ class GetFarmForecastServiceTest {
     private GetFarmForecastService service;
 
     private static final List<DailyForecast> DAYS = List.of(
-            new DailyForecast(LocalDate.of(2026, 11, 5), 12, 0, 10, 60, 31, 19));
+            new DailyForecast(LocalDate.of(2026, 11, 5), 12.0, 0.0, 10, 60.0, 31.0, 19.0));
 
     @Test
     @DisplayName("Fazenda da conta com coordenada devolve os dias do provedor")

@@ -24,7 +24,7 @@ public class PasswordRecoveryGenerationService {
         String normalizedEmail = EmailNormalizer.normalize(email);
         String code = String.format("%06d", random.nextInt(1000000));
         passwordRecoveryCodePort.save(normalizedEmail, code, CODE_EXPIRATION);
-        log.info("Código de recuperação gerado para o email: {}", normalizedEmail);
+        log.info("Código de recuperação gerado");
         return code;
     }
 }

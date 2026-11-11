@@ -24,7 +24,7 @@ class OperationWeatherRiskAnalyzerTest {
     private final OperationWeatherRiskAnalyzer analyzer = new OperationWeatherRiskAnalyzer();
 
     private static DailyForecast day(double wind, double rain, double humidity) {
-        return new DailyForecast(LocalDate.of(2026, 11, 20), wind, rain, 0, humidity, 30, 18);
+        return new DailyForecast(LocalDate.of(2026, 11, 20), wind, rain, 0, humidity, 30.0, 18.0);
     }
 
     @Test
@@ -85,5 +85,26 @@ class OperationWeatherRiskAnalyzerTest {
         assertTrue(analyzer.analyze(OperationType.FERTILIZING, bad).isEmpty());
         assertTrue(analyzer.analyze(OperationType.LIMING, bad).isEmpty());
         assertTrue(analyzer.analyze(OperationType.OTHER, bad).isEmpty());
+    }
+
+    private static DailyForecast dayWithout(Double wind, Double rain, Double humidity) {
+        return new DailyForecast(LocalDate.of(2026, 11, 20), wind, rain, 0, humidity, 30.0, 18.0);
+    }
+
+    @Test
+    @DisplayName("Pulverização sem dado de vento ou de umidade: diz o que falta, não conclui 0")
+    void spraying_namesTheVariablesThatAreMissing() {
+        assertEquals(List.of("vento", "umidade"),
+                analyzer.missingVariables(OperationType.SPRAYING, dayWithout(null, 0.0, null)));
+        assertTrue(analyzer.missingVariables(OperationType.SPRAYING, dayWithout(5.0, 0.0, 60.0)).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Só conta o dado que a regra do tipo usa: colheita não precisa de vento")
+    void harvesting_onlyNeedsRain() {
+        assertTrue(analyzer.missingVariables(OperationType.HARVESTING, dayWithout(null, 0.0, null)).isEmpty());
+        assertEquals(List.of("chuva"),
+                analyzer.missingVariables(OperationType.HARVESTING, dayWithout(5.0, null, 60.0)));
+        assertTrue(analyzer.missingVariables(OperationType.FERTILIZING, dayWithout(null, null, null)).isEmpty());
     }
 }

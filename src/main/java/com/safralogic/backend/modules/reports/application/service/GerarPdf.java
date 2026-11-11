@@ -147,6 +147,7 @@ public class GerarPdf {
      * só oferece os talhões do próprio usuário, então só um pedido forjado cai aqui.
      */
     public void checkAccess(ReportRequestDTO request, String userId) {
+        BuildReportPdfService.requireCycleForAi(request);
         farmFacade.findFarmById(request.getFarmId(), userId);
         List<Field> fields = ownedRequestedFields(request, userId);
         if (fields.size() != new HashSet<>(request.getFieldIds()).size()) {
@@ -524,12 +525,11 @@ public class GerarPdf {
 
     public byte[] gerarPdfRelatorioAi(ReportRequestDTO request, AiReportResponseDTO aiData, String userId)
             throws IOException {
-        Farm farm = farmFacade.findFarmById(request.getFarmId(), userId);
-        // O ciclo passa pela posse (SEC-02): nome e cultura de ciclo alheio também são vazamento.
-        Cycle cycle = cycleFacade.findById(request.getCycleId(), userId);
-        List<Field> fields = request.getFieldIds().stream()
-                .map(id -> fieldFacade.findFieldById(id, userId))
-                .toList();
+        // Mesma carga com posse do relatório sem IA: fazenda, talhões e ciclo do usuário (SEC-02) e as visitas dele.
+        ReportData data = loadReportData(request, userId);
+        Set<String> ownedPhotoKeys = data.visits().stream()
+                .flatMap(visit -> parsePhotoKeys(visit).stream())
+                .collect(Collectors.toSet());
 
         try (PDDocument document = new PDDocument();
                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
@@ -538,18 +538,14 @@ public class GerarPdf {
             PDType0Font regular = PdfPageWriter.loadRegular(document);
             PdfPageWriter pw = new PdfPageWriter(document, bold, regular);
 
-            // Cabeçalho
-            pw.writeTitle("Relatório Agronômico", 22);
-            pw.writeSpacing(4);
-            pw.writeLine("Fazenda: " + farm.getName() + " (" + farm.getCity() + "/" + farm.getState() + ")", 12, bold);
-            pw.writeLine("Ciclo/Safra: " + cycle.getName() + " [" + cycle.getCulture() + "]", 12, regular);
-
-            String fieldNames = fields.stream().map(Field::getIdentification).reduce((a, b) -> a + ", " + b).orElse("-");
-            pw.writeLine("Talhões: " + fieldNames, 11, regular);
-
             String geradoEm = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+
+            // Cabeçalho e identificação são os do relatório sem IA: tipo, produtor, talhões, safra e período.
+            pw.writeTitle("Relatório Agronômico", 22);
+            pw.writeLine(reportTypeLabel(request.getType()), 12, regular);
             pw.writeLine("Gerado em: " + geradoEm, 10, regular);
             pw.writeDivider();
+            writeIdentification(pw, data, request, bold, regular);
 
             // Seções da IA
             pw.writeSection("Resumo da Propriedade", aiData.getFarmSummary());
@@ -561,6 +557,12 @@ public class GerarPdf {
             if (imagePaths != null && !imagePaths.isEmpty()) {
                 pw.writeSpacing(6);
                 for (String objectKey : imagePaths) {
+                    // A chave vem da resposta do modelo, que leu texto livre: só vale foto de visita do dono.
+                    if (!ownedPhotoKeys.contains(objectKey)) {
+                        log.warn("Imagem da IA descartada: a chave não pertence às visitas do relatório. objectKey={}",
+                                objectKey);
+                        continue;
+                    }
                     try (InputStream imageStream = storageReadPort.getObject(objectKey)) {
                         PDImageXObject image = PDImageXObject.createFromByteArray(
                                 document, imageStream.readAllBytes(), objectKey);
@@ -579,7 +581,10 @@ public class GerarPdf {
             pw.writeSection("Insights de Operações", aiData.getOperationInsights());
             pw.writeSection("Recomendações", aiData.getRecommendations());
 
+            writeObservation(pw, request.getObservation(), bold, regular);
+
             pw.finish();
+            PdfPageWriter.writeFooters(document, regular, geradoEm);
             document.save(baos);
             return baos.toByteArray();
         }

@@ -6,6 +6,7 @@ import java.io.InputStream;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.storage.domain.exception.StorageException;
+import com.safralogic.backend.modules.storage.domain.exception.StorageObjectNotFoundException;
 import com.safralogic.backend.modules.storage.domain.port.StorageDeletePort;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
@@ -15,6 +16,7 @@ import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
+import io.minio.errors.ErrorResponseException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -42,10 +44,22 @@ public class MinioStorageAdapter implements StorageUploadPort, StorageReadPort, 
                             .bucket(minioProperties.bucketName())
                             .object(objectKey)
                             .build());
+        } catch (ErrorResponseException e) {
+            if (isMissingObject(e)) {
+                log.warn("Objeto não existe no MinIO: {}", objectKey);
+                throw new StorageObjectNotFoundException(objectKey, e);
+            }
+            log.error("Erro ao buscar objeto do MinIO: {}", objectKey, e);
+            throw new StorageException("Falha ao buscar arquivo do MinIO: " + objectKey, e);
         } catch (Exception e) {
             log.error("Erro ao buscar objeto do MinIO: {}", objectKey, e);
             throw new StorageException("Falha ao buscar arquivo do MinIO: " + objectKey, e);
         }
+    }
+
+    private static boolean isMissingObject(ErrorResponseException e) {
+        String code = e.errorResponse() == null ? null : e.errorResponse().code();
+        return "NoSuchKey".equals(code) || "NoSuchObject".equals(code);
     }
 
     @Override

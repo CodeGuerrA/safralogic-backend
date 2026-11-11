@@ -3,6 +3,13 @@ package com.safralogic.backend.modules.reports.api.dto;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.LongStream;
+
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -92,5 +99,45 @@ class ReportRequestDTOTest {
                 """;
         assertThat(objectMapper.readValue(json, ReportRequestDTO.class).getType())
                 .isEqualTo(ReportType.MANAGEMENT);
+    }
+
+    // ---- Limites do pedido (Bean Validation) ----
+
+    private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
+
+    private static ReportRequestDTO.ReportRequestDTOBuilder validRequest() {
+        return ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(11L)).type(ReportType.VISIT);
+    }
+
+    private static Set<String> violatedFields(ReportRequestDTO request) {
+        return VALIDATOR.validate(request).stream()
+                .map(violation -> violation.getPropertyPath().toString())
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
+    @Test
+    @DisplayName("Observação acima de 2000 caracteres é recusada antes de estourar a coluna")
+    void should_RejectObservationLongerThanTheColumn() {
+        assertThat(violatedFields(validRequest().observation("x".repeat(2000)).build())).isEmpty();
+        assertThat(violatedFields(validRequest().observation("x".repeat(2001)).build())).contains("observation");
+    }
+
+    @Test
+    @DisplayName("Período invertido é recusado, em vez de gerar relatório vazio")
+    void should_RejectPeriodStartAfterPeriodEnd() {
+        assertThat(violatedFields(validRequest().periodStart(LocalDate.of(2026, 9, 30))
+                .periodEnd(LocalDate.of(2026, 9, 1)).build())).contains("periodConsistent");
+        assertThat(violatedFields(validRequest().periodStart(LocalDate.of(2026, 9, 1))
+                .periodEnd(LocalDate.of(2026, 9, 1)).build())).isEmpty();
+        assertThat(violatedFields(validRequest().periodStart(LocalDate.of(2026, 9, 1)).build())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("fieldIds tem teto e não aceita elemento nulo")
+    void should_CapFieldIds_andRejectNullElements() {
+        List<Long> tooMany = LongStream.rangeClosed(1, 101).boxed().toList();
+        assertThat(violatedFields(validRequest().fieldIds(tooMany).build())).contains("fieldIds");
+        assertThat(violatedFields(validRequest().fieldIds(Arrays.asList(11L, null)).build()))
+                .anyMatch(path -> path.startsWith("fieldIds"));
     }
 }

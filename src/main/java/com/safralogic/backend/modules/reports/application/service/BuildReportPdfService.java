@@ -31,6 +31,7 @@ public class BuildReportPdfService {
         if (!request.isUseAi()) {
             return gerarPdf.gerarPdfRelatorio(request, userId);
         }
+        requireCycleForAi(request);
         Optional<AiReportResponseDTO> aiData = reportWorker.generateSynthesizedReport(request, userId);
         if (aiData.isEmpty()) {
             log.warn("Síntese da IA indisponível; gerando relatório sem ela. farmId={}, cycleId={}",
@@ -38,5 +39,17 @@ public class BuildReportPdfService {
             return gerarPdf.gerarPdfRelatorio(request, userId);
         }
         return gerarPdf.gerarPdfRelatorioAi(request, aiData.get(), userId);
+    }
+
+    /**
+     * A síntese da IA consulta os dados pela safra, e o PDF com IA exige o ciclo. Sem safra o pedido
+     * falharia depois de pagar a chamada da IA, e repetir cobraria de novo: recusa antes. O relatório sem
+     * IA aceita talhão sem safra e continua disponível.
+     */
+    static void requireCycleForAi(ReportRequestDTO request) {
+        if (request.isUseAi() && request.getCycleId() == null) {
+            throw new IllegalArgumentException(
+                    "O relatório com inteligência artificial exige uma safra. Escolha a safra ou desmarque a opção.");
+        }
     }
 }

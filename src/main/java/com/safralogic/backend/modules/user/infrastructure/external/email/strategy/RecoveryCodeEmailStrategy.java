@@ -33,7 +33,7 @@ import lombok.RequiredArgsConstructor;
 public class RecoveryCodeEmailStrategy implements EmailStrategy<RecoveryCodeEmailContent> {
 
     private static final String TEMPLATE_NAME = "recovery-code";
-    private static final String SUBJECT = "Codigo de recuperacao de senha - Best Whip Connect";
+    private static final String SUBJECT = "Codigo de recuperacao de senha - SafraLogic";
 
     private final EmailTemplateProcessor templateProcessor;
 

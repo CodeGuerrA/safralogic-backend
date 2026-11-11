@@ -43,6 +43,37 @@ public class OperationWeatherRiskAnalyzer {
         return String.format(PT_BR, pattern, args);
     }
 
+    /**
+     * Variáveis que a regra do tipo usa e que o provedor não trouxe naquele dia. Com alguma faltando, a
+     * regra não deve ser aplicada: dado ausente não é "vento 0 km/h" nem "umidade 0%".
+     */
+    public List<String> missingVariables(OperationType type, DailyForecast forecast) {
+        List<String> missing = new ArrayList<>();
+        switch (type) {
+            case SPRAYING -> {
+                if (forecast.maxWindSpeedKmh() == null) {
+                    missing.add("vento");
+                }
+                if (forecast.precipitationMm() == null) {
+                    missing.add("chuva");
+                }
+                if (forecast.meanHumidityPercent() == null) {
+                    missing.add("umidade");
+                }
+            }
+            case HARVESTING, PLANTING -> {
+                if (forecast.precipitationMm() == null) {
+                    missing.add("chuva");
+                }
+            }
+            case FERTILIZING, LIMING, OTHER -> {
+                // Sem regra, nada a exigir.
+            }
+        }
+        return List.copyOf(missing);
+    }
+
+    /** Pressupõe que {@link #missingVariables} está vazio para o mesmo tipo e previsão. */
     public List<WeatherRisk> analyze(OperationType type, DailyForecast forecast) {
         List<WeatherRisk> risks = new ArrayList<>();
         boolean raining = forecast.precipitationMm() >= RAIN_THRESHOLD_MM;

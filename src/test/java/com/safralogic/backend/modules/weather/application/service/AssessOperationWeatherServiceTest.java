@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -23,6 +24,9 @@ import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.weather.domain.model.Coordinates;
+import com.safralogic.backend.modules.weather.domain.model.DailyForecast;
+import com.safralogic.backend.modules.weather.domain.model.ForecastAvailability;
+import com.safralogic.backend.modules.weather.domain.model.OperationWeatherAssessment;
 import com.safralogic.backend.modules.weather.domain.port.GeocodingPort;
 import com.safralogic.backend.modules.weather.domain.port.WeatherForecastPort;
 import com.safralogic.backend.modules.weather.domain.service.OperationWeatherRiskAnalyzer;
@@ -101,5 +105,23 @@ class AssessOperationWeatherServiceTest {
 
         // Assert — comportamento de hoje preservado
         verify(geocodingPort).findCoordinates("Uberlândia", "MG");
+    }
+
+    @Test
+    @DisplayName("Previsão sem o dado que a regra usa: sem previsão, nunca 'sem risco'")
+    void assessWeather_missingVariable_isNoForecast_andTheRulesAreNotApplied() {
+        stubFieldAndFarm(FarmFixture.farmWithLocation());
+        DailyForecast incomplete = new DailyForecast(LocalDate.of(2026, 8, 20), null, 0.0, 10, 60.0, 30.0, 18.0);
+        when(weatherForecastPort.findDailyForecast(any(Coordinates.class), any(LocalDate.class)))
+                .thenReturn(Optional.of(incomplete));
+        when(riskAnalyzer.missingVariables(OperationType.SPRAYING, incomplete)).thenReturn(List.of("vento"));
+
+        OperationWeatherAssessment result = service.execute(10L, OperationType.SPRAYING,
+                LocalDate.of(2026, 8, 20), "user-test");
+
+        assertEquals(ForecastAvailability.NO_FORECAST, result.availability());
+        assertTrue(result.reason().contains("vento"));
+        assertFalse(result.isSafe());
+        verify(riskAnalyzer, never()).analyze(any(), any());
     }
 }

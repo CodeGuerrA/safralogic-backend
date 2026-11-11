@@ -5,8 +5,6 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.user.application.validator.UserEmailValidator;
 import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
 import com.safralogic.backend.modules.user.domain.entity.User;
-import com.safralogic.backend.modules.user.domain.service.NameNormalizer;
-import com.safralogic.backend.shared.util.StringSanitizer;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,8 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 public class UserCreationService {
 
     private final UsernameGeneratorAppService usernameGeneratorAppService;
-    private final StringSanitizer stringSanitizer;
-    private final NameNormalizer nameNormalizer;
     private final UserEmailValidator userEmailValidator;
 
     public User create(CreateUserDomainRequest request) {
@@ -32,8 +28,10 @@ public class UserCreationService {
         User user = User.builder()
                 .username(username)
                 .email(normalizedEmail)
-                .firstName(nameNormalizer.toTitleCase(stringSanitizer.sanitize(request.firstName())))
-                .lastName(nameNormalizer.toTitleCase(stringSanitizer.sanitize(request.lastName())))
+                // O nome fica como foi digitado (só aparado): acento, espaço e hífen são parte dele. A
+                // sanitização é do username, que o UsernameGeneratorAppService faz.
+                .firstName(request.firstName().trim())
+                .lastName(request.lastName().trim())
                 .build();
 
         log.info("Entidade User criada: username={}", username);

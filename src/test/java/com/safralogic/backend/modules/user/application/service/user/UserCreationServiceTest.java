@@ -14,9 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.safralogic.backend.modules.user.application.validator.UserEmailValidator;
 import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
 import com.safralogic.backend.modules.user.domain.entity.User;
-import com.safralogic.backend.modules.user.domain.service.NameNormalizer;
 import com.safralogic.backend.modules.user.fixture.UserFixture;
-import com.safralogic.backend.shared.util.StringSanitizer;
 
 /**
  * Testes unitários para o serviço de domínio {@link UserCreationService}.
@@ -30,10 +28,6 @@ class UserCreationServiceTest {
 
     @Mock
     private UsernameGeneratorAppService usernameGeneratorAppService;
-    @Mock
-    private StringSanitizer stringSanitizer;
-    @Mock
-    private NameNormalizer nameNormalizer;
     @Mock
     private UserEmailValidator userEmailValidator;
 
@@ -53,8 +47,6 @@ class UserCreationServiceTest {
         String expectedUsername = "joao.silva";
 
         when(usernameGeneratorAppService.generate(anyString(), anyString())).thenReturn(expectedUsername);
-        when(stringSanitizer.sanitize(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(nameNormalizer.toTitleCase(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
         when(userEmailValidator.validateEmail(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
@@ -69,5 +61,21 @@ class UserCreationServiceTest {
         assertTrue(result.isActive());
 
         verify(userEmailValidator, times(1)).validateEmail("joao.silva@email.com");
+    }
+
+    /** O nome é o que a pessoa digitou (aparado); só o username é sanitizado. */
+    @Test
+    @DisplayName("Deve preservar acentos, espaços e caixa do nome, sanitizando só o username")
+    void should_keep_the_name_as_typed_and_only_trim_it() {
+        CreateUserDomainRequest request = new CreateUserDomainRequest("ana@email.com", "  João Pedro ", "da Silva-Souza");
+
+        when(usernameGeneratorAppService.generate("  João Pedro ", "da Silva-Souza")).thenReturn("joaopedro.dasilvasouza");
+        when(userEmailValidator.validateEmail(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User result = userCreationService.create(request);
+
+        assertEquals("João Pedro", result.getFirstName());
+        assertEquals("da Silva-Souza", result.getLastName());
+        assertEquals("joaopedro.dasilvasouza", result.getUsername());
     }
 }
