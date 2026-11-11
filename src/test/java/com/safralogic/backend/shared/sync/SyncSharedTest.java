@@ -164,6 +164,23 @@ class SyncSharedTest {
     }
 
     @Test
+    void aModuleCanSupplyItsOwn409ForBothWaysOfFindingTheKeyOnAnotherTarget() {
+        class ModuleConflict extends RuntimeException {
+            ModuleConflict(UUID key) {
+                super("já usado: " + key);
+            }
+        }
+
+        // reenvio antes de criar: o registro da chave é de outro alvo
+        assertThatThrownBy(() -> IdempotentCreation.run(UUID.randomUUID(), () -> Optional.of("old"), s -> false,
+                () -> "new", ModuleConflict::new)).isInstanceOf(ModuleConflict.class);
+        // corrida perdida contra um registro excluído: a chave está presa e não se acha o registro
+        assertThatThrownBy(() -> IdempotentCreation.run(UUID.randomUUID(), Optional::empty, s -> true, () -> {
+            throw new DuplicateClientRequestException(null);
+        }, ModuleConflict::new)).isInstanceOf(ModuleConflict.class);
+    }
+
+    @Test
     void lostRaceRereadsTheWinner() {
         AtomicInteger lookups = new AtomicInteger();
 
