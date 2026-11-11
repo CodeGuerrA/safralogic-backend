@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -58,7 +59,7 @@ class ReportPdfBuilderOperationTypeLabelTest {
 
         ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, mock(CycleModuleFacade.class),
                 mock(ProducerModuleFacade.class), visitFacade, operationFacade);
-        ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), new ObjectMapper());
+        ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), new ObjectMapper(), Clock.systemUTC());
         ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).type(reportType)
                 .build();
 

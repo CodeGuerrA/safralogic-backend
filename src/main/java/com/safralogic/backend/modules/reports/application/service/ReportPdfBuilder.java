@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -50,6 +51,7 @@ public class ReportPdfBuilder {
 
     private final StorageReadPort storageReadPort;
     private final ObjectMapper objectMapper;
+    private final Clock clock;
 
     /** Um evento da linha do tempo da safra: visita ou manejo, na mesma régua. */
     private record TimelineEntry(LocalDate date, String label, String detail) {
@@ -63,7 +65,7 @@ public class ReportPdfBuilder {
             PDType0Font regular = PdfPageWriter.loadRegular(document);
             PdfPageWriter pw = new PdfPageWriter(document, bold, regular);
 
-            String generatedAt = LocalDateTime.now().format(GENERATED_AT_FORMAT);
+            String generatedAt = LocalDateTime.now(clock).format(GENERATED_AT_FORMAT);
 
             pw.writeTitle("SafraLogic — Relatório Técnico", 20);
             pw.writeLine(reportTypeLabel(request.getType()), 12, regular);
@@ -103,7 +105,7 @@ public class ReportPdfBuilder {
             PDType0Font regular = PdfPageWriter.loadRegular(document);
             PdfPageWriter pw = new PdfPageWriter(document, bold, regular);
 
-            String generatedAt = LocalDateTime.now().format(GENERATED_AT_FORMAT);
+            String generatedAt = LocalDateTime.now(clock).format(GENERATED_AT_FORMAT);
 
             // Cabeçalho e identificação são os do relatório sem IA: tipo, produtor, talhões, safra e período.
             pw.writeTitle("Relatório Agronômico", 22);

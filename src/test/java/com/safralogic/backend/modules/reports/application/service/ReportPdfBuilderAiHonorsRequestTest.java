@@ -9,6 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -49,7 +50,7 @@ class ReportPdfBuilderAiHonorsRequestTest {
     private final OperationModuleFacade operationFacade = mock(OperationModuleFacade.class);
     private final ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, cycleFacade,
             mock(ProducerModuleFacade.class), visitFacade, operationFacade);
-    private final ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), new ObjectMapper());
+    private final ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), new ObjectMapper(), Clock.systemUTC());
 
     @BeforeEach
     void ownedData() {

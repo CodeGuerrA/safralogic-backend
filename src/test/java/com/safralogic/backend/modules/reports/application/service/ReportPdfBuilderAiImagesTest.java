@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.time.Clock;
 import java.util.List;
 
 import javax.imageio.ImageIO;
@@ -52,7 +53,7 @@ class ReportPdfBuilderAiImagesTest {
     private final StorageReadPort storage = mock(StorageReadPort.class);
     private final ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, cycleFacade,
             mock(ProducerModuleFacade.class), visitFacade, operationFacade);
-    private final ReportPdfBuilder builder = new ReportPdfBuilder(storage, new ObjectMapper());
+    private final ReportPdfBuilder builder = new ReportPdfBuilder(storage, new ObjectMapper(), Clock.systemUTC());
 
     @BeforeEach
     void ownedData() throws Exception {
