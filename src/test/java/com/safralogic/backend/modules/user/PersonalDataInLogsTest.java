@@ -21,7 +21,24 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
+import com.safralogic.backend.modules.user.application.orchestrator.SaveUserOrchestrator;
 import com.safralogic.backend.modules.user.application.service.recovery.PasswordRecoveryGenerationService;
+import com.safralogic.backend.modules.user.application.service.user.UsernameGeneratorAppService;
+import com.safralogic.backend.modules.user.application.validator.UsernameGeneratorValidator;
+import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationResponse;
+import com.safralogic.backend.modules.user.domain.entity.User;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
+import com.safralogic.backend.modules.user.domain.port.identity.IdentityProviderPort;
+import com.safralogic.backend.modules.user.domain.port.identity.UserRollbackPort;
+import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
+import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
+import com.safralogic.backend.modules.user.domain.port.persistence.UserSavePort;
+import com.safralogic.backend.modules.user.domain.service.UsernameGenerator;
+import com.safralogic.backend.modules.user.fixture.UserFixture;
+import com.safralogic.backend.modules.user.infrastructure.repository.adapter.UserQueryAdapter;
+import com.safralogic.backend.modules.user.infrastructure.repository.mapper.UserPersistenceMapper;
+import com.safralogic.backend.shared.util.StringSanitizer;
 import com.safralogic.backend.modules.user.domain.port.auth.PasswordRecoveryCodePort;
 import com.safralogic.backend.modules.user.infrastructure.external.email.config.EmailSenderProperties;
 import com.safralogic.backend.modules.user.infrastructure.external.email.exception.EmailTemplateException;
@@ -62,6 +79,15 @@ class PersonalDataInLogsTest {
     void releaseRootLogger() {
         root.detachAppender(appender);
         root.setLevel(previousLevel);
+    }
+
+    private void assertNoTextAtInfoOrAbove(String personalData) {
+        List<String> messages = appender.list.stream()
+                .filter(event -> event.getLevel().isGreaterOrEqual(Level.INFO))
+                .map(ILoggingEvent::getFormattedMessage)
+                .toList();
+        assertThat(messages).isNotEmpty();
+        assertThat(messages).noneMatch(message -> message.contains(personalData));
     }
 
     private void assertNoEmailInLogs() {
@@ -135,5 +161,61 @@ class PersonalDataInLogsTest {
         catchThrowable(() -> new EmailStrategyExecutor(mock(EmailSenderService.class)).execute(EMAIL, strategy, "x"));
 
         assertNoEmailInLogs();
+    }
+
+    @Test
+    void creatingAUser_neverLogsTheUsernameAtInfoOrAbove_onSuccessOrFailure() {
+        UserSavePort save = mock(UserSavePort.class);
+        IdentityProviderPort identity = mock(IdentityProviderPort.class);
+        User user = UserFixture.validUser();
+        when(identity.createUser(any())).thenReturn(new IdentityProviderCreationResponse("kc-new", "Temp#123"));
+        when(save.save(any())).thenAnswer(call -> call.getArgument(0)).thenThrow(new IllegalStateException("banco fora"));
+        SaveUserOrchestrator orchestrator = new SaveUserOrchestrator(
+                save, identity, mock(UserRollbackPort.class), mock(NotificationPort.class));
+
+        orchestrator.execute(user);
+        catchThrowable(() -> orchestrator.execute(UserFixture.validUser()));
+
+        assertNoTextAtInfoOrAbove(user.getUsername());
+    }
+
+    @Test
+    void keycloakBusinessFailure_whileCreatingAUser_doesNotLogTheUsername() {
+        IdentityProviderPort identity = mock(IdentityProviderPort.class);
+        when(identity.createUser(any())).thenThrow(
+                new UserBusinessException(UserErrorCode.USER_CREATION_FAILED, "Keycloak indisponível", "x"));
+        SaveUserOrchestrator orchestrator = new SaveUserOrchestrator(
+                mock(UserSavePort.class), identity, mock(UserRollbackPort.class), mock(NotificationPort.class));
+        User user = UserFixture.validUser();
+
+        catchThrowable(() -> orchestrator.execute(user));
+
+        assertNoTextAtInfoOrAbove(user.getUsername());
+    }
+
+    @Test
+    void generatingAUsername_doesNotLogTheGeneratedUsernameAtInfoOrAbove() {
+        UserFindPort find = mock(UserFindPort.class);
+        when(find.findUsernamesByBaseUsername(any())).thenReturn(List.of());
+        UsernameGeneratorAppService service = new UsernameGeneratorAppService(
+                find, new StringSanitizer(), new UsernameGenerator(), new UsernameGeneratorValidator());
+
+        String generated = service.generate("Ana", "Souza");
+
+        assertThat(generated).isEqualTo("ana.souza");
+        // Nada acima de DEBUG foi escrito: o apêndice só enxerga INFO, então a lista tem de estar vazia.
+        assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains(generated));
+    }
+
+    @Test
+    void usernameLookupFailure_doesNotLogTheBaseUsername() {
+        UserRepository repository = mock(UserRepository.class);
+        when(repository.findUsernamesByBaseUsernameIncludingInactive(any()))
+                .thenThrow(new DataAccessResourceFailureException("banco fora"));
+        UserQueryAdapter adapter = new UserQueryAdapter(repository, mock(UserPersistenceMapper.class));
+
+        catchThrowable(() -> adapter.findUsernamesByBaseUsername("ana.souza"));
+
+        assertNoTextAtInfoOrAbove("ana.souza");
     }
 }

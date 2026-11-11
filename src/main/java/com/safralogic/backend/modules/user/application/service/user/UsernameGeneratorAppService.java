@@ -34,7 +34,7 @@ public class UsernameGeneratorAppService {
         List<String> existingUsernames = userFindPort.findUsernamesByBaseUsername(baseUsername);
 
         String generatedUsername = usernameGenerator.generateUniqueUsername(baseUsername, existingUsernames);
-        log.info("Username gerado com sucesso: {}", generatedUsername);
+        log.debug("Username gerado com sucesso: {}", generatedUsername);
         return generatedUsername;
     }
 }

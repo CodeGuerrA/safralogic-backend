@@ -48,12 +48,12 @@ public class SaveUserOrchestrator {
 
         } catch (BusinessException e) {
             // Já traz código, mensagem e status próprios (409, 503...): repassa sem trocar por 500.
-            log.error("Erro ao criar usuário: username={}, erro={}", user.getUsername(), e.getMessage(), e);
+            log.error("Erro ao criar usuário: {}", e.getMessage(), e);
             undoIdentityProviderCreation(identityProviderId, user, e);
             throw e;
 
         } catch (Exception e) {
-            log.error("Erro ao criar usuário: username={}, erro={}", user.getUsername(), e.getMessage(), e);
+            log.error("Erro ao criar usuário: {}", e.getMessage(), e);
             undoIdentityProviderCreation(identityProviderId, user, e);
 
             throw new UserBusinessException(
@@ -63,7 +63,8 @@ public class SaveUserOrchestrator {
                     e);
         }
 
-        log.info("Usuário criado com sucesso: username={}", user.getUsername());
+        log.info("Usuário criado com sucesso: userId={}", savedUser.getKeycloakId());
+        log.debug("Usuário criado com sucesso: username={}", user.getUsername());
         sendWelcomeAfterCommit(savedUser, temporaryPassword);
         return savedUser;
     }
