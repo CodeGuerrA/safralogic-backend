@@ -34,7 +34,7 @@ public class UserExistenceAdapter implements UserExistencePort {
     public boolean existsByEmail(String email) {
         log.debug("Verificando existência de usuário por email={}", email);
         try {
-            return userRepository.existsByEmail(email);
+            return userRepository.existsByEmailIncludingInactive(email);
         } catch (DataAccessException e) {
             log.error("Erro ao verificar existência de usuário por email={}: {}", email, e.getMessage(), e);
             throw new UserBusinessException(UserErrorCode.USER_READ_FAILED,
@@ -46,7 +46,7 @@ public class UserExistenceAdapter implements UserExistencePort {
     public boolean existsByUsername(String username) {
         log.debug("Verificando existência de usuário por username={}", username);
         try {
-            return userRepository.existsByUsername(username);
+            return userRepository.existsByUsernameIncludingInactive(username);
         } catch (DataAccessException e) {
             log.error("Erro ao verificar existência de usuário por username={}: {}", username, e.getMessage(), e);
             throw new UserBusinessException(UserErrorCode.USER_READ_FAILED,

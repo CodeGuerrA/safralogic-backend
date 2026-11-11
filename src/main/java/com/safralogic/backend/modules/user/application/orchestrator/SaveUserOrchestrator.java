@@ -28,6 +28,8 @@ public class SaveUserOrchestrator {
     public User execute(User user) {
 
         String identityProviderId = null;
+        User savedUser;
+        String temporaryPassword;
 
         try {
             // Cria usuário no provedor de identidade
@@ -40,13 +42,8 @@ public class SaveUserOrchestrator {
             user.assignKeycloakId(identityProviderId);
 
             // Persiste no banco de dados
-            User savedUser = userSavePort.save(user);
-
-            // Envia e-mail de boas-vindas com a senha temporária
-            notificationPort.sendWelcomeNotification(savedUser, identityResponse.temporaryPassword());
-
-            log.info("Usuário criado com sucesso: username={}", user.getUsername());
-            return savedUser;
+            savedUser = userSavePort.save(user);
+            temporaryPassword = identityResponse.temporaryPassword();
 
         } catch (Exception e) {
             log.error("Erro ao criar usuário: username={}, erro={}", user.getUsername(), e.getMessage(), e);
@@ -61,5 +58,23 @@ public class SaveUserOrchestrator {
                     user.getEmail(),
                     e);
         }
+
+        log.info("Usuário criado com sucesso: username={}", user.getUsername());
+        sendWelcomeAfterCommit(savedUser, temporaryPassword);
+        return savedUser;
+    }
+
+    // O cadastro já está confirmado no banco e no Keycloak: falhar o e-mail não pode desfazê-lo
+    // (a pessoa recupera a senha pelo "esqueci minha senha"). Registra sem dado pessoal: a mensagem
+    // da exceção pode trazer o e-mail do destinatário.
+    private void sendWelcomeAfterCommit(User savedUser, String temporaryPassword) {
+        AfterTransaction.commit(() -> {
+            try {
+                notificationPort.sendWelcomeNotification(savedUser, temporaryPassword);
+            } catch (RuntimeException e) {
+                log.error("Usuário criado, mas o e-mail de boas-vindas falhou: userId={}, causa={}",
+                        savedUser.getKeycloakId(), e.getClass().getSimpleName());
+            }
+        });
     }
 }
