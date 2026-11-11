@@ -280,6 +280,8 @@ quando a consulta falha; nesses casos a ausência de risco **não** significa op
 
 - **Stateless:** JWT no cabeçalho `Authorization`, validado como OAuth2 Resource Server contra o
   Keycloak (realm `safralogic-realm`, papéis `AGRONOMO` e `DEV`, lidos de `realm_access.roles`).
+  Além do emissor e do prazo, o token precisa ter sido emitido ao cliente do backend: o `azp`
+  tem de ser o `keycloak.client-id`, e token de outro cliente do realm é recusado.
   CSRF desabilitado por não haver sessão nem cookie.
 - **Rotas públicas** (`SecurityConfig`): `/api/v1/auth/**`, `PUT /api/v1/users/*/set-password`
   (primeiro acesso, com a senha temporária) e `/actuator/health`. O Swagger/OpenAPI só existe e
@@ -299,14 +301,17 @@ quando a consulta falha; nesses casos a ausência de risco **não** significa op
   diferente do nome de usuário e do e-mail; depois de 10 tentativas erradas a conta fica
   bloqueada por um tempo que cresce de 60 em 60 segundos, até 15 minutos. O backend fala com o
   Keycloak pela conta de serviço do `safralogic-client` (papel `manage-users`), sem usuário
-  administrador. Realm importado antes dessa mudança: rode
+  administrador. O `admin-cli` do realm não aceita login por senha direta. Realm importado
+  antes dessas mudanças: rode
   [`docs/keycloak/harden-existing-realm.sh`](docs/keycloak/harden-existing-realm.sh).
 - **Portas locais:** o `docker-compose.yml` publica todas as portas só em `127.0.0.1`; nada fica
   exposto na rede.
 - **LGPD:** CPF/CNPJ gravado como HMAC-SHA256 com *pepper* (`DOCUMENT_PEPPER`); trocar o pepper
   invalida os hashes existentes. Nome de usuário e e-mail só aparecem em log no nível `DEBUG`; o
   `PersonalDataInLogStatementsTest` lê as chamadas de log de `src/main` e falha se um dos dois
-  aparecer em `INFO`, `WARN` ou `ERROR`.
+  aparecer em `INFO`, `WARN` ou `ERROR`. No cadastro de usuário, a mensagem da exceção também não
+  leva o e-mail nem o texto do banco (`PersonalDataInExceptionsTest`); o detalhe do erro fica
+  em `DEBUG`.
 - **Segredos** só por variáveis de ambiente (`.env`, ignorado pelo git).
 
 ---
@@ -439,9 +444,9 @@ ALTER TABLE soil_calculations DROP CONSTRAINT soil_calculations_method_check;
 ./mvnw test
 ```
 
-Medição de 11/11/2026 (`./mvnw clean test`): **1.691 testes executados, 0 falhas, 0 erros, 19
+Medição de 11/11/2026 (`./mvnw clean test`): **1.718 testes executados, 0 falhas, 0 erros, 19
 ignorados** (os 19 pedem um PostgreSQL real, ver "Limitações conhecidas"). Os testes ficam em
-`src/test` (349 classes `*Test`): unitários de domínio, serviços com mocks, testes de arquitetura
+`src/test` (356 classes `*Test`): unitários de domínio, serviços com mocks, testes de arquitetura
 que leem os imports e as chamadas de log de `src/main` (pacote `architecture`),
 controllers com `MockMvc` e adapters com `@DataJpaTest` sobre H2 em memória
 (`src/test/resources/application.properties`). Os testes marcados com o grupo `llm`, que chamam
@@ -483,8 +488,18 @@ Planos e decisões de projeto ficam em [`docs/plans/`](docs/plans/) e
 
 ## Limitações conhecidas
 
-- O schema depende de `ddl-auto=update` mais scripts manuais; não há migração versionada.
-- O rate limit é em memória e por instância: com mais de uma réplica, cada uma conta separado.
+- O schema depende de `ddl-auto=update` mais scripts manuais; não há migração versionada. As
+  unicidades por conta (CPF e e-mail do produtor, um ciclo ativo por talhão, nome na biblioteca
+  agronômica) só existem no banco depois dos scripts de [`docs/sql/`](docs/sql/).
+- O rate limit e o teto de três relatórios em geração por pessoa são conferidos em memória, por
+  instância: com mais de uma réplica, cada uma conta separado. Atrás de um proxy, o limite por
+  IP só separa os clientes se `TRUSTED_PROXIES` apontar o endereço do proxy.
+- Dez senhas erradas bloqueiam a conta por até 15 minutos: quem sabe o e-mail de alguém consegue
+  manter a conta dessa pessoa bloqueada repetindo as tentativas.
+- A troca do próprio e-mail não pede confirmação pelo endereço novo nem a senha atual.
+- Os agentes do chat que gravam dados (produtor, fazenda, talhão, operação, laudo) compartilham
+  a mesma memória de conversa por pessoa: um texto malicioso dentro de um laudo lido pode
+  influenciar um pedido posterior dela. O alcance fica restrito aos dados da própria pessoa.
 - O Keycloak sobe em modo desenvolvimento (`start-dev`) no `docker-compose.yml`.
 - `ReportTools` (módulo `ai`) existe, mas o `AiService` não roteia nenhuma categoria para ela;
   pedir relatório pelo chat não está ligado. O `ReportWorker` só escreve a síntese do relatório
