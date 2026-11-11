@@ -1,81 +1,84 @@
 package com.safralogic.backend.modules.user.application.service.user;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-import org.junit.jupiter.api.DisplayName;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.application.validator.UserEmailValidator;
+import com.safralogic.backend.modules.user.application.validator.UsernameGeneratorValidator;
 import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
 import com.safralogic.backend.modules.user.domain.entity.User;
-import com.safralogic.backend.modules.user.fixture.UserFixture;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
+import com.safralogic.backend.modules.user.domain.port.persistence.UserExistencePort;
+import com.safralogic.backend.modules.user.domain.port.persistence.UserFindPort;
+import com.safralogic.backend.modules.user.domain.service.UsernameGenerator;
+import com.safralogic.backend.shared.util.StringSanitizer;
 
 /**
- * Testes unitários para o serviço de domínio {@link UserCreationService}.
- * Valida a orquestração da criação de entidades de Usuário, incluindo a
- * normalização de nomes,
- * sanitização de strings e validação de regras de negócio como a unicidade de
- * e-mail.
+ * Criação da entidade com as peças reais (validador de e-mail, sanitizador e gerador de username); só as
+ * portas de banco são dublês. O e-mail sai aparado e em minúsculas, o nome fica como foi digitado e o
+ * username é sanitizado e único.
  */
-@ExtendWith(MockitoExtension.class)
 class UserCreationServiceTest {
 
-    @Mock
-    private UsernameGeneratorAppService usernameGeneratorAppService;
-    @Mock
-    private UserEmailValidator userEmailValidator;
+    private final UserExistencePort existence = mock(UserExistencePort.class);
+    private final UserFindPort find = mock(UserFindPort.class);
+    private final UserCreationService service = new UserCreationService(
+            new UsernameGeneratorAppService(find, new StringSanitizer(), new UsernameGenerator(),
+                    new UsernameGeneratorValidator()),
+            new UserEmailValidator(existence));
 
-    @InjectMocks
-    private UserCreationService userCreationService;
-
-    /**
-     * Valida se a entidade Usuário é instanciada corretamente com dados
-     * higienizados e normalizados.
-     * Garante que o fluxo de criação invoque os serviços de suporte necessários.
-     */
     @Test
-    @DisplayName("Deve criar a entidade User com dados normalizados")
-    void should_create_user_entity_when_valid_data() {
-        // Arrange
-        CreateUserDomainRequest request = UserFixture.validCreateDomainRequest();
-        String expectedUsername = "joao.silva";
+    void email_isTrimmedAndLowercased_andTheNameAndUsernameAreBuilt() {
+        when(find.findUsernamesByBaseUsername("joao.silva")).thenReturn(List.of());
 
-        when(usernameGeneratorAppService.generate(anyString(), anyString())).thenReturn(expectedUsername);
-        when(userEmailValidator.validateEmail(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        User result = service.create(new CreateUserDomainRequest("  Joao.Silva@Email.COM ", "Joao", "Silva"));
 
-        // Act
-        User result = userCreationService.create(request);
-
-        // Assert
-        assertNotNull(result);
-        assertEquals(expectedUsername, result.getUsername());
-        assertEquals("joao.silva@email.com", result.getEmail());
-        assertEquals(request.firstName(), result.getFirstName());
-        assertEquals(request.lastName(), result.getLastName());
-        assertTrue(result.isActive());
-
-        verify(userEmailValidator, times(1)).validateEmail("joao.silva@email.com");
+        assertThat(result.getEmail()).isEqualTo("joao.silva@email.com");
+        assertThat(result.getUsername()).isEqualTo("joao.silva");
+        assertThat(result.getFirstName()).isEqualTo("Joao");
+        assertThat(result.getLastName()).isEqualTo("Silva");
+        assertThat(result.isActive()).isTrue();
     }
 
     /** O nome é o que a pessoa digitou (aparado); só o username é sanitizado. */
     @Test
-    @DisplayName("Deve preservar acentos, espaços e caixa do nome, sanitizando só o username")
-    void should_keep_the_name_as_typed_and_only_trim_it() {
-        CreateUserDomainRequest request = new CreateUserDomainRequest("ana@email.com", "  João Pedro ", "da Silva-Souza");
+    void name_keepsAccentsSpacesAndCase_onlyTheUsernameIsSanitized() {
+        when(find.findUsernamesByBaseUsername("joaopedro.dasilvasouza")).thenReturn(List.of());
 
-        when(usernameGeneratorAppService.generate("  João Pedro ", "da Silva-Souza")).thenReturn("joaopedro.dasilvasouza");
-        when(userEmailValidator.validateEmail(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        User result = service.create(new CreateUserDomainRequest("ana@email.com", "  João Pedro ", "da Silva-Souza"));
 
-        User result = userCreationService.create(request);
+        assertThat(result.getFirstName()).isEqualTo("João Pedro");
+        assertThat(result.getLastName()).isEqualTo("da Silva-Souza");
+        assertThat(result.getUsername()).isEqualTo("joaopedro.dasilvasouza");
+    }
 
-        assertEquals("João Pedro", result.getFirstName());
-        assertEquals("da Silva-Souza", result.getLastName());
-        assertEquals("joaopedro.dasilvasouza", result.getUsername());
+    @Test
+    void usernameAlreadyTaken_getsTheNextNumber() {
+        when(find.findUsernamesByBaseUsername("joao.silva")).thenReturn(List.of("joao.silva", "joao.silva2"));
+
+        User result = service.create(new CreateUserDomainRequest("joao@email.com", "João", "Silva"));
+
+        assertThat(result.getUsername()).isEqualTo("joao.silva3");
+    }
+
+    @Test
+    void emailAlreadyRegistered_isRefused_beforeAnyUsernameIsGenerated() {
+        when(existence.existsByEmail("joao.silva@email.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(new CreateUserDomainRequest("joao.silva@email.com", "Joao", "Silva")))
+                .isInstanceOfSatisfying(UserBusinessException.class,
+                        e -> assertThat(e.getUserErrorCode()).isEqualTo(UserErrorCode.EMAIL_ALREADY_EXISTS));
+
+        verify(find, never()).findUsernamesByBaseUsername(any());
     }
 }
