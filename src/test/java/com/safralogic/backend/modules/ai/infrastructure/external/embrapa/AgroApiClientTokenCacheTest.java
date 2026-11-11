@@ -29,7 +29,7 @@ class AgroApiClientTokenCacheTest {
     private static final String TOKEN_URL = "http://embrapa.test/token";
 
     private final AgroApiProperties props = new AgroApiProperties(TOKEN_URL, "http://x", "http://x", "id",
-            "segredo-de-teste", Duration.ofSeconds(1), Duration.ofSeconds(1));
+            "segredo-de-teste", Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(30));
 
     @Test
     void validToken_isFetchedOnce_whenManyThreadsAskAtTheSameTime() throws Exception {

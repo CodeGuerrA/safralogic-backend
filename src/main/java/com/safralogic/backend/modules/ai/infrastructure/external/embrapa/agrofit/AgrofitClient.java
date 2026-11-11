@@ -1,11 +1,9 @@
 package com.safralogic.backend.modules.ai.infrastructure.external.embrapa.agrofit;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -15,6 +13,7 @@ import com.safralogic.backend.modules.ai.infrastructure.config.AgroApiProperties
 import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.AgroApiClient;
 import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.agrofit.dto.AgrofitSearchResponse;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -30,31 +29,15 @@ import lombok.extern.slf4j.Slf4j;
  * atingir o limite solicitado ou esgotar as páginas disponíveis.
  */
 @Component
+@RequiredArgsConstructor
 @Slf4j
 public class AgrofitClient {
 
     private static final int MAX_PAGES = 10;
 
-    /** Teto de tempo da busca inteira: cada página pode levar até o timeout de leitura, e são até 10. */
-    static final Duration SEARCH_BUDGET = Duration.ofSeconds(30);
-
     private final RestClient restClient;
     private final AgroApiProperties props;
     private final AgroApiClient agroApiClient;
-    private final Duration searchBudget;
-
-    @Autowired
-    public AgrofitClient(RestClient restClient, AgroApiProperties props, AgroApiClient agroApiClient) {
-        this(restClient, props, agroApiClient, SEARCH_BUDGET);
-    }
-
-    AgrofitClient(RestClient restClient, AgroApiProperties props, AgroApiClient agroApiClient,
-            Duration searchBudget) {
-        this.restClient = restClient;
-        this.props = props;
-        this.agroApiClient = agroApiClient;
-        this.searchBudget = searchBudget;
-    }
 
     private String buildUrl(String path) {
         return props.agrofitBaseUrl() + path;
@@ -71,7 +54,7 @@ public class AgrofitClient {
             String cultura, String praga, String daninha, int limit) {
         String token = agroApiClient.getValidToken();
         List<AgrofitSearchResponse> accumulated = new ArrayList<>();
-        long deadline = System.nanoTime() + searchBudget.toNanos();
+        long deadline = System.nanoTime() + props.agrofitSearchBudget().toNanos();
 
         for (int page = 1; page <= MAX_PAGES; page++) {
             UriComponentsBuilder builder = UriComponentsBuilder
@@ -107,7 +90,7 @@ public class AgrofitClient {
 
                 if (System.nanoTime() - deadline >= 0) {
                     log.warn("AGROFIT search stopped after page {}: time budget of {} exhausted ({} matches so far)",
-                            page, searchBudget, accumulated.size());
+                            page, props.agrofitSearchBudget(), accumulated.size());
                     break;
                 }
 

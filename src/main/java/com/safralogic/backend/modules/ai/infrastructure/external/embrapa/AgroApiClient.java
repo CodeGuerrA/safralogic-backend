@@ -11,16 +11,18 @@ import org.springframework.web.client.RestClient;
 import com.safralogic.backend.modules.ai.application.exception.AiIntegrationException;
 import com.safralogic.backend.modules.ai.infrastructure.config.AgroApiProperties;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class AgroApiClient {
 
     private static final int TOKEN_EXPIRY_MARGIN_SECONDS = 60;
 
     private final AgroApiProperties props;
+    // O cliente da Embrapa, com prazo (AiConfig.restClient).
     private final RestClient restClient;
 
     /** Token e validade juntos num objeto imutável: quem lê nunca vê um token com a validade de outro. */
@@ -28,13 +30,6 @@ public class AgroApiClient {
     }
 
     private volatile CachedToken cached;
-
-    /** restClient: o cliente da Embrapa, com prazo (AiConfig.restClient). */
-    @Autowired
-    public AgroApiClient(AgroApiProperties props, RestClient restClient) {
-        this.props = props;
-        this.restClient = restClient;
-    }
 
     public String getValidToken() {
         CachedToken current = cached;

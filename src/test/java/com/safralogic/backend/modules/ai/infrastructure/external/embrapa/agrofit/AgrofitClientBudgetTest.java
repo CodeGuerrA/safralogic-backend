@@ -24,7 +24,7 @@ class AgrofitClientBudgetTest {
     private static final String BASE = "http://agrofit.test";
 
     private final AgroApiProperties props = new AgroApiProperties("http://x", "http://x", BASE, "id",
-            "segredo-de-teste", Duration.ofSeconds(1), Duration.ofSeconds(1));
+            "segredo-de-teste", Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ZERO);
 
     @Test
     void searchWithoutMatches_stopsWhenTheTimeBudgetIsSpent_insteadOfWalkingAllPages() {
@@ -32,7 +32,7 @@ class AgrofitClientBudgetTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         AgroApiClient token = mock(AgroApiClient.class);
         when(token.getValidToken()).thenReturn("tok");
-        AgrofitClient client = new AgrofitClient(builder.build(), props, token, Duration.ZERO);
+        AgrofitClient client = new AgrofitClient(builder.build(), props, token);
         // Só a página 1 pode ser pedida: um segundo pedido falharia o teste (nenhum outro esperado).
         server.expect(times(1), requestTo(Matchers.startsWith(BASE + "/produtos-formulados")))
                 .andRespond(withSuccess("[{}]", MediaType.APPLICATION_JSON));
