@@ -50,6 +50,15 @@ class AiControllerValidationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
+    /*
+     * Estes testes só conferem que a requisição foi aceita. Um stream que emite escreve na resposta por outra
+     * thread enquanto o filtro de cabeçalhos ainda escreve nela, e o MockHttpServletResponse não é seguro para
+     * isso: dava ConcurrentModificationException de vez em quando (28 erros em 1.500 repetições).
+     */
+    private static Flux<String> streamThatNeverEmits() {
+        return Flux.never();
+    }
+
     @Test
     void missingMessage_withoutFile_is400_andNeverReachesTheModel() throws Exception {
         send("{}").andExpect(status().isBadRequest());
@@ -80,7 +89,7 @@ class AiControllerValidationTest {
 
     @Test
     void validMessage_isAccepted() throws Exception {
-        when(aiService.sendMessage(any(), any(), any(), any())).thenReturn(Flux.just("oi"));
+        when(aiService.sendMessage(any(), any(), any(), any())).thenReturn(streamThatNeverEmits());
 
         send("{\"message\":\"qual a época de plantio da soja?\"}").andExpect(request().asyncStarted());
 
@@ -89,7 +98,7 @@ class AiControllerValidationTest {
 
     @Test
     void fileWithoutMessage_isAccepted() throws Exception {
-        when(aiService.sendMessage(any(), any(), any(), any())).thenReturn(Flux.just("ok"));
+        when(aiService.sendMessage(any(), any(), any(), any())).thenReturn(streamThatNeverEmits());
 
         send("{\"fileBase64\":\"JVBERi0=\",\"mimeType\":\"application/pdf\"}").andExpect(request().asyncStarted());
     }
