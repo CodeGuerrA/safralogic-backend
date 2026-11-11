@@ -41,12 +41,6 @@ public interface UserRepository extends JpaRepository<UserJpaEntity, String> {
     boolean existsByUsernameIncludingInactive(@Param("username") String username);
 
     /**
-     * Busca usuário pelo email.
-     * Seguro: Spring Data gera PreparedStatement automaticamente.
-     */
-    Optional<UserJpaEntity> findByEmail(String email);
-
-    /**
      * Busca por e-mail em qualquer caixa. E-mail digitado à mão não pode depender de
      * maiúsculas. O mais antigo vence se houver dois iguais fora da caixa.
      */
