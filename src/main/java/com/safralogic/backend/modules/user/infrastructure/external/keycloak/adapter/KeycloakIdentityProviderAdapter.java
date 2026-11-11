@@ -45,6 +45,13 @@ public class KeycloakIdentityProviderAdapter implements IdentityProviderPort {
     }
 
     @Override
+    public void deleteUser(String userId) {
+        log.info("Adapter: Apagando usuario no identity provider: userId={}", userId);
+        keycloakUserDeleter.deleteUser(userId);
+        log.info("Adapter: Usuario apagado no identity provider: userId={}", userId);
+    }
+
+    @Override
     public void reactivateUser(String userId) {
         log.info("Adapter: Reativando usuario no identity provider: userId={}", userId);
         keycloakUserReactivator.reactivateUser(userId);

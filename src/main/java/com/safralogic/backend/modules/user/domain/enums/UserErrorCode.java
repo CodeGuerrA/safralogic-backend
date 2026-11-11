@@ -15,6 +15,9 @@ public enum UserErrorCode {
     // erros de geração
     USER_GENERATION_INVALID_NAME("user.generation.invalid.name"), // Nome inválido para geração
 
+    // erro de gravação (criação, desativação, troca de papel: quem chama sabe qual operação foi)
+    USER_SAVE_FAILED("user.save.failed"), // Falha técnica ao gravar o usuário no banco
+
     // erros de leitura
     USER_READ_FAILED("user.read.failed"), // Falha técnica ao consultar dados
 

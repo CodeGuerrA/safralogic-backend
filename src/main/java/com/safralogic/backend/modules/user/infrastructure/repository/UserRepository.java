@@ -29,16 +29,16 @@ import com.safralogic.backend.modules.user.infrastructure.repository.entity.User
 public interface UserRepository extends JpaRepository<UserJpaEntity, String> {
 
     /**
-     * Verifica se existe usuário com o email informado.
-     * Seguro: Spring Data gera PreparedStatement automaticamente.
+     * Verifica se algum usuário, ativo ou desativado, usa o e-mail (sem diferenciar maiúsculas). Nativa
+     * de propósito: o @SQLRestriction da entidade esconderia o desativado, que continua segurando o
+     * e-mail (coluna única) e o usuário no Keycloak.
      */
-    boolean existsByEmail(String email);
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM users WHERE LOWER(user_email) = LOWER(:email))", nativeQuery = true)
+    boolean existsByEmailIncludingInactive(@Param("email") String email);
 
-    /**
-     * Verifica se existe usuário com o username informado.
-     * Seguro: Spring Data gera PreparedStatement automaticamente.
-     */
-    boolean existsByUsername(String username);
+    /** Idem para o username, que no Keycloak também é único mesmo com o usuário desabilitado. */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM users WHERE user_name = :username)", nativeQuery = true)
+    boolean existsByUsernameIncludingInactive(@Param("username") String username);
 
     /**
      * Busca usuário pelo email.
@@ -68,18 +68,19 @@ public interface UserRepository extends JpaRepository<UserJpaEntity, String> {
     void updateEmail(@Param("id") String id, @Param("email") String email);
 
     /**
-     * Busca usernames que correspondem ao padrão baseUsername ou baseUsername +
-     * sufixo.
+     * Busca usernames (inclusive de desativados, que seguem ocupando o nome no Keycloak) que
+     * correspondem ao padrão baseUsername ou baseUsername + sufixo.
      *
-     * Seguro: JPQL com parâmetros nomeados. O valor de baseUsername é tratado
+     * Seguro: SQL nativo com parâmetros nomeados. O valor de baseUsername é tratado
      * como bind parameter, não é concatenado na query SQL final.
      *
      * Nota: O baseUsername já é sanitizado pelo StringSanitizer antes de chegar
      * aqui,
      * removendo caracteres especiais como % e _ que poderiam afetar o LIKE.
      */
-    @Query("SELECT u.username FROM UserJpaEntity u WHERE u.username = :baseUsername OR u.username LIKE CONCAT(:baseUsername, '%')")
-    List<String> findUsernamesByBaseUsername(@Param("baseUsername") String baseUsername);
+    @Query(value = "SELECT user_name FROM users WHERE user_name = :baseUsername OR user_name LIKE CONCAT(:baseUsername, '%')",
+            nativeQuery = true)
+    List<String> findUsernamesByBaseUsernameIncludingInactive(@Param("baseUsername") String baseUsername);
 
     // Retorna o keycloakId pelo login digitado: o realm aceita usuário ou e-mail
     // (loginWithEmailAllowed), em qualquer caixa. Parametrizada, sem concatenação.

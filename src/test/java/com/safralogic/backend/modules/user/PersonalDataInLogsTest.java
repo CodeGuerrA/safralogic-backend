@@ -16,6 +16,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -28,6 +29,8 @@ import com.safralogic.backend.modules.user.infrastructure.external.email.service
 import com.safralogic.backend.modules.user.infrastructure.external.email.service.EmailStrategyExecutor;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.redis.adapter.RedisPasswordRecoveryCodeAdapter;
+import com.safralogic.backend.modules.user.infrastructure.repository.UserRepository;
+import com.safralogic.backend.modules.user.infrastructure.repository.adapter.UserExistenceAdapter;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -36,7 +39,7 @@ import ch.qos.logback.core.read.ListAppender;
 
 /**
  * O e-mail da pessoa é dado pessoal: não entra em log INFO, WARN nem ERROR dos serviços de recuperação de
- * senha e de envio. A convenção do projeto é e-mail só em DEBUG.
+ * senha, de envio e de checagem de existência. A convenção do projeto é e-mail e username só em DEBUG.
  */
 class PersonalDataInLogsTest {
 
@@ -91,6 +94,20 @@ class PersonalDataInLogsTest {
         catchThrowable(() -> adapter.delete(EMAIL));
 
         assertNoEmailInLogs();
+    }
+
+    @Test
+    void existenceCheckFailures_doNotLogTheEmailNorTheUsername() {
+        UserRepository repository = mock(UserRepository.class);
+        when(repository.existsByEmailIncludingInactive(any())).thenThrow(new DataAccessResourceFailureException("banco fora"));
+        when(repository.existsByUsernameIncludingInactive(any())).thenThrow(new DataAccessResourceFailureException("banco fora"));
+        UserExistenceAdapter adapter = new UserExistenceAdapter(repository);
+
+        catchThrowable(() -> adapter.existsByEmail(EMAIL));
+        catchThrowable(() -> adapter.existsByUsername("ana.souza"));
+
+        assertNoEmailInLogs();
+        assertThat(appender.list.stream().map(ILoggingEvent::getFormattedMessage)).noneMatch(m -> m.contains("ana.souza"));
     }
 
     @Test

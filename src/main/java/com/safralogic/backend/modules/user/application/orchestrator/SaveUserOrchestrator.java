@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.user.domain.port.identity.IdentityProvider
 import com.safralogic.backend.modules.user.domain.port.identity.UserRollbackPort;
 import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
 import com.safralogic.backend.modules.user.domain.port.persistence.UserSavePort;
+import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +29,8 @@ public class SaveUserOrchestrator {
     public User execute(User user) {
 
         String identityProviderId = null;
+        User savedUser;
+        String temporaryPassword;
 
         try {
             // Cria usuário no provedor de identidade
@@ -40,20 +43,18 @@ public class SaveUserOrchestrator {
             user.assignKeycloakId(identityProviderId);
 
             // Persiste no banco de dados
-            User savedUser = userSavePort.save(user);
+            savedUser = userSavePort.save(user);
+            temporaryPassword = identityResponse.temporaryPassword();
 
-            // Envia e-mail de boas-vindas com a senha temporária
-            notificationPort.sendWelcomeNotification(savedUser, identityResponse.temporaryPassword());
-
-            log.info("Usuário criado com sucesso: username={}", user.getUsername());
-            return savedUser;
+        } catch (BusinessException e) {
+            // Já traz código, mensagem e status próprios (409, 503...): repassa sem trocar por 500.
+            log.error("Erro ao criar usuário: username={}, erro={}", user.getUsername(), e.getMessage(), e);
+            undoIdentityProviderCreation(identityProviderId, user, e);
+            throw e;
 
         } catch (Exception e) {
             log.error("Erro ao criar usuário: username={}, erro={}", user.getUsername(), e.getMessage(), e);
-
-            if (identityProviderId != null) {
-                userRollbackPort.performRollback(identityProviderId, user.getUsername());
-            }
+            undoIdentityProviderCreation(identityProviderId, user, e);
 
             throw new UserBusinessException(
                     UserErrorCode.USER_CREATION_FAILED,
@@ -61,5 +62,37 @@ public class SaveUserOrchestrator {
                     user.getEmail(),
                     e);
         }
+
+        log.info("Usuário criado com sucesso: username={}", user.getUsername());
+        sendWelcomeAfterCommit(savedUser, temporaryPassword);
+        return savedUser;
+    }
+
+    // Rollback que falha não pode esconder a causa original: ele é registrado e anexado como suprimido.
+    private void undoIdentityProviderCreation(String identityProviderId, User user, Exception cause) {
+        if (identityProviderId == null) {
+            return;
+        }
+        try {
+            userRollbackPort.performRollback(identityProviderId, user.getUsername());
+        } catch (RuntimeException rollbackFailure) {
+            log.error("Rollback da criação falhou, o usuário pode ter ficado no provedor: identityProviderId={}",
+                    identityProviderId, rollbackFailure);
+            cause.addSuppressed(rollbackFailure);
+        }
+    }
+
+    // O cadastro já está confirmado no banco e no Keycloak: falhar o e-mail não pode desfazê-lo
+    // (a pessoa recupera a senha pelo "esqueci minha senha"). Registra sem dado pessoal: a mensagem
+    // da exceção pode trazer o e-mail do destinatário.
+    private void sendWelcomeAfterCommit(User savedUser, String temporaryPassword) {
+        AfterTransaction.commit(() -> {
+            try {
+                notificationPort.sendWelcomeNotification(savedUser, temporaryPassword);
+            } catch (RuntimeException e) {
+                log.error("Usuário criado, mas o e-mail de boas-vindas falhou: userId={}, causa={}",
+                        savedUser.getKeycloakId(), e.getClass().getSimpleName());
+            }
+        });
     }
 }

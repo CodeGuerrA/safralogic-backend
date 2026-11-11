@@ -19,7 +19,6 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCal
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilInterpretationService;
 import com.safralogic.backend.modules.cycle.domain.service.GenerateCycleName;
-import com.safralogic.backend.modules.user.domain.service.NameNormalizer;
 import com.safralogic.backend.modules.user.domain.service.UsernameGenerator;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReadingConverter;
 
@@ -29,11 +28,6 @@ public class DomainServiceConfig {
     @Bean
     public UsernameGenerator usernameGenerator() {
         return new UsernameGenerator();
-    }
-
-    @Bean
-    public NameNormalizer nameNormalizer() {
-        return new NameNormalizer();
     }
 
     @Bean

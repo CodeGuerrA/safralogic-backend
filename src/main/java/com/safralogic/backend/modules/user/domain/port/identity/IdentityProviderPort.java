@@ -25,6 +25,15 @@ public interface IdentityProviderPort {
     void deactivateUser(String userId);
 
     /**
+     * Apaga o usuário do provedor de identidade. Só para desfazer um cadastro que não chegou ao banco:
+     * a desativação normal usa {@link #deactivateUser(String)}, que preserva o usuário. Usuário que já
+     * não existe não é erro.
+     *
+     * @param userId ID do usuário no provedor de identidade
+     */
+    void deleteUser(String userId);
+
+    /**
      * Reativa um usuário no provedor de identidade.
      *
      * @param userId ID do usuário no provedor de identidade

@@ -24,7 +24,8 @@ public class KeycloakRollback implements UserRollbackPort {
                 username);
 
         try {
-            identityProviderPort.deactivateUser(identityProviderId);
+            // Apagar, não desabilitar: o usuário desabilitado seguraria e-mail e username e travaria o recadastro.
+            identityProviderPort.deleteUser(identityProviderId);
             log.info("Rollback concluido com sucesso: username={}", username);
         } catch (BusinessException e) {
             log.error("Falha no rollback: identityProviderId={}, username={}", identityProviderId, username, e);

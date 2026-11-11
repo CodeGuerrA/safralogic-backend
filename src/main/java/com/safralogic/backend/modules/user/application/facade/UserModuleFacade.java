@@ -73,14 +73,6 @@ public interface UserModuleFacade {
     void removeRole(String userId, UserRole role);
 
     /**
-     * Define uma senha inicial para um usuário existente.
-     *
-     * @param username    username do usuário
-     * @param newPassword nova senha permanente
-     */
-    void setInitialPassword(String username, String newPassword);
-
-    /**
      * Altera a senha do usuário, validando a senha atual.
      *
      * @param userId          ID do usuário (keycloakId)

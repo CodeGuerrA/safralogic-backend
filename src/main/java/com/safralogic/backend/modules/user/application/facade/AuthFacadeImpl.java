@@ -116,6 +116,9 @@ public class AuthFacadeImpl implements AuthFacade {
                                 "Usuário não encontrado com email: " + email, email));
 
         userPermanentPasswordService.setPermanentPassword(user.getKeycloakId(), newPassword);
+
+        // Só depois de o Keycloak aceitar a senha: se ele recusar (política do realm), o código segue valendo.
+        passwordRecoveryValidationService.consume(email);
     }
 
     @Override
