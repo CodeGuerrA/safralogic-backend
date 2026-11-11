@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisLayerListPort;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisLayerReplacePort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisLayerReviewPort;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisLayerPersistenceMapper;
@@ -18,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
-public class SoilAnalysisLayerPersistenceAdapter implements SoilAnalysisLayerListPort, SoilAnalysisLayerReviewPort {
+public class SoilAnalysisLayerPersistenceAdapter implements SoilAnalysisLayerListPort, SoilAnalysisLayerReviewPort, SoilAnalysisLayerReplacePort {
 
     private final SoilAnalysisLayerRepository repository;
     private final SoilAnalysisLayerPersistenceMapper mapper;
@@ -48,5 +49,15 @@ public class SoilAnalysisLayerPersistenceAdapter implements SoilAnalysisLayerLis
             ifMatch.verify(repository.lockById(layer.getId()));
         }
         return mapper.toDomainEntity(repository.saveAndFlush(mapper.toJpaEntity(layer)));
+    }
+
+    @Override
+    @Transactional
+    public void replaceAll(Long soilAnalysisId, List<SoilAnalysisLayer> layers) {
+        repository.deleteAllBySoilAnalysisId(soilAnalysisId);
+        // O Hibernate executa inserts antes de deletes no flush: sem isto, a linha
+        // nova colide com a apagada na chave (laudo, linha).
+        repository.flush();
+        repository.saveAll(layers.stream().map(mapper::toJpaEntity).toList());
     }
 }
