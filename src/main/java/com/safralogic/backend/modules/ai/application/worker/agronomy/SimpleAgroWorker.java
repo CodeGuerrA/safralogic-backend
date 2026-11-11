@@ -7,7 +7,6 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
@@ -107,15 +106,12 @@ public class SimpleAgroWorker {
             """;
 
     private final ChatClient simpleAgroAgent;
-    private final FlowStateService flowStateService;
     private final ToolCallEventBus toolCallEventBus;
 
     public SimpleAgroWorker(
             @Qualifier("simpleAgroAgent") ChatClient simpleAgroAgent,
-            FlowStateService flowStateService,
             ToolCallEventBus toolCallEventBus) {
         this.simpleAgroAgent = simpleAgroAgent;
-        this.flowStateService = flowStateService;
         this.toolCallEventBus = toolCallEventBus;
     }
 
@@ -132,11 +128,6 @@ public class SimpleAgroWorker {
                 .toolContext(ExtractUtils.toolContext(requestId, userId))
                 .stream()
                 .content()
-                .doOnNext(chunk -> {
-                    if (chunk.contains("criada com sucesso")) {
-                        flowStateService.clearFlow(userId);
-                    }
-                })
                 .doFinally(sig -> toolCallEventBus.complete(requestId))
                 .onErrorResume(e -> Flux.just(
                         "\n\n⚠️ **Erro de Conexão:** Houve uma falha ao processar sua dúvida agronômica."));
