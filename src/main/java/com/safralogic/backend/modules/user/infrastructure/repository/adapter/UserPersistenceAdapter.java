@@ -36,7 +36,7 @@ public class UserPersistenceAdapter implements UserSavePort, UserUpdateEmailPort
         } catch (DataAccessException e) {
             log.error("Erro ao salvar usuario no banco: keycloakId={}, erro={}", user.getKeycloakId(), e.getMessage(),
                     e);
-            throw new UserBusinessException(UserErrorCode.USER_CREATION_FAILED, "Erro ao salvar usuário", user.getEmail(), e);
+            throw new UserBusinessException(UserErrorCode.USER_SAVE_FAILED, "Erro ao salvar usuário", user.getEmail(), e);
         }
     }
 

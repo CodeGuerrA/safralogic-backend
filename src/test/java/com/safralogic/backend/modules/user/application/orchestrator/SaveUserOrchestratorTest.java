@@ -12,12 +12,14 @@ import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.domain.dto.IdentityProviderCreationResponse;
 import com.safralogic.backend.modules.user.domain.entity.User;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.port.identity.IdentityProviderPort;
 import com.safralogic.backend.modules.user.domain.port.identity.UserRollbackPort;
 import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
@@ -79,9 +81,46 @@ class SaveUserOrchestratorTest {
         identityCreatesUser();
         when(save.save(any())).thenThrow(new IllegalStateException("banco fora"));
 
-        assertThatThrownBy(() -> orchestrator.execute(user)).isInstanceOf(UserBusinessException.class);
+        assertThatThrownBy(() -> orchestrator.execute(user)).isInstanceOf(UserBusinessException.class)
+                .satisfies(ex -> assertThat(((UserBusinessException) ex).getUserErrorCode())
+                        .isEqualTo(UserErrorCode.USER_CREATION_FAILED));
 
         verify(rollback).performRollback("kc-new", user.getUsername());
         verifyNoInteractions(notification);
+    }
+
+    @Test
+    void businessFailure_keepsItsOwnStatusAndCode_afterRollingBack() {
+        identityCreatesUser();
+        when(save.save(any()))
+                .thenThrow(new UserBusinessException(UserErrorCode.EMAIL_ALREADY_EXISTS, "duplicado", "x@y.com"));
+
+        assertThatThrownBy(() -> orchestrator.execute(user)).isInstanceOf(UserBusinessException.class)
+                .satisfies(ex -> {
+                    UserBusinessException business = (UserBusinessException) ex;
+                    assertThat(business.getUserErrorCode()).isEqualTo(UserErrorCode.EMAIL_ALREADY_EXISTS);
+                    assertThat(business.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT);
+                });
+
+        verify(rollback).performRollback("kc-new", user.getUsername());
+    }
+
+    @Test
+    void failedRollback_doesNotHideTheOriginalError() {
+        identityCreatesUser();
+        when(save.save(any())).thenThrow(new IllegalStateException("banco fora"));
+        doThrow(new IllegalStateException("keycloak fora")).when(rollback).performRollback(any(), any());
+
+        assertThatThrownBy(() -> orchestrator.execute(user)).isInstanceOf(UserBusinessException.class)
+                .hasRootCauseMessage("banco fora");
+    }
+
+    @Test
+    void identityProviderFailure_neverTriesToRollBack() {
+        when(identity.createUser(any())).thenThrow(new IllegalStateException("keycloak fora"));
+
+        assertThatThrownBy(() -> orchestrator.execute(user)).isInstanceOf(UserBusinessException.class);
+
+        verifyNoInteractions(rollback, save, notification);
     }
 }

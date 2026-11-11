@@ -31,8 +31,17 @@ class PasswordRecoveryValidationServiceTest {
     }
 
     @Test
-    void should_ConsumeCode_when_CodeIsAccepted() {
+    void should_KeepCode_when_CodeIsOnlyValidated() {
         service.validate(EMAIL, "123456");
+
+        // Quem consome é o chamador, depois que o Keycloak aceitar a senha nova
+        assertThat(service.validate(EMAIL, "123456")).isTrue();
+    }
+
+    @Test
+    void should_ConsumeCode_when_CallerConsumesIt() {
+        service.validate(EMAIL, "123456");
+        service.consume(EMAIL);
 
         assertThat(service.validate(EMAIL, "123456")).isFalse();
     }
@@ -79,9 +88,10 @@ class PasswordRecoveryValidationServiceTest {
     }
 
     @Test
-    void should_ResetCounter_when_CodeIsAccepted() {
+    void should_ResetCounter_when_CodeIsConsumed() {
         service.validate(EMAIL, "000000");
         service.validate(EMAIL, "123456");
+        service.consume(EMAIL);
 
         assertThat(port.attempts).doesNotContainKey(EMAIL);
     }
