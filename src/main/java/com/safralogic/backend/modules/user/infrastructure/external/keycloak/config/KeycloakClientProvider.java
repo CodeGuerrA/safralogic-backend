@@ -1,4 +1,4 @@
-package com.safralogic.backend.shared.config.keycloak;
+package com.safralogic.backend.modules.user.infrastructure.external.keycloak.config;
 
 import java.util.concurrent.TimeUnit;
 
@@ -7,9 +7,6 @@ import org.keycloak.admin.client.ClientBuilderWrapper;
 import org.keycloak.admin.client.JacksonProvider;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.KeycloakBuilder;
-
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakHttpProperties;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesAdmin;
 
 import jakarta.ws.rs.client.Client;
 

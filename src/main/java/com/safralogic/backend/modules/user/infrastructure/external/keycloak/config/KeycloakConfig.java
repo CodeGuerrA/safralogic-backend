@@ -1,11 +1,8 @@
-package com.safralogic.backend.shared.config.keycloak;
+package com.safralogic.backend.modules.user.infrastructure.external.keycloak.config;
 
 import org.keycloak.admin.client.Keycloak;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakHttpProperties;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesAdmin;
 
 import lombok.RequiredArgsConstructor;
 

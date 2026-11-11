@@ -1,4 +1,4 @@
-package com.safralogic.backend.shared.config.keycloak;
+package com.safralogic.backend.modules.user.infrastructure.external.keycloak.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -14,8 +14,6 @@ import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakHttpProperties;
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakPropertiesAdmin;
 import com.sun.net.httpserver.HttpServer;
 
 /**

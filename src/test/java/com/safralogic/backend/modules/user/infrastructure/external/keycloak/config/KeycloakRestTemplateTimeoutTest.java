@@ -1,4 +1,4 @@
-package com.safralogic.backend.shared.config.web;
+package com.safralogic.backend.modules.user.infrastructure.external.keycloak.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,8 +15,6 @@ import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
-import com.safralogic.backend.modules.user.infrastructure.external.keycloak.config.KeycloakHttpProperties;
-
 /**
  * O RestTemplate do login, refresh e logout desiste de um Keycloak que aceita a conexão e não responde.
  * Antes era um new RestTemplate(), sem prazo, e este teste ficava parado até o assertTimeoutPreemptively
@@ -29,7 +27,7 @@ class KeycloakRestTemplateTimeoutTest {
 
     @Test
     void restTemplate_keycloakThatNeverAnswers_givesUpAtTheReadTimeout() throws Exception {
-        RestTemplate restTemplate = new RestTemplateConfig().restTemplate(new RestTemplateBuilder(), SHORT);
+        RestTemplate restTemplate = new KeycloakRestTemplateConfig().restTemplate(new RestTemplateBuilder(), SHORT);
 
         // O sistema operacional completa a conexão pela fila do socket, mas ninguém responde.
         // nosemgrep: java.lang.security.audit.crypto.unencrypted-socket.unencrypted-socket - servidor mudo em localhost só para medir o timeout; nenhum dado trafega
