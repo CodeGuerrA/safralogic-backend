@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.sync.infrastructure.loader;
+package com.safralogic.backend.modules.sync.application.facade;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -12,19 +12,20 @@ import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
 import com.safralogic.backend.modules.sync.domain.port.SyncItemLoader;
 
 /**
- * Loader genérico: lê as linhas pelos ids e devolve id para resposta. O sync é a única leitura que atravessa
- * os módulos desta forma; a decisão de posse fica no feed (consulta nativa), não aqui. A leitura e a
+ * Loader genérico: lê as linhas pelos ids e devolve id para resposta. Cada módulo monta o seu, com o
+ * próprio repositório e os próprios mapeadores, e o registra como bean; o sync só conhece a porta
+ * {@link SyncItemLoader}. A decisão de posse fica no feed (consulta nativa), não aqui. A leitura e a
  * conversão rodam na mesma transação somente leitura, para o mapeamento enxergar associações preguiçosas.
  */
 @Transactional(readOnly = true)
-class SyncLoader<E> implements SyncItemLoader {
+public class SyncLoader<E> implements SyncItemLoader {
 
     private final SyncEntity entity;
     private final Function<Collection<Long>, List<E>> reader;
     private final Function<E, Long> idOf;
     private final Function<E, Object> toResponse;
 
-    SyncLoader(SyncEntity entity, Function<Collection<Long>, List<E>> reader, Function<E, Long> idOf,
+    public SyncLoader(SyncEntity entity, Function<Collection<Long>, List<E>> reader, Function<E, Long> idOf,
             Function<E, Object> toResponse) {
         this.entity = entity;
         this.reader = reader;

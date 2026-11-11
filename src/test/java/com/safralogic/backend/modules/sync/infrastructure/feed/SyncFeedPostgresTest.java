@@ -34,6 +34,16 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.safralogic.backend.modules.agrilibrary.infrastructure.config.AgriculturalLibrarySyncConfig;
+import com.safralogic.backend.modules.agrocalculator.infrastructure.config.SoilCalculationSyncConfig;
+import com.safralogic.backend.modules.cycle.infrastructure.config.CycleSyncConfig;
+import com.safralogic.backend.modules.farm.infrastructure.config.FarmSyncConfig;
+import com.safralogic.backend.modules.field.infrastructure.config.FieldSyncConfig;
+import com.safralogic.backend.modules.operation.infrastructure.config.OperationSyncConfig;
+import com.safralogic.backend.modules.producer.infrastructure.config.ProducerSyncConfig;
+import com.safralogic.backend.modules.reports.infrastructure.config.ReportSyncConfig;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.config.SoilAnalysisSyncConfig;
+import com.safralogic.backend.modules.visit.infrastructure.config.VisitSyncConfig;
 import com.safralogic.backend.modules.agrilibrary.api.mapper.AgriculturalLibraryMapperImpl;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapperImpl;
 import com.safralogic.backend.modules.agrocalculator.infrastructure.repository.mapper.SoilCalculationPersistenceMapperImpl;
@@ -77,7 +87,9 @@ import com.safralogic.backend.shared.util.BrazilDateTime;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @EnabledIfEnvironmentVariable(named = "SYNC_PG_URL", matches = "jdbc:postgresql://.+")
 @ImportAutoConfiguration(JacksonAutoConfiguration.class)
-@Import({ SyncScan.class, AgriculturalLibraryPersistenceMapperImpl.class,
+@Import({ SyncScan.class, AgriculturalLibrarySyncConfig.class, ProducerSyncConfig.class, FarmSyncConfig.class, FieldSyncConfig.class,
+        CycleSyncConfig.class, OperationSyncConfig.class, VisitSyncConfig.class, SoilAnalysisSyncConfig.class,
+        SoilCalculationSyncConfig.class, ReportSyncConfig.class, AgriculturalLibraryPersistenceMapperImpl.class,
         AgriculturalLibraryMapperImpl.class, ProducerPersistenceMapperImpl.class, ProducerApiMapperImpl.class,
         FarmPersistenceMapperImpl.class, FarmApiMapperImpl.class, FieldPersistenceMapperImpl.class,
         FieldApiMapperImpl.class, CyclePersistenceMapperImpl.class, CycleApiMapperImpl.class,
