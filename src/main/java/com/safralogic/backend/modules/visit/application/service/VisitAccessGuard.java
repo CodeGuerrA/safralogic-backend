@@ -49,7 +49,7 @@ public class VisitAccessGuard {
      */
     public void requireOwnedPhoto(String objectKey, String userId) {
         boolean owned = findPort.findAllWithPhoto(objectKey).stream()
-                .filter(visit -> VisitPhotoList.keysOrEmpty(visit.getFotos()).contains(objectKey))
+                .filter(visit -> VisitPhotoList.keysOrEmpty(visit.getPhotos()).contains(objectKey))
                 .anyMatch(visit -> ownsField(visit.getFieldId(), userId));
         if (!owned) {
             throw new VisitNotFoundException(null);

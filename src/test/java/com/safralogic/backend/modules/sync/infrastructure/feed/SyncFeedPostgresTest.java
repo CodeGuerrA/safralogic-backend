@@ -71,7 +71,7 @@ import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
 import com.safralogic.backend.modules.sync.domain.model.SyncChanges;
 import com.safralogic.backend.modules.sync.domain.model.SyncCursor;
 import com.safralogic.backend.modules.sync.domain.model.SyncPosition;
-import com.safralogic.backend.modules.visit.api.mapper.FotosJsonConverter;
+import com.safralogic.backend.modules.visit.api.mapper.PhotosJsonConverter;
 import com.safralogic.backend.modules.visit.api.mapper.VisitApiMapperImpl;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitDiagnosticItemPersistenceMapperImpl;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapperImpl;
@@ -94,7 +94,7 @@ import com.safralogic.backend.shared.util.BrazilDateTime;
         FarmPersistenceMapperImpl.class, FarmApiMapperImpl.class, FieldPersistenceMapperImpl.class,
         FieldApiMapperImpl.class, CyclePersistenceMapperImpl.class, CycleApiMapperImpl.class,
         OperationPersistenceMapperImpl.class, OperationApiMapperImpl.class, VisitPersistenceMapperImpl.class,
-        VisitDiagnosticItemPersistenceMapperImpl.class, VisitApiMapperImpl.class, FotosJsonConverter.class,
+        VisitDiagnosticItemPersistenceMapperImpl.class, VisitApiMapperImpl.class, PhotosJsonConverter.class,
         SoilAnalysisPersistenceMapperImpl.class, SoilAnalysisLayerPersistenceMapperImpl.class,
         SoilAnalysisApiMapperImpl.class, SoilCalculationPersistenceMapperImpl.class,
         ReportPersistenceMapperImpl.class })

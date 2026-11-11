@@ -38,11 +38,11 @@ class VisitQueryAdapterPhotoTest {
         repository.deleteAll();
     }
 
-    private Long visitWithPhotos(String fotosJson) {
+    private Long visitWithPhotos(String photosJson) {
         return repository.save(VisitJpaEntity.builder()
                 .fieldId(7L).cycleId(5L).title("Visita").date(LocalDate.of(2026, 3, 21))
-                .horaInicio(LocalTime.NOON).usuarioId("dono").status(VisitStatus.OPEN)
-                .fotos(fotosJson).build()).getId();
+                .startTime(LocalTime.NOON).userId("dono").status(VisitStatus.OPEN)
+                .photos(photosJson).build()).getId();
     }
 
     @Test

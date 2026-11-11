@@ -47,9 +47,9 @@ class VisitClientRequestIdTest {
         repository.deleteAll();
     }
 
-    private Visit visit(String usuarioId, UUID requestId) {
+    private Visit visit(String userId, UUID requestId) {
         return Visit.builder().fieldId(7L).cycleId(5L).title("Visita").date(LocalDate.of(2026, 3, 21))
-                .horaInicio(LocalTime.NOON).usuarioId(usuarioId).status(VisitStatus.OPEN)
+                .startTime(LocalTime.NOON).userId(userId).status(VisitStatus.OPEN)
                 .clientRequestId(requestId).build();
     }
 
@@ -57,8 +57,8 @@ class VisitClientRequestIdTest {
     void findsTheVisitOnlyForTheUserThatSentIt() {
         persistence.save(visit("ana", clientRequestId));
 
-        assertThat(query.findByUsuarioIdAndClientRequestId("ana", clientRequestId)).isPresent();
-        assertThat(query.findByUsuarioIdAndClientRequestId("bruno", clientRequestId)).isEmpty();
+        assertThat(query.findByUserIdAndClientRequestId("ana", clientRequestId)).isPresent();
+        assertThat(query.findByUserIdAndClientRequestId("bruno", clientRequestId)).isEmpty();
     }
 
     @Test
@@ -93,7 +93,7 @@ class VisitClientRequestIdTest {
         entity.setActive(false);
         repository.saveAndFlush(entity);
 
-        assertThat(query.findByUsuarioIdAndClientRequestId("ana", clientRequestId)).isEmpty();
+        assertThat(query.findByUserIdAndClientRequestId("ana", clientRequestId)).isEmpty();
         assertThatThrownBy(() -> persistence.save(visit("ana", clientRequestId)))
                 .isInstanceOf(DuplicateClientRequestException.class);
     }

@@ -41,7 +41,7 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.Vis
         VisitDiagnosticItemPersistenceMapperImpl.class, AgriculturalLibraryPersistenceMapperImpl.class })
 class VisitQueryAdapterOwnerListTest {
 
-    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "date", "horaInicio", "id");
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "date", "startTime", "id");
 
     @Autowired private VisitQueryAdapter adapter;
     @Autowired private VisitRepository repository;
@@ -75,7 +75,7 @@ class VisitQueryAdapterOwnerListTest {
 
     private void visit(FieldJpaEntity field, LocalDate date) {
         repository.saveAndFlush(VisitJpaEntity.builder().fieldId(field.getId()).cycleId(1L).title("V " + date)
-                .date(date).horaInicio(LocalTime.NOON).usuarioId(field.getFarm().getUserId())
+                .date(date).startTime(LocalTime.NOON).userId(field.getFarm().getUserId())
                 .status(VisitStatus.OPEN).build());
     }
 

@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Positive;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public record CreateOperationRequest(
@@ -46,7 +47,7 @@ public record CreateOperationRequest(
 
         @Schema(description = "Destination or Storage (if Harvesting)") @Size(max = 255, message = "O destino deve ter no máximo 255 caracteres") String destination,
         
-        @Schema(description = "ID of linked visit", example = "1") Long visitaVinculada,
+        @Schema(description = "ID of linked visit", example = "1") @JsonProperty("visitaVinculada") Long linkedVisitId,
 
         @Schema(description = "Identificador de envio gerado pelo cliente (UUID). Opcional. Com ele, reenviar a mesma criação (app offline) não duplica: devolve 200 com a operação já criada.", nullable = true) UUID clientRequestId) {
 }

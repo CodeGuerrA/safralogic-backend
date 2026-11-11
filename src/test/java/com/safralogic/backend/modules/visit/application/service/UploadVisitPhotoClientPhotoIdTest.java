@@ -39,7 +39,7 @@ class UploadVisitPhotoClientPhotoIdTest {
     @BeforeEach
     void setUp() {
         service = new UploadVisitPhotoService(findPort, savePort, storage, new VisitPhotoValidator());
-        stored = Visit.builder().id(9L).fotos("[]").build();
+        stored = Visit.builder().id(9L).photos("[]").build();
         when(findPort.findByIdForUpdate(9L)).thenAnswer(inv -> Optional.of(stored));
         when(savePort.save(any())).thenAnswer(inv -> stored = inv.getArgument(0));
     }
@@ -55,7 +55,7 @@ class UploadVisitPhotoClientPhotoIdTest {
         service.execute(9L, file(), photoId);
         Visit second = service.execute(9L, file(), photoId);
 
-        assertThat(new ObjectMapper().readValue(second.getFotos(), String[].class)).hasSize(1);
+        assertThat(new ObjectMapper().readValue(second.getPhotos(), String[].class)).hasSize(1);
         verify(storage, times(1)).upload(any(byte[].class), anyString(), anyString());
     }
 
@@ -66,8 +66,8 @@ class UploadVisitPhotoClientPhotoIdTest {
 
         Visit result = service.execute(9L, file(), photoId);
 
-        assertThat(result.getFotos()).contains(photoId.toString());
-        assertThat(new ObjectMapper().readValue(result.getFotos(), String[].class)).hasSize(2);
+        assertThat(result.getPhotos()).contains(photoId.toString());
+        assertThat(new ObjectMapper().readValue(result.getPhotos(), String[].class)).hasSize(2);
     }
 
     @Test
@@ -76,7 +76,7 @@ class UploadVisitPhotoClientPhotoIdTest {
 
         Visit result = service.execute(9L, file(), photoId);
 
-        assertThat(result.getFotos()).contains("v9-" + photoId);
+        assertThat(result.getPhotos()).contains("v9-" + photoId);
     }
 
     @Test
@@ -84,7 +84,7 @@ class UploadVisitPhotoClientPhotoIdTest {
         service.execute(9L, file(), null);
         Visit second = service.execute(9L, file(), null);
 
-        assertThat(new ObjectMapper().readValue(second.getFotos(), String[].class)).hasSize(2);
+        assertThat(new ObjectMapper().readValue(second.getPhotos(), String[].class)).hasSize(2);
         verify(storage, times(2)).upload(any(byte[].class), anyString(), anyString());
     }
 }

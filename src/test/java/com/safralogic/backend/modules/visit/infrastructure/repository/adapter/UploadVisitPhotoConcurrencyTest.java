@@ -67,14 +67,14 @@ class UploadVisitPhotoConcurrencyTest {
     @Test
     void twoPhotosSentAtTheSameTime_bothStayOnTheVisit() throws Exception {
         Visit visit = persistence.save(Visit.builder().fieldId(7L).cycleId(5L).title("Visita")
-                .date(LocalDate.of(2026, 3, 21)).horaInicio(LocalTime.NOON).usuarioId("ana")
+                .date(LocalDate.of(2026, 3, 21)).startTime(LocalTime.NOON).userId("ana")
                 .status(VisitStatus.OPEN).build());
 
         SyncTestSupport.sendConcurrently(2, () -> service.execute(visit.getId(),
                 new MockMultipartFile("file", "foto.jpg", "image/jpeg", JPEG)));
 
         List<String> photos = List.of(objectMapper.readValue(
-                query.findById(visit.getId()).orElseThrow().getFotos(), String[].class));
+                query.findById(visit.getId()).orElseThrow().getPhotos(), String[].class));
         assertThat(photos).hasSize(2).doesNotHaveDuplicates();
     }
 }

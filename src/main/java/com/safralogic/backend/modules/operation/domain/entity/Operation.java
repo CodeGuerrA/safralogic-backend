@@ -38,7 +38,7 @@ public class Operation {
     @Builder.Default
     private OperationStatus status = OperationStatus.PENDING;
 
-    private Long visitaVinculada;
+    private Long linkedVisitId;
 
     /** Usuário que criou. Escopo da deduplicação por {@code clientRequestId}; nulo nas operações antigas. */
     private String createdBy;

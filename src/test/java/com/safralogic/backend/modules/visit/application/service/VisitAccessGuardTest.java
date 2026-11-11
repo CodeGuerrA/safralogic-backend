@@ -45,8 +45,8 @@ class VisitAccessGuardTest {
         return new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 3L);
     }
 
-    private static Visit visitWithPhotos(long fieldId, String fotosJson) {
-        return Visit.builder().id(1L).fieldId(fieldId).fotos(fotosJson).build();
+    private static Visit visitWithPhotos(long fieldId, String photosJson) {
+        return Visit.builder().id(1L).fieldId(fieldId).photos(photosJson).build();
     }
 
     @Test

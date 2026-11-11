@@ -59,23 +59,23 @@ public class UploadVisitPhotoService {
         VisitPhotoFormat format = photoValidator.validate(file);
 
         try {
-            List<String> fotos = VisitPhotoList.stored(visit.getFotos());
+            List<String> photos = VisitPhotoList.stored(visit.getPhotos());
 
             String objectKey = clientPhotoId == null
                     ? ObjectKeyUtils.generatePhoto(StorageFolder.PHOTOS, "foto." + format.getExtension())
                     : StorageFolder.PHOTOS.prefix() + "v" + visitId + "-" + clientPhotoId + "." + format.getExtension();
-            if (clientPhotoId != null && fotos.contains(objectKey)) {
+            if (clientPhotoId != null && photos.contains(objectKey)) {
                 log.info("Foto repetida (clientPhotoId): visitId={}, devolvendo a visita como está", visitId);
                 return visit;
             }
-            if (fotos.size() >= MAX_PHOTOS_PER_VISIT) {
+            if (photos.size() >= MAX_PHOTOS_PER_VISIT) {
                 throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_LIMIT_REACHED,
                         "Visita com o limite de fotos: visitId=" + visitId);
             }
             storageUploadPort.upload(file.getBytes(), format.getMimeType(), objectKey);
 
-            fotos.add(objectKey);
-            visit.addFoto(VisitPhotoList.toJson(fotos));
+            photos.add(objectKey);
+            visit.replacePhotos(VisitPhotoList.toJson(photos));
         } catch (VisitBusinessException refusal) {
             throw refusal;
         } catch (Exception e) {

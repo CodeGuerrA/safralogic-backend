@@ -115,7 +115,7 @@ class VisitSyncWriteTest {
 
     private Visit saved() {
         return persistence.save(Visit.builder().fieldId(7L).cycleId(5L).title("Visita").date(LocalDate.of(2026, 3, 21))
-                .horaInicio(LocalTime.NOON).usuarioId("ana").status(VisitStatus.OPEN).build());
+                .startTime(LocalTime.NOON).userId("ana").status(VisitStatus.OPEN).build());
     }
 
     private static void asRequest(String method, String ifMatch) {

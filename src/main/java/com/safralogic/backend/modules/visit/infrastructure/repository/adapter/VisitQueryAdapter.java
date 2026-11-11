@@ -68,9 +68,9 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Visit> findByUsuarioIdAndClientRequestId(String usuarioId, UUID clientRequestId) {
+    public Optional<Visit> findByUserIdAndClientRequestId(String userId, UUID clientRequestId) {
         try {
-            return repository.findByUsuarioIdAndClientRequestId(usuarioId, clientRequestId)
+            return repository.findByUserIdAndClientRequestId(userId, clientRequestId)
                     .map(mapper::toDomainEntity);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar visita por clientRequestId: erro={}", e.getMessage(), e);
@@ -136,7 +136,7 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
     @Transactional(readOnly = true)
     public List<Visit> findAllWithPhoto(String objectKey) {
         // Aspa de fechamento: a chave termina um item da lista JSON (sozinha ou no fim da URL antiga).
-        return repository.findAllByFotosContaining(objectKey + "\"").stream().map(mapper::toDomainEntity).toList();
+        return repository.findAllByPhotosContaining(objectKey + "\"").stream().map(mapper::toDomainEntity).toList();
     }
 
     @Override

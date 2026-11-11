@@ -51,7 +51,7 @@ public class CreateVisitService {
          * o envio repetido viraria 500. Medido em Postgres real: 240 envios concorrentes, nenhum 5xx.
          */
         public CreateVisitResult execute(CreateVisitDomainRequest request) {
-                log.info("Criando visita: fieldId={}, usuarioId={}", request.fieldId(), request.usuarioId());
+                log.info("Criando visita: fieldId={}, usuarioId={}", request.fieldId(), request.userId());
 
                 fieldFindPort.findById(request.fieldId())
                                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
@@ -60,7 +60,7 @@ public class CreateVisitService {
                 // Reenvio com a mesma chave devolve a visita da primeira vez; em outro talhão, 409.
                 // A regra é a de IdempotentCreation, a mesma dos demais módulos do cadastro.
                 ClientRequestResult<Visit> result = IdempotentCreation.run(request.clientRequestId(),
-                                () -> visitFindPort.findByUsuarioIdAndClientRequestId(request.usuarioId(),
+                                () -> visitFindPort.findByUserIdAndClientRequestId(request.userId(),
                                                 request.clientRequestId()),
                                 existing -> existing.isFromField(request.fieldId()),
                                 () -> savePort.save(newVisit(request)),
@@ -78,22 +78,22 @@ public class CreateVisitService {
                 Visit visit = Visit.builder()
                                 .fieldId(request.fieldId())
                                 .cycleId(cycle.getId())
-                                .usuarioId(request.usuarioId())
+                                .userId(request.userId())
                                 .clientRequestId(request.clientRequestId())
                                 .title(request.title())
                                 .date(request.date())
-                                .horaInicio(startedAt != null ? startedAt.atZone(BrazilDateTime.ZONE).toLocalTime()
+                                .startTime(startedAt != null ? startedAt.atZone(BrazilDateTime.ZONE).toLocalTime()
                                                 : nowTime())
                                 .occurredAtClient(startedAt)
-                                .diagnostico(request.diagnostico())
-                                .atividades(request.atividades())
-                                .proximasEtapas(request.proximasEtapas())
+                                .diagnosis(request.diagnosis())
+                                .activities(request.activities())
+                                .nextSteps(request.nextSteps())
                                 .status(VisitStatus.OPEN)
                                 .build();
 
                 if (request.diagnosticItems() != null) {
                         // Com a chave de envio (app offline) item não encontrado é 422, não descarte silencioso (F7).
-                        diagnosticItemsResolver.resolve(request.diagnosticItems(), request.usuarioId(),
+                        diagnosticItemsResolver.resolve(request.diagnosticItems(), request.userId(),
                                         request.clientRequestId() != null).forEach(visit::addDiagnosticItem);
                 }
 

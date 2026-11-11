@@ -23,8 +23,8 @@ public class VisitDiagnosticItemsResolver {
     private final FindAgriLibraryPort agriLibraryPort;
 
     /** Comportamento do web: item que não existe na biblioteca do usuário é descartado em silêncio. */
-    public Set<VisitDiagnosticItem> resolve(List<DiagnosticItemDomainRequest> items, String usuarioId) {
-        return resolve(items, usuarioId, false);
+    public Set<VisitDiagnosticItem> resolve(List<DiagnosticItemDomainRequest> items, String userId) {
+        return resolve(items, userId, false);
     }
 
     /**
@@ -32,16 +32,16 @@ public class VisitDiagnosticItemsResolver {
      *               calado faria a visita feita sem sinal perder o diagnóstico. A busca é sempre na
      *               biblioteca DO usuário, por id ou por nome; id de outro usuário é "não encontrado".
      */
-    public Set<VisitDiagnosticItem> resolve(List<DiagnosticItemDomainRequest> items, String usuarioId,
+    public Set<VisitDiagnosticItem> resolve(List<DiagnosticItemDomainRequest> items, String userId,
             boolean strict) {
         Set<VisitDiagnosticItem> result = new HashSet<>();
         for (DiagnosticItemDomainRequest item : items) {
-            Optional<AgriculturalLibrary> library = find(item, usuarioId);
+            Optional<AgriculturalLibrary> library = find(item, userId);
             if (library.isPresent()) {
                 AgriculturalLibrary found = library.get();
                 result.add(VisitDiagnosticItem.builder().agriLibraryId(found.getId())
                         .agriLibraryName(found.getName()).agriLibraryType(found.getType().name())
-                        .nivel(item.nivel()).build());
+                        .severity(item.severity()).build());
             } else if (strict) {
                 throw new VisitBusinessException(VisitErrorCode.VISIT_DIAGNOSTIC_ITEM_UNRESOLVED,
                         "Item de diagnóstico não encontrado na biblioteca: "
@@ -51,10 +51,10 @@ public class VisitDiagnosticItemsResolver {
         return result;
     }
 
-    private Optional<AgriculturalLibrary> find(DiagnosticItemDomainRequest item, String usuarioId) {
+    private Optional<AgriculturalLibrary> find(DiagnosticItemDomainRequest item, String userId) {
         if (item.libraryItemId() != null) {
-            return agriLibraryPort.findByIdAndUserId(item.libraryItemId(), usuarioId);
+            return agriLibraryPort.findByIdAndUserId(item.libraryItemId(), userId);
         }
-        return agriLibraryPort.findByNameAndUserId(item.name(), usuarioId);
+        return agriLibraryPort.findByNameAndUserId(item.name(), userId);
     }
 }

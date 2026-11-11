@@ -145,8 +145,8 @@ class EditAgainstDeleteTest {
 
     @Test
     void visit_editAfterTheOtherOneDeleted_isNotAServerError() {
-        Visit saved = visits.save(Visit.builder().fieldId(ana.fieldId()).cycleId(5L).usuarioId("ana").title("Visita")
-                .date(LocalDate.of(2026, 3, 21)).horaInicio(LocalTime.NOON).build());
+        Visit saved = visits.save(Visit.builder().fieldId(ana.fieldId()).cycleId(5L).userId("ana").title("Visita")
+                .date(LocalDate.of(2026, 3, 21)).startTime(LocalTime.NOON).build());
         Visit mine = visitQuery.findById(saved.getId()).orElseThrow();
         Visit theOther = visitQuery.findById(saved.getId()).orElseThrow();
         theOther.deactivate();

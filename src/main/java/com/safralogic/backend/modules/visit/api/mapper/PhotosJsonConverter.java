@@ -11,9 +11,9 @@ import com.safralogic.backend.modules.visit.application.util.VisitPhotoList;
  * Registrado via MapStruct {@code uses} — o mapper permanece puro; a leitura é a de {@link VisitPhotoList}.
  */
 @Component
-public class FotosJsonConverter {
+public class PhotosJsonConverter {
 
-    public List<String> jsonToFotoList(String json) {
+    public List<String> jsonToPhotoList(String json) {
         return VisitPhotoList.keysOrEmpty(json);
     }
 }

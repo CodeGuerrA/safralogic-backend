@@ -31,7 +31,7 @@ public class VisitPhotoSyncService {
      */
     public List<String> sync(Visit visit, List<String> remainingKeys) {
         try {
-            List<String> normalizedCurrentKeys = VisitPhotoList.keys(visit.getFotos());
+            List<String> normalizedCurrentKeys = VisitPhotoList.keys(visit.getPhotos());
 
             // Só remove ou reordena o que a visita já tem: chave nova pela edição
             // deixaria "adotar" a foto de outro usuário e baixá-la (SEC-02).
@@ -46,7 +46,7 @@ public class VisitPhotoSyncService {
                     .filter(key -> !keptSet.contains(key))
                     .toList();
 
-            visit.addFoto(VisitPhotoList.toJson(keptKeys));
+            visit.replacePhotos(VisitPhotoList.toJson(keptKeys));
 
             return removedKeys;
         } catch (Exception e) {

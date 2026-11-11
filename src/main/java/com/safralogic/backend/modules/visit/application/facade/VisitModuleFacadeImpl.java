@@ -38,9 +38,9 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
 
     @Override
     public CreateVisitResult createVisit(CreateVisitDomainRequest request) {
-        guard.requireOwnedField(request.fieldId(), request.usuarioId());
+        guard.requireOwnedField(request.fieldId(), request.userId());
         if (request.cycleId() != null) {
-            guard.requireOwnedCycle(request.cycleId(), request.usuarioId()); // safra de outra conta: "não encontrada"
+            guard.requireOwnedCycle(request.cycleId(), request.userId()); // safra de outra conta: "não encontrada"
         }
         log.info("Facade: criando visita. fieldId={}", request.fieldId());
         return createVisitService.execute(request);
@@ -83,10 +83,10 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     }
 
     @Override
-    public Visit updateVisit(UpdateVisitDomainRequest request, String usuarioId) {
-        guard.requireOwned(request.id(), usuarioId);
+    public Visit updateVisit(UpdateVisitDomainRequest request, String userId) {
+        guard.requireOwned(request.id(), userId);
         log.info("Facade: atualizando visita. id={}", request.id());
-        return updateVisitService.execute(request, usuarioId);
+        return updateVisitService.execute(request, userId);
     }
 
     @Override

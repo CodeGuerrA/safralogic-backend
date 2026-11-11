@@ -19,5 +19,5 @@ public class VisitDiagnosticItem {
     private String agriLibraryName;
     /** Nome do tipo (PEST, DISEASE ou DEFICIENCY). */
     private String agriLibraryType;
-    private SeverityLevel nivel;
+    private SeverityLevel severity;
 }

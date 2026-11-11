@@ -53,7 +53,7 @@ class UploadVisitPhotoServiceTest {
 
     @Test
     void should_save_the_uploaded_object_key_as_the_only_photo_of_an_empty_visit() {
-        Visit visit = Visit.builder().id(1L).fotos("[]").build();
+        Visit visit = Visit.builder().id(1L).photos("[]").build();
         when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -61,12 +61,12 @@ class UploadVisitPhotoServiceTest {
 
         ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
         verify(storageUploadPort).upload(any(byte[].class), eq("image/jpeg"), key.capture());
-        assertThat(VisitPhotoList.stored(result.getFotos())).containsExactly(key.getValue());
+        assertThat(VisitPhotoList.stored(result.getPhotos())).containsExactly(key.getValue());
     }
 
     @Test
     void should_append_the_new_key_after_the_photos_the_visit_already_has() {
-        Visit visit = Visit.builder().id(1L).fotos("[\"fotos/21-03-2026-1.jpg\"]").build();
+        Visit visit = Visit.builder().id(1L).photos("[\"fotos/21-03-2026-1.jpg\"]").build();
         when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -74,7 +74,7 @@ class UploadVisitPhotoServiceTest {
 
         ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
         verify(storageUploadPort).upload(any(byte[].class), anyString(), key.capture());
-        assertThat(VisitPhotoList.stored(result.getFotos()))
+        assertThat(VisitPhotoList.stored(result.getPhotos()))
                 .containsExactly("fotos/21-03-2026-1.jpg", key.getValue());
     }
 
@@ -88,7 +88,7 @@ class UploadVisitPhotoServiceTest {
 
     @Test
     void should_reject_a_file_that_is_not_an_image_even_declared_as_image_jpeg() {
-        Visit visit = Visit.builder().id(1L).fotos("[]").build();
+        Visit visit = Visit.builder().id(1L).photos("[]").build();
         MultipartFile file = new MockMultipartFile("foto", "foto.jpg", "image/jpeg",
                 "<html></html>".getBytes(StandardCharsets.UTF_8));
         when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
@@ -101,7 +101,7 @@ class UploadVisitPhotoServiceTest {
 
     @Test
     void should_name_and_type_the_stored_object_by_the_detected_format_not_by_the_client() {
-        Visit visit = Visit.builder().id(1L).fotos("[]").build();
+        Visit visit = Visit.builder().id(1L).photos("[]").build();
         MultipartFile file = new MockMultipartFile("foto", "foto.html", "text/html", JPEG);
         when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -115,7 +115,7 @@ class UploadVisitPhotoServiceTest {
 
     @Test
     void should_refuse_the_upload_without_touching_the_storage_when_the_stored_list_is_unreadable() {
-        Visit visit = Visit.builder().id(1L).fotos("{not a list").build();
+        Visit visit = Visit.builder().id(1L).photos("{not a list").build();
         MultipartFile file = new MockMultipartFile("foto", "foto.jpg", "image/jpeg", JPEG);
         when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
 
@@ -124,6 +124,6 @@ class UploadVisitPhotoServiceTest {
         assertThat(refusal.getVisitErrorCode()).isEqualTo(VisitErrorCode.VISIT_PHOTO_UPLOAD_FAILED);
         verify(storageUploadPort, never()).upload(any(byte[].class), anyString(), anyString());
         verify(savePort, never()).save(any());
-        assertThat(visit.getFotos()).isEqualTo("{not a list");
+        assertThat(visit.getPhotos()).isEqualTo("{not a list");
     }
 }

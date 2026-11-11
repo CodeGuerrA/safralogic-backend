@@ -37,7 +37,7 @@ class UpdateVisitServiceTest {
 
     @Test
     void should_update_all_fields() {
-        Visit visit = Visit.builder().id(1L).title("Original").diagnostico("Old").build();
+        Visit visit = Visit.builder().id(1L).title("Original").diagnosis("Old").build();
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "Updated", "New diag", "Atividades", "Proximas etapas", null, null);
 
@@ -47,9 +47,9 @@ class UpdateVisitServiceTest {
         Visit result = service.execute(request, userId);
 
         assertThat(result.getTitle()).isEqualTo("Updated");
-        assertThat(result.getDiagnostico()).isEqualTo("New diag");
-        assertThat(result.getAtividades()).isEqualTo("Atividades");
-        assertThat(result.getProximasEtapas()).isEqualTo("Proximas etapas");
+        assertThat(result.getDiagnosis()).isEqualTo("New diag");
+        assertThat(result.getActivities()).isEqualTo("Atividades");
+        assertThat(result.getNextSteps()).isEqualTo("Proximas etapas");
         verify(savePort).save(visit);
     }
 
@@ -62,9 +62,9 @@ class UpdateVisitServiceTest {
     }
 
     @Test
-    void should_delegate_photo_sync_when_fotos_present() {
+    void should_delegate_photo_sync_when_photos_present() {
         Visit visit = Visit.builder().id(1L).title("V1")
-                .fotos("[\"photo-a.jpg\",\"photo-b.jpg\"]").build();
+                .photos("[\"photo-a.jpg\",\"photo-b.jpg\"]").build();
         List<String> remainingKeys = List.of("photo-a.jpg");
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "V1", "diag", "ativ", "prox", null, remainingKeys);
@@ -79,7 +79,7 @@ class UpdateVisitServiceTest {
 
     @Test
     void should_not_delete_photos_from_storage_when_saving_the_visit_fails() {
-        Visit visit = Visit.builder().id(1L).title("V1").fotos("[\"photo-a.jpg\",\"photo-b.jpg\"]").build();
+        Visit visit = Visit.builder().id(1L).title("V1").photos("[\"photo-a.jpg\",\"photo-b.jpg\"]").build();
         List<String> remainingKeys = List.of("photo-a.jpg");
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "V1", "diag", "ativ", "prox", null, remainingKeys);
@@ -94,7 +94,7 @@ class UpdateVisitServiceTest {
 
     @Test
     void should_delete_removed_photos_from_storage_only_after_saving_the_visit() {
-        Visit visit = Visit.builder().id(1L).title("V1").fotos("[\"photo-a.jpg\",\"photo-b.jpg\"]").build();
+        Visit visit = Visit.builder().id(1L).title("V1").photos("[\"photo-a.jpg\",\"photo-b.jpg\"]").build();
         List<String> remainingKeys = List.of("photo-a.jpg");
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "V1", "diag", "ativ", "prox", null, remainingKeys);
@@ -110,9 +110,9 @@ class UpdateVisitServiceTest {
     }
 
     @Test
-    void should_not_call_photo_sync_when_fotos_is_null() {
+    void should_not_call_photo_sync_when_photos_is_null() {
         Visit visit = Visit.builder().id(1L).title("V1")
-                .fotos("[\"photo-a.jpg\"]").build();
+                .photos("[\"photo-a.jpg\"]").build();
         UpdateVisitDomainRequest request = new UpdateVisitDomainRequest(
                 1L, "V1", "diag", "ativ", "prox", null, null);
 

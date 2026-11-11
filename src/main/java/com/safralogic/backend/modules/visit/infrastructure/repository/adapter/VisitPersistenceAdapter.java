@@ -51,7 +51,7 @@ public class VisitPersistenceAdapter implements VisitSavePort {
             return mapper.toDomainEntity(saved);
         } catch (DataIntegrityViolationException e) {
             if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
-                log.info("Envio repetido barrado pela constraint: usuarioId={}", visit.getUsuarioId());
+                log.info("Envio repetido barrado pela constraint: usuarioId={}", visit.getUserId());
                 throw new DuplicateClientRequestException(e);
             }
             log.error("Erro ao salvar visita: {}", e.getMessage(), e);
