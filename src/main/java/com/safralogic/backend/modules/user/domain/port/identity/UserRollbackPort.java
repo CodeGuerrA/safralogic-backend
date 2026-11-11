@@ -18,5 +18,5 @@ package com.safralogic.backend.modules.user.domain.port.identity;
  * Dados, APIs, etc).
  */
 public interface UserRollbackPort {
-    void performRollback(String keycloakUserId, String username);
+    void performRollback(String keycloakUserId);
 }

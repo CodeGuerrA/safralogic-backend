@@ -75,7 +75,7 @@ public class SaveUserOrchestrator {
             return;
         }
         try {
-            userRollbackPort.performRollback(identityProviderId, user.getUsername());
+            userRollbackPort.performRollback(identityProviderId);
         } catch (RuntimeException rollbackFailure) {
             log.error("Rollback da criação falhou, o usuário pode ter ficado no provedor: identityProviderId={}",
                     identityProviderId, rollbackFailure);

@@ -85,7 +85,7 @@ class SaveUserOrchestratorTest {
                 .satisfies(ex -> assertThat(((UserBusinessException) ex).getUserErrorCode())
                         .isEqualTo(UserErrorCode.USER_CREATION_FAILED));
 
-        verify(rollback).performRollback("kc-new", user.getUsername());
+        verify(rollback).performRollback("kc-new");
         verifyNoInteractions(notification);
     }
 
@@ -102,14 +102,14 @@ class SaveUserOrchestratorTest {
                     assertThat(business.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT);
                 });
 
-        verify(rollback).performRollback("kc-new", user.getUsername());
+        verify(rollback).performRollback("kc-new");
     }
 
     @Test
     void failedRollback_doesNotHideTheOriginalError() {
         identityCreatesUser();
         when(save.save(any())).thenThrow(new IllegalStateException("banco fora"));
-        doThrow(new IllegalStateException("keycloak fora")).when(rollback).performRollback(any(), any());
+        doThrow(new IllegalStateException("keycloak fora")).when(rollback).performRollback(any());
 
         assertThatThrownBy(() -> orchestrator.execute(user)).isInstanceOf(UserBusinessException.class)
                 .hasRootCauseMessage("banco fora");

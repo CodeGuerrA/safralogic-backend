@@ -19,7 +19,7 @@ class KeycloakRollbackTest {
 
     @Test
     void rollbackOfACreationDeletesTheUser_insteadOfJustDisablingIt() {
-        rollback.performRollback("kc-1", "ana.souza");
+        rollback.performRollback("kc-1");
 
         verify(identity).deleteUser("kc-1");
         verify(identity, never()).deactivateUser("kc-1");

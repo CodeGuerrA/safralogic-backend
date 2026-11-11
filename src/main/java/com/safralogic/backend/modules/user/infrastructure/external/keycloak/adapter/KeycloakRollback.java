@@ -19,7 +19,7 @@ public class KeycloakRollback implements UserRollbackPort {
     private final IdentityProviderPort identityProviderPort;
 
     @Override
-    public void performRollback(String identityProviderId, String username) {
+    public void performRollback(String identityProviderId) {
         log.info("Iniciando rollback no provedor de identidade: identityProviderId={}", identityProviderId);
 
         try {
