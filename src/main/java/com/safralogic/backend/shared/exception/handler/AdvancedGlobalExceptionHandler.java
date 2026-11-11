@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -89,6 +90,13 @@ public class AdvancedGlobalExceptionHandler extends ResponseEntityExceptionHandl
             EntityNotFoundException ex, WebRequest request) {
         log.debug("Delegando para PersistenceHandler (EntityNotFound)");
         return persistenceHandler.handleEntityNotFound(ex, request);
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<AdvancedErrorResponse> handleRecordGone(
+            ObjectOptimisticLockingFailureException ex, WebRequest request) {
+        log.debug("Delegando para PersistenceHandler (registro excluído durante a gravação)");
+        return persistenceHandler.handleRecordGone(ex, request);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +59,8 @@ public class VisitPersistenceAdapter implements VisitSavePort {
                     "Erro ao salvar visita", e);
         } catch (PreconditionFailedException e) {
             throw e;
+        } catch (ObjectOptimisticLockingFailureException gone) {
+            throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (Exception e) {
             log.error("Erro ao salvar visita: {}", e.getMessage(), e);
             throw new VisitBusinessException(VisitErrorCode.VISIT_CREATE_FAILED,

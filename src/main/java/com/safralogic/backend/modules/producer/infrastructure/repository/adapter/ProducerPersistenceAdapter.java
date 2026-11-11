@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.producer.infrastructure.repository.adapte
 import java.util.List;
 
 import org.springframework.dao.DataAccessException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -77,6 +78,8 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
             ProducerJpaEntity saved = producerRepository.saveAndFlush(entity); // a constraint estoura aqui
             log.info("Produtor salvo no banco com sucesso: id={}", saved.getId());
             return mapper.toDomain(saved);
+        } catch (ObjectOptimisticLockingFailureException gone) {
+            throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
             if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
                 log.info("Envio repetido barrado pela constraint: userId={}", producer.getUserId());
@@ -107,6 +110,8 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
             ProducerJpaEntity updated = producerRepository.saveAndFlush(entity);
             log.info("Produtor atualizado no banco com sucesso: id={}", updated.getId());
             return mapper.toDomain(updated);
+        } catch (ObjectOptimisticLockingFailureException gone) {
+            throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
             log.error("Erro ao atualizar produtor no banco: id={}, erro={}", producer.getId(), e.getMessage(), e);
             throw new ProducerBusinessException(

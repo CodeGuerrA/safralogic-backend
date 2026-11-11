@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +49,8 @@ public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort, 
             FieldJpaEntity entity = mapper.toJpaEntity(field);
             FieldJpaEntity savedEntity = repository.saveAndFlush(entity); // a constraint estoura aqui
             return mapper.toDomainEntity(savedEntity);
+        } catch (ObjectOptimisticLockingFailureException gone) {
+            throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (Exception e) {
             if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
                 log.info("Envio repetido barrado pela constraint: createdBy={}", field.getCreatedBy());
@@ -75,6 +78,8 @@ public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort, 
             return mapper.toDomainEntity(updatedEntity);
         } catch (PreconditionFailedException e) {
             throw e;
+        } catch (ObjectOptimisticLockingFailureException gone) {
+            throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (Exception e) {
             log.error("Erro ao atualizar talhao no banco: id={}, erro={}", field.getId(), e.getMessage(), e);
             throw new FieldBusinessException(
