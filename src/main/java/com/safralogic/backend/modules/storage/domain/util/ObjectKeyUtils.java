@@ -24,7 +24,7 @@ public final class ObjectKeyUtils {
     /**
      * Gera um objectKey para documentos e PDFs.
      *
-     * Exemplo: generate(StorageFolder.RELATORIOS, "laudo-visita.pdf")
+     * Exemplo: generate(StorageFolder.REPORTS, "laudo-visita.pdf")
      * Resultado: "relatorios/2026-03-21-laudo-visita.pdf"
      *
      * @param folder   pasta de destino no bucket
@@ -38,7 +38,7 @@ public final class ObjectKeyUtils {
     /**
      * Gera um objectKey único para fotos. A extensão é extraída do nome original.
      *
-     * Exemplo: generatePhoto(StorageFolder.FOTOS, "foto.jpg")
+     * Exemplo: generatePhoto(StorageFolder.PHOTOS, "foto.jpg")
      * Resultado: "fotos-21-03-2026-3f2a...-9c1e.jpg"
      *
      * O UUID substitui a posição da foto na visita: com ela, a primeira foto de duas

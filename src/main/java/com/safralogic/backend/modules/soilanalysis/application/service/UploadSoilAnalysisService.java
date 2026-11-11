@@ -92,7 +92,7 @@ public class UploadSoilAnalysisService {
             // sobrescrevia o objeto anterior e o INSERT batia na constraint unique
             // de object_key, com erro apontando para o storage. Mesmo remédio já
             // aplicado em StoreGeneratedReportService.
-            String objectKey = ObjectKeyUtils.generate(StorageFolder.ANALISES_SOLO,
+            String objectKey = ObjectKeyUtils.generate(StorageFolder.SOIL_ANALYSES,
                     UUID.randomUUID() + "-" + file.getOriginalFilename());
             storageUploadPort.upload(file.getBytes(), file.getContentType(), objectKey);
 

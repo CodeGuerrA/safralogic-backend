@@ -117,7 +117,7 @@ public class RequestReportService {
                 .fileName(fileName)
                 // Única por pedido, não por dia: ObjectKeyUtils só prefixa a data, e o fileName carrega
                 // tipo + data; dois pedidos iguais no mesmo dia bateriam na unique de object_key.
-                .objectKey(ObjectKeyUtils.generate(StorageFolder.RELATORIOS, UUID.randomUUID() + "-" + fileName))
+                .objectKey(ObjectKeyUtils.generate(StorageFolder.REPORTS, UUID.randomUUID() + "-" + fileName))
                 .generatedBy(userId)
                 .generatedByName(userName)
                 .clientRequestId(request.getClientRequestId())
