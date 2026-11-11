@@ -49,7 +49,7 @@ class ListOperationServiceTest {
     void should_listTheActiveCycleOperations_when_fieldHasOne() {
         PageResult<Operation> page = new PageResult<>(List.of(Operation.builder().id(1L).build()), 1);
         when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
-        when(listPort.listByCycleId(10L, PageQuery.of(0, 20))).thenReturn(page);
+        when(listPort.listByCycleId(10L, new PageQuery(0, 20, List.of()))).thenReturn(page);
 
         Page<Operation> result = service.execute(5L, "user-1", pageable);
 

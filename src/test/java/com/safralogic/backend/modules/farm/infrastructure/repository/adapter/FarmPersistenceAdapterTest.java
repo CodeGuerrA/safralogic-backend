@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.farm.infrastructure.repository.adapter;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -115,7 +116,7 @@ class FarmPersistenceAdapterTest {
         persistenceAdapter.save(createValidFarm());
 
         // Act
-        PageResult<Farm> page = queryAdapter.listAll(producerId, "user-test", PageQuery.of(0, 10));
+        PageResult<Farm> page = queryAdapter.listAll(producerId, "user-test", new PageQuery(0, 10, List.of()));
 
         // Assert
         assertFalse(page.content().isEmpty());

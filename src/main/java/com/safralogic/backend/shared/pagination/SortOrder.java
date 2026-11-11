@@ -14,12 +14,4 @@ public record SortOrder(String property, boolean ascending, boolean ignoreCase) 
             throw new IllegalArgumentException("property must not be blank");
         }
     }
-
-    public static SortOrder asc(String property) {
-        return new SortOrder(property, true, false);
-    }
-
-    public static SortOrder desc(String property) {
-        return new SortOrder(property, false, false);
-    }
 }

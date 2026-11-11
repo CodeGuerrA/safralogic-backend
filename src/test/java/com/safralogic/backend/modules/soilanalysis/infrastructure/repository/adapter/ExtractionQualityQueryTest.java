@@ -98,8 +98,8 @@ class ExtractionQualityQueryTest {
         layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(ligado).rowIndex(0).fieldId(2L).build());
         layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(outro).rowIndex(0).fieldId(3L).build());
 
-        assertThat(adapter.listByCycleOrLinkedField(20L, 2L, PageQuery.of(0, 10))
-                .map(SoilAnalysis::getId).content())
+        assertThat(adapter.listByCycleOrLinkedField(20L, 2L, new PageQuery(0, 10, List.of())).content())
+                .extracting(SoilAnalysis::getId)
                 .containsExactlyInAnyOrder(doCiclo, ligado);
     }
 }

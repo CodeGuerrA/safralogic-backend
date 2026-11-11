@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.math.BigDecimal;
 import java.util.Optional;
 
@@ -112,7 +113,7 @@ class FieldQueryAdapterTest {
                 entityManager.persist(entity2);
                 entityManager.persistAndFlush(entity3);
 
-                PageQuery pageQuery = PageQuery.of(0, 10);
+                PageQuery pageQuery = new PageQuery(0, 10, List.of());
                 PageResult<Field> result = adapter.findAll(farm1.getId(), "user-test", pageQuery);
 
                 assertThat(result.totalElements()).isEqualTo(2);
@@ -131,7 +132,7 @@ class FieldQueryAdapterTest {
                 entityManager.persist(entity2);
                 entityManager.persistAndFlush(entity3);
 
-                PageQuery pageQuery = PageQuery.of(0, 10);
+                PageQuery pageQuery = new PageQuery(0, 10, List.of());
                 PageResult<Field> result = adapter.findAll(null, "user-test", pageQuery);
 
                 assertThat(result.totalElements()).isEqualTo(3);

@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.producer.infrastructure.repository.adapte
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -102,7 +103,7 @@ class ProducerPersistenceAdapterTest {
         persistenceAdapter.save(producer);
 
         // Act
-        PageResult<Producer> page = queryAdapter.findAll("user-test", PageQuery.of(0, 10));
+        PageResult<Producer> page = queryAdapter.findAll("user-test", new PageQuery(0, 10, List.of()));
 
         // Assert
         assertFalse(page.content().isEmpty());

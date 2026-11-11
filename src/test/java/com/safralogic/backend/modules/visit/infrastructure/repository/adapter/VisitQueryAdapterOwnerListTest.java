@@ -42,8 +42,8 @@ import com.safralogic.backend.shared.pagination.SortOrder;
         VisitDiagnosticItemPersistenceMapperImpl.class, AgriculturalLibraryPersistenceMapperImpl.class })
 class VisitQueryAdapterOwnerListTest {
 
-    private static final List<SortOrder> NEWEST_FIRST = List.of(SortOrder.desc("date"), SortOrder.desc("startTime"),
-            SortOrder.desc("id"));
+    private static final List<SortOrder> NEWEST_FIRST = List.of(new SortOrder("date", false, false), new SortOrder("startTime", false, false),
+            new SortOrder("id", false, false));
 
     @Autowired private VisitQueryAdapter adapter;
     @Autowired private VisitRepository repository;

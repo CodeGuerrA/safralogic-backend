@@ -23,7 +23,7 @@ import com.safralogic.backend.shared.pagination.SortOrder;
 @Import({ ReportPersistenceAdapter.class, ReportPersistenceMapperImpl.class })
 class ReportPersistenceAdapterPagingTest {
 
-    private static final List<SortOrder> NEWEST_FIRST = List.of(SortOrder.desc("createdAt"), SortOrder.desc("id"));
+    private static final List<SortOrder> NEWEST_FIRST = List.of(new SortOrder("createdAt", false, false), new SortOrder("id", false, false));
 
     @Autowired private ReportPersistenceAdapter adapter;
     @Autowired private ReportRepository repository;

@@ -15,7 +15,7 @@ class SpringPagesTest {
 
     @Test
     void toPageable_queryWithDescendingSort_keepsPropertyAndDirection() {
-        PageQuery query = new PageQuery(2, 15, List.of(SortOrder.desc("date"), SortOrder.asc("id")));
+        PageQuery query = new PageQuery(2, 15, List.of(new SortOrder("date", false, false), new SortOrder("id", true, false)));
 
         Pageable pageable = SpringPages.toPageable(query);
 
@@ -26,7 +26,7 @@ class SpringPagesTest {
 
     @Test
     void toPageable_queryWithoutSort_isUnsorted() {
-        assertThat(SpringPages.toPageable(PageQuery.of(0, 10)).getSort().isUnsorted()).isTrue();
+        assertThat(SpringPages.toPageable(new PageQuery(0, 10, List.of())).getSort().isUnsorted()).isTrue();
     }
 
     @Test

@@ -49,7 +49,7 @@ class ListSoilAnalysesServiceTest {
     void should_listByCycleOrLinkedField_when_fieldHasAnActiveCycle() {
         PageResult<SoilAnalysis> page = new PageResult<>(List.of(SoilAnalysis.builder().id(1L).build()), 1);
         when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
-        when(listPort.listByCycleOrLinkedField(10L, 5L, PageQuery.of(0, 20))).thenReturn(page);
+        when(listPort.listByCycleOrLinkedField(10L, 5L, new PageQuery(0, 20, List.of()))).thenReturn(page);
 
         Page<SoilAnalysis> result = service.execute(5L, pageable);
 

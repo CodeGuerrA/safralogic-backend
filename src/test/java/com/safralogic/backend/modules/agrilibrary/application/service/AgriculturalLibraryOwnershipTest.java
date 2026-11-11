@@ -98,7 +98,7 @@ class AgriculturalLibraryOwnershipTest {
     void list_alwaysFiltersByTheUser() {
         Pageable page = PageRequest.of(0, 20);
         AgriculturalLibrary ferrugem = item(1L, "Ferrugem");
-        when(listPort.search("kc-dono", AgriculturalLibraryType.DISEASE, "ferr", PageQuery.of(0, 20)))
+        when(listPort.search("kc-dono", AgriculturalLibraryType.DISEASE, "ferr", new PageQuery(0, 20, List.of())))
                 .thenReturn(new PageResult<>(List.of(ferrugem), 1));
 
         Page<AgriculturalLibrary> result = new ListAgriculturalLibraryService(listPort)

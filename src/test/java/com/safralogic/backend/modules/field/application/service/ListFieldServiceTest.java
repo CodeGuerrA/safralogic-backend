@@ -45,7 +45,7 @@ class ListFieldServiceTest {
         PageResult<Field> page = new PageResult<>(List.of(field), 1);
 
         when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.of(Farm.builder().id(2L).build()));
-        when(listPort.findAll(2L, "user-test", PageQuery.of(0, 10))).thenReturn(page);
+        when(listPort.findAll(2L, "user-test", new PageQuery(0, 10, List.of()))).thenReturn(page);
 
         Page<Field> result = service.execute(2L, "user-test", pageable);
 
@@ -60,7 +60,7 @@ class ListFieldServiceTest {
         PageResult<Field> page = new PageResult<>(List.of(field), 1);
 
         // Não deve validar fazenda
-        when(listPort.findAll(null, "user-test", PageQuery.of(0, 10))).thenReturn(page);
+        when(listPort.findAll(null, "user-test", new PageQuery(0, 10, List.of()))).thenReturn(page);
 
         Page<Field> result = service.execute(null, "user-test", pageable);
 

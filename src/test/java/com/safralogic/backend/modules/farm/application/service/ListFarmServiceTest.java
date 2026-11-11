@@ -54,7 +54,7 @@ class ListFarmServiceTest {
         PageResult<Farm> expectedPage = new PageResult<>(List.of(farm), 1);
 
         when(producerFindPort.findById(producerId, "user-test")).thenReturn(Optional.of(producer));
-        when(listPort.listAll(producerId, "user-test", PageQuery.of(0, 10))).thenReturn(expectedPage);
+        when(listPort.listAll(producerId, "user-test", new PageQuery(0, 10, List.of()))).thenReturn(expectedPage);
 
         // Act
         Page<Farm> result = listFarmService.execute(producerId, "user-test", pageable);
@@ -63,7 +63,7 @@ class ListFarmServiceTest {
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
         verify(producerFindPort, times(1)).findById(producerId, "user-test");
-        verify(listPort, times(1)).listAll(producerId, "user-test", PageQuery.of(0, 10));
+        verify(listPort, times(1)).listAll(producerId, "user-test", new PageQuery(0, 10, List.of()));
     }
 
     @Test

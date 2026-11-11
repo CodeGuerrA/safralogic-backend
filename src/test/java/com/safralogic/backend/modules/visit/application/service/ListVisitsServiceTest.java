@@ -42,7 +42,7 @@ class ListVisitsServiceTest {
         PageResult<Visit> page = new PageResult<>(List.of(Visit.builder().id(1L).fieldId(5L).cycleId(10L).build()), 1);
 
         when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.of(activeCycle));
-        when(listPort.findAllByCycleId(10L, PageQuery.of(0, 20))).thenReturn(page);
+        when(listPort.findAllByCycleId(10L, new PageQuery(0, 20, List.of()))).thenReturn(page);
 
         Page<Visit> result = service.execute(5L, pageable);
 

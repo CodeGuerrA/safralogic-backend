@@ -33,7 +33,7 @@ class ListSoilAnalysesByCycleServiceTest {
         Pageable pageable = PageRequest.of(0, 20);
         PageResult<SoilAnalysis> page = new PageResult<>(
                 List.of(SoilAnalysis.builder().id(1L).cycleId(7L).build()), 1);
-        when(listPort.listByCycle(7L, PageQuery.of(0, 20))).thenReturn(page);
+        when(listPort.listByCycle(7L, new PageQuery(0, 20, List.of()))).thenReturn(page);
 
         Page<SoilAnalysis> result = service.execute(7L, pageable);
 
@@ -44,7 +44,7 @@ class ListSoilAnalysesByCycleServiceTest {
     @Test
     void should_return_empty_page_when_no_analyses_for_cycle() {
         Pageable pageable = PageRequest.of(0, 20);
-        when(listPort.listByCycle(7L, PageQuery.of(0, 20))).thenReturn(new PageResult<>(List.of(), 0));
+        when(listPort.listByCycle(7L, new PageQuery(0, 20, List.of()))).thenReturn(new PageResult<>(List.of(), 0));
 
         Page<SoilAnalysis> result = service.execute(7L, pageable);
 
