@@ -28,7 +28,7 @@ public class DocumentHashingUtil {
 
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final String CPF_MASK = "***.***.***-**";
-    private static final String CNPJ_MASK = "**.***.***/****..**";
+    private static final String CNPJ_MASK = "**.***.***/****-**";
 
     @Value("${app.security.document-pepper}")
     private String pepper;
