@@ -31,13 +31,13 @@ public class ReextractSoilAnalysisService {
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_ALREADY_REVIEWED,
                     "Laudo " + soilAnalysisId + " revisado: reprocessar apagaria a revisão");
         }
-        if (analysis.getExtractionStatus() == ExtractionStatus.PENDING) {
+        // O PENDING é tomado por UPDATE condicional no banco: ler o status e gravar depois deixava dois
+        // cliques simultâneos passarem juntos. Só quem muda a linha dispara a leitura (paga).
+        if (analysis.getExtractionStatus() == ExtractionStatus.PENDING || !savePort.claimForExtraction(soilAnalysisId)) {
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_EXTRACTION_IN_PROGRESS,
                     "Laudo " + soilAnalysisId + " já está em leitura");
         }
-        // Marca antes de responder (é o que barra o segundo clique) e deixa a leitura para o pool do
-        // upload, o mesmo caminho assíncrono: a requisição não espera o modelo.
-        savePort.save(analysis.toBuilder().extractionStatus(ExtractionStatus.PENDING).build());
+        // A leitura fica para o pool do upload, o mesmo caminho assíncrono: a requisição não espera o modelo.
         eventPublisher.publishEvent(new SoilAnalysisUploadedEvent(soilAnalysisId, userId));
     }
 }

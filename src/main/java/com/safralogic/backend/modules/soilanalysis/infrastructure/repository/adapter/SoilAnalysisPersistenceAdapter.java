@@ -26,6 +26,7 @@ import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.Soi
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.mapper.SoilAnalysisPersistenceMapper;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
+import com.safralogic.backend.shared.util.BrazilDateTime;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
 import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
@@ -65,6 +66,13 @@ public class SoilAnalysisPersistenceAdapter
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_UPLOAD_FAILED,
                     "Erro ao salvar análise de solo", e);
         }
+    }
+
+    @Override
+    @Transactional
+    public boolean claimForExtraction(Long soilAnalysisId) {
+        return repository.updateStatusUnlessAlready(soilAnalysisId, ExtractionStatus.PENDING,
+                BrazilDateTime.nowDateTime()) == 1;
     }
 
     @Override
