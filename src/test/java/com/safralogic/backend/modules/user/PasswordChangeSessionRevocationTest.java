@@ -69,8 +69,7 @@ class PasswordChangeSessionRevocationTest {
         userResource = mock(UserResource.class);
         when(keycloak.realm("realm").users().get(KEYCLOAK_ID)).thenReturn(userResource);
 
-        KeycloakPropertiesClient properties = new KeycloakPropertiesClient("http://kc", "realm", "client", "secret",
-                "password");
+        KeycloakPropertiesClient properties = new KeycloakPropertiesClient("http://kc", "realm", "client", "secret");
         KeycloakPermanentPassword permanentPassword = new KeycloakPermanentPassword(keycloak, properties,
                 new CredentialFactory());
         identityProvider = new KeycloakIdentityProviderAdapter(null, null, null, null, permanentPassword);

@@ -122,9 +122,8 @@ services:
       REDIS_PORT: 6379
       KEYCLOAK_SERVER_URL: http://keycloak:8080
       KEYCLOAK_REALM: safralogic-realm
-      # O nome que o application.properties lê (era KEYCLOAK_ADMIN_USER, que a aplicação ignorava).
-      KEYCLOAK_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-keycloak-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env (veja .env.example)}
+      # A senha do administrador do Keycloak não entra no backend: ele usa a conta de serviço do
+      # safralogic-client (KEYCLOAK_CLIENT_SECRET, mais abaixo).
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/safralogic-realm/protocol/openid-connect/certs
       # O emissor é o que o Keycloak grava no token: a mesma URL do KC_HOSTNAME acima, com a porta do .env.
       # O backend confere esse valor em todo token; emissor diferente = 401 em tudo.
@@ -145,8 +144,6 @@ services:
       SMTP_HOST:
       SMTP_PORT:
       KEYCLOAK_CLIENT_ID:
-      KEYCLOAK_ADMIN_REALM:
-      KEYCLOAK_ADMIN_CLIENT_ID:
       SWAGGER_ENABLED:
       JPA_SHOW_SQL:
       JPA_DDL_AUTO:

@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * Prazo das chamadas HTTP ao Keycloak, nas duas pontas que falam com ele: o RestTemplate do login,
- * refresh e logout (KeycloakHttpExecutor) e o cliente da API de administração (KeycloakClientProvider).
+ * refresh e logout (KeycloakHttpExecutor) e o cliente da API de administração (KeycloakConfig).
  *
  * O padrão vale mesmo sem a propriedade: esquecer de configurar não pode voltar a significar
  * "esperar para sempre".
