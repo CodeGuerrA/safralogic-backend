@@ -23,7 +23,7 @@ import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.operation.application.service.CreateOperationService;
+import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
@@ -38,7 +38,7 @@ class OperationToolsFieldLookupTest {
     @Mock
     private CycleFindPort cycleFindPort;
     @Mock
-    private CreateOperationService createOperationService;
+    private OperationModuleFacade operationFacade;
 
     @InjectMocks
     private OperationTools tools;
@@ -60,7 +60,7 @@ class OperationToolsFieldLookupTest {
         String message = tools.createOperationByFieldName(request("Talhão 1"), contextOf("kc-dono"));
 
         assertThat(message).contains("Múltiplos talhões");
-        verifyNoInteractions(createOperationService, cycleFindPort);
+        verifyNoInteractions(operationFacade, cycleFindPort);
     }
 
     @Test
@@ -74,7 +74,7 @@ class OperationToolsFieldLookupTest {
         String message = tools.createOperationByFieldName(request("talhao um"), contextOf("kc-dono"));
 
         ArgumentCaptor<CreateOperationDomainRequest> captor = ArgumentCaptor.forClass(CreateOperationDomainRequest.class);
-        verify(createOperationService).execute(captor.capture());
+        verify(operationFacade).createOperation(captor.capture());
         assertThat(captor.getValue().fieldId()).isEqualTo(1L);
         assertThat(message).contains("Talhão 1").doesNotContain("talhao um");
         verify(toolCallEventBus, org.mockito.Mockito.atLeastOnce()).emit(any(), any());
