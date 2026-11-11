@@ -75,12 +75,6 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
 
        boolean existsByCycleIdAndStatus(Long cycleId, OperationStatus status);
 
-       @Query("SELECT op FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId AND op.date >= :startDate AND op.date < :endDate ORDER BY op.field.farm.name ASC, op.field.id ASC, op.date ASC")
-       List<OperationJpaEntity> findByUserIdAndDateBetween(
-                     @Param("userId") String userId,
-                     @Param("startDate") LocalDate startDate,
-                     @Param("endDate") LocalDate endDate);
-
        // JOIN FETCH em field → farm → producer evita N+1 ao usar OperationDetailsMapper e OperationAIMapper
        @Query("SELECT op FROM OperationJpaEntity op " +
                      "JOIN FETCH op.field f " +

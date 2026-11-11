@@ -58,9 +58,6 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
                         + "WHERE id = :id AND active = false", nativeQuery = true)
         int reactivate(@Param("id") Long id, @Param("now") LocalDateTime now);
 
-        @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.id = :id AND fi.farm.id = :farmId")
-        Optional<FieldJpaEntity> findByIdAndFarmId(@Param("id") Long id, @Param("farmId") Long farmId);
-
         /**
          * Lista todos os talhões ativos de uma fazenda com paginação.
          *

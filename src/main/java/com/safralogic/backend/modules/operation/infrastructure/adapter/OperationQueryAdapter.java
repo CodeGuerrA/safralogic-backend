@@ -144,24 +144,6 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
-    public List<Operation> listByUserIdAndMonth(String userId, int month, int year) {
-        log.debug("Listando operacoes do mes para usuario: userId={}, month={}, year={}", userId, month, year);
-        LocalDate startDate = LocalDate.of(year, month, 1);
-        LocalDate endDate = startDate.plusMonths(1);
-        try {
-            return repository.findByUserIdAndDateBetween(userId, startDate, endDate)
-                    .stream()
-                    .map(mapper::toDomain)
-                    .toList();
-        } catch (DataAccessException e) {
-            log.error("Erro ao listar operacoes do mes: userId={}, erro={}", userId, e.getMessage(), e);
-            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
-                    "Erro ao listar operacoes do mes", null, e);
-        }
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<OperationResponseDetails> listDetailsByFieldNameAndUserId(String fieldName, String userId) {
         log.debug("Listando detalhes de operacoes por nome de talhao: fieldName={}, userId={}", fieldName, userId);
         try {
@@ -190,23 +172,6 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             log.error("Erro ao listar detalhes de operacoes agendadas: userId={}, erro={}", userId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
                     "Erro ao listar detalhes de operacoes agendadas", null, e);
-        }
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<OperationResponseDetails> listPendingDetailsByFieldName(String fieldName, String userId) {
-        log.debug("Listando detalhes de operacoes pendentes por talhao: fieldName={}, userId={}", fieldName, userId);
-        try {
-            return repository.findPendingByFieldNameAndUserId(fieldName, userId)
-                    .stream()
-                    .map(detailsMapper::toDetails)
-                    .toList();
-        } catch (DataAccessException e) {
-            log.error("Erro ao listar operacoes pendentes por talhao: fieldName={}, userId={}, erro={}", fieldName,
-                    userId, e.getMessage(), e);
-            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
-                    "Erro ao listar operacoes pendentes por talhao", null, e);
         }
     }
 

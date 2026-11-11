@@ -138,24 +138,6 @@ class FieldQueryAdapterTest {
         }
 
         @Test
-        void should_findByIdAndFarmId() {
-                FieldJpaEntity entity = FieldJpaEntity.builder()
-                                .farm(farm1)
-                                .identification("F1")
-                                .area(BigDecimal.TEN)
-                                .soilType("S")
-                                .active(true)
-                                .build();
-                entity = entityManager.persistAndFlush(entity);
-
-                Optional<Field> result1 = adapter.findByIdAndFarmId(entity.getId(), farm1.getId());
-                Optional<Field> result2 = adapter.findByIdAndFarmId(entity.getId(), farm2.getId());
-
-                assertThat(result1).isPresent();
-                assertThat(result2).isEmpty();
-        }
-
-        @Test
         void should_findFieldByIdentification_caseInsensitive() {
                 FieldJpaEntity entity = FieldJpaEntity.builder()
                                 .farm(farm1)

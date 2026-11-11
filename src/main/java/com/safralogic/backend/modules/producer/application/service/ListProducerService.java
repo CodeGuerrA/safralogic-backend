@@ -38,9 +38,4 @@ public class ListProducerService {
         return producers;
     }
 
-    public List<Producer> executeAll(String userId) {
-        log.info("Listando todos os produtores: userId={}", userId);
-        return listPort.findByUserId(userId);
-    }
-
 }

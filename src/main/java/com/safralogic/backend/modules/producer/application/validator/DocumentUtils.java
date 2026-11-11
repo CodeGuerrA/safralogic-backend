@@ -28,10 +28,6 @@ public final class DocumentUtils {
         if (cpf != null && !cpf.isBlank()) {
             return DocumentType.CPF;
         }
-        // Uso do cnpj para satisfazer o SonarQube e garantir logica correta
-        if (cnpj != null && !cnpj.isBlank()) {
-            return DocumentType.CNPJ;
-        }
         return DocumentType.CNPJ;
     }
 }
