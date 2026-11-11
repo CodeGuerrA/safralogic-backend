@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.application.service;
 
+import com.safralogic.backend.modules.agrocalculator.infrastructure.adapter.SoilSampleCationComplexCalculator;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -63,7 +64,7 @@ class ReviewSoilAnalysisLayerServiceTest {
 
     @BeforeEach
     void setUp() {
-        LayerReviewer reviewer = new LayerReviewer(new LayerReconciler(),
+        LayerReviewer reviewer = new LayerReviewer(new LayerReconciler(new SoilSampleCationComplexCalculator()),
                 new LayerRangeChecker(new CationConcentrationConverter()));
         service = new ReviewSoilAnalysisLayerService(guard, layerPort, savePort, reviewer,
                 new LayerReadingConverter(new CationConcentrationConverter()));

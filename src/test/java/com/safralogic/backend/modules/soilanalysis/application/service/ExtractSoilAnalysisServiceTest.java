@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.application.service;
 
+import com.safralogic.backend.modules.agrocalculator.infrastructure.adapter.SoilSampleCationComplexCalculator;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -79,7 +80,7 @@ class ExtractSoilAnalysisServiceTest {
     void setUp() {
         service = new ExtractSoilAnalysisService(
                 extractionPort, writer, findSoilAnalysisService, getPdfService,
-                savePort, new CationConcentrationConverter(), new LayerReconciler(),
+                savePort, new CationConcentrationConverter(), new LayerReconciler(new SoilSampleCationComplexCalculator()),
                 new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper(), metrics, quality, eventPublisher, layerListPort);
 
         given(findSoilAnalysisService.execute(1L))
