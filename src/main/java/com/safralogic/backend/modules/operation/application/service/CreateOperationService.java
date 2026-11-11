@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -67,11 +68,17 @@ public class CreateOperationService {
                 }
 
                 // A safra precisa ser do talhão da operação, como na visita.
-                cycleFindPort.findById(cycleId)
+                Cycle cycle = cycleFindPort.findById(cycleId)
                                 .filter(found -> found.isFromField(request.fieldId()))
                                 .orElseThrow(() -> new CycleNotFoundException(
                                                 CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID,
                                                 "Ciclo não encontrado neste talhão", cycleId));
+
+                // E tem de estar em andamento: o encerramento exige zero operação pendente.
+                if (cycle.getStatus() == CycleStatus.COMPLETED) {
+                        throw new OperationBusinessException(OperationErrorCode.OPERATION_CYCLE_COMPLETED,
+                                        "Safra encerrada: não aceita operação nova. cycleId=" + cycleId, null);
+                }
 
                 Operation operation = Operation.builder()
                                 .fieldId(request.fieldId())
