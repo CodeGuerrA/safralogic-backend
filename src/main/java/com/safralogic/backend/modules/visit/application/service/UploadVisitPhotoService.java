@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -27,6 +28,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+// A leitura trava a visita e a gravação acontece na mesma transação: dois envios simultâneos não perdem foto.
+// O envio ao storage fica dentro da trava (só serializa envios da MESMA visita).
+@Transactional
 public class UploadVisitPhotoService {
 
     /** Teto de fotos por visita: cada foto pode ter 10 MB (VisitPhotoValidator) e a lista vive numa coluna só. */
@@ -50,7 +54,7 @@ public class UploadVisitPhotoService {
     public Visit execute(Long visitId, MultipartFile file, UUID clientPhotoId) {
         log.info("Upload de foto para visita: visitId={}", visitId);
 
-        Visit visit = findPort.findById(visitId)
+        Visit visit = findPort.findByIdForUpdate(visitId)
                 .orElseThrow(() -> new VisitNotFoundException(visitId));
 
         // Formato pela assinatura dos bytes: a extensão e o tipo guardados são os detectados,

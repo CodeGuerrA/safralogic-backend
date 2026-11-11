@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
@@ -47,6 +48,19 @@ public class VisitQueryAdapter implements VisitFindPort, VisitListPort {
             return repository.findById(id).map(mapper::toDomainEntity);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar visita: id={}, erro={}", id, e.getMessage(), e);
+            throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
+                    "Erro ao buscar visita por ID", e);
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Visit> findByIdForUpdate(Long id) {
+        try {
+            log.debug("Buscando visita com trava: id={}", id);
+            return repository.lockById(id).map(mapper::toDomainEntity);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar visita com trava: id={}, erro={}", id, e.getMessage(), e);
             throw new VisitBusinessException(VisitErrorCode.VISIT_READ_FAILED,
                     "Erro ao buscar visita por ID", e);
         }

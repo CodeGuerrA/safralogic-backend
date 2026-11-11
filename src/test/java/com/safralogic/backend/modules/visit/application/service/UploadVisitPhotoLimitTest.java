@@ -46,7 +46,7 @@ class UploadVisitPhotoLimitTest {
     void setUp() {
         service = new UploadVisitPhotoService(findPort, savePort, storage, new ObjectMapper(),
                 new VisitPhotoValidator());
-        when(findPort.findById(9L)).thenAnswer(inv -> Optional.of(stored));
+        when(findPort.findByIdForUpdate(9L)).thenAnswer(inv -> Optional.of(stored));
         when(savePort.save(any())).thenAnswer(inv -> stored = inv.getArgument(0));
     }
 
