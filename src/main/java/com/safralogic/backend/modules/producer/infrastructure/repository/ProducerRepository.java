@@ -70,14 +70,14 @@ public interface ProducerRepository extends JpaRepository<ProducerJpaEntity, Lon
     @Query("SELECT p FROM ProducerJpaEntity p WHERE p.userId = :userId AND LOWER(p.name) LIKE LOWER(CONCAT('%', :name, '%'))")
     List<ProducerJpaEntity> findByName(@Param("userId") String userId, @Param("name") String name);
 
-    // Verifica se o email já existe NA CARTEIRA DO DONO, inclusive em produtor excluído
-    // (active=false). Query nativa de propósito: o @SQLRestriction da entidade esconderia os
-    // inativos, mas o UNIQUE(user_id, email) do banco continua valendo para eles.
-    @Query(value = "SELECT EXISTS (SELECT 1 FROM producers WHERE user_id = :userId AND email = :email)", nativeQuery = true)
+    // Verifica se o email já existe NA CARTEIRA DO DONO entre os produtores ATIVOS: produtor excluído
+    // (active=false) não segura o e-mail. Espelha o índice único parcial uk_producers_user_email_active
+    // (docs/sql/2026-11-producer-unique-among-active.sql). Nativa porque o filtro é escrito aqui, à vista.
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM producers WHERE user_id = :userId AND email = :email AND active = true)", nativeQuery = true)
     boolean existsByEmailAndUserId(@Param("email") String email, @Param("userId") String userId);
 
-    // Verifica se o documento já existe NA CARTEIRA DO DONO, inclusive em produtor excluído
-    // (active=false). Mesma razão do e-mail: UNIQUE(user_id, document) vale para todas as linhas.
-    @Query(value = "SELECT EXISTS (SELECT 1 FROM producers WHERE user_id = :userId AND document = :document)", nativeQuery = true)
+    // Verifica se o documento já existe NA CARTEIRA DO DONO entre os ATIVOS. Mesma razão do e-mail
+    // (índice uk_producers_user_document_active).
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM producers WHERE user_id = :userId AND document = :document AND active = true)", nativeQuery = true)
     boolean existsByDocumentAndUserId(@Param("document") String document, @Param("userId") String userId);
 }

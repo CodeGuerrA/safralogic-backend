@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 
@@ -11,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -21,9 +19,10 @@ import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
 /**
- * As constraints por conta no Postgres de verdade (nome e colunas), e a consulta nativa de existência
- * que o H2 só imita. Pulado sem SYNC_PG_URL. Banco novo: com ddl-auto=update as constraints antigas de um
- * banco existente só saem pelo script docs/sql/2026-11-producer-unique-per-account.sql.
+ * A consulta nativa de existência (só entre os ativos) no Postgres de verdade, que o H2 só imita, e a
+ * ausência das constraints que valiam para o excluído. Pulado sem SYNC_PG_URL (não rodou ao escrever isto).
+ * Banco novo: as constraints antigas de um banco existente só saem pelo script
+ * docs/sql/2026-11-producer-unique-among-active.sql.
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -53,18 +52,22 @@ class ProducerUniquePerAccountPostgresTest {
     }
 
     @Test
-    void createsOnlyThePerAccountUniqueConstraints_andAcceptsTheSameDocumentInTwoAccounts() {
+    void doesNotCreateUniquenessThatCoversDeletedProducers_andChecksAmongActiveOnly() {
         List<String> names = jdbc.queryForList(
                 "select conname from pg_constraint where conrelid = 'producers'::regclass and contype = 'u'",
                 String.class);
-        assertThat(names).contains("uk_producers_user_document", "uk_producers_user_email");
+        // A unicidade por conta entre os ativos é índice parcial de docs/sql/2026-11-producer-unique-among-active.sql
+        // (o Hibernate não o cria); as constraints antigas, que valiam para os excluídos, não existem mais no mapeamento.
+        assertThat(names).doesNotContain("uk_producers_user_document", "uk_producers_user_email");
 
         repository.saveAndFlush(producer("agro-a", "pg-a@fazenda.com", "pg-hash-cpf"));
         repository.saveAndFlush(producer("agro-b", "pg-a@fazenda.com", "pg-hash-cpf"));
 
         assertThat(repository.existsByDocumentAndUserId("pg-hash-cpf", "agro-a")).isTrue();
         assertThat(repository.existsByDocumentAndUserId("pg-hash-cpf", "agro-c")).isFalse();
-        assertThatThrownBy(() -> repository.saveAndFlush(producer("agro-a", "outro@fazenda.com", "pg-hash-cpf")))
-                .isInstanceOf(DataIntegrityViolationException.class);
+
+        jdbc.update("update producers set active = false where user_id = 'agro-a'");
+        assertThat(repository.existsByDocumentAndUserId("pg-hash-cpf", "agro-a")).isFalse();
+        assertThat(repository.existsByEmailAndUserId("pg-a@fazenda.com", "agro-a")).isFalse();
     }
 }

@@ -49,19 +49,19 @@ class ProducerExistenceAdapterTest {
     }
 
     @Test
-    @DisplayName("Documento de produtor excluído continua contando como já cadastrado")
-    void should_report_document_of_inactive_producer_as_existing() {
+    @DisplayName("Documento de produtor excluído não conta como já cadastrado")
+    void should_not_report_document_of_inactive_producer_as_existing() {
         saveProducer("excluido@test.com", "hash-doc-inativo", false);
 
-        assertTrue(existenceAdapter.existsByDocumentAndUserId("hash-doc-inativo", "user-1"));
+        assertFalse(existenceAdapter.existsByDocumentAndUserId("hash-doc-inativo", "user-1"));
     }
 
     @Test
-    @DisplayName("E-mail de produtor excluído continua contando como já cadastrado")
-    void should_report_email_of_inactive_producer_as_existing() {
+    @DisplayName("E-mail de produtor excluído não conta como já cadastrado")
+    void should_not_report_email_of_inactive_producer_as_existing() {
         saveProducer("excluido@test.com", "hash-doc-inativo", false);
 
-        assertTrue(existenceAdapter.existsByEmailAndUserId("excluido@test.com", "user-1"));
+        assertFalse(existenceAdapter.existsByEmailAndUserId("excluido@test.com", "user-1"));
     }
 
     @Test
