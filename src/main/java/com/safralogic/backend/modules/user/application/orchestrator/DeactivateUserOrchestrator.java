@@ -42,6 +42,9 @@ public class DeactivateUserOrchestrator {
     @Transactional
     public void execute(User user) {
         identityProviderPort.deactivateUser(user.getKeycloakId());
+        // O Keycloak já mudou antes do commit: se o banco ou um ouvinte do evento falhar, reabilita.
+        AfterTransaction.rollback("desativação do userId=" + user.getKeycloakId(),
+                () -> identityProviderPort.reactivateUser(user.getKeycloakId()));
 
         user.deactivate();
         userSavePort.save(user);
