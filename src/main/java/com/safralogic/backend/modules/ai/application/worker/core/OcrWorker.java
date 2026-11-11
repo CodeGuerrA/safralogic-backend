@@ -64,7 +64,7 @@ public class OcrWorker {
       return Flux.error(new AiIntegrationException("Arquivo obrigatório para extração OCR"));
     }
 
-    if (!ALLOWED_MIME_TYPES.contains(mimeType)) {
+    if (mimeType == null || !ALLOWED_MIME_TYPES.contains(mimeType)) {
       return Flux.error(new AiIntegrationException(
           "Formato não suportado: " + mimeType + ". Formatos aceitos: " + ALLOWED_MIME_TYPES));
     }

@@ -1,0 +1,85 @@
+package com.safralogic.backend.modules.ai.application.worker.core;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.Prompt;
+
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
+import com.safralogic.backend.modules.ai.application.worker.operation.CapturingChatModel;
+
+/**
+ * O mapeamento da resposta do classificador para a rota. O modelo é um dublê que devolve um texto fixo:
+ * nenhuma chamada paga. Vale a regra do código, e não o texto do prompt do classificador.
+ */
+class RouterWorkerTest {
+
+    private static RouteDecision routeFor(String modelAnswer) {
+        return new RouterWorker(ChatClient.create(new CapturingChatModel(modelAnswer)))
+                .classifyIntent("mensagem", FlowState.NONE).block();
+    }
+
+    @Test
+    void eachRouteName_mapsToItsRoute() {
+        assertThat(routeFor("PRODUCER")).isEqualTo(RouteDecision.PRODUCER);
+        assertThat(routeFor("FARM")).isEqualTo(RouteDecision.FARM);
+        assertThat(routeFor("FIELD")).isEqualTo(RouteDecision.FIELD);
+        assertThat(routeFor("OPERATION")).isEqualTo(RouteDecision.OPERATION);
+        assertThat(routeFor("SOIL_ANALYSIS")).isEqualTo(RouteDecision.SOIL_ANALYSIS);
+        assertThat(routeFor("SIMPLE_AGRO")).isEqualTo(RouteDecision.SIMPLE_AGRO);
+    }
+
+    @Test
+    void answerWithCaseAndWhitespaceNoise_stillMaps() {
+        assertThat(routeFor("  farm \n")).isEqualTo(RouteDecision.FARM);
+        assertThat(routeFor("Route: operation")).isEqualTo(RouteDecision.OPERATION);
+    }
+
+    @Test
+    void unknownOrEmptyAnswer_fallsBackToSimpleAgro() {
+        assertThat(routeFor("banana")).isEqualTo(RouteDecision.SIMPLE_AGRO);
+        assertThat(routeFor("")).isEqualTo(RouteDecision.SIMPLE_AGRO);
+    }
+
+    @Test
+    void classifierFailure_fallsBackToSimpleAgro() {
+        CapturingChatModel failing = new CapturingChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                throw new IllegalStateException("boom");
+            }
+        };
+
+        RouteDecision route = new RouterWorker(ChatClient.create(failing))
+                .classifyIntent("mensagem", FlowState.NONE).block();
+
+        assertThat(route).isEqualTo(RouteDecision.SIMPLE_AGRO);
+    }
+
+    @Test
+    void theClassifierSeesTheActiveFlowAndTheMessage() {
+        CapturingChatModel model = new CapturingChatModel("FARM");
+
+        new RouterWorker(ChatClient.create(model)).classifyIntent("a Esperança, em Sorriso", FlowState.FARM_ACTIVE)
+                .block();
+
+        List<Prompt> prompts = model.prompts();
+        assertThat(prompts).hasSize(1);
+        assertThat(prompts.get(0).getUserMessage().getText())
+                .isEqualTo("Current Flow: FARM_ACTIVE\nUser Message: a Esperança, em Sorriso");
+    }
+
+    @Test
+    void noActiveFlow_isSentAsNone() {
+        CapturingChatModel model = new CapturingChatModel("SIMPLE_AGRO");
+
+        new RouterWorker(ChatClient.create(model)).classifyIntent("oi", null).block();
+
+        assertThat(model.prompts().get(0).getUserMessage().getText()).startsWith("Current Flow: NONE\n");
+    }
+}

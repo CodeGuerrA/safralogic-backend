@@ -2,7 +2,6 @@ package com.safralogic.backend.modules.ai.application.worker.operation;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -14,7 +13,6 @@ import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Sinks;
 
 @Component
 public class OperationWorker {
@@ -159,20 +157,14 @@ public class OperationWorker {
         String currentDate = LocalDate.now(ZoneId.of("America/Sao_Paulo")).toString();
         String prompt = SYSTEM_PROMPT
                 .replace("{currentDate}", currentDate);
-        String requestId = UUID.randomUUID().toString();
-        Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
-        toolCallEventBus.register(requestId, toolEvents);
-
-        Flux<String> textStream = toolsAgent.prompt()
+        return toolCallEventBus.streamWithToolEvents(
+            requestId -> toolsAgent.prompt()
                 .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
                 .system(prompt)
                 .user(userMessage)
                 .toolContext(ExtractUtils.toolContext(requestId, userId))
                 .stream()
-                .content()
-                .doFinally(sig -> toolCallEventBus.complete(requestId))
-                .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao buscar operações", e)));
-
-        return Flux.merge(toolEvents.asFlux(), textStream);
+                .content(),
+            e -> UserFacingError.of("Erro ao buscar operações", e));
     }
 }

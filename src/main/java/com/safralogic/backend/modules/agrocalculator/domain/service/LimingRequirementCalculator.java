@@ -139,7 +139,7 @@ public class LimingRequirementCalculator {
         }
         if (target.signum() < 0 || target.compareTo(ONE_HUNDRED) > 0) {
             throw new AgroCalculationBusinessException(
-                    AgroCalculationErrorCode.AGRO_CALCULATION_NEGATIVE_VALUE,
+                    AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
                     "Saturação por bases desejada fora da faixa de 0 a 100: " + target);
         }
         return target;

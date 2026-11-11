@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationByFieldNameCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOperationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
@@ -42,16 +43,9 @@ public class OperationTools {
             ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchPendingOperationsByField\"}");
 
-        try {
-            List<OperationAIPendingResponse> results = operationFacade.listPendingByFieldName(fieldName, userId);
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchPendingOperationsByField\"}");
-            return results;
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"searchPendingOperationsByField\"}");
-            throw e;
-        }
+        return ToolCalls.track(toolCallEventBus, requestId, "searchPendingOperationsByField",
+                () -> operationFacade.listPendingByFieldName(fieldName, userId));
     }
 
     @Tool(description = "Updates the date and time of an existing operation. Use searchPendingOperationsByField first to get the correct operation ID if not sure. Date format: YYYY-MM-DD, Time format: HH:mm.")
@@ -60,17 +54,16 @@ public class OperationTools {
             ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"rescheduleOperation\"}");
 
         try {
-            LocalDate date = LocalDate.parse(request.newDate());
-            LocalTime time = LocalTime.parse(request.newTime());
-            operationFacade.rescheduleOperation(request.operationId(), userId, date, time);
+            return ToolCalls.track(toolCallEventBus, requestId, "rescheduleOperation", () -> {
+                LocalDate date = LocalDate.parse(request.newDate());
+                LocalTime time = LocalTime.parse(request.newTime());
+                operationFacade.rescheduleOperation(request.operationId(), userId, date, time);
 
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"rescheduleOperation\"}");
-            return "Operação reagendada com sucesso para " + request.newDate() + " às " + request.newTime() + ".";
+                return "Operação reagendada com sucesso para " + request.newDate() + " às " + request.newTime() + ".";
+            });
         } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"rescheduleOperation\"}");
             return UserFacingError.of("Erro ao reagendar operação", e);
         }
     }
@@ -80,32 +73,18 @@ public class OperationTools {
     public List<OperationResponseDetails> listOperationsByFieldName(String fieldName, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listOperationsByFieldName\"}");
 
-        try {
-            List<OperationResponseDetails> operations = operationFacade.listByFieldName(fieldName, userId);
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listOperationsByFieldName\"}");
-            return operations;
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"listOperationsByFieldName\"}");
-            throw e;
-        }
+        return ToolCalls.track(toolCallEventBus, requestId, "listOperationsByFieldName",
+                () -> operationFacade.listByFieldName(fieldName, userId));
     }
 
     @Tool(description = "Lists all scheduled agricultural operations (agenda, activities, to-do list) across all farms and fields of the authenticated user. Essential when the user asks for 'all operations', 'all scheduled activities', 'my agenda', or 'what needs to be done' without specifying a single field.")
     public List<OperationResponseDetails> listScheduledOperations(ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listScheduledOperations\"}");
 
-        try {
-            List<OperationResponseDetails> operations = operationFacade.listScheduled(userId);
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listScheduledOperations\"}");
-            return operations;
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"listScheduledOperations\"}");
-            throw e;
-        }
+        return ToolCalls.track(toolCallEventBus, requestId, "listScheduledOperations",
+                () -> operationFacade.listScheduled(userId));
     }
 
     @Tool(description = "Schedules a new agricultural operation for a specific field by its name. The agent MUST ask for specific fields depending on the type: For PLANTING, SPRAYING, FERTILIZING, LIMING, or OTHER, it MUST ask for 'productDescription' and 'dosage'. For HARVESTING (Colheita), it MUST ask for 'cropVariety', 'estimatedYield', 'grainMoisture', and 'destination'. Date (YYYY-MM-DD), time (HH:mm), area (ha), equipment, and operator are mandatory for ALL types.")
@@ -115,80 +94,71 @@ public class OperationTools {
 
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"createOperationByFieldName\"}");
 
         try {
-            // 1. Resolve o talhão pelo nome
-            FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, request.fieldName());
-            if (!resolution.found()) {
-                toolCallEventBus.emit(requestId,
-                        "{\"event\":\"tool_error\",\"tool\":\"createOperationByFieldName\"}");
-                return resolution.message();
-            }
-            Field field = resolution.field();
-
-            // Separação de Validação por Tipo (Tratamento Diferenciado)
-            if (OperationType.HARVESTING.equals(request.type())) {
-                if (request.cropVariety() == null || request.cropVariety().isBlank() ||
-                        request.estimatedYield() == null ||
-                        request.grainMoisture() == null ||
-                        request.destination() == null || request.destination().isBlank()) {
-
-                    String errorMsg = "Para agendar uma Colheita, preciso que informe: Cultura/Variedade, Estimativa (sc/ha), Umidade (%) e Destino/Armazenamento.";
-                    toolCallEventBus.emit(requestId,
-                            "{\"event\":\"tool_error\",\"tool\":\"createOperationByFieldName\"}");
-                    return errorMsg;
+            return ToolCalls.track(toolCallEventBus, requestId, "createOperationByFieldName", call -> {
+                // 1. Resolve o talhão pelo nome
+                FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, request.fieldName());
+                if (!resolution.found()) {
+                    return call.fail(resolution.message());
                 }
-            } else {
-                // Outras operações (Plantio, Pulverização, etc.) exigem Produto e Dosagem
-                if (request.productDescription() == null || request.productDescription().isBlank() ||
-                        request.dosage() == null || request.dosage().isBlank()) {
+                Field field = resolution.field();
 
-                    String errorMsg = "Para realizar este agendamento, você deve informar o Produto/Descrição e a Dosagem utilizada.";
-                    toolCallEventBus.emit(requestId,
-                            "{\"event\":\"tool_error\",\"tool\":\"createOperationByFieldName\"}");
-                    return errorMsg;
+                // Separação de Validação por Tipo (Tratamento Diferenciado)
+                if (OperationType.HARVESTING.equals(request.type())) {
+                    if (request.cropVariety() == null || request.cropVariety().isBlank() ||
+                            request.estimatedYield() == null ||
+                            request.grainMoisture() == null ||
+                            request.destination() == null || request.destination().isBlank()) {
+
+                        return call.fail(
+                                "Para agendar uma Colheita, preciso que informe: Cultura/Variedade, Estimativa (sc/ha), Umidade (%) e Destino/Armazenamento.");
+                    }
+                } else {
+                    // Outras operações (Plantio, Pulverização, etc.) exigem Produto e Dosagem
+                    if (request.productDescription() == null || request.productDescription().isBlank() ||
+                            request.dosage() == null || request.dosage().isBlank()) {
+
+                        return call.fail(
+                                "Para realizar este agendamento, você deve informar o Produto/Descrição e a Dosagem utilizada.");
+                    }
                 }
-            }
 
-            // 2. Resolve o ciclo ativo deste talhão
-            Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId())
-                    .orElseThrow(() -> new RuntimeException("Não foi possível encontrar um ciclo ativo para o talhão '"
-                            + field.getIdentification() + "'. É necessário ter um ciclo ativo para registrar operações."));
+                // 2. Resolve o ciclo ativo deste talhão
+                Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId())
+                        .orElseThrow(() -> new RuntimeException("Não foi possível encontrar um ciclo ativo para o talhão '"
+                                + field.getIdentification() + "'. É necessário ter um ciclo ativo para registrar operações."));
 
-            // 3. Prepara a requisição de domínio (agora analisando data e hora diretamente
-            // do request)
-            LocalDate opDate = LocalDate.parse(request.date());
-            LocalTime opTime = LocalTime.parse(request.time());
+                // 3. Prepara a requisição de domínio (agora analisando data e hora diretamente
+                // do request)
+                LocalDate opDate = LocalDate.parse(request.date());
+                LocalTime opTime = LocalTime.parse(request.time());
 
-            CreateOperationDomainRequest domainRequest = new CreateOperationDomainRequest(
-                    field.getId(),
-                    activeCycle.getId(),
-                    request.type(),
-                    opDate,
-                    opTime,
-                    request.area(),
-                    request.equipment(),
-                    request.operator(),
-                    request.productDescription(),
-                    request.dosage(),
-                    request.cropVariety(),
-                    request.estimatedYield(),
-                    request.grainMoisture(),
-                    request.destination(),
-                    userId);
+                CreateOperationDomainRequest domainRequest = new CreateOperationDomainRequest(
+                        field.getId(),
+                        activeCycle.getId(),
+                        request.type(),
+                        opDate,
+                        opTime,
+                        request.area(),
+                        request.equipment(),
+                        request.operator(),
+                        request.productDescription(),
+                        request.dosage(),
+                        request.cropVariety(),
+                        request.estimatedYield(),
+                        request.grainMoisture(),
+                        request.destination(),
+                        userId);
 
-            // 4. Executa a criação da operação
-            operationFacade.createOperation(domainRequest);
+                // 4. Executa a criação da operação
+                operationFacade.createOperation(domainRequest);
 
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"createOperationByFieldName\"}");
-
-            return String.format("Operação de %s agendada com sucesso para o talhão %s no dia %s às %s.",
-                    request.type().getDescription(), field.getIdentification(), request.date(), request.time());
-
+                return String.format("Operação de %s agendada com sucesso para o talhão %s no dia %s às %s.",
+                        request.type().getDescription(), field.getIdentification(), request.date(), request.time());
+            });
         } catch (Exception e) {
             log.error("Erro ao criar operação por nome de talhão: {}", e.getMessage());
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"createOperationByFieldName\"}");
             return UserFacingError.of("Erro ao agendar operação", e);
         }
     }

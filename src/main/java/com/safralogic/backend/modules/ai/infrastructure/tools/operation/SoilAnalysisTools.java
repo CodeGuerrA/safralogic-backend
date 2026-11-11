@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
@@ -50,26 +51,23 @@ public class SoilAnalysisTools {
     public String listSoilAnalysesByField(String fieldIdentification, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listSoilAnalysesByField\"}");
 
-        try {
+        // Campo ou ciclo ausente e lista vazia terminam em tool_done: a ferramenta respondeu, só não havia o que listar.
+        return ToolCalls.track(toolCallEventBus, requestId, "listSoilAnalysesByField", () -> {
             FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldIdentification);
             if (!resolution.found()) {
-                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
                 return resolution.message();
             }
             Field field = resolution.field();
 
             Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId()).orElse(null);
             if (activeCycle == null) {
-                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
                 return "Talhão '" + field.getIdentification() + "' não possui ciclo ativo no momento.";
             }
 
             List<SoilAnalysis> analyses = soilAnalysisFacade.listByCycle(activeCycle.getId(), Pageable.unpaged(), userId).getContent();
 
             if (analyses.isEmpty()) {
-                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
                 return "Nenhuma análise de solo encontrada para o talhão '" + field.getIdentification()
                         + "' no ciclo '" + activeCycle.getName() + "'.";
             }
@@ -94,13 +92,8 @@ public class SoilAnalysisTools {
 
             sb.append("\n> 💡 Para extrair os dados de uma análise, informe o número (#) dela.\n");
 
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listSoilAnalysesByField\"}");
             return sb.toString().trim();
-
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"listSoilAnalysesByField\"}");
-            throw e;
-        }
+        });
     }
 
     // Ferramenta para meu agente extrair os dados da análise de solo.
@@ -115,9 +108,8 @@ public class SoilAnalysisTools {
     public String extractSoilAnalysisData(Long analysisId, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"extractSoilAnalysisData\"}");
 
-        try {
+        return ToolCalls.track(toolCallEventBus, requestId, "extractSoilAnalysisData", () -> {
             // A posse do laudo (dono do talhão) é conferida pela facade do módulo, a mesma regra da API.
             SoilAnalysis analysis = soilAnalysisFacade.findById(analysisId, userId);
 
@@ -135,13 +127,8 @@ public class SoilAnalysisTools {
                     .collect(Collectors.joining())
                     .block();
 
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"extractSoilAnalysisData\"}");
             return result != null ? result : "Não foi possível extrair os dados da análise.";
-
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"extractSoilAnalysisData\"}");
-            throw e;
-        }
+        });
     }
 
     /**

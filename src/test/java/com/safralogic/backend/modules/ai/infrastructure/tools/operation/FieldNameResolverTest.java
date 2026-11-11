@@ -16,13 +16,13 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldListPort;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 
 @ExtendWith(MockitoExtension.class)
 class FieldNameResolverTest {
 
     @Mock
-    private FieldListPort fieldListPort;
+    private FieldModuleFacade fieldFacade;
 
     @InjectMocks
     private FieldNameResolver resolver;
@@ -32,7 +32,7 @@ class FieldNameResolverTest {
     }
 
     private void userHas(Field... fields) {
-        when(fieldListPort.findAll(eq(null), eq("kc-dono"), any(Pageable.class)))
+        when(fieldFacade.listFields(eq(null), eq("kc-dono"), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(fields)));
     }
 
