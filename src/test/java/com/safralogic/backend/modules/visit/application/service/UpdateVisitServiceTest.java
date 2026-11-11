@@ -8,12 +8,15 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
@@ -34,6 +37,13 @@ class UpdateVisitServiceTest {
     private UpdateVisitService service;
 
     private final String userId = "user-uuid-123";
+
+    @AfterEach
+    void clearSynchronization() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
 
     @Test
     void should_update_all_fields() {
@@ -107,6 +117,38 @@ class UpdateVisitServiceTest {
         InOrder order = inOrder(savePort, photoSyncService);
         order.verify(savePort).save(visit);
         order.verify(photoSyncService).deleteFromStorage(List.of("photo-b.jpg"));
+    }
+
+    @Test
+    void should_wait_for_the_commit_before_deleting_removed_photos_from_storage() {
+        TransactionSynchronizationManager.initSynchronization();
+        updateRemovingPhotoB();
+
+        verify(photoSyncService, never()).deleteFromStorage(any());
+
+        TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+        verify(photoSyncService).deleteFromStorage(List.of("photo-b.jpg"));
+    }
+
+    @Test
+    void should_keep_removed_photos_in_storage_when_the_transaction_rolls_back() {
+        TransactionSynchronizationManager.initSynchronization();
+        updateRemovingPhotoB();
+
+        TransactionSynchronizationManager.getSynchronizations()
+                .forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+        verify(photoSyncService, never()).deleteFromStorage(any());
+    }
+
+    private void updateRemovingPhotoB() {
+        Visit visit = Visit.builder().id(1L).title("V1").photos(List.of("photo-a.jpg", "photo-b.jpg")).build();
+        List<String> remainingKeys = List.of("photo-a.jpg");
+        when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
+        when(photoSyncService.sync(visit, remainingKeys)).thenReturn(List.of("photo-b.jpg"));
+        when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.execute(new UpdateVisitDomainRequest(1L, "V1", "diag", "ativ", "prox", null, remainingKeys), userId);
     }
 
     @Test
