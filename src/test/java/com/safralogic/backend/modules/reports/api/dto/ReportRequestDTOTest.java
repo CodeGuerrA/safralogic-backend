@@ -32,7 +32,8 @@ class ReportRequestDTOTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        objectMapper = new ObjectMapper().registerModule(new JavaTimeModule())
+                .addMixIn(ReportType.class, ReportTypeJsonMixin.class);
     }
 
     @Test
