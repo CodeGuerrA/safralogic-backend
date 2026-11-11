@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.visit.application.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
@@ -10,7 +11,7 @@ import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitLockPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 import lombok.RequiredArgsConstructor;
@@ -19,9 +20,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+// A leitura trava a visita e a gravação acontece na mesma transação: editar, finalizar e enviar foto
+// simultâneos não desfazem a gravação um do outro. A conferência de dono continua na fachada, antes daqui.
+@Transactional
 public class UpdateVisitService {
 
-    private final VisitFindPort findPort;
+    private final VisitLockPort lockPort;
     private final VisitSavePort savePort;
     private final VisitDiagnosticItemsResolver diagnosticItemsResolver;
     private final VisitPhotoSyncService photoSyncService;
@@ -29,7 +33,7 @@ public class UpdateVisitService {
     public Visit execute(UpdateVisitDomainRequest request, String userId) {
         log.info("Atualizando visita: id={}", request.id());
 
-        Visit visit = findPort.findById(request.id())
+        Visit visit = lockPort.findByIdForUpdate(request.id())
                 .orElseThrow(() -> new VisitNotFoundException(request.id()));
 
         if (visit.getStatus() == VisitStatus.FINALIZED) {

@@ -142,9 +142,10 @@ public class VisitQueryAdapter implements VisitFindPort, VisitLockPort, VisitPho
 
     @Override
     @Transactional(readOnly = true)
-    public List<Visit> findAllWithPhoto(String objectKey) {
+    public List<Visit> findAllWithPhoto(String objectKey, String userId) {
         // Aspa de fechamento: a chave termina um item da lista JSON (sozinha ou no fim da URL antiga).
-        return repository.findAllByPhotosContaining(objectKey + "\"").stream().map(mapper::toDomainEntity).toList();
+        return repository.findAllByPhotosContainingAndOwner(objectKey + "\"", userId).stream()
+                .map(mapper::toDomainEntity).toList();
     }
 
     @Override

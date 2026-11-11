@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.visit.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -64,39 +65,32 @@ class VisitAccessGuardTest {
         assertThatThrownBy(() -> guard.requireOwned(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
     }
 
+    /* A posse da foto vem da própria busca (só visitas do usuário): o guard não percorre talhão de ninguém. */
     @Test
     void requireOwnedPhoto_photoInAVisitOfTheUser_allows() {
-        when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg"))
+        when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg", "dono"))
                 .thenReturn(List.of(visitWithPhotos(7L, "fotos/21-03-2026-a1.jpg")));
 
         assertThatCode(() -> guard.requireOwnedPhoto("fotos/21-03-2026-a1.jpg", "dono")).doesNotThrowAnyException();
+        verifyNoInteractions(fieldModuleFacade);
     }
 
     /* A busca por texto pode trazer candidata parecida: só a chave exata conta. */
     @Test
     void requireOwnedPhoto_similarButDifferentKey_throwsNotFound() {
-        when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-1.jpg"))
+        when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-1.jpg", "dono"))
                 .thenReturn(List.of(visitWithPhotos(7L, "x-fotos/21-03-2026-1.jpg")));
 
         assertThatThrownBy(() -> guard.requireOwnedPhoto("fotos/21-03-2026-1.jpg", "dono"))
                 .isInstanceOf(VisitNotFoundException.class);
     }
 
+    /* Foto de outra conta, chave curta ou inexistente: a busca do usuário volta vazia e a resposta é a mesma. */
     @Test
-    void requireOwnedPhoto_photoOfAnotherUsersVisit_throwsNotFound() {
-        when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg"))
-                .thenReturn(List.of(visitWithPhotos(7L, "fotos/21-03-2026-a1.jpg")));
-        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
+    void requireOwnedPhoto_photoNotInAnyVisitOfTheUser_throwsNotFound() {
+        when(photoLookupPort.findAllWithPhoto("g", "dono")).thenReturn(List.of());
 
-        assertThatThrownBy(() -> guard.requireOwnedPhoto("fotos/21-03-2026-a1.jpg", "outro"))
-                .isInstanceOf(VisitNotFoundException.class);
-    }
-
-    @Test
-    void requireOwnedPhoto_photoOfNoVisit_throwsNotFound() {
-        when(photoLookupPort.findAllWithPhoto("fotos/qualquer.jpg")).thenReturn(List.of());
-
-        assertThatThrownBy(() -> guard.requireOwnedPhoto("fotos/qualquer.jpg", "dono"))
+        assertThatThrownBy(() -> guard.requireOwnedPhoto("g", "dono"))
                 .isInstanceOf(VisitNotFoundException.class);
     }
 }

@@ -1,6 +1,5 @@
 package com.safralogic.backend.modules.visit.application.service;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
@@ -8,7 +7,6 @@ import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitPhotoLookupPort;
-import com.safralogic.backend.shared.exception.BusinessException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -42,28 +40,16 @@ public class VisitAccessGuard {
     }
 
     /**
-     * A foto é pedida pela chave do objeto: ela precisa estar, exatamente, na
-     * lista de uma visita do usuário. A busca no banco é por texto e só traz
-     * candidatas; a chave exata é conferida aqui.
+     * A foto é pedida pela chave do objeto: ela precisa estar, exatamente, na lista de uma visita do
+     * usuário. A busca no banco já é restrita às visitas dele (chave curta ou inventada não percorre outras
+     * contas) e é por texto, então só traz candidatas; a chave exata é conferida aqui. Foto de outra conta,
+     * chave inválida e foto inexistente respondem igual.
      */
     public void requireOwnedPhoto(String objectKey, String userId) {
-        boolean owned = photoLookupPort.findAllWithPhoto(objectKey).stream()
-                .filter(visit -> visit.getPhotos().contains(objectKey))
-                .anyMatch(visit -> ownsField(visit.getFieldId(), userId));
+        boolean owned = photoLookupPort.findAllWithPhoto(objectKey, userId).stream()
+                .anyMatch(visit -> visit.getPhotos().contains(objectKey));
         if (!owned) {
             throw new VisitNotFoundException(null);
-        }
-    }
-
-    private boolean ownsField(Long fieldId, String userId) {
-        try {
-            requireOwnedField(fieldId, userId);
-            return true;
-        } catch (BusinessException e) {
-            if (e.getHttpStatus() == HttpStatus.NOT_FOUND) {
-                return false;
-            }
-            throw e;
         }
     }
 }
