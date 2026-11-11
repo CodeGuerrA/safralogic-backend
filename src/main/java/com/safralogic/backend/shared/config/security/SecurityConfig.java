@@ -14,8 +14,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -48,6 +50,10 @@ public class SecurityConfig {
         /** O emissor que o Keycloak grava no token (claim iss): a URL pública do realm, não a interna. */
         @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
         private String issuerUri;
+
+        /** O cliente do backend no Keycloak (a mesma propriedade do login); só token emitido a ele vale. */
+        @Value("${keycloak.client-id}")
+        private String clientId;
 
         /** Origens do CORS separadas por vírgula (CORS_ALLOWED_ORIGINS). Vazio = nenhuma origem. */
         @Value("${safralogic.cors.allowed-origins}")
@@ -137,11 +143,20 @@ public class SecurityConfig {
         @Bean
         public JwtDecoder jwtDecoder() {
                 NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
-                decoder.setJwtValidator(jwtValidator(issuerUri));
+                decoder.setJwtValidator(jwtValidator(issuerUri, clientId));
                 return decoder;
         }
 
-        static OAuth2TokenValidator<Jwt> jwtValidator(String issuerUri) {
-                return JwtValidators.createDefaultWithIssuer(issuerUri);
+        /**
+         * Emissor e prazo, mais o cliente que emitiu o token (azp). Sem isso, qualquer cliente do realm que
+         * aceite senha direta (como o admin-cli) geraria token válido e contornaria o /auth/login do backend.
+         * Token sem azp é recusado: o predicado recebe null e devolve falso.
+         * Fonte: Spring Security, "OAuth 2.0 Resource Server JWT" (JwtClaimValidator com
+         * DelegatingOAuth2TokenValidator); o Keycloak grava o cliente solicitante em azp.
+         */
+        static OAuth2TokenValidator<Jwt> jwtValidator(String issuerUri, String clientId) {
+                OAuth2TokenValidator<Jwt> authorizedParty = new JwtClaimValidator<String>("azp", clientId::equals);
+                return new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuerUri),
+                                authorizedParty);
         }
 }
