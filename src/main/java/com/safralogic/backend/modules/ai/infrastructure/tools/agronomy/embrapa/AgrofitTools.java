@@ -8,6 +8,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.agrofit.AgrofitClient;
 import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.agrofit.dto.AgrofitSearchResponse;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
@@ -37,14 +38,11 @@ public class AgrofitTools {
         public String searchProdutosFormulados(String cultura, String praga, String daninha,
                         ToolContext toolContext) {
                 String requestId = ExtractUtils.extractRequestId(toolContext);
-                toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchProdutosFormulados\"}");
-                try {
+                return ToolCalls.track(toolCallEventBus, requestId, "searchProdutosFormulados", () -> {
                         List<AgrofitSearchResponse> products = agrofitClient.searchProdutosFormulados(cultura, praga,
                                         daninha, MAX_RESULTS);
 
                         if (products.isEmpty()) {
-                                toolCallEventBus.emit(requestId,
-                                                "{\"event\":\"tool_done\",\"tool\":\"searchProdutosFormulados\"}");
                                 return "NO_RESULTS: Nenhum produto registrado encontrado no AGROFIT/MAPA para os parâmetros informados.";
                         }
 
@@ -139,14 +137,8 @@ public class AgrofitTools {
 
                         sb.append("> 📚 **Fonte:** AGROFIT/MAPA — https://agrofit.agricultura.gov.br\n");
 
-                        toolCallEventBus.emit(requestId,
-                                        "{\"event\":\"tool_done\",\"tool\":\"searchProdutosFormulados\"}");
                         return sb.toString().trim();
-                } catch (Exception e) {
-                        toolCallEventBus.emit(requestId,
-                                        "{\"event\":\"tool_error\",\"tool\":\"searchProdutosFormulados\"}");
-                        throw e;
-                }
+                });
         }
 
         private static void appendOfficialDocuments(StringBuilder sb, List<AgrofitSearchResponse.DocumentoJson> documents) {

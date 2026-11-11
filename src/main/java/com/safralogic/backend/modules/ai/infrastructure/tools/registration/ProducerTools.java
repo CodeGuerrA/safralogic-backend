@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.ProducerCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.producer.application.service.CreateProducerService;
@@ -31,16 +32,9 @@ public class ProducerTools {
     public List<ProducerResponseDetails> listProducers(ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"listProducers\"}");
 
-        try {
-            List<ProducerResponseDetails> producers = findAllProducerDetailsService.execute(userId);
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"listProducers\"}");
-            return producers;
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"listProducers\"}");
-            throw e;
-        }
+        return ToolCalls.track(toolCallEventBus, requestId, "listProducers",
+                () -> findAllProducerDetailsService.execute(userId));
     }
 
     // Ferramenta para meu agente fazer o cadastro de um produtor.
@@ -48,19 +42,14 @@ public class ProducerTools {
     public void createProducer(ProducerCreationRequest request, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"createProducer\"}");
 
-        try {
+        ToolCalls.trackVoid(toolCallEventBus, requestId, "createProducer", () -> {
             createProducerService
                     .execute(new CreateProducerDomainRequest(request.name(), request.email(), request.whatsapp(),
                             request.document(), request.documentType(), userId));
             // O cadastro terminou de verdade: o fluxo de conversa acaba aqui, sem depender do texto do modelo.
             flowStateService.clearFlow(userId);
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"createProducer\"}");
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"createProducer\"}");
-            throw e;
-        }
+        });
     }
 
 }

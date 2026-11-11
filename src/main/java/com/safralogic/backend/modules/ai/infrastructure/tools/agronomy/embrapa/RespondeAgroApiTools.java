@@ -7,6 +7,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro.RespondeAgro;
 import com.safralogic.backend.modules.ai.infrastructure.external.embrapa.respondeAgro.RespondeAgroApiResult;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
@@ -61,13 +62,11 @@ public class RespondeAgroApiTools {
         log.debug("Searching RespondeAgro for: '{}'", query);
 
         String requestId = ExtractUtils.extractRequestId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"searchAgroKnowledge\"}");
 
-        try {
+        return ToolCalls.track(toolCallEventBus, requestId, "searchAgroKnowledge", () -> {
             List<RespondeAgroApiResult> results = respondeAgro.search(query, MAX_RESULTS);
 
             if (results.isEmpty()) {
-                toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchAgroKnowledge\"}");
                 return "NO_RESULTS: No official data found in RespondeAgro knowledge base for query: " + query;
             }
 
@@ -95,12 +94,8 @@ public class RespondeAgroApiTools {
                 sb.append("TECHNICAL_ANSWER: ").append(r.answer()).append("\n\n");
             }
 
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"searchAgroKnowledge\"}");
             return sb.toString().trim();
-        } catch (Exception e) {
-            toolCallEventBus.emit(requestId, "{\"event\":\"tool_error\",\"tool\":\"searchAgroKnowledge\"}");
-            throw e;
-        }
+        });
     }
 
 }

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa.AgrofitWorker;
 import com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa.RespondeAgroWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -32,10 +33,8 @@ public class SimpleAgroTools {
     public String consultarEspecialistaManejo(String duvidaOuManejo, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"consultarEspecialistaManejo\"}");
-        String result = extractTextOnly(respondeAgroWorker.queryAsSubAgent(duvidaOuManejo, userId, requestId));
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"consultarEspecialistaManejo\"}");
-        return result;
+        return ToolCalls.track(toolCallEventBus, requestId, "consultarEspecialistaManejo",
+                () -> extractTextOnly(respondeAgroWorker.queryAsSubAgent(duvidaOuManejo, userId, requestId)));
     }
 
     @Tool(description = "Invokes the MAPA Regulatory Auditor (AGROFIT registry). "
@@ -48,10 +47,8 @@ public class SimpleAgroTools {
     public String consultarLegislacaoAgrofit(String query, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_start\",\"tool\":\"consultarLegislacaoAgrofit\"}");
-        String result = extractTextOnly(agrofitWorker.queryAsSubAgent(query, userId, requestId));
-        toolCallEventBus.emit(requestId, "{\"event\":\"tool_done\",\"tool\":\"consultarLegislacaoAgrofit\"}");
-        return result;
+        return ToolCalls.track(toolCallEventBus, requestId, "consultarLegislacaoAgrofit",
+                () -> extractTextOnly(agrofitWorker.queryAsSubAgent(query, userId, requestId)));
     }
 
     private String extractTextOnly(Flux<String> agentStream) {

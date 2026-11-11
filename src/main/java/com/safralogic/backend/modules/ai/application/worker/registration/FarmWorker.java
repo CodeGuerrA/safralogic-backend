@@ -1,7 +1,5 @@
 package com.safralogic.backend.modules.ai.application.worker.registration;
 
-import java.util.UUID;
-
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -12,7 +10,6 @@ import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Sinks;
 
 @Component
 public class FarmWorker {
@@ -131,20 +128,14 @@ public class FarmWorker {
 
   public Flux<String> guide(String userMessage, String userId) {
     String prompt = SYSTEM_PROMPT;
-    String requestId = UUID.randomUUID().toString();
-    Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
-    toolCallEventBus.register(requestId, toolEvents);
-
-    Flux<String> textStream = toolsAgent.prompt()
-        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
-        .system(prompt)
-        .user(userMessage)
-        .toolContext(ExtractUtils.toolContext(requestId, userId))
-        .stream()
-        .content()
-        .doFinally(sig -> toolCallEventBus.complete(requestId))
-        .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao processar cadastro de fazenda", e)));
-
-    return Flux.merge(toolEvents.asFlux(), textStream);
+    return toolCallEventBus.streamWithToolEvents(
+        requestId -> toolsAgent.prompt()
+            .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
+            .system(prompt)
+            .user(userMessage)
+            .toolContext(ExtractUtils.toolContext(requestId, userId))
+            .stream()
+            .content(),
+        e -> UserFacingError.of("Erro ao processar cadastro de fazenda", e));
   }
 }
