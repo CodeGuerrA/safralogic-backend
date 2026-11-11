@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 import com.safralogic.backend.modules.storage.domain.exception.StorageException;
-import com.safralogic.backend.modules.storage.domain.exception.StorageObjectNotFoundException;
+import com.safralogic.backend.modules.storage.infrastructure.minio.exception.StorageObjectNotFoundException;
 import com.safralogic.backend.modules.storage.infrastructure.minio.config.MinioProperties;
 
 import io.minio.GetObjectArgs;

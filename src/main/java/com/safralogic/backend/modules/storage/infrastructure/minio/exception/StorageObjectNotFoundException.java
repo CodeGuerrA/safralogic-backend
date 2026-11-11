@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.storage.domain.exception;
+package com.safralogic.backend.modules.storage.infrastructure.minio.exception;
 
 import org.springframework.http.HttpStatus;
 

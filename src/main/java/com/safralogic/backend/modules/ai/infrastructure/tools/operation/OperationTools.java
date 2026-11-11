@@ -13,6 +13,7 @@ import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationByFieldNameCreationRequest;
+import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationDetailsToolResult;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOperationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
@@ -21,7 +22,6 @@ import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
-import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 import lombok.RequiredArgsConstructor;
@@ -70,21 +70,23 @@ public class OperationTools {
 
     // Ferramenta para meu agente listar as operações de um talhão pelo nome.
     @Tool(description = "Lists all agricultural operations (activities/history) for a specific field (talhão) given its identification name. This is essential when a user asks about the history, activities, or what has been done in a specific field. It returns comprehensive details including operation type, date, time, field identification, farm name, and location.")
-    public List<OperationResponseDetails> listOperationsByFieldName(String fieldName, ToolContext toolContext) {
+    public List<OperationDetailsToolResult> listOperationsByFieldName(String fieldName, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
         return ToolCalls.track(toolCallEventBus, requestId, "listOperationsByFieldName",
-                () -> operationFacade.listByFieldName(fieldName, userId));
+                () -> operationFacade.listByFieldName(fieldName, userId).stream()
+                        .map(OperationDetailsToolResult::from).toList());
     }
 
     @Tool(description = "Lists all scheduled agricultural operations (agenda, activities, to-do list) across all farms and fields of the authenticated user. Essential when the user asks for 'all operations', 'all scheduled activities', 'my agenda', or 'what needs to be done' without specifying a single field.")
-    public List<OperationResponseDetails> listScheduledOperations(ToolContext toolContext) {
+    public List<OperationDetailsToolResult> listScheduledOperations(ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
         return ToolCalls.track(toolCallEventBus, requestId, "listScheduledOperations",
-                () -> operationFacade.listScheduled(userId));
+                () -> operationFacade.listScheduled(userId).stream()
+                        .map(OperationDetailsToolResult::from).toList());
     }
 
     @Tool(description = "Schedules a new agricultural operation for a specific field by its name. The agent MUST ask for specific fields depending on the type: For PLANTING, SPRAYING, FERTILIZING, LIMING, or OTHER, it MUST ask for 'productDescription' and 'dosage'. For HARVESTING (Colheita), it MUST ask for 'cropVariety', 'estimatedYield', 'grainMoisture', and 'destination'. Date (YYYY-MM-DD), time (HH:mm), area (ha), equipment, and operator are mandatory for ALL types.")
