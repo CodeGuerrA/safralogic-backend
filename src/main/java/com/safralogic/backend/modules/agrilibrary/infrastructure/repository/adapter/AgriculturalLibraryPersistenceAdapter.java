@@ -203,19 +203,6 @@ public class AgriculturalLibraryPersistenceAdapter
     }
 
     @Override
-    public Optional<Long> findIdByNameAndUserId(String name, String userId) {
-        log.debug("Buscando id do item da biblioteca: name={}, userId={}", name, userId);
-        try {
-            return repository.findIdByNameAndUserId(name, userId);
-        } catch (Exception e) {
-            log.error("Erro ao buscar id do item da biblioteca: name={}, userId={}, erro={}", name, userId,
-                    e.getMessage());
-            throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,
-                    "Erro ao buscar id do item da biblioteca", null, e);
-        }
-    }
-
-    @Override
     @Transactional(readOnly = true)
     public boolean existsActiveByName(String userId, String name, Long excludeId) {
         try {

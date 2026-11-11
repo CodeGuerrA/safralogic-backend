@@ -33,12 +33,6 @@ public class AgroApiClient {
         this.restClient = restClient;
     }
 
-    // Test helper to inject token
-    void injectTokenForTest(String token, long expiresAt) {
-        this.cachedToken = token;
-        this.tokenExpiresAt = expiresAt;
-    }
-
     public String getValidToken() {
         long nowSeconds = Instant.now().getEpochSecond();
         if (cachedToken != null && tokenExpiresAt > nowSeconds + TOKEN_EXPIRY_MARGIN_SECONDS) {

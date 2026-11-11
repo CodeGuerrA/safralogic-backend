@@ -1,21 +1,18 @@
 package com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa;
 
 import java.util.Map;
-import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.ai.application.worker.core.AgentWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Sinks;
 
 @Component
-public class RespondeAgroWorker implements AgentWorker {
+public class RespondeAgroWorker {
 
   private static final String SYSTEM_PROMPT = """
       You are the Senior Agronomic Management Specialist at Safralogic (Embrapa RespondeAgro).
@@ -100,24 +97,11 @@ public class RespondeAgroWorker implements AgentWorker {
     this.toolCallEventBus = toolCallEventBus;
   }
 
-  @Override
-  public Flux<String> query(String message, String userId) {
-    String requestId = UUID.randomUUID().toString();
-    Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
-    toolCallEventBus.register(requestId, toolEvents);
-
-    Flux<String> textStream = queryAsSubAgent(message, userId, requestId)
-        .doFinally(sig -> toolCallEventBus.complete(requestId));
-
-    return Flux.merge(toolEvents.asFlux(), textStream);
-  }
-
   // permitir que o especialista trabalhe dentro de uma requisição que já existe,
   // sem finalizá-la antes da hora.
   // Veja o
   // contraste brutal
   // entre os dois:
-  @Override
   public Flux<String> queryAsSubAgent(String message, String userId, String parentRequestId) {
     String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
 

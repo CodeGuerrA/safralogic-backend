@@ -131,7 +131,7 @@ public class SoilAnalysisTools {
             String base64 = Base64.getEncoder().encodeToString(pdfBytes);
 
             String result = ocrWorker
-                    .extractTextStream(base64, "application/pdf", "Extraia todos os dados desta análise de solo.")
+                    .extractTextStream(base64, "application/pdf")
                     .collect(Collectors.joining())
                     .block();
 

@@ -68,7 +68,7 @@ class SoilAnalysisToolsOwnershipTest {
         SoilAnalysis report = SoilAnalysis.builder().id(42L).fieldId(7L).objectKey("analises/a.pdf").build();
         when(soilAnalysisFacade.findById(42L, "kc-dono")).thenReturn(report);
         when(soilAnalysisFacade.getPdf("analises/a.pdf", "kc-dono")).thenReturn(new ByteArrayInputStream("%PDF".getBytes()));
-        when(ocrWorker.extractTextStream(anyString(), anyString(), anyString())).thenReturn(Flux.just("## Lab ", "X"));
+        when(ocrWorker.extractTextStream(anyString(), anyString())).thenReturn(Flux.just("## Lab ", "X"));
 
         String result = tools.extractSoilAnalysisData(42L, contextOf("kc-dono"));
 

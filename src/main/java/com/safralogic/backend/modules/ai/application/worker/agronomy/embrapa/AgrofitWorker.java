@@ -1,21 +1,18 @@
 package com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa;
 
 import java.util.Map;
-import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.ai.application.worker.core.AgentWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Sinks;
 
 @Component
-public class AgrofitWorker implements AgentWorker {
+public class AgrofitWorker {
 
   private static final String SYSTEM_PROMPT = """
       You are the Agrofit Specialist at Safralogic. Your sole function is to look up officially
@@ -64,19 +61,6 @@ public class AgrofitWorker implements AgentWorker {
     this.toolCallEventBus = toolCallEventBus;
   }
 
-  @Override
-  public Flux<String> query(String message, String userId) {
-    String requestId = UUID.randomUUID().toString();
-    Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
-    toolCallEventBus.register(requestId, toolEvents);
-
-    Flux<String> textStream = queryAsSubAgent(message, userId, requestId)
-        .doFinally(sig -> toolCallEventBus.complete(requestId));
-
-    return Flux.merge(toolEvents.asFlux(), textStream);
-  }
-
-  @Override
   public Flux<String> queryAsSubAgent(String message, String userId, String parentRequestId) {
     return agrofitAgent.prompt()
         .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "AGROFIT_" + userId))

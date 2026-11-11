@@ -59,7 +59,7 @@ public class OcrWorker {
     this.soilAnalysisWorker = soilAnalysisWorker;
   }
 
-  public Flux<String> extractTextStream(String fileBase64, String mimeType, String userMessage) {
+  public Flux<String> extractTextStream(String fileBase64, String mimeType) {
     if (fileBase64 == null || fileBase64.isEmpty()) {
       return Flux.error(new AiIntegrationException("Arquivo obrigatório para extração OCR"));
     }
