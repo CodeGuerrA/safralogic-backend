@@ -99,7 +99,7 @@ public class OperationController {
         @GetMapping("/operations")
         @ResponseStatus(HttpStatus.OK)
         @Operation(summary = "Listar operações por talhão ou produtor", description = """
-                        Lista todas as operações associadas a um talhão de forma paginada.
+                        Lista as operações de forma paginada. Com `fieldId`, retorna as da safra ativa do talhão (talhão sem safra ativa devolve lista vazia).
                         Se o `fieldId` não for informado, retorna todas as operações de todos os talhões associados ao usuário logado.
 
                         **Parâmetros de paginação disponíveis:**

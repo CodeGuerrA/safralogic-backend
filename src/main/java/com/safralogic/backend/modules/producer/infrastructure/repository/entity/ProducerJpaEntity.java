@@ -92,7 +92,7 @@ public class ProducerJpaEntity implements ChangeTracked {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
-    // vim aqui dps
+    // Quantidade de fazendas ativas do produtor, calculada pelo banco a cada leitura (não é coluna).
     @Formula("(SELECT COUNT(f.id) FROM farms f WHERE f.producer_id = id AND f.active = true)")
     private Integer farmCount;
 

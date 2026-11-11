@@ -172,18 +172,18 @@ public class ProducerController {
         @GetMapping("/search")
         @ResponseStatus(HttpStatus.OK)
         @Operation(summary = "Buscar produtores", description = """
-                        Busca produtores por nome ou documento (CPF/CNPJ) para uso na barra de pesquisa.
+                        Busca produtores pelo início do nome (sem diferenciar maiúsculas) para uso na barra de pesquisa.
+                        O documento não é pesquisável: fica guardado só como hash.
 
                         **Exemplos de chamada:**
-                        - Por nome: `GET /api/v1/producers/search?query=João&page=0&size=10`
-                        - Por documento: `GET /api/v1/producers/search?query=123.456&page=0&size=10`
+                        - `GET /api/v1/producers/search?query=João&page=0&size=10`
                         """)
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Resultados da busca retornados com sucesso"),
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<Page<ProducerResponse>> searchProducers(
-                        @Parameter(description = "Termo de busca (nome ou documento)", required = true) @RequestParam String query,
+                        @Parameter(description = "Termo de busca (início do nome)", required = true) @RequestParam String query,
                         @ParameterObject @PageableDefault(size = 10, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
                         @AuthenticationPrincipal Jwt jwt) {
 

@@ -45,13 +45,13 @@ public class DeactivateFarmsByProducerIdService {
             return;
         }
 
-        // Passo 1: aplica o soft delete em memória em todos os produtores e persiste em
+        // Passo 1: aplica o soft delete em memória em todas as fazendas do produtor e persiste em
         // batch
         farms.forEach(Farm::deactivate);
         savePort.saveAll(farms);
 
-        // Passo 2: publica um evento por produtor para acionar a cascata nos módulos
-        // inferiores (Farm)
+        // Passo 2: publica um evento por fazenda para acionar a cascata nos módulos
+        // inferiores (talhão e operações)
         farms.forEach(farm -> {
             log.info("Publicando evento de inativacao para fazenda: id={}, userId={}", farm.getId(), userId);
             eventPublisher.publishEvent(new FarmDeletedEvent(farm.getId(), userId));
