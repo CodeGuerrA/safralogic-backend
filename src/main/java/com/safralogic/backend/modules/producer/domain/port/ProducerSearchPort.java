@@ -8,8 +8,8 @@ import org.springframework.data.domain.Pageable;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 
 /**
- * PORT DE BUSCA: Define o contrato para pesquisa de produtores por nome ou
- * documento.
+ * PORT DE BUSCA: Define o contrato para pesquisa de produtores pelo nome (o
+ * documento é guardado como hash e não entra na busca).
  * Implementado pela camada de infraestrutura (ProducerQueryAdapter).
  */
 public interface ProducerSearchPort {

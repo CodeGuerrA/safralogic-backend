@@ -47,11 +47,7 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
     private final ProducerPersistenceMapper mapper;
     private final ProducerMapperDetails producerMapper;
 
-    /**
-     * Busca um produtor por ID.
-     * Retorna Optional.empty() se não existir ou estiver inativo
-     * (via @SQLRestriction).
-     */
+    /** Produtor ativo que este usuário criou com este identificador de envio (idempotência do app offline). */
     @Override
     public Optional<Producer> findByUserIdAndClientRequestId(String userId, UUID clientRequestId) {
         log.debug("Buscando produtor por clientRequestId, userId={}", userId);
@@ -128,8 +124,8 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
     }
 
     /**
-     * Busca produtores por nome (case-insensitive) ou documento.
-     * Usada pela barra de pesquisa do frontend.
+     * Busca produtores pelo início do nome (case-insensitive). O documento não entra na busca:
+     * é guardado como hash. Usada pela barra de pesquisa do frontend.
      */
     @Override
     public Page<Producer> search(String userId, String query, Pageable pageable) {

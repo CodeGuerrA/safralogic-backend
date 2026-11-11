@@ -68,7 +68,8 @@ class UpdateVisitTouchesUpdatedAtTest {
         item.setUserId("ana");
         VisitDiagnosticItemsResolver resolver = mock(VisitDiagnosticItemsResolver.class);
         when(resolver.resolve(any(), any())).thenReturn(Set.of(
-                VisitDiagnosticItem.builder().agriLibrary(item).nivel(SeverityLevel.values()[0]).build()));
+                VisitDiagnosticItem.builder().agriLibraryId(item.getId()).agriLibraryName(item.getName())
+                        .agriLibraryType(item.getType().name()).nivel(SeverityLevel.values()[0]).build()));
 
         UpdateVisitService service = new UpdateVisitService(query, persistence, resolver,
                 mock(VisitPhotoSyncService.class));
@@ -78,5 +79,14 @@ class UpdateVisitTouchesUpdatedAtTest {
 
         assertThat(visitRepository.findById(created.getId()).orElseThrow().getUpdatedAt())
                 .as("updated_at depois de alterar só os itens").isNotNull();
+
+        // O item volta do banco com o que a visita mostra: id, nome e tipo da biblioteca.
+        assertThat(query.findById(created.getId()).orElseThrow().getDiagnosticItems())
+                .singleElement()
+                .satisfies(saved -> {
+                    assertThat(saved.getAgriLibraryId()).isEqualTo(lib.getId());
+                    assertThat(saved.getAgriLibraryName()).isEqualTo("Ferrugem");
+                    assertThat(saved.getAgriLibraryType()).isEqualTo("DISEASE");
+                });
     }
 }

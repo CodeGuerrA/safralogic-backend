@@ -25,4 +25,17 @@ public class FindOperationService {
                     id);
         });
     }
+
+    /**
+     * Como {@link #execute}, travando a operação: para quem vai alterá-la e gravá-la na mesma transação.
+     * Chamar dentro de um método {@code @Transactional}.
+     */
+    public Operation executeForUpdate(Long id, String userId) {
+        log.info("context=execute, action=findOperationForUpdate, id={}, userId={}", id, userId);
+        return findPort.findByIdAndUserIdForUpdate(id, userId).orElseThrow(() -> {
+            log.warn("context=execute, action=findOperationForUpdate, id={}, userId={}, status=not_found", id, userId);
+            return new OperationNotFoundException(OperationErrorCode.OPERATION_NOT_FOUND, "Operação não encontrada",
+                    id);
+        });
+    }
 }

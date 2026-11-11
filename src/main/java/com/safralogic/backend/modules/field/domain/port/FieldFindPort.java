@@ -12,8 +12,6 @@ import com.safralogic.backend.modules.field.domain.entity.Field;
 public interface FieldFindPort {
     Optional<Field> findById(Long id);
 
-    Optional<Field> findByIdAndFarmId(Long id, Long farmId);
-
     /** Reenvio do app: o talhão que ESTE usuário criou com este clientRequestId (nunca só pelo UUID). */
     Optional<Field> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId);
 

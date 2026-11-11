@@ -40,10 +40,11 @@ import lombok.*;
 }, uniqueConstraints = {
         // NULLs não colidem no Postgres: produtor sem clientRequestId (web) segue livre.
         @UniqueConstraint(name = "uk_producers_user_client_request", columnNames = { "user_id", "client_request_id" }),
-        // Único POR CONTA, não no sistema inteiro: dois agrônomos podem atender o mesmo produtor. Vale também para
-        // linhas excluídas (active=false). Constraint antiga (document / email sozinhos) sai pelo SQL em docs/sql.
-        @UniqueConstraint(name = "uk_producers_user_document", columnNames = { "user_id", "document" }),
-        @UniqueConstraint(name = "uk_producers_user_email", columnNames = { "user_id", "email" })
+        // CPF/CNPJ e e-mail são únicos POR CONTA e só entre os ATIVOS (produtor excluído libera os dois): isso é
+        // índice único parcial (WHERE active), que o @Index/@UniqueConstraint não sabem declarar. Eles são
+        // uk_producers_user_document_active e uk_producers_user_email_active, criados por
+        // docs/sql/2026-11-producer-unique-among-active.sql, que também apaga as constraints
+        // uk_producers_user_document / uk_producers_user_email (valiam para as linhas excluídas também).
 })
 @SQLRestriction("active = true")
 @Getter
@@ -91,7 +92,7 @@ public class ProducerJpaEntity implements ChangeTracked {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
-    // vim aqui dps
+    // Quantidade de fazendas ativas do produtor, calculada pelo banco a cada leitura (não é coluna).
     @Formula("(SELECT COUNT(f.id) FROM farms f WHERE f.producer_id = id AND f.active = true)")
     private Integer farmCount;
 

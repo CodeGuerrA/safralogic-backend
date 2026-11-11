@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.operation.application.exception;
+package com.safralogic.backend.modules.operation.domain.exception;
 
 import org.springframework.http.HttpStatus;
 
@@ -24,7 +24,7 @@ public class OperationBusinessException extends BusinessException {
             case OPERATION_CREATION_FAILED, OPERATION_UPDATE_FAILED, OPERATION_DEACTIVATION_FAILED,
                     OPERATION_READ_FAILED ->
                 HttpStatus.INTERNAL_SERVER_ERROR;
-            case OPERATION_NO_ACTIVE_CYCLE -> HttpStatus.UNPROCESSABLE_ENTITY;
+            case OPERATION_NO_ACTIVE_CYCLE, OPERATION_CYCLE_COMPLETED -> HttpStatus.UNPROCESSABLE_ENTITY;
             case OPERATION_CLIENT_REQUEST_ID_CONFLICT -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };

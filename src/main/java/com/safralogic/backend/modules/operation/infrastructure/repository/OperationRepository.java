@@ -32,6 +32,11 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        @Query("SELECT op FROM OperationJpaEntity op WHERE op.id = :id AND op.field.farm.userId = :userId")
        Optional<OperationJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
 
+       /** Mesma consulta com o dono, travando a linha até o fim da transação (ler-alterar-gravar sem perder o outro). */
+       @Lock(LockModeType.PESSIMISTIC_WRITE)
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.id = :id AND op.field.farm.userId = :userId")
+       Optional<OperationJpaEntity> lockByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+
        /*
         * Pela chave estrangeira, sem junção com o talhão: a cascata do FieldDeletedEvent roda com o
         * talhão já desativado, e a junção que o nome derivado gerava aplicava o @SQLRestriction do
@@ -69,12 +74,6 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        Page<OperationJpaEntity> findByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
 
        boolean existsByCycleIdAndStatus(Long cycleId, OperationStatus status);
-
-       @Query("SELECT op FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId AND op.date >= :startDate AND op.date < :endDate ORDER BY op.field.farm.name ASC, op.field.id ASC, op.date ASC")
-       List<OperationJpaEntity> findByUserIdAndDateBetween(
-                     @Param("userId") String userId,
-                     @Param("startDate") LocalDate startDate,
-                     @Param("endDate") LocalDate endDate);
 
        // JOIN FETCH em field → farm → producer evita N+1 ao usar OperationDetailsMapper e OperationAIMapper
        @Query("SELECT op FROM OperationJpaEntity op " +

@@ -65,7 +65,7 @@ class OperationScheduledListTest {
 
         List<OperationResponseDetails> scheduled = query.listScheduledDetailsByUserId("ana");
 
-        assertThat(scheduled).extracting(OperationResponseDetails::data)
+        assertThat(scheduled).extracting(OperationResponseDetails::date)
                 .containsExactly(today, today.plusDays(3));
     }
 }

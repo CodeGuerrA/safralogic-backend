@@ -303,6 +303,7 @@ class CreateVisitServiceTest {
         var library = new com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary();
         library.setId(12L);
         library.setName("Renomeada em outro aparelho");
+        library.setType(com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType.PEST);
         when(agriLibraryPort.findByIdAndUserId(12L, userId)).thenReturn(Optional.of(library));
         when(agriLibraryPort.findByIdAndUserId(13L, userId)).thenReturn(Optional.empty()); // item de outra conta
         when(savePort.save(any(Visit.class))).thenAnswer(inv -> inv.getArgument(0));

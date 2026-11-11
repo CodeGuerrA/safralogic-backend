@@ -36,6 +36,9 @@ public enum OperationErrorCode {
     /** Operação sem safra (ciclo) ativa no talhão: é preciso iniciar uma safra antes. */
     OPERATION_NO_ACTIVE_CYCLE("operation.no.active.cycle"),
 
+    /** Safra já encerrada: o encerramento exige zero operação pendente, então não nasce operação nova nela. */
+    OPERATION_CYCLE_COMPLETED("operation.cycle.completed"),
+
     /** clientRequestId já gasto por operação de outro talhão ou já excluída (a constraint o mantém preso). */
     OPERATION_CLIENT_REQUEST_ID_CONFLICT("operation.client-request-id-conflict");
 

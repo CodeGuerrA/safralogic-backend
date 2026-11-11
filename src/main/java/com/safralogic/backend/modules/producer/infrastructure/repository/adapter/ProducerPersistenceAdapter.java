@@ -93,9 +93,8 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
     }
 
     /**
-     * Persiste atualizações de dados de um produtor existente, dps vir aqui
-     * verirficar try catch, para eles retornar os erros personalizados para o
-     * usuarios.
+     * Persiste atualizações de dados de um produtor existente. Confere o If-Match com a linha
+     * travada, na mesma transação da gravação.
      */
     @Override
     public Producer update(Producer producer) {

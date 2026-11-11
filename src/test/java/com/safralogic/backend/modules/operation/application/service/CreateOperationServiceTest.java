@@ -21,11 +21,12 @@ import org.springframework.http.HttpStatus;
 
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
@@ -140,6 +141,22 @@ class CreateOperationServiceTest {
 
         assertThatThrownBy(() -> service.execute(buildRequest(99L)))
                 .isInstanceOf(CycleNotFoundException.class);
+
+        verify(savePort, never()).save(any(Operation.class));
+    }
+
+    @Test
+    void should_RefuseTheCycle_when_ItIsAlreadyCompleted() {
+        when(fieldFindPort.findById(1L))
+                .thenReturn(Optional.of(Field.builder().id(1L).area(new BigDecimal("500.0")).build()));
+        when(cycleFindPort.findById(99L)).thenReturn(Optional.of(
+                Cycle.builder().id(99L).fieldId(1L).status(CycleStatus.COMPLETED).build()));
+
+        assertThatThrownBy(() -> service.execute(buildRequest(99L)))
+                .isInstanceOfSatisfying(OperationBusinessException.class, e -> {
+                    assertThat(e.getOperationErrorCode()).isEqualTo(OperationErrorCode.OPERATION_CYCLE_COMPLETED);
+                    assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                });
 
         verify(savePort, never()).save(any(Operation.class));
     }

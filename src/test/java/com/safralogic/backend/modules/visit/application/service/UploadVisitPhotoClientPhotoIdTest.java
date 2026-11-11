@@ -41,7 +41,7 @@ class UploadVisitPhotoClientPhotoIdTest {
         service = new UploadVisitPhotoService(findPort, savePort, storage, new ObjectMapper(),
                 new VisitPhotoValidator());
         stored = Visit.builder().id(9L).fotos("[]").build();
-        when(findPort.findById(9L)).thenAnswer(inv -> Optional.of(stored));
+        when(findPort.findByIdForUpdate(9L)).thenAnswer(inv -> Optional.of(stored));
         when(savePort.save(any())).thenAnswer(inv -> stored = inv.getArgument(0));
     }
 

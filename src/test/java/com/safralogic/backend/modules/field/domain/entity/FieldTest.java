@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
 
 class FieldTest {
 
@@ -37,7 +36,7 @@ class FieldTest {
         BigDecimal negativeArea = new BigDecimal("-10.0");
 
         // Act & Assert
-        assertThrows(FieldBusinessException.class,
+        assertThrows(IllegalArgumentException.class,
                 () -> field.update("Gleba B", negativeArea, "Soja", "Argiloso"));
     }
 }

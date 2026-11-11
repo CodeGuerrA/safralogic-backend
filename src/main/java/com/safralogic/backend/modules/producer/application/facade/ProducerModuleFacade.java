@@ -56,7 +56,7 @@ public interface ProducerModuleFacade {
     void deleteProducer(Long id, String userId);
 
     /**
-     * Busca produtores por nome (case-insensitive) ou documento.
+     * Busca produtores pelo início do nome (case-insensitive); o documento não é pesquisável (é hash).
      *
      * @param userId   ID do usuário logado
      * @param query    termo de busca

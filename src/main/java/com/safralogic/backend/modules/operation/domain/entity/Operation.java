@@ -9,7 +9,7 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;

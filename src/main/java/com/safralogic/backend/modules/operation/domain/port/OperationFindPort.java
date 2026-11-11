@@ -40,6 +40,14 @@ public interface OperationFindPort {
     Optional<Operation> findByIdAndUserId(Long id, String userId);
 
     /**
+     * Como {@link #findByIdAndUserId}, mas trava a linha até o fim da transação de quem chama
+     * (SELECT ... FOR UPDATE). Para ler-alterar-gravar: editar, finalizar, reabrir e reagendar não podem
+     * gravar a operação inteira a partir de uma leitura que outra requisição já desatualizou. Exige
+     * transação aberta no chamador.
+     */
+    Optional<Operation> findByIdAndUserIdForUpdate(Long id, String userId);
+
+    /**
      * Retorna todas as operações ativas de um talhão (sem paginação).
      * Utilizado exclusivamente na cascata de soft delete.
      *

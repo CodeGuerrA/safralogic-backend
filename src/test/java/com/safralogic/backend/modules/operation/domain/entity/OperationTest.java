@@ -10,25 +10,13 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 class OperationTest {
-
-    @Test
-    void cycleId_should_be_Long() {
-        Operation op = Operation.builder()
-                .fieldId(1L)
-                .cycleId(42L)
-                .build();
-
-        assertThat(op.getCycleId()).isEqualTo(42L);
-        assertThat(op.getCycleId()).isInstanceOf(Long.class);
-    }
-
 
     @Test
     void should_CleanHarvestingFields_when_TypeIsPlanting() {

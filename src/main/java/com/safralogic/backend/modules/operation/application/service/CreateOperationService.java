@@ -7,13 +7,14 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
@@ -58,20 +59,20 @@ public class CreateOperationService {
 
                 Long cycleId = resolveCycleId(request);
 
-                // Validação de Área: Não pode ser maior que a área do talhão
-                if (request.area().compareTo(field.getArea()) > 0) {
-                        String errMsg = String.format(
-                                        "A área da operação (%.2f ha) não pode ser maior que a área do talhão '%s' (%.2f ha).",
-                                        request.area(), field.getIdentification(), field.getArea());
-                        throw new OperationBusinessException(OperationErrorCode.OPERATION_INVALID_AREA, errMsg, null);
-                }
+                OperationAreaPolicy.requireWithin(request.area(), field, null);
 
                 // A safra precisa ser do talhão da operação, como na visita.
-                cycleFindPort.findById(cycleId)
+                Cycle cycle = cycleFindPort.findById(cycleId)
                                 .filter(found -> found.isFromField(request.fieldId()))
                                 .orElseThrow(() -> new CycleNotFoundException(
                                                 CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID,
                                                 "Ciclo não encontrado neste talhão", cycleId));
+
+                // E tem de estar em andamento: o encerramento exige zero operação pendente.
+                if (cycle.getStatus() == CycleStatus.COMPLETED) {
+                        throw new OperationBusinessException(OperationErrorCode.OPERATION_CYCLE_COMPLETED,
+                                        "Safra encerrada: não aceita operação nova. cycleId=" + cycleId, null);
+                }
 
                 Operation operation = Operation.builder()
                                 .fieldId(request.fieldId())

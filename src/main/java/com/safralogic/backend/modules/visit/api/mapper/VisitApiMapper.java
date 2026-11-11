@@ -17,9 +17,9 @@ public interface VisitApiMapper {
 
     VisitResponse toResponse(Visit visit);
 
-    @Mapping(target = "id", source = "agriLibrary.id")
-    @Mapping(target = "name", source = "agriLibrary.name")
-    @Mapping(target = "type", source = "agriLibrary.type")
+    @Mapping(target = "id", source = "agriLibraryId")
+    @Mapping(target = "name", source = "agriLibraryName")
+    @Mapping(target = "type", source = "agriLibraryType")
     DiagnosticItemResponse toDiagnosticItemResponse(VisitDiagnosticItem item);
 
     DiagnosticItemDomainRequest toDomainRequest(DiagnosticItemRequest item);

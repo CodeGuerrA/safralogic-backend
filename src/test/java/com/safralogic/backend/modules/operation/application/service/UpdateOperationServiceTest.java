@@ -22,7 +22,7 @@ import org.springframework.http.HttpStatus;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -44,7 +44,7 @@ class UpdateOperationServiceTest {
 
     @Test
     void should_AnswerFieldNotFound_when_FieldWasRemovedBeforeTheUpdateArrived() {
-        when(findOperationService.execute(7L, "user-1")).thenReturn(Operation.builder().id(7L).fieldId(1L).build());
+        when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(Operation.builder().id(7L).fieldId(1L).build());
         when(fieldFindPort.findById(1L)).thenReturn(Optional.empty());
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
                 7L, 1L, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
@@ -57,7 +57,7 @@ class UpdateOperationServiceTest {
     @Test
     void should_RefuseAreaAboveTheFieldArea_when_UpdateAsks999HaInA120Point5HaField() {
         Operation existing = Operation.builder().id(7L).fieldId(1L).build();
-        when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
+        when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(existing);
         when(fieldFindPort.findById(1L))
                 .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
                         .area(new BigDecimal("120.5")).build()));
@@ -76,7 +76,7 @@ class UpdateOperationServiceTest {
     @Test
     void should_CheckTheAreaAgainstTheOperationsOwnField_when_RequestCarriesAnotherFieldId() {
         Operation existing = Operation.builder().id(7L).fieldId(1L).build();
-        when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
+        when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(existing);
         when(fieldFindPort.findById(1L))
                 .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
                         .area(new BigDecimal("120.5")).build()));

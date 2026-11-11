@@ -13,11 +13,7 @@ public interface OperationListPort {
 
     Page<Operation> listByCycleId(Long cycleId, Pageable pageable);
 
-    List<Operation> listByUserIdAndMonth(String userId, int month, int year);
-
     List<OperationResponseDetails> listDetailsByFieldNameAndUserId(String fieldName, String userId);
 
     List<OperationResponseDetails> listScheduledDetailsByUserId(String userId);
-
-    List<OperationResponseDetails> listPendingDetailsByFieldName(String fieldName, String userId);
 }

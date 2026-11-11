@@ -12,7 +12,7 @@ import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 import com.safralogic.backend.modules.farm.domain.port.FarmUpdatePort;
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;

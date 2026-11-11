@@ -5,7 +5,7 @@ import org.mapstruct.Mapping;
 
 import com.safralogic.backend.modules.producer.api.dto.response.ProducerResponse;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
-import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
+import com.safralogic.backend.shared.util.DocumentHashingUtil;
 
 /**
  * API MAPPER: Converte entre o Domínio (regras de negócio) e o Mundo Externo
@@ -15,7 +15,7 @@ import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
  * O campo document é retornado mascarado por conformidade com LGPD —
  * o hash armazenado nunca é exposto na API.
  */
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", imports = DocumentHashingUtil.class)
 public interface ProducerApiMapper {
 
     /**
@@ -25,10 +25,6 @@ public interface ProducerApiMapper {
      * @param producer entidade de domínio
      * @return DTO de resposta para a API
      */
-    @Mapping(target = "document", expression = "java(maskDocument(producer.getDocumentType()))")
+    @Mapping(target = "document", expression = "java(DocumentHashingUtil.mask(producer.getDocumentType()))")
     ProducerResponse toResponse(Producer producer);
-
-    default String maskDocument(DocumentType documentType) {
-        return documentType == DocumentType.CPF ? "***.***.***-**" : "**.***.***/****..**";
-    }
 }

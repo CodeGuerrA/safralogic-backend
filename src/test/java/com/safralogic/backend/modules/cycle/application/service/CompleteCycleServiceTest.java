@@ -18,6 +18,7 @@ import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessE
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
@@ -64,6 +65,35 @@ class CompleteCycleServiceTest {
         when(findPort.findById(1L)).thenReturn(Optional.of(existing));
         CompleteCycleDomainRequest request = new CompleteCycleDomainRequest(1L);
         assertThrows(CycleBusinessException.class, () -> service.execute(request));
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void should_refuse_andNotSave_when_cycleHasOpenVisits() {
+        Cycle existing = Cycle.builder().id(1L).status(CycleStatus.ACTIVE).build();
+        when(findPort.findById(1L)).thenReturn(Optional.of(existing));
+        when(visitFindPort.existsOpenByCycleId(1L)).thenReturn(true);
+
+        CycleBusinessException error = assertThrows(CycleBusinessException.class,
+                () -> service.execute(new CompleteCycleDomainRequest(1L)));
+
+        assertThat(error.getCycleErrorCode()).isEqualTo(CycleErrorCode.CYCLE_HAS_OPEN_VISITS);
+        assertThat(existing.getStatus()).isEqualTo(CycleStatus.ACTIVE);
+        verify(savePort, never()).save(any());
+    }
+
+    @Test
+    void should_refuse_andNotSave_when_cycleHasPendingOperations() {
+        Cycle existing = Cycle.builder().id(1L).status(CycleStatus.ACTIVE).build();
+        when(findPort.findById(1L)).thenReturn(Optional.of(existing));
+        when(visitFindPort.existsOpenByCycleId(1L)).thenReturn(false);
+        when(operationFindPort.existsPendingByCycleId(1L)).thenReturn(true);
+
+        CycleBusinessException error = assertThrows(CycleBusinessException.class,
+                () -> service.execute(new CompleteCycleDomainRequest(1L)));
+
+        assertThat(error.getCycleErrorCode()).isEqualTo(CycleErrorCode.CYCLE_HAS_PENDING_OPERATIONS);
+        assertThat(existing.getStatus()).isEqualTo(CycleStatus.ACTIVE);
         verify(savePort, never()).save(any());
     }
 }

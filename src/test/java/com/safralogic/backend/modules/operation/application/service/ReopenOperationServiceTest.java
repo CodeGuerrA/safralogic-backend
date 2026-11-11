@@ -13,7 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
@@ -35,7 +35,7 @@ class ReopenOperationServiceTest {
     @Test
     void execute_completedOperation_voltaParaPendenteEGrava() {
         Operation operation = Operation.builder().id(1L).status(OperationStatus.COMPLETED).build();
-        when(findOperationService.execute(1L, DONO)).thenReturn(operation);
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
         when(updatePort.update(operation)).thenReturn(operation);
 
         Operation reaberta = service.execute(1L, DONO);
@@ -47,7 +47,7 @@ class ReopenOperationServiceTest {
     @Test
     void execute_pendingOperation_recusaSemGravar() {
         Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
-        when(findOperationService.execute(1L, DONO)).thenReturn(operation);
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
 
         assertThatThrownBy(() -> service.execute(1L, DONO))
                 .isInstanceOf(OperationBusinessException.class);

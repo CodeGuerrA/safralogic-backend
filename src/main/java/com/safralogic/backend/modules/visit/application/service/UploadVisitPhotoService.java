@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -27,7 +28,13 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+// A leitura trava a visita e a gravação acontece na mesma transação: dois envios simultâneos não perdem foto.
+// O envio ao storage fica dentro da trava (só serializa envios da MESMA visita).
+@Transactional
 public class UploadVisitPhotoService {
+
+    /** Teto de fotos por visita: cada foto pode ter 10 MB (VisitPhotoValidator) e a lista vive numa coluna só. */
+    static final int MAX_PHOTOS_PER_VISIT = 10;
 
     private final VisitFindPort findPort;
     private final VisitSavePort savePort;
@@ -47,7 +54,7 @@ public class UploadVisitPhotoService {
     public Visit execute(Long visitId, MultipartFile file, UUID clientPhotoId) {
         log.info("Upload de foto para visita: visitId={}", visitId);
 
-        Visit visit = findPort.findById(visitId)
+        Visit visit = findPort.findByIdForUpdate(visitId)
                 .orElseThrow(() -> new VisitNotFoundException(visitId));
 
         // Formato pela assinatura dos bytes: a extensão e o tipo guardados são os detectados,
@@ -67,10 +74,16 @@ public class UploadVisitPhotoService {
                 log.info("Foto repetida (clientPhotoId): visitId={}, devolvendo a visita como está", visitId);
                 return visit;
             }
+            if (fotos.size() >= MAX_PHOTOS_PER_VISIT) {
+                throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_LIMIT_REACHED,
+                        "Visita com o limite de fotos: visitId=" + visitId);
+            }
             storageUploadPort.upload(file.getBytes(), format.getMimeType(), objectKey);
 
             fotos.add(objectKey);
             visit.addFoto(objectMapper.writeValueAsString(fotos));
+        } catch (VisitBusinessException refusal) {
+            throw refusal;
         } catch (Exception e) {
             throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_UPLOAD_FAILED,
                     "Erro ao atualizar lista de fotos da visita", e);

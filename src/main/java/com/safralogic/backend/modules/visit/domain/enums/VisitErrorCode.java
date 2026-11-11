@@ -19,6 +19,7 @@ public enum VisitErrorCode {
     VISIT_PHOTO_NOT_FOUND("visit.photo-not-found"),
     VISIT_PHOTO_INVALID_FILE_TYPE("visit.photo-invalid-file-type"),
     VISIT_PHOTO_TOO_LARGE("visit.photo-too-large"),
+    VISIT_PHOTO_LIMIT_REACHED("visit.photo-limit-reached"),
     VISIT_DIAGNOSTIC_ITEM_UNRESOLVED("visit.diagnostic-item-unresolved"),
     VISIT_DATE_OUTSIDE_CYCLE("visit.date-outside-cycle");
 

@@ -6,8 +6,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
-import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -50,7 +48,7 @@ public class Field {
 
     public void update(String identification, BigDecimal area, String currentCrop, String soilType) {
         if (area != null && area.compareTo(BigDecimal.ZERO) < 0) {
-            throw new FieldBusinessException(FieldErrorCode.FIELD_UPDATE_FAILED, "Área não pode ser negativa", this.id);
+            throw new IllegalArgumentException("Área não pode ser negativa");
         }
         this.identification = identification;
         this.area = area;

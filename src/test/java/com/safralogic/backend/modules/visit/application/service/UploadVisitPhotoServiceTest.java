@@ -55,7 +55,7 @@ class UploadVisitPhotoServiceTest {
         Visit visit = Visit.builder().id(1L).fotos("[]").build();
         MultipartFile file = new MockMultipartFile("foto", "foto.jpg", "image/jpeg", JPEG);
 
-        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(storageUploadPort.upload(any(byte[].class), eq("image/jpeg"), anyString()))
                 .thenReturn("fotos/21-03-2026-1.jpg");
         when(objectMapper.readValue(eq("[]"), any(com.fasterxml.jackson.core.type.TypeReference.class)))
@@ -75,7 +75,7 @@ class UploadVisitPhotoServiceTest {
         Visit visit = Visit.builder().id(1L).fotos("[\"fotos/21-03-2026-1.jpg\"]").build();
         MultipartFile file = new MockMultipartFile("foto", "foto2.jpg", "image/jpeg", JPEG);
 
-        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(storageUploadPort.upload(any(byte[].class), anyString(), anyString()))
                 .thenReturn("fotos/21-03-2026-2.jpg");
         when(objectMapper.readValue(anyString(), any(com.fasterxml.jackson.core.type.TypeReference.class)))
@@ -93,7 +93,7 @@ class UploadVisitPhotoServiceTest {
     @Test
     void should_throw_VisitNotFoundException_when_not_found() {
         MultipartFile file = new MockMultipartFile("foto", new byte[] {});
-        when(findPort.findById(99L)).thenReturn(Optional.empty());
+        when(findPort.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         assertThrows(VisitNotFoundException.class, () -> service.execute(99L, file));
     }
@@ -103,7 +103,7 @@ class UploadVisitPhotoServiceTest {
         Visit visit = Visit.builder().id(1L).fotos("[]").build();
         MultipartFile file = new MockMultipartFile("foto", "foto.jpg", "image/jpeg",
                 "<html></html>".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
 
         assertThrows(VisitBusinessException.class, () -> service.execute(1L, file));
 
@@ -115,7 +115,7 @@ class UploadVisitPhotoServiceTest {
     void should_name_and_type_the_stored_object_by_the_detected_format_not_by_the_client() throws Exception {
         Visit visit = Visit.builder().id(1L).fotos("[]").build();
         MultipartFile file = new MockMultipartFile("foto", "foto.html", "text/html", JPEG);
-        when(findPort.findById(1L)).thenReturn(Optional.of(visit));
+        when(findPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(objectMapper.readValue(eq("[]"), any(com.fasterxml.jackson.core.type.TypeReference.class)))
                 .thenReturn(new ArrayList<>());
         when(objectMapper.writeValueAsString(any())).thenReturn("[]");
