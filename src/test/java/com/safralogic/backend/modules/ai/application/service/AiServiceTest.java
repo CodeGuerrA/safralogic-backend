@@ -13,7 +13,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.ai.application.exception.AiIntegrationException;
 import com.safralogic.backend.modules.ai.application.worker.agronomy.SimpleAgroWorker;
+import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
 import com.safralogic.backend.modules.ai.application.worker.core.RouterWorker;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
@@ -26,6 +28,8 @@ class AiServiceTest {
 
     @Mock
     private FlowStateService flowStateService;
+    @Mock
+    private OcrWorker ocrWorker;
     @Mock
     private RouterWorker routerWorker;
     @Mock
@@ -52,5 +56,29 @@ class AiServiceTest {
         }
 
         assertThat(captured.toString()).doesNotContain("123.456.789-09").doesNotContain("DEBUG AI");
+    }
+
+    /** O anexo falha como o texto: o erro vira a frase do UserFacingError, sem derrubar o stream do chat. */
+    @Test
+    void attachmentFailure_becomesTheUserFacingSentenceAndTheStreamStillCloses() {
+        when(ocrWorker.extractTextStream(any(), any()))
+                .thenReturn(Flux.error(new IllegalStateException("jdbc:postgresql://db-interno:5432/safra")));
+
+        var out = service.sendMessage(null, "JVBERi0=", "application/pdf", "kc-dono").collectList().block();
+
+        assertThat(out).hasSize(2);
+        assertThat(out.get(0)).isEqualTo("Erro ao processar o anexo. Tente novamente em instantes.");
+        assertThat(out.get(1)).isEqualTo("{\"event\":\"done\"}");
+    }
+
+    @Test
+    void attachmentIntegrationError_keepsOnlyItsOwnFixedMessage() {
+        when(ocrWorker.extractTextStream(any(), any())).thenReturn(Flux.error(
+                new AiIntegrationException("Falha na extração dos dados do documento.", new RuntimeException("SEGREDO"))));
+
+        var out = service.sendMessage(null, "JVBERi0=", "application/pdf", "kc-dono").collectList().block();
+
+        assertThat(out.get(0)).isEqualTo("Erro ao processar o anexo: Falha na extração dos dados do documento.");
+        assertThat(String.join("", out)).doesNotContain("SEGREDO");
     }
 }

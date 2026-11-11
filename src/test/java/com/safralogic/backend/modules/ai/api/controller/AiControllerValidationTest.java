@@ -22,6 +22,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.safralogic.backend.modules.ai.api.config.ChatJacksonConfig;
 import com.safralogic.backend.modules.ai.api.dto.request.ChatRequest;
 import com.safralogic.backend.modules.ai.application.service.AiService;
 import jakarta.validation.Validation;
@@ -35,7 +36,7 @@ import reactor.core.publisher.Flux;
 
 /** Entrada do chat: mensagem obrigatória (sem arquivo), tamanho máximo e teto do anexo. */
 @WebMvcTest(AiController.class)
-@Import({ SecurityConfig.class, JwtAuthConverter.class })
+@Import({ SecurityConfig.class, JwtAuthConverter.class, ChatJacksonConfig.class })
 @ComponentScan(basePackageClasses = AdvancedGlobalExceptionHandler.class)
 @TestPropertySource(properties = "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8080/realms/safra-logic/protocol/openid-connect/certs")
 class AiControllerValidationTest {
@@ -101,5 +102,19 @@ class AiControllerValidationTest {
         when(aiService.sendMessage(any(), any(), any(), any())).thenReturn(streamThatNeverEmits());
 
         send("{\"fileBase64\":\"JVBERi0=\",\"mimeType\":\"application/pdf\"}").andExpect(request().asyncStarted());
+    }
+
+    /**
+     * O DTO aceita até 20.971.520 caracteres, mas o Jackson recusa string acima de 20.000.000 por padrão
+     * (StreamReadConstraints.maxStringLength): um anexo entre os dois falharia na leitura do JSON, com erro
+     * genérico, antes da validação do DTO. Este anexo (20,5 milhões) tem de chegar até o serviço.
+     */
+    @Test
+    void attachmentBetweenTheJacksonDefaultAndTheDtoLimit_isAccepted() throws Exception {
+        when(aiService.sendMessage(any(), any(), any(), any())).thenReturn(streamThatNeverEmits());
+        String attachment = "A".repeat(20_500_000);
+
+        send("{\"fileBase64\":\"" + attachment + "\",\"mimeType\":\"application/pdf\"}")
+                .andExpect(request().asyncStarted());
     }
 }

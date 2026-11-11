@@ -158,7 +158,7 @@ public class SoilAnalysisResultFormatter {
         .content()
         .onErrorMap(
             e -> !(e instanceof AiIntegrationException),
-            e -> new AiIntegrationException("Falha na normalização: " + e.getMessage(), e))
+            e -> new AiIntegrationException("Falha ao organizar os dados do laudo. Tente novamente em instantes.", e))
         .concatWith(Flux.just("\n\n" + CONSULTATION_NOTICE));
   }
 }

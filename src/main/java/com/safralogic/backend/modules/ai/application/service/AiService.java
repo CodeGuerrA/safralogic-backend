@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.ai.application.service;
 
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.worker.agronomy.SimpleAgroWorker;
 import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
 import com.safralogic.backend.modules.ai.application.worker.core.RouterWorker;
@@ -34,6 +35,7 @@ public class AiService {
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
         if (fileBase64 != null && !fileBase64.isEmpty()) {
             return ocrWorker.extractTextStream(fileBase64, mimeType)
+                    .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao processar o anexo", e)))
                     .concatWith(Flux.just("{\"event\":\"done\"}"));
         }
 

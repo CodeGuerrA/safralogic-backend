@@ -79,7 +79,7 @@ public class AgroApiClient {
         } catch (AiIntegrationException e) {
             throw e;
         } catch (Exception e) {
-            throw new AiIntegrationException("Falha ao obter token OAuth2 da AgroAPI: " + e.getMessage(), e);
+            throw new AiIntegrationException("Falha ao obter acesso à AgroAPI. Tente novamente em instantes.", e);
         }
     }
 }
