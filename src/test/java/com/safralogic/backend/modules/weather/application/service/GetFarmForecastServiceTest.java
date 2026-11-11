@@ -12,10 +12,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -39,8 +39,13 @@ class GetFarmForecastServiceTest {
     @Mock
     private WeatherForecastPort weatherForecastPort;
 
-    @InjectMocks
     private GetFarmForecastService service;
+
+    @BeforeEach
+    void buildService() {
+        service = new GetFarmForecastService(farmModuleFacade, new FarmCoordinatesResolver(geocodingPort),
+                weatherForecastPort);
+    }
 
     private static final List<DailyForecast> DAYS = List.of(
             new DailyForecast(LocalDate.of(2026, 11, 5), 12.0, 0.0, 10, 60.0, 31.0, 19.0));

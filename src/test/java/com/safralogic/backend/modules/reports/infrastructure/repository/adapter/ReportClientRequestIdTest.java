@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
-import com.safralogic.backend.modules.reports.application.service.GerarPdf;
+import com.safralogic.backend.modules.reports.application.service.ReportAccessChecker;
 import com.safralogic.backend.modules.reports.application.service.RequestReportService;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
@@ -68,7 +68,7 @@ class ReportClientRequestIdTest {
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
 
     private RequestReportService service() {
-        return new RequestReportService(mock(GerarPdf.class), adapter, adapter, adapter, publisher);
+        return new RequestReportService(mock(ReportAccessChecker.class), adapter, adapter, adapter, publisher);
     }
 
     @Test

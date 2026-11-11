@@ -11,12 +11,10 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
-
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Utilitário de hash e mascaramento de documentos (CPF/CNPJ) para conformidade com LGPD.
+ * Utilitário de hash de documentos (CPF/CNPJ) para conformidade com LGPD.
  *
  * Utiliza HMAC-SHA256 com pepper para proteger os documentos armazenados.
  * O pepper nunca é persistido no banco, tornando os hashes irreversíveis
@@ -27,8 +25,6 @@ import lombok.extern.slf4j.Slf4j;
 public class DocumentHashingUtil {
 
     private static final String HMAC_ALGORITHM = "HmacSHA256";
-    private static final String CPF_MASK = "***.***.***-**";
-    private static final String CNPJ_MASK = "**.***.***/****..**";
 
     @Value("${app.security.document-pepper}")
     private String pepper;
@@ -53,15 +49,5 @@ public class DocumentHashingUtil {
             log.error("Falha ao aplicar hash no documento", e);
             throw new IllegalStateException("Falha ao aplicar hash no documento", e);
         }
-    }
-
-    /**
-     * Retorna a máscara de exibição baseada no tipo de documento.
-     *
-     * @param documentType CPF ou CNPJ
-     * @return string mascarada para exibição
-     */
-    public static String mask(DocumentType documentType) {
-        return documentType == DocumentType.CPF ? CPF_MASK : CNPJ_MASK;
     }
 }

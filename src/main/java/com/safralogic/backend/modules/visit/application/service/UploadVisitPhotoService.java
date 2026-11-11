@@ -61,8 +61,8 @@ public class UploadVisitPhotoService {
                     }));
 
             String objectKey = clientPhotoId == null
-                    ? ObjectKeyUtils.generatePhoto(StorageFolder.FOTOS, "foto." + format.getExtension())
-                    : StorageFolder.FOTOS.prefix() + "v" + visitId + "-" + clientPhotoId + "." + format.getExtension();
+                    ? ObjectKeyUtils.generatePhoto(StorageFolder.PHOTOS, "foto." + format.getExtension())
+                    : StorageFolder.PHOTOS.prefix() + "v" + visitId + "-" + clientPhotoId + "." + format.getExtension();
             if (clientPhotoId != null && fotos.contains(objectKey)) {
                 log.info("Foto repetida (clientPhotoId): visitId={}, devolvendo a visita como está", visitId);
                 return visit;

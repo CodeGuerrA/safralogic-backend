@@ -51,7 +51,7 @@ public class RequestReportService {
     private static final int OWNER_LOCK_STRIPES = 64;
     private final ReentrantLock[] ownerLocks = newOwnerLocks();
 
-    private final GerarPdf gerarPdf;
+    private final ReportAccessChecker accessChecker;
     private final ReportSavePort reportSavePort;
     private final ReportReplayPort reportReplayPort;
     private final ReportInProgressPort reportInProgressPort;
@@ -88,7 +88,7 @@ public class RequestReportService {
             if (reportInProgressPort.countGeneratingByOwner(userId) >= MAX_GENERATING_PER_OWNER) {
                 throw new ReportsInProgressLimitException(MAX_GENERATING_PER_OWNER);
             }
-            gerarPdf.checkAccess(request, userId);
+            accessChecker.check(request, userId);
             return reportSavePort.save(pendingReport(request, userId, userName));
         } finally {
             lock.unlock();
@@ -117,7 +117,7 @@ public class RequestReportService {
                 .fileName(fileName)
                 // Única por pedido, não por dia: ObjectKeyUtils só prefixa a data, e o fileName carrega
                 // tipo + data; dois pedidos iguais no mesmo dia bateriam na unique de object_key.
-                .objectKey(ObjectKeyUtils.generate(StorageFolder.RELATORIOS, UUID.randomUUID() + "-" + fileName))
+                .objectKey(ObjectKeyUtils.generate(StorageFolder.REPORTS, UUID.randomUUID() + "-" + fileName))
                 .generatedBy(userId)
                 .generatedByName(userName)
                 .clientRequestId(request.getClientRequestId())

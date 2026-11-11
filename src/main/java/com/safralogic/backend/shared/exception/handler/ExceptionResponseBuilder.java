@@ -28,12 +28,8 @@ public class ExceptionResponseBuilder {
                 .status(status.value())
                 .error(error)
                 .messages(messages)
-                .path(extractPath(request))
+                .path(WebRequestUtils.extractPath(request))
                 .code(code)
                 .build();
-    }
-
-    private String extractPath(WebRequest request) {
-        return request.getDescription(false).replace("uri=", "");
     }
 }

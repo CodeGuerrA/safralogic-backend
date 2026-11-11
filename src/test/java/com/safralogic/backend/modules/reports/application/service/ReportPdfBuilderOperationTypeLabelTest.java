@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -35,7 +36,7 @@ import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade
  * The PDF must show the operation type as the screen does ("Plantio"), never the
  * enum constant ("PLANTING").
  */
-class GerarPdfOperationTypeLabelTest {
+class ReportPdfBuilderOperationTypeLabelTest {
 
     private static final String USER = "user-1";
 
@@ -56,13 +57,13 @@ class GerarPdfOperationTypeLabelTest {
                         .type(OperationType.PLANTING).date(LocalDate.of(2026, 10, 1)).build())));
         when(visitFacade.listByField(eq(10L), any(), eq(USER))).thenReturn(new PageImpl<>(List.of()));
 
-        GerarPdf gerarPdf = new GerarPdf(farmFacade, fieldFacade, mock(CycleModuleFacade.class),
-                mock(ProducerModuleFacade.class), visitFacade, operationFacade, mock(StorageReadPort.class),
-                new ObjectMapper());
+        ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, mock(CycleModuleFacade.class),
+                mock(ProducerModuleFacade.class), visitFacade, operationFacade);
+        ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), new ObjectMapper(), Clock.systemUTC());
         ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).type(reportType)
                 .build();
 
-        byte[] pdf = gerarPdf.gerarPdfRelatorio(request, USER);
+        byte[] pdf = builder.buildReport(request, loader.load(request, USER));
 
         try (PDDocument document = Loader.loadPDF(pdf)) {
             String text = new PDFTextStripper().getText(document);

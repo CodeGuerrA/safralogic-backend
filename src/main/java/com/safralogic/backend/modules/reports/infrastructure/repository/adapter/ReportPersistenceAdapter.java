@@ -35,7 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Delega ao repositório sem envolver a exceção em um tipo próprio: a política de
  * falha do relatório vive em um lugar só — {@code StoreGeneratedReportService},
- * que decide que perder o histórico não pode custar o PDF ao usuário.
+ * que deixa a falha de gravação PROPAGAR (o job retenta e, esgotadas as tentativas, marca FAILED).
  */
 @Slf4j
 @Component

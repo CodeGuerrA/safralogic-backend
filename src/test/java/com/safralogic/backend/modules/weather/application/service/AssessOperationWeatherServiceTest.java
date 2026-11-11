@@ -10,10 +10,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -55,8 +55,13 @@ class AssessOperationWeatherServiceTest {
     @Mock
     private OperationWeatherRiskAnalyzer riskAnalyzer;
 
-    @InjectMocks
     private AssessOperationWeatherService service;
+
+    @BeforeEach
+    void buildService() {
+        service = new AssessOperationWeatherService(fieldModuleFacade, farmModuleFacade,
+                new FarmCoordinatesResolver(geocodingPort), weatherForecastPort, riskAnalyzer);
+    }
 
     private Field fieldOnFarm1() {
         return Field.builder()

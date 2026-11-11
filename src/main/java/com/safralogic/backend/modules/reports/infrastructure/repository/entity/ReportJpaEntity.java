@@ -75,11 +75,12 @@ public class ReportJpaEntity {
     @Column(name = "generated_by", nullable = false)
     private String generatedBy;
 
-    /** Rótulo para exibição. A autorização usa generated_by, nunca este campo. */
-    // Coluna anulável: com ddl-auto=update entra sem reescrever a tabela; linhas antigas ficam nulas.
+    // Chave de idempotência do pedido (reenvio do app). Coluna anulável: com ddl-auto=update entra sem
+    // reescrever a tabela; linhas antigas ficam nulas.
     @Column(name = "client_request_id")
     private UUID clientRequestId;
 
+    /** Rótulo para exibição. A autorização usa generated_by, nunca este campo. */
     @Column(name = "generated_by_name")
     private String generatedByName;
 
