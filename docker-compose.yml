@@ -30,7 +30,7 @@ services:
       KC_HEALTH_ENABLED: "true"
       KC_LOG_LEVEL: "INFO,liquibase.executor.jvm.JdbcExecutor:ERROR"
     ports:
-      - "${KEYCLOAK_PORT:-8081}:8080"
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
     # service_healthy, não a forma curta: esperar o container do MySQL apenas
     # INICIAR fazia o Keycloak subir antes do banco aceitar conexão, morrer com
     # "Communications link failure" e — ao ser reiniciado depois — perder o alias
@@ -58,7 +58,7 @@ services:
       MYSQL_USER: ${KEYCLOAK_DB_USER:-keycloak}
       MYSQL_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env (veja .env.example)}
     ports:
-      - "${KEYCLOAK_DB_PORT:-3310}:3306"
+      - "127.0.0.1:${KEYCLOAK_DB_PORT:-3310}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -82,7 +82,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}
     ports:
-      - "${POSTGRES_PORT:-5440}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5440}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -156,7 +156,7 @@ services:
       AGROAPI_CLIENT_SECRET: ${AGROAPI_CLIENT_SECRET}
       DOCUMENT_PEPPER: ${DOCUMENT_PEPPER:?defina DOCUMENT_PEPPER no .env (veja .env.example)}
     ports:
-      - "${BACKEND_PORT:-8092}:8082"
+      - "127.0.0.1:${BACKEND_PORT:-8092}:8082"
     networks:
       - safralogic-network
 
@@ -173,7 +173,7 @@ services:
     restart: always
     command: redis-server --appendonly yes
     ports:
-      - "${REDIS_PORT_HOST:-6382}:6379"
+      - "127.0.0.1:${REDIS_PORT_HOST:-6382}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -213,7 +213,7 @@ services:
         exec weed server -s3 -s3.config=/tmp/s3.json -s3.iam.config=/tmp/iam.json -dir=/data
     ports:
       # Mesma porta de host do MinIO: quem roda a API fora do Docker não muda nada.
-      - "${MINIO_PORT:-9010}:8333"
+      - "127.0.0.1:${MINIO_PORT:-9010}:8333"
     volumes:
       - seaweedfs_data:/data
     healthcheck:
