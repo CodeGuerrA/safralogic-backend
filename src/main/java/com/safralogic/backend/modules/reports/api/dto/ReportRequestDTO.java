@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 import java.util.List;
 
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -75,4 +76,19 @@ public class ReportRequestDTO {
      * mesmo valor em outro talhão responde 409.
      */
     private UUID clientRequestId;
+
+    /** O pedido como a aplicação o recebe, depois de validado aqui. */
+    public GenerateReportDomainRequest toDomainRequest() {
+        return GenerateReportDomainRequest.builder()
+                .farmId(farmId)
+                .fieldIds(fieldIds)
+                .cycleId(cycleId)
+                .type(type)
+                .periodStart(periodStart)
+                .periodEnd(periodEnd)
+                .observation(observation)
+                .useAi(useAi)
+                .clientRequestId(clientRequestId)
+                .build();
+    }
 }

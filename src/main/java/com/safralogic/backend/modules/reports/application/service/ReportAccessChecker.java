@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,7 +27,7 @@ public class ReportAccessChecker {
     private final FarmModuleFacade farmFacade;
     private final ReportDataLoader dataLoader;
 
-    public void check(ReportRequestDTO request, String userId) {
+    public void check(GenerateReportDomainRequest request, String userId) {
         BuildReportPdfService.requireCycleForAi(request);
         farmFacade.findFarmById(request.getFarmId(), userId);
         List<Field> fields = dataLoader.ownedRequestedFields(request, userId);

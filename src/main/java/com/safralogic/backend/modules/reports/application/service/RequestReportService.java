@@ -8,7 +8,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.application.event.ReportRequestedEvent;
 import com.safralogic.backend.modules.reports.application.exception.ReportsInProgressLimitException;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
@@ -57,7 +57,7 @@ public class RequestReportService {
     private final ReportInProgressPort reportInProgressPort;
     private final ApplicationEventPublisher eventPublisher;
 
-    public Report request(ReportRequestDTO request, String userId, String userName) {
+    public Report request(GenerateReportDomainRequest request, String userId, String userName) {
         // Reenvio do app devolve o pedido que já existe, em qualquer situação, sem conferir de novo nem chamar a
         // IA; a mesma chave em outro talhão é 409. O acesso é conferido só ao criar.
         ClientRequestResult<Report> result = IdempotentCreation.run(request.getClientRequestId(),
@@ -81,7 +81,7 @@ public class RequestReportService {
     }
 
     /** Conferido só ao criar: o reenvio de um pedido já feito não ocupa vaga nova e continua respondendo. */
-    private Report createWithinTheOwnerLimit(ReportRequestDTO request, String userId, String userName) {
+    private Report createWithinTheOwnerLimit(GenerateReportDomainRequest request, String userId, String userName) {
         ReentrantLock lock = ownerLocks[Math.floorMod(userId.hashCode(), OWNER_LOCK_STRIPES)];
         lock.lock();
         try {
@@ -103,7 +103,7 @@ public class RequestReportService {
         return locks;
     }
 
-    private Report pendingReport(ReportRequestDTO request, String userId, String userName) {
+    private Report pendingReport(GenerateReportDomainRequest request, String userId, String userName) {
         String fileName = fileName(request);
         return Report.builder()
                 .farmId(request.getFarmId())
@@ -125,7 +125,7 @@ public class RequestReportService {
                 .build();
     }
 
-    private String fileName(ReportRequestDTO request) {
+    private String fileName(GenerateReportDomainRequest request) {
         String stamp = BrazilDateTime.nowDate().format(DateTimeFormatter.BASIC_ISO_DATE);
         return "relatorio-" + request.getType().getWireValue() + "-" + stamp + ".pdf";
     }

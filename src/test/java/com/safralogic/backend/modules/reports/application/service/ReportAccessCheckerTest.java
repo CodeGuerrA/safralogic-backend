@@ -22,7 +22,7 @@ import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 
@@ -48,8 +48,8 @@ class ReportAccessCheckerTest {
                 Field.builder().id(10L).build(), Field.builder().id(11L).build())));
     }
 
-    private ReportRequestDTO request(Long cycleId, Long... fieldIds) {
-        return ReportRequestDTO.builder().farmId(1L).fieldIds(Arrays.asList(fieldIds)).cycleId(cycleId)
+    private GenerateReportDomainRequest request(Long cycleId, Long... fieldIds) {
+        return GenerateReportDomainRequest.builder().farmId(1L).fieldIds(Arrays.asList(fieldIds)).cycleId(cycleId)
                 .type(ReportType.VISIT).build();
     }
 
@@ -74,7 +74,7 @@ class ReportAccessCheckerTest {
 
     @Test
     void aiWithoutCycle_isRefusedAtRequestTime() {
-        ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(null)
+        GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(null)
                 .type(ReportType.VISIT).useAi(true).build();
 
         assertThatThrownBy(() -> checker.check(request, USER)).isInstanceOf(IllegalArgumentException.class);

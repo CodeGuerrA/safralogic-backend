@@ -28,8 +28,8 @@ import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
-import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
@@ -77,7 +77,7 @@ class ReportPdfBuilderAiImagesTest {
 
     @Test
     void onlyImagesOfTheOwnersVisitsAreRead_theKeyFromAnotherAccountIsDropped() throws Exception {
-        ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(5L)
+        GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(5L)
                 .type(ReportType.VISIT).useAi(true).build();
         AiReportResponseDTO ai = AiReportResponseDTO.builder().farmSummary("Resumo")
                 .imagePaths(List.of(OWN_KEY, FOREIGN_KEY)).build();

@@ -23,7 +23,7 @@ import com.safralogic.backend.modules.operation.application.facade.OperationModu
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
@@ -55,7 +55,7 @@ public class ReportDataLoader {
     private final VisitModuleFacade visitFacade;
     private final OperationModuleFacade operationFacade;
 
-    public ReportData load(ReportRequestDTO request, String userId) {
+    public ReportData load(GenerateReportDomainRequest request, String userId) {
         Farm farm = farmFacade.findFarmById(request.getFarmId(), userId);
 
         Producer producer = farm.getProducerId() == null
@@ -93,7 +93,7 @@ public class ReportDataLoader {
      * uma por id: o findFieldById dentro do stream era N+1 e disparava 30 idas ao banco para 30 talhões,
      * antes de desenhar a primeira linha do PDF.
      */
-    List<Field> ownedRequestedFields(ReportRequestDTO request, String userId) {
+    List<Field> ownedRequestedFields(GenerateReportDomainRequest request, String userId) {
         List<Long> requestedFieldIds = request.getFieldIds();
         return fetchAllPages(
                 pageable -> fieldFacade.listFields(request.getFarmId(), userId, pageable), "talhões")
@@ -124,7 +124,7 @@ public class ReportDataLoader {
      * talhões do usuário. Sem safra, busca pelos talhões CONFIRMADOS como dele,
      * não pelos ids que vieram no request.
      */
-    private List<Visit> loadVisits(ReportRequestDTO request, String userId, Set<Long> ownedFieldIds) {
+    private List<Visit> loadVisits(GenerateReportDomainRequest request, String userId, Set<Long> ownedFieldIds) {
         if (request.getCycleId() != null) {
             return fetchAllPages(pageable -> visitFacade.listByCycle(request.getCycleId(), pageable, userId),
                     "visitas");
@@ -136,7 +136,7 @@ public class ReportDataLoader {
         return visits;
     }
 
-    private List<Operation> loadOperations(ReportRequestDTO request, String userId, Set<Long> ownedFieldIds) {
+    private List<Operation> loadOperations(GenerateReportDomainRequest request, String userId, Set<Long> ownedFieldIds) {
         if (request.getCycleId() != null) {
             return fetchAllPages(pageable -> operationFacade.listByCycle(request.getCycleId(), pageable, userId), "operações");
         }
@@ -175,7 +175,7 @@ public class ReportDataLoader {
      * com período, registro sem data fica de fora, porque não há como afirmar que
      * ele pertence à janela.
      */
-    private boolean withinPeriod(LocalDate date, ReportRequestDTO request) {
+    private boolean withinPeriod(LocalDate date, GenerateReportDomainRequest request) {
         LocalDate start = request.getPeriodStart();
         LocalDate end = request.getPeriodEnd();
 

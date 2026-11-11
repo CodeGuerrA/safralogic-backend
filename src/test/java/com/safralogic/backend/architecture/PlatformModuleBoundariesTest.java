@@ -45,4 +45,19 @@ class PlatformModuleBoundariesTest {
         // importar repositório ou mapeador alheio, renomear algo lá quebra aqui sem o módulo dono saber.
         assertThat(filesImporting("modules/sync", "com\\.safralogic\\.backend\\.modules\\.(?!sync\\.)")).isEmpty();
     }
+
+    @Test
+    void reports_neverDependsOnTheAiModule() throws IOException {
+        // A IA escreve a síntese implementando a porta do relatório (ReportSynthesisPort). Se o relatório
+        // importar a IA, os dois módulos passam a depender um do outro.
+        assertThat(filesImporting("modules/reports", "com\\.safralogic\\.backend\\.modules\\.ai\\.")).isEmpty();
+    }
+
+    @Test
+    void applicationAndDomainOfReports_neverDependOnTheApiLayer() throws IOException {
+        // O corpo da rota (ReportRequestDTO) se converte em GenerateReportDomainRequest na entrada.
+        String api = "com\\.safralogic\\.backend\\.modules\\.reports\\.api\\.";
+        assertThat(filesImporting("modules/reports/application", api)).isEmpty();
+        assertThat(filesImporting("modules/reports/domain", api)).isEmpty();
+    }
 }

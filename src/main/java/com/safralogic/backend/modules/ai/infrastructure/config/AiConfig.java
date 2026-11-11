@@ -18,7 +18,7 @@ import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
 
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.SimpleAgroTools;
-import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.AgrofitTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.agronomy.embrapa.RespondeAgroApiTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.operation.OperationTools;

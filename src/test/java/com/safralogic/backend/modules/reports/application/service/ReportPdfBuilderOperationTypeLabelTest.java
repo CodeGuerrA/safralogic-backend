@@ -27,7 +27,7 @@ import com.safralogic.backend.modules.operation.application.facade.OperationModu
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
@@ -60,7 +60,7 @@ class ReportPdfBuilderOperationTypeLabelTest {
         ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, mock(CycleModuleFacade.class),
                 mock(ProducerModuleFacade.class), visitFacade, operationFacade);
         ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), new ObjectMapper(), Clock.systemUTC());
-        ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).type(reportType)
+        GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(10L)).type(reportType)
                 .build();
 
         byte[] pdf = builder.buildReport(request, loader.load(request, USER));

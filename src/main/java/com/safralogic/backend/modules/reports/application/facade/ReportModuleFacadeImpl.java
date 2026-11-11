@@ -7,7 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.application.exception.ReportNotAvailableException;
 import com.safralogic.backend.modules.reports.application.service.RequestReportService;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
@@ -27,7 +27,7 @@ public class ReportModuleFacadeImpl implements ReportModuleFacade {
     private final StorageReadPort storageReadPort;
 
     @Override
-    public Report request(ReportRequestDTO request, String userId, String userName) {
+    public Report request(GenerateReportDomainRequest request, String userId, String userName) {
         return requestReportService.request(request, userId, userName);
     }
 

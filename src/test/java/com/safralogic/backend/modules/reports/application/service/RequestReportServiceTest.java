@@ -29,7 +29,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.task.TaskRejectedException;
 
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.application.exception.ReportsInProgressLimitException;
 import com.safralogic.backend.modules.reports.application.event.ReportRequestedEvent;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
@@ -52,7 +52,7 @@ class RequestReportServiceTest {
             inProgressPort, publisher);
     private final AtomicLong ids = new AtomicLong(40);
 
-    private final ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(2L, 3L))
+    private final GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(2L, 3L))
             .type(ReportType.VISIT).build();
 
     @BeforeEach
@@ -121,7 +121,7 @@ class RequestReportServiceTest {
     @Test
     void resendOfARequestAlreadyMade_isAnsweredEvenAtTheLimit_becauseItCreatesNothing() {
         UUID key = UUID.randomUUID();
-        ReportRequestDTO resend = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(2L)).type(ReportType.VISIT)
+        GenerateReportDomainRequest resend = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(2L)).type(ReportType.VISIT)
                 .clientRequestId(key).build();
         Report existing = Report.builder().id(7L).fieldId(2L).generatedBy("ana").status(ReportStatus.GENERATING)
                 .build();

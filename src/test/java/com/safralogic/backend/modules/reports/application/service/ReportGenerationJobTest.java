@@ -23,8 +23,8 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.retry.support.RetryTemplate;
 
 import com.safralogic.backend.modules.ai.application.worker.reports.ReportWorker;
-import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.application.event.ReportRequestedEvent;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
@@ -64,7 +64,7 @@ class ReportGenerationJobTest {
     }
 
     private ReportRequestedEvent event(boolean useAi) {
-        return new ReportRequestedEvent(9L, ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(2L)).cycleId(3L)
+        return new ReportRequestedEvent(9L, GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(2L)).cycleId(3L)
                 .type(ReportType.VISIT).useAi(useAi).build());
     }
 
@@ -92,7 +92,7 @@ class ReportGenerationJobTest {
 
     @Test
     void storageFailsTwiceThenAccepts_isReady_andTheAiIsCalledOnlyOnce() throws Exception {
-        when(reportWorker.generateSynthesizedReport(any(), eq("ana"))).thenReturn(Optional.of(new AiReportResponseDTO()));
+        when(reportWorker.synthesize(any(), eq("ana"))).thenReturn(Optional.of(new AiReportResponseDTO()));
         when(pdfBuilder.buildAiReport(any(), any(), any())).thenReturn(PDF);
         when(upload.upload(any(), anyString(), anyString()))
                 .thenThrow(new IllegalStateException("storage fora"))
@@ -102,7 +102,7 @@ class ReportGenerationJobTest {
         job(threeAttemptsWithoutWaiting()).generate(event(true));
 
         verify(upload, times(3)).upload(PDF, "application/pdf", "relatorios/9.pdf");
-        verify(reportWorker, times(1)).generateSynthesizedReport(any(), eq("ana"));
+        verify(reportWorker, times(1)).synthesize(any(), eq("ana"));
         assertThat(lastSaved().getStatus()).isEqualTo(ReportStatus.READY);
     }
 
@@ -132,7 +132,7 @@ class ReportGenerationJobTest {
 
     @Test
     void aiUnavailable_stillDeliversTheReportWithoutTheSynthesis() throws Exception {
-        when(reportWorker.generateSynthesizedReport(any(), eq("ana"))).thenReturn(Optional.empty());
+        when(reportWorker.synthesize(any(), eq("ana"))).thenReturn(Optional.empty());
         when(pdfBuilder.buildReport(any(), any())).thenReturn(PDF);
 
         job(threeAttemptsWithoutWaiting()).generate(event(true));

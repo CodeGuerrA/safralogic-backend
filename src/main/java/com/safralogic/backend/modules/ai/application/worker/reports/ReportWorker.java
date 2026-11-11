@@ -10,14 +10,15 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
+import com.safralogic.backend.modules.reports.domain.port.ReportSynthesisPort;
 
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Component
-public class ReportWorker {
+public class ReportWorker implements ReportSynthesisPort {
 
     private final ChatClient reportAgent;
 
@@ -33,7 +34,8 @@ public class ReportWorker {
      * era IMPRESSO no PDF entregue ao produtor. Sinalizar a ausência deixa quem
      * chama decidir — hoje, cair para o relatório sem IA.
      */
-    public Optional<AiReportResponseDTO> generateSynthesizedReport(ReportRequestDTO request, String userId) {
+    @Override
+    public Optional<AiReportResponseDTO> synthesize(GenerateReportDomainRequest request, String userId) {
         String userMessage = String.format(
                 "Gere um relatório para a fazenda ID %d, talhões %s e ciclo ID %d. Use as ferramentas para buscar os dados primeiro.",
                 request.getFarmId(), request.getFieldIds().toString(), request.getCycleId())
@@ -56,7 +58,7 @@ public class ReportWorker {
     }
 
     /** O pedido recorta por data; o modelo precisa saber, ou a síntese cobriria a safra inteira. */
-    private static String periodInstruction(ReportRequestDTO request) {
+    private static String periodInstruction(GenerateReportDomainRequest request) {
         LocalDate start = request.getPeriodStart();
         LocalDate end = request.getPeriodEnd();
         if (start == null && end == null) {

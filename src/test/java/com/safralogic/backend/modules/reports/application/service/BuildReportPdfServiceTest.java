@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.ai.application.worker.reports.ReportWorker;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 
 /** A IA é paga: pedido que sabidamente não consegue virar PDF não pode chegar a ela. */
@@ -22,7 +22,7 @@ class BuildReportPdfServiceTest {
 
     @Test
     void aiWithoutCycle_isRefusedBeforeTheAiIsCalled() {
-        ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(null)
+        GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(null)
                 .type(ReportType.VISIT).useAi(true).build();
 
         assertThatThrownBy(() -> service.build(request, "user-1")).isInstanceOf(IllegalArgumentException.class);

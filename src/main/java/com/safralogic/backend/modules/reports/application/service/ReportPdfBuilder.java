@@ -25,8 +25,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.application.pdf.PdfPageWriter;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
@@ -57,7 +57,7 @@ public class ReportPdfBuilder {
     private record TimelineEntry(LocalDate date, String label, String detail) {
     }
 
-    public byte[] buildReport(ReportRequestDTO request, ReportData data) throws IOException {
+    public byte[] buildReport(GenerateReportDomainRequest request, ReportData data) throws IOException {
         try (PDDocument document = new PDDocument();
                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
 
@@ -92,7 +92,7 @@ public class ReportPdfBuilder {
     }
 
     /** O relatório com a síntese da IA: cabeçalho e identificação do sem IA, seções do modelo no corpo. */
-    public byte[] buildAiReport(ReportRequestDTO request, ReportData data, AiReportResponseDTO aiData)
+    public byte[] buildAiReport(GenerateReportDomainRequest request, ReportData data, AiReportResponseDTO aiData)
             throws IOException {
         Set<String> ownedPhotoKeys = data.visits().stream()
                 .flatMap(visit -> parsePhotoKeys(visit).stream())
@@ -150,7 +150,7 @@ public class ReportPdfBuilder {
     // Seções
     // -------------------------------------------------------------------------
 
-    private void writeIdentification(PdfPageWriter pw, ReportData data, ReportRequestDTO request,
+    private void writeIdentification(PdfPageWriter pw, ReportData data, GenerateReportDomainRequest request,
             PDType0Font bold, PDType0Font regular) throws IOException {
         pw.writeLine("Identificação", 13, bold);
         pw.writeSpacing(2);
@@ -341,7 +341,7 @@ public class ReportPdfBuilder {
         return cycle.getName() + (cycle.getCulture() != null ? " [" + cycle.getCulture() + "]" : "");
     }
 
-    private String periodLabel(ReportRequestDTO request) {
+    private String periodLabel(GenerateReportDomainRequest request) {
         LocalDate start = request.getPeriodStart();
         LocalDate end = request.getPeriodEnd();
 

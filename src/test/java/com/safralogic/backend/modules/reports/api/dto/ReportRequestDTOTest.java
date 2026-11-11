@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.LongStream;
 
 import jakarta.validation.Validation;
@@ -139,5 +140,17 @@ class ReportRequestDTOTest {
         assertThat(violatedFields(validRequest().fieldIds(tooMany).build())).contains("fieldIds");
         assertThat(violatedFields(validRequest().fieldIds(Arrays.asList(11L, null)).build()))
                 .anyMatch(path -> path.startsWith("fieldIds"));
+    }
+
+    @Test
+    void everyFieldOfTheRequest_reachesTheApplication() {
+        ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L, 11L)).cycleId(5L)
+                .type(ReportType.VISIT)
+                .periodStart(LocalDate.of(2026, 9, 1)).periodEnd(LocalDate.of(2026, 9, 30))
+                .observation("Conferir a adubação").useAi(true)
+                .clientRequestId(UUID.fromString("610c5ef8-6cce-4e13-8ed8-fa3ca84ffba6")).build();
+
+        // Campo novo no corpo da rota que não chegar ao pedido da aplicação falha aqui.
+        assertThat(request).usingRecursiveComparison().isEqualTo(request.toDomainRequest());
     }
 }

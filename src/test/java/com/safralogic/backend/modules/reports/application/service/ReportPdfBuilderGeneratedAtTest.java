@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.reports.api.dto.AiReportResponseDTO;
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
 import com.safralogic.backend.shared.util.BrazilDateTime;
@@ -34,7 +34,7 @@ class ReportPdfBuilderGeneratedAtTest {
     private final ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), new ObjectMapper(),
             BRASILIA_AT_22H);
 
-    private final ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L))
+    private final GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(10L))
             .type(ReportType.VISIT).build();
     private final ReportData data = new ReportData(Farm.builder().id(1L).name("Fazenda Boa").city("Sorriso")
             .state("MT").build(), null, null, List.of(Field.builder().id(10L).identification("T-01").build()),

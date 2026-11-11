@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;
 
-import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
+import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 
 /** O modelo é um dublê: nenhuma chamada paga. Confere só o que o pedido diz ao modelo. */
@@ -21,9 +21,9 @@ class ReportWorkerPromptTest {
     private final ChatClient chatClient = mock(ChatClient.class, RETURNS_DEEP_STUBS);
     private final ReportWorker worker = new ReportWorker(chatClient);
 
-    private String promptFor(ReportRequestDTO request) {
+    private String promptFor(GenerateReportDomainRequest request) {
         ChatClient.ChatClientRequestSpec spec = chatClient.prompt();
-        worker.generateSynthesizedReport(request, "user-1");
+        worker.synthesize(request, "user-1");
         ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
         verify(spec).user(message.capture());
         return message.getValue();
@@ -31,7 +31,7 @@ class ReportWorkerPromptTest {
 
     @Test
     void requestedPeriod_isPassedToTheModel() {
-        ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(5L)
+        GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(5L)
                 .type(ReportType.VISIT).periodStart(LocalDate.of(2026, 9, 1)).periodEnd(LocalDate.of(2026, 9, 30))
                 .useAi(true).build();
 
@@ -40,7 +40,7 @@ class ReportWorkerPromptTest {
 
     @Test
     void noPeriod_addsNothingAboutDates() {
-        ReportRequestDTO request = ReportRequestDTO.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(5L)
+        GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(10L)).cycleId(5L)
                 .type(ReportType.VISIT).useAi(true).build();
 
         assertThat(promptFor(request)).doesNotContain("período");

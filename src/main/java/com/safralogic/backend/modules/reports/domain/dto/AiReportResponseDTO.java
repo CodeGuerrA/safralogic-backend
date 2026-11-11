@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.reports.api.dto;
+package com.safralogic.backend.modules.reports.domain.dto;
 
 import java.util.List;
 
