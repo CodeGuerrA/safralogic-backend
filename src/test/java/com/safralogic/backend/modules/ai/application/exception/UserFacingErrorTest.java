@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisNotFoundException;
+import com.safralogic.backend.shared.exception.DomainRuleException;
 
 /** O que o assistente mostra: motivo de negócio sim; detalhe técnico (SQL, URL, resposta de terceiros) não. */
 class UserFacingErrorTest {
@@ -25,6 +26,17 @@ class UserFacingErrorTest {
         String text = UserFacingError.of("Erro ao consultar análises de solo", notFound);
 
         assertThat(text).startsWith("Erro ao consultar análises de solo: ").contains(notFound.getMessage());
+    }
+
+    @Test
+    void domainRefusal_keepsItsMessage() {
+        DomainRuleException refusal = new DomainRuleException("agro-calculation.zero-total-cec",
+                "CTC total igual a zero: saturação por bases indefinida") {
+        };
+
+        String text = UserFacingError.of("Erro ao calcular", new IllegalStateException("tool failed", refusal));
+
+        assertThat(text).isEqualTo("Erro ao calcular: CTC total igual a zero: saturação por bases indefinida");
     }
 
     @Test

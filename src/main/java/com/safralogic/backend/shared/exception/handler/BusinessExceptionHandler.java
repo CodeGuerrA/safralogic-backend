@@ -1,5 +1,6 @@
 package com.safralogic.backend.shared.exception.handler;
 import com.safralogic.backend.shared.exception.BusinessException;
+import com.safralogic.backend.shared.exception.DomainRuleException;
 
 import java.util.List;
 
@@ -22,18 +23,27 @@ public class BusinessExceptionHandler {
     private final ExceptionResponseBuilder responseBuilder;
 
     public ResponseEntity<AdvancedErrorResponse> handle(BusinessException ex, WebRequest request) {
-        HttpStatus status = ex.getHttpStatus();
-        String i18nMessage = messageResolver.resolve(ex.getErrorCode());
-        String i18nDetail = messageResolver.resolveWithDetail(ex.getErrorCode());
+        return respond(ex.getHttpStatus(), ex.getErrorCode(), ex.getPublicCode(), ex, request);
+    }
+
+    /** O domínio recusa sem escolher status: regra recusada é erro de quem pediu, 400. */
+    public ResponseEntity<AdvancedErrorResponse> handle(DomainRuleException ex, WebRequest request) {
+        return respond(HttpStatus.BAD_REQUEST, ex.getMessageKey(), null, ex, request);
+    }
+
+    private ResponseEntity<AdvancedErrorResponse> respond(HttpStatus status, String messageKey, String publicCode,
+            RuntimeException ex, WebRequest request) {
+        String i18nMessage = messageResolver.resolve(messageKey);
+        String i18nDetail = messageResolver.resolveWithDetail(messageKey);
 
         AdvancedErrorResponse response = responseBuilder.build(
                 status,
                 i18nMessage,
                 List.of(i18nDetail),
                 request,
-                ex.getPublicCode());
+                publicCode);
 
-        log.warn("{} [{}] at {}", ex.getClass().getSimpleName(), ex.getErrorCode(),
+        log.warn("{} [{}] at {}", ex.getClass().getSimpleName(), messageKey,
                 WebRequestUtils.extractPath(request), ex);
         return ResponseEntity.status(status).body(response);
     }
