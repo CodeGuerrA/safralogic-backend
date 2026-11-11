@@ -7,8 +7,7 @@ import com.safralogic.backend.modules.weather.domain.service.OperationWeatherRis
 
 /**
  * Registra os serviços de domínio do clima. O domínio é Java puro, sem anotação do Spring; quem monta o
- * bean é a infraestrutura do próprio módulo (os demais serviços de domínio ficam em DomainServiceConfig,
- * que já importa de vários módulos, e este não aumenta essa lista).
+ * bean é a infraestrutura do próprio módulo.
  */
 @Configuration
 public class WeatherDomainConfig {
