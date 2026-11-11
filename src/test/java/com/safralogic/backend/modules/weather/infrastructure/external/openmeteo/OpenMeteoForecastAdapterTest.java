@@ -5,6 +5,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -52,6 +53,18 @@ class OpenMeteoForecastAdapterTest {
         assertThat(day.get().precipitationProbabilityPercent()).isNull();
         assertThat(day.get().meanHumidityPercent()).isEqualTo(55.0);
         assertThat(day.get().precipitationMm()).isEqualTo(0.0);
+    }
+
+    @Test
+    void malformedDateFromTheProvider_isAProviderFailure_notAnException() {
+        String malformed = """
+                {"daily":{"time":["2026-11-20","20/11/2026"],
+                  "wind_speed_10m_max":[12.5,10.0],"precipitation_sum":[1.2,0.0]}}
+                """;
+
+        Optional<List<DailyForecast>> days = adapterAnswering(malformed).findForecast(new Coordinates(-13.4, -56.0));
+
+        assertThat(days).isEmpty();
     }
 
     @Test
