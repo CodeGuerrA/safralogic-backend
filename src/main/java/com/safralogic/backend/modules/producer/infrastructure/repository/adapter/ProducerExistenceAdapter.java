@@ -23,7 +23,7 @@ public class ProducerExistenceAdapter implements ProducerExistencePort {
         try {
             return producerRepository.existsByEmailAndUserId(email, userId);
         } catch (DataAccessException e) {
-            log.error("Erro ao verificar existência de produtor com email={}: {}", email, e.getMessage(), e);
+            log.error("Erro ao verificar existência de produtor por email: {}", e.getMessage(), e);
             throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_READ_FAILED,
                     "Erro técnico ao verificar existência de produtor", email, e);
         }

@@ -29,7 +29,7 @@ public class KeycloakIdentityProviderAdapter implements IdentityProviderPort {
 
     @Override
     public IdentityProviderCreationResponse createUser(IdentityProviderCreationRequest request) {
-        log.info("Adapter: Criando usuario no identity provider: username={}", request.username());
+        log.debug("Adapter: Criando usuario no identity provider: username={}", request.username());
         KeycloakUserCreationRequest keycloakRequest = new KeycloakUserCreationRequest(
                 request.username(), request.email(), request.firstName(), request.lastName());
         KeycloakUserResponse keycloakResponse = keycloakUserCreator.createKeycloakUser(keycloakRequest);

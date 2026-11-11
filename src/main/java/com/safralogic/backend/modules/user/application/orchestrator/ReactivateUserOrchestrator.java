@@ -31,7 +31,6 @@ public class ReactivateUserOrchestrator {
         user.reactivate();
         userSavePort.save(user);
 
-        log.info("Usuário reativado com sucesso (revertendo soft delete): userId={}, username={}", user.getKeycloakId(),
-                user.getUsername());
+        log.info("Usuário reativado com sucesso (revertendo soft delete): userId={}", user.getKeycloakId());
     }
 }

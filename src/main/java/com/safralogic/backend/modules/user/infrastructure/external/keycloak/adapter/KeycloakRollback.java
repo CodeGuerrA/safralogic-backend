@@ -20,15 +20,14 @@ public class KeycloakRollback implements UserRollbackPort {
 
     @Override
     public void performRollback(String identityProviderId, String username) {
-        log.info("Iniciando rollback no provedor de identidade: identityProviderId={}, username={}", identityProviderId,
-                username);
+        log.info("Iniciando rollback no provedor de identidade: identityProviderId={}", identityProviderId);
 
         try {
             // Apagar, não desabilitar: o usuário desabilitado seguraria e-mail e username e travaria o recadastro.
             identityProviderPort.deleteUser(identityProviderId);
-            log.info("Rollback concluido com sucesso: username={}", username);
+            log.info("Rollback concluido com sucesso: identityProviderId={}", identityProviderId);
         } catch (BusinessException e) {
-            log.error("Falha no rollback: identityProviderId={}, username={}", identityProviderId, username, e);
+            log.error("Falha no rollback: identityProviderId={}", identityProviderId, e);
             throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_ROLLBACK_FAILED,
                     "Falha ao executar rollback no provedor de identidade",
                     identityProviderId, e);

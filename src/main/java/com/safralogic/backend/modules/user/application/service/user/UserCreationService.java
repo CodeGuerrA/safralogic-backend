@@ -34,7 +34,7 @@ public class UserCreationService {
                 .lastName(request.lastName().trim())
                 .build();
 
-        log.info("Entidade User criada: username={}", username);
+        log.debug("Entidade User criada: username={}", username);
         return user;
     }
 }

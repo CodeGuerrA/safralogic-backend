@@ -32,7 +32,7 @@ public class KeycloakUserCreator {
 
     public KeycloakUserResponse createKeycloakUser(KeycloakUserCreationRequest request) {
 
-        log.info("Iniciando criacao de usuario no Keycloak: username={}", request.username());
+        log.debug("Iniciando criacao de usuario no Keycloak: username={}", request.username());
 
         String tempPassword = temporaryPasswordGenerator.generate();
         UserRepresentation user = keycloakUserRepresentationFactory.buildUserRepresentation(request, tempPassword);
@@ -48,22 +48,20 @@ public class KeycloakUserCreator {
                 String errorBody = userCreationResponse.hasEntity()
                         ? userCreationResponse.readEntity(String.class)
                         : NO_ERROR_DETAILS;
-                log.error("Falha ao criar usuario no Keycloak: username={}, status={}, erro={}",
-                        request.username(), userCreationResponse.getStatus(), errorBody);
+                log.error("Falha ao criar usuario no Keycloak: status={}, erro={}",
+                        userCreationResponse.getStatus(), errorBody);
                 throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_USER_CREATION_FAILED,
                         "Falha ao criar usuario no Keycloak: HTTP " + userCreationResponse.getStatus() + " - "
                                 + errorBody, request.username());
             }
 
             String keycloakUserId = CreatedResponseUtil.getCreatedId(userCreationResponse);
-            log.info("Usuario criado com sucesso no Keycloak: username={}, keycloakId={}", request.username(),
-                    keycloakUserId);
+            log.info("Usuario criado com sucesso no Keycloak: keycloakId={}", keycloakUserId);
 
             return new KeycloakUserResponse(keycloakUserId, tempPassword);
 
         } catch (WebApplicationException e) {
-            log.error("Erro de comunicacao com Keycloak ao criar usuario: username={}, erro={}",
-                    request.username(), e.getMessage(), e);
+            log.error("Erro de comunicacao com Keycloak ao criar usuario: erro={}", e.getMessage(), e);
             throw new KeycloakException(KeycloakErrorCode.KEYCLOAK_USER_CREATION_FAILED, "Erro de comunicacao com Keycloak: " + e.getMessage(), null, e);
 
         } finally {

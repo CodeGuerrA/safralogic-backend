@@ -26,7 +26,7 @@ public class UserDeletionService {
                         "Usuário não encontrado para deleção",
                         userId));
 
-        log.info("Usuário encontrado para deleção: userId={}, username={}", userId, user.getUsername());
+        log.info("Usuário encontrado para deleção: userId={}", userId);
         return user;
     }
 }
