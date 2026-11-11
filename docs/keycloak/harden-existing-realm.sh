@@ -3,7 +3,9 @@
 #   1. papel manage-users (realm-management) na conta de serviço do cliente da aplicação, que é como o
 #      backend entra na API de administração;
 #   2. proteção de força bruta no login (bloqueio temporário, nunca permanente);
-#   3. política de senha (8 caracteres, diferente do usuário e do e-mail).
+#   3. política de senha (8 caracteres, diferente do usuário e do e-mail);
+#   4. senha direta desligada no admin-cli, cliente público que qualquer usuário do realm poderia usar
+#      para obter token sem passar pelo /api/v1/auth/login do backend.
 #
 # O Keycloak só importa o realm-export.json quando o realm ainda não existe; por isso este roteiro.
 # Pode rodar mais de uma vez: cada passo grava o mesmo estado.
@@ -15,6 +17,7 @@
 # Desfazer:
 #   kcadm.sh remove-roles -r <realm> --uusername service-account-<client> --cclientid realm-management --rolename manage-users
 #   kcadm.sh update realms/<realm> -s bruteForceProtected=false -s 'passwordPolicy='
+#   kcadm.sh update clients/<id do admin-cli> -r <realm> -s directAccessGrantsEnabled=true
 set -eu
 
 CONTAINER="${KEYCLOAK_CONTAINER:-safralogic-keycloak}"
@@ -35,8 +38,13 @@ docker exec -e REALM="$REALM" -e CLIENT="$CLIENT" "$CONTAINER" sh -eu -c '
       -s failureFactor=10 -s waitIncrementSeconds=60 -s maxFailureWaitSeconds=900 \
       -s "passwordPolicy=length(8) and notUsername(undefined) and notEmail(undefined)"
 
+  ADMIN_CLI_ID=$($KCADM get clients -r "$REALM" -q clientId=admin-cli --fields id --format csv --noquotes)
+  $KCADM update "clients/$ADMIN_CLI_ID" -r "$REALM" -s directAccessGrantsEnabled=false
+
   echo "Papéis da conta de serviço em realm-management:"
   $KCADM get-roles -r "$REALM" --uusername "service-account-$CLIENT" --cclientid realm-management --fields name
+  echo "admin-cli:"
+  $KCADM get "clients/$ADMIN_CLI_ID" -r "$REALM" --fields clientId,directAccessGrantsEnabled
   echo "Realm:"
   $KCADM get "realms/$REALM" --fields bruteForceProtected,failureFactor,waitIncrementSeconds,maxFailureWaitSeconds,passwordPolicy
 '
