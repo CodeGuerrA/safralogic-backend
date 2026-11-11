@@ -46,7 +46,7 @@ class VisitQueryAdapterPhotoTest {
     }
 
     @Test
-    void findsTheVisitByTheWholeKey_evenWhenStoredAsALegacyUrl() {
+    void findAllWithPhoto_keyStoredAsKeyOrLegacyUrl_findsBothByTheWholeKey() {
         Long current = visitWithPhotos("[\"fotos/21-03-2026-1.jpg\"]");
         Long legacy = visitWithPhotos("[\"http://minio:9000/safralogic/fotos/21-03-2026-1.jpg\"]");
         visitWithPhotos("[\"fotos/21-03-2026-11.jpg\"]");
@@ -60,7 +60,7 @@ class VisitQueryAdapterPhotoTest {
     }
 
     @Test
-    void wildcardCharacters_areLiteral() {
+    void findAllWithPhoto_wildcardCharactersInTheKey_treatsThemAsLiteral() {
         visitWithPhotos("[\"fotos/21-03-2026-1.jpg\"]");
 
         assertThat(adapter.findAllWithPhoto("fotos/21-03-2026-_.jpg")).isEmpty();

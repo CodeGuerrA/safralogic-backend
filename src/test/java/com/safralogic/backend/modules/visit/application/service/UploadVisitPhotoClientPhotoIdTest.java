@@ -44,7 +44,7 @@ class UploadVisitPhotoClientPhotoIdTest {
     }
 
     @Test
-    void sameClientPhotoIdTwice_storesOnePhotoAndUploadsOnce() throws Exception {
+    void execute_sameClientPhotoIdTwice_storesOnePhotoAndUploadsOnce() throws Exception {
         UUID photoId = UUID.randomUUID();
 
         service.execute(9L, JPEG, photoId);
@@ -55,7 +55,7 @@ class UploadVisitPhotoClientPhotoIdTest {
     }
 
     @Test
-    void anotherPhotoAddedByTheWebInTheMiddle_doesNotMakeTheAppSkipItsOwn() throws Exception {
+    void execute_webPhotoAddedInBetween_stillStoresTheAppPhoto() throws Exception {
         UUID photoId = UUID.randomUUID();
         service.execute(9L, JPEG, null); // foto do web, sem chave
 
@@ -65,7 +65,7 @@ class UploadVisitPhotoClientPhotoIdTest {
     }
 
     @Test
-    void theObjectKeyCarriesTheVisitId_soAnotherVisitCannotReachTheSameObject() throws Exception {
+    void execute_clientPhotoId_buildsAnObjectKeyWithTheVisitId() throws Exception {
         UUID photoId = UUID.randomUUID();
 
         Visit result = service.execute(9L, JPEG, photoId);
@@ -74,7 +74,7 @@ class UploadVisitPhotoClientPhotoIdTest {
     }
 
     @Test
-    void withoutClientPhotoId_everyUploadIsANewPhoto() throws Exception {
+    void execute_noClientPhotoId_storesEveryUploadAsANewPhoto() throws Exception {
         service.execute(9L, JPEG, null);
         Visit second = service.execute(9L, JPEG, null);
 

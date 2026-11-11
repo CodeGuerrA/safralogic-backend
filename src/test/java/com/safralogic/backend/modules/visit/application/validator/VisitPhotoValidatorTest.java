@@ -25,14 +25,14 @@ class VisitPhotoValidatorTest {
     private final VisitPhotoValidator validator = new VisitPhotoValidator();
 
     @Test
-    void acceptsJpegPngAndWebp_byTheirSignature() {
+    void validate_jpegPngOrWebpSignature_returnsTheDetectedFormat() {
         assertThat(validator.validate(JPEG)).isEqualTo(VisitPhotoFormat.JPEG);
         assertThat(validator.validate(PNG)).isEqualTo(VisitPhotoFormat.PNG);
         assertThat(validator.validate(WEBP)).isEqualTo(VisitPhotoFormat.WEBP);
     }
 
     @Test
-    void rejectsHtmlDeclaredAsImage() {
+    void validate_htmlContent_refusesAsInvalidFileType() {
         byte[] html = "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8);
 
         assertThatThrownBy(() -> validator.validate(html))
@@ -43,7 +43,7 @@ class VisitPhotoValidatorTest {
     }
 
     @Test
-    void rejectsFormatsTheClientsDoNotSend() {
+    void validate_gifOrRiffWaveContent_refuses() {
         byte[] gif = { 'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0 };
         byte[] riffWave = { 'R', 'I', 'F', 'F', 1, 2, 3, 4, 'W', 'A', 'V', 'E' };
 
@@ -52,14 +52,14 @@ class VisitPhotoValidatorTest {
     }
 
     @Test
-    void rejectsAnEmptyFile() {
+    void validate_emptyContent_refuses() {
         assertThatThrownBy(() -> validator.validate(new byte[0]))
                 .isInstanceOfSatisfying(VisitBusinessException.class,
                         e -> assertThat(e.getVisitErrorCode()).isEqualTo(VisitErrorCode.VISIT_PHOTO_INVALID_FILE_TYPE));
     }
 
     @Test
-    void acceptsUpToTenMegabytes_andRejectsAbove_with413() {
+    void validate_contentAboveTenMegabytes_refusesWith413() {
         byte[] atLimit = new byte[10 * 1024 * 1024];
         System.arraycopy(JPEG, 0, atLimit, 0, JPEG.length);
         byte[] aboveLimit = new byte[10 * 1024 * 1024 + 1];

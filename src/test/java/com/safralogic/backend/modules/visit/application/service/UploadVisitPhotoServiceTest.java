@@ -49,7 +49,7 @@ class UploadVisitPhotoServiceTest {
     }
 
     @Test
-    void should_save_the_uploaded_object_key_as_the_only_photo_of_an_empty_visit() {
+    void execute_visitWithoutPhotos_storesTheUploadedKeyAsTheOnlyPhoto() {
         Visit visit = Visit.builder().id(1L).photos(List.of()).build();
         when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -62,7 +62,7 @@ class UploadVisitPhotoServiceTest {
     }
 
     @Test
-    void should_append_the_new_key_after_the_photos_the_visit_already_has() {
+    void execute_visitWithPhotos_appendsTheNewKeyAtTheEnd() {
         Visit visit = Visit.builder().id(1L).photos(List.of("fotos/21-03-2026-1.jpg")).build();
         when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -76,14 +76,14 @@ class UploadVisitPhotoServiceTest {
     }
 
     @Test
-    void should_throw_VisitNotFoundException_when_not_found() {
+    void execute_unknownVisit_throwsVisitNotFound() {
         when(lockPort.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         assertThrows(VisitNotFoundException.class, () -> service.execute(99L, new byte[0], null));
     }
 
     @Test
-    void should_reject_a_file_that_is_not_an_image_even_declared_as_image_jpeg() {
+    void execute_contentThatIsNotAnImage_refusesWithoutUploadingOrSaving() {
         Visit visit = Visit.builder().id(1L).photos(List.of()).build();
         byte[] html = "<html></html>".getBytes(StandardCharsets.UTF_8);
         when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
@@ -95,7 +95,7 @@ class UploadVisitPhotoServiceTest {
     }
 
     @Test
-    void should_name_and_type_the_stored_object_by_the_detected_format_not_by_the_client() {
+    void execute_jpegContent_namesAndTypesTheObjectByTheDetectedFormat() {
         Visit visit = Visit.builder().id(1L).photos(List.of()).build();
         when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));

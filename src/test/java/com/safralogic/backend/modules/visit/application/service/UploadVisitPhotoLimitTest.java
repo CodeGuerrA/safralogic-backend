@@ -55,7 +55,7 @@ class UploadVisitPhotoLimitTest {
     }
 
     @Test
-    void visitWithTheLimitReached_refusesAnotherPhotoBeforeUploading() {
+    void execute_visitAtThePhotoLimit_refusesBeforeUploading() {
         stored = Visit.builder().id(9L).photos(photoKeys(LIMIT)).build();
 
         assertThatThrownBy(() -> service.execute(9L, JPEG, null))
@@ -69,7 +69,7 @@ class UploadVisitPhotoLimitTest {
     }
 
     @Test
-    void visitJustBelowTheLimit_stillAcceptsThePhoto() throws Exception {
+    void execute_visitJustBelowTheLimit_acceptsThePhoto() throws Exception {
         stored = Visit.builder().id(9L).photos(photoKeys(LIMIT - 1)).build();
 
         Visit result = service.execute(9L, JPEG, null);
@@ -79,7 +79,7 @@ class UploadVisitPhotoLimitTest {
     }
 
     @Test
-    void resendOfAPhotoTheVisitAlreadyHas_atTheLimit_returnsTheVisitInsteadOfFailing() {
+    void execute_resendOfAPhotoAtTheLimit_returnsTheVisitWithoutFailing() {
         UUID photoId = UUID.randomUUID();
         stored = Visit.builder().id(9L).photos(photoKeys(LIMIT - 1, "fotos-v9-" + photoId + ".jpg")).build();
 

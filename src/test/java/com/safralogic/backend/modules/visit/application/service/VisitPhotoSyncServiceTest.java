@@ -38,7 +38,7 @@ class VisitPhotoSyncServiceTest {
     }
 
     @Test
-    void keyThatWasNotInTheVisit_isIgnored() throws Exception {
+    void sync_keyThatWasNotInTheVisit_ignoresIt() throws Exception {
         Visit visit = visitWith("fotos/a.jpg");
 
         service.sync(visit, List.of("fotos/a.jpg", "fotos/de-outro-usuario.jpg"));
@@ -48,7 +48,7 @@ class VisitPhotoSyncServiceTest {
     }
 
     @Test
-    void sync_returnsTheRemovedKeys_keepsOrder_andDoesNotTouchTheStorage() throws Exception {
+    void sync_keysRemovedInTheEdit_returnsThemWithoutTouchingTheStorage() throws Exception {
         Visit visit = visitWith("fotos/a.jpg", "fotos/b.jpg", "fotos/c.jpg");
 
         List<String> removed = service.sync(visit, List.of("fotos/c.jpg", "fotos/a.jpg"));
@@ -59,7 +59,7 @@ class VisitPhotoSyncServiceTest {
     }
 
     @Test
-    void deleteFromStorage_deletesEachKey_andOneFailureDoesNotStopTheOthers() {
+    void deleteFromStorage_oneKeyFails_stillDeletesTheOthers() {
         org.mockito.Mockito.doThrow(new RuntimeException("storage fora")).when(storageDeletePort).delete("fotos/b.jpg");
 
         service.deleteFromStorage(List.of("fotos/b.jpg", "fotos/c.jpg"));

@@ -49,7 +49,7 @@ class VisitAccessGuardTest {
     }
 
     @Test
-    void visitOfTheOwnersField_isReturned() {
+    void requireOwned_visitOfTheOwnersField_returnsTheVisit() {
         Visit visit = visitWithPhotos(7L);
         when(findVisitService.execute(1L)).thenReturn(visit);
 
@@ -57,7 +57,7 @@ class VisitAccessGuardTest {
     }
 
     @Test
-    void visitOfAnotherUsersField_isNotFound() {
+    void requireOwned_visitOfAnotherUsersField_throwsNotFound() {
         when(findVisitService.execute(1L)).thenReturn(visitWithPhotos(7L));
         when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
 
@@ -65,7 +65,7 @@ class VisitAccessGuardTest {
     }
 
     @Test
-    void photoInAVisitOfTheUser_isAllowed() {
+    void requireOwnedPhoto_photoInAVisitOfTheUser_allows() {
         when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg"))
                 .thenReturn(List.of(visitWithPhotos(7L, "fotos/21-03-2026-a1.jpg")));
 
@@ -74,7 +74,7 @@ class VisitAccessGuardTest {
 
     /* A busca por texto pode trazer candidata parecida: só a chave exata conta. */
     @Test
-    void similarButDifferentKey_doesNotGrantAccess() {
+    void requireOwnedPhoto_similarButDifferentKey_throwsNotFound() {
         when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-1.jpg"))
                 .thenReturn(List.of(visitWithPhotos(7L, "x-fotos/21-03-2026-1.jpg")));
 
@@ -83,7 +83,7 @@ class VisitAccessGuardTest {
     }
 
     @Test
-    void photoOfAnotherUsersVisit_isNotFound() {
+    void requireOwnedPhoto_photoOfAnotherUsersVisit_throwsNotFound() {
         when(photoLookupPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg"))
                 .thenReturn(List.of(visitWithPhotos(7L, "fotos/21-03-2026-a1.jpg")));
         when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
@@ -93,7 +93,7 @@ class VisitAccessGuardTest {
     }
 
     @Test
-    void photoOfNoVisit_isNotFound() {
+    void requireOwnedPhoto_photoOfNoVisit_throwsNotFound() {
         when(photoLookupPort.findAllWithPhoto("fotos/qualquer.jpg")).thenReturn(List.of());
 
         assertThatThrownBy(() -> guard.requireOwnedPhoto("fotos/qualquer.jpg", "dono"))

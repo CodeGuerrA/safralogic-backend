@@ -64,14 +64,14 @@ class VisitControllerPhotoAccessTest {
     }
 
     @Test
-    void withoutLogin_isUnauthorized() throws Exception {
+    void getPhoto_withoutLogin_answersUnauthorized() throws Exception {
         mockMvc.perform(get(PHOTO)).andExpect(status().isUnauthorized());
 
         verify(facade, never()).getPhoto(any(), any());
     }
 
     @Test
-    void photoOfAnotherUsersVisit_isNotFound() throws Exception {
+    void getPhoto_photoOfAnotherUsersVisit_answersNotFound() throws Exception {
         when(facade.getPhoto("fotos-21-03-2026-a1.jpg", "outro")).thenThrow(new VisitNotFoundException(null));
 
         mockMvc.perform(get(PHOTO).with(jwt().jwt(builder -> builder.subject("outro"))))
@@ -79,7 +79,7 @@ class VisitControllerPhotoAccessTest {
     }
 
     @Test
-    void photoOfTheUsersVisit_isServed() throws Exception {
+    void getPhoto_photoOfTheUsersVisit_servesThePhoto() throws Exception {
         when(facade.getPhoto("fotos-21-03-2026-a1.jpg", "dono"))
                 .thenReturn(new ByteArrayInputStream(new byte[] { 1, 2, 3 }));
 
@@ -89,7 +89,7 @@ class VisitControllerPhotoAccessTest {
     }
 
     @Test
-    void storageFailure_isNotHiddenAsNotFound() throws Exception {
+    void getPhoto_storageFailure_isNotAnsweredAsNotFound() throws Exception {
         when(facade.getPhoto("fotos-21-03-2026-a1.jpg", "dono")).thenThrow(new VisitBusinessException(
                 VisitErrorCode.VISIT_READ_FAILED, "storage fora do ar", new RuntimeException("minio")));
 
@@ -98,7 +98,7 @@ class VisitControllerPhotoAccessTest {
     }
 
     @Test
-    void photoNotFound_answersNotFoundWithABody() throws Exception {
+    void getPhoto_photoNotInStorage_answersNotFoundWithABody() throws Exception {
         when(facade.getPhoto("fotos-21-03-2026-a1.jpg", "outro")).thenThrow(new VisitNotFoundException(null));
 
         mockMvc.perform(get(PHOTO).with(jwt().jwt(builder -> builder.subject("outro"))))

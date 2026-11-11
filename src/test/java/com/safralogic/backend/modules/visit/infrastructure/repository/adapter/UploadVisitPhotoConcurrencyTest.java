@@ -64,7 +64,7 @@ class UploadVisitPhotoConcurrencyTest {
     }
 
     @Test
-    void twoPhotosSentAtTheSameTime_bothStayOnTheVisit() throws Exception {
+    void execute_twoPhotosSentAtTheSameTime_keepsBothOnTheVisit() throws Exception {
         Visit visit = persistence.save(Visit.builder().fieldId(7L).cycleId(5L).title("Visita")
                 .date(LocalDate.of(2026, 3, 21)).startTime(LocalTime.NOON).userId("ana")
                 .status(VisitStatus.OPEN).build());
