@@ -35,7 +35,7 @@ class VisitPhotoSyncServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new VisitPhotoSyncService(storageDeletePort, objectMapper);
+        service = new VisitPhotoSyncService(storageDeletePort);
     }
 
     private Visit visitWith(String... keys) throws Exception {

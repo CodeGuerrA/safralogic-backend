@@ -13,7 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
@@ -39,8 +38,7 @@ class VisitAccessGuardTest {
 
     @BeforeEach
     void setUp() {
-        guard = new VisitAccessGuard(findVisitService, findPort, fieldModuleFacade, cycleModuleFacade,
-                new ObjectMapper());
+        guard = new VisitAccessGuard(findVisitService, findPort, fieldModuleFacade, cycleModuleFacade);
     }
 
     private static FarmNotFoundException notTheOwner() {

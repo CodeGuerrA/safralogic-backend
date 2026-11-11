@@ -1,6 +1,5 @@
 package com.safralogic.backend.modules.visit.application.service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -8,13 +7,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
 import com.safralogic.backend.modules.storage.domain.util.StorageFolder;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
+import com.safralogic.backend.modules.visit.application.util.VisitPhotoList;
 import com.safralogic.backend.modules.visit.application.validator.VisitPhotoValidator;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitPhotoFormat;
@@ -39,7 +37,6 @@ public class UploadVisitPhotoService {
     private final VisitFindPort findPort;
     private final VisitSavePort savePort;
     private final StorageUploadPort storageUploadPort;
-    private final ObjectMapper objectMapper;
     private final VisitPhotoValidator photoValidator;
 
     public Visit execute(Long visitId, MultipartFile file) {
@@ -62,10 +59,7 @@ public class UploadVisitPhotoService {
         VisitPhotoFormat format = photoValidator.validate(file);
 
         try {
-            String fotosJson = visit.getFotos() != null ? visit.getFotos() : "[]";
-            List<String> fotos = new ArrayList<>(
-                    objectMapper.readValue(fotosJson, new TypeReference<List<String>>() {
-                    }));
+            List<String> fotos = VisitPhotoList.stored(visit.getFotos());
 
             String objectKey = clientPhotoId == null
                     ? ObjectKeyUtils.generatePhoto(StorageFolder.PHOTOS, "foto." + format.getExtension())
@@ -81,7 +75,7 @@ public class UploadVisitPhotoService {
             storageUploadPort.upload(file.getBytes(), format.getMimeType(), objectKey);
 
             fotos.add(objectKey);
-            visit.addFoto(objectMapper.writeValueAsString(fotos));
+            visit.addFoto(VisitPhotoList.toJson(fotos));
         } catch (VisitBusinessException refusal) {
             throw refusal;
         } catch (Exception e) {

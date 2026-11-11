@@ -6,9 +6,8 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
+import com.safralogic.backend.modules.visit.application.util.VisitPhotoList;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.storage.domain.port.StorageDeletePort;
@@ -23,7 +22,6 @@ import lombok.extern.slf4j.Slf4j;
 public class VisitPhotoSyncService {
 
     private final StorageDeletePort storageDeletePort;
-    private final ObjectMapper objectMapper;
 
     /**
      * Ajusta a lista de fotos da visita (só remove ou reordena) e devolve as chaves removidas. Não
@@ -33,12 +31,7 @@ public class VisitPhotoSyncService {
      */
     public List<String> sync(Visit visit, List<String> remainingKeys) {
         try {
-            String currentJson = visit.getFotos() != null ? visit.getFotos() : "[]";
-            List<String> currentKeys = objectMapper.readValue(currentJson, new TypeReference<List<String>>() {});
-
-            List<String> normalizedCurrentKeys = currentKeys.stream()
-                    .map(ObjectKeyUtils::extractObjectKey)
-                    .toList();
+            List<String> normalizedCurrentKeys = VisitPhotoList.keys(visit.getFotos());
 
             // Só remove ou reordena o que a visita já tem: chave nova pela edição
             // deixaria "adotar" a foto de outro usuário e baixá-la (SEC-02).
@@ -53,7 +46,7 @@ public class VisitPhotoSyncService {
                     .filter(key -> !keptSet.contains(key))
                     .toList();
 
-            visit.addFoto(objectMapper.writeValueAsString(keptKeys));
+            visit.addFoto(VisitPhotoList.toJson(keptKeys));
 
             return removedKeys;
         } catch (Exception e) {
