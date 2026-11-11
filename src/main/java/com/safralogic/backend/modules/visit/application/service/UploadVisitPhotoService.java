@@ -29,6 +29,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class UploadVisitPhotoService {
 
+    /** Teto de fotos por visita: cada foto pode ter 10 MB (VisitPhotoValidator) e a lista vive numa coluna só. */
+    static final int MAX_PHOTOS_PER_VISIT = 10;
+
     private final VisitFindPort findPort;
     private final VisitSavePort savePort;
     private final StorageUploadPort storageUploadPort;
@@ -67,10 +70,16 @@ public class UploadVisitPhotoService {
                 log.info("Foto repetida (clientPhotoId): visitId={}, devolvendo a visita como está", visitId);
                 return visit;
             }
+            if (fotos.size() >= MAX_PHOTOS_PER_VISIT) {
+                throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_LIMIT_REACHED,
+                        "Visita com o limite de fotos: visitId=" + visitId);
+            }
             storageUploadPort.upload(file.getBytes(), format.getMimeType(), objectKey);
 
             fotos.add(objectKey);
             visit.addFoto(objectMapper.writeValueAsString(fotos));
+        } catch (VisitBusinessException refusal) {
+            throw refusal;
         } catch (Exception e) {
             throw new VisitBusinessException(VisitErrorCode.VISIT_PHOTO_UPLOAD_FAILED,
                     "Erro ao atualizar lista de fotos da visita", e);
