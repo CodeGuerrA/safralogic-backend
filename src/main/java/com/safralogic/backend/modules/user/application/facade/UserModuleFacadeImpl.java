@@ -37,7 +37,6 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
     private final UserPermanentPasswordService userPermanentPasswordService;
     private final UserRoleAssignmentService userRoleAssignmentService;
     private final UserRoleRemoverService userRoleRemoverService;
-    private final UserInitialPasswordService userInitialPasswordService;
     private final UserPasswordChangeService userPasswordChangeService;
 
     /**
@@ -118,14 +117,6 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
         log.debug(USER_ID_LOG, userId);
 
         userRoleRemoverService.removeRole(userId, role);
-    }
-
-    @Override
-    public void setInitialPassword(String username, String newPassword) {
-        log.info("Facade: Solicitacao de definicao de senha inicial recebida.");
-        log.debug("username={}", username);
-
-        userInitialPasswordService.setInitialPassword(username, newPassword);
     }
 
     @Override

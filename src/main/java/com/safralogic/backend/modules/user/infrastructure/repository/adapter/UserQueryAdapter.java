@@ -22,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
  * Isola o domínio de detalhes JPA — o domínio nunca conhece JPA diretamente.
  *
  * Implementa:
- * - UserFindPort: busca por keycloakId, email, username e listagem geral
+ * - UserFindPort: busca por keycloakId, email, username e login
  *
  * SEGURANÇA: Todas as queries são gerenciadas pelo JPA/Hibernate via
  * PreparedStatements.
@@ -67,19 +67,6 @@ public class UserQueryAdapter implements UserFindPort {
         } catch (DataAccessException e) {
             log.error("Erro ao buscar usuario por email: {}", e.getMessage(), e);
             throw new UserBusinessException(UserErrorCode.USER_READ_FAILED, "Erro ao buscar usuário por email", email, e);
-        }
-    }
-
-    @Override
-    public List<User> findAll() {
-        log.debug("Buscando todos os usuarios");
-        try {
-            return userRepository.findAll().stream()
-                    .map(mapper::toDomain)
-                    .toList();
-        } catch (DataAccessException e) {
-            log.error("Erro ao buscar todos os usuarios: {}", e.getMessage(), e);
-            throw new UserBusinessException(UserErrorCode.USER_READ_FAILED, "Erro ao buscar todos os usuários", null, e);
         }
     }
 

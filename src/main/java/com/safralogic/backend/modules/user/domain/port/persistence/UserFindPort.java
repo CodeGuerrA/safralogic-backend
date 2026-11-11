@@ -12,8 +12,6 @@ public interface UserFindPort {
 
     Optional<User> findByIdIncludingInactive(String keycloakId);
 
-    List<User> findAll();
-
     List<String> findUsernamesByBaseUsername(String baseUsername);
 
     /** Resolve o keycloakId pelo login digitado (usuário ou e-mail, sem diferenciar maiúsculas). */
