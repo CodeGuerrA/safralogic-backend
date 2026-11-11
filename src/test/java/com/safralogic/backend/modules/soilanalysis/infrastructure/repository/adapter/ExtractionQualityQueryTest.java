@@ -8,12 +8,12 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import com.safralogic.backend.modules.sync.application.facade.SyncDeletionRecorder;
+import com.safralogic.backend.shared.pagination.PageQuery;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.TestPropertySource;
 
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -98,8 +98,8 @@ class ExtractionQualityQueryTest {
         layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(ligado).rowIndex(0).fieldId(2L).build());
         layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(outro).rowIndex(0).fieldId(3L).build());
 
-        assertThat(adapter.listByCycleOrLinkedField(20L, 2L, PageRequest.of(0, 10))
-                .map(SoilAnalysis::getId).getContent())
+        assertThat(adapter.listByCycleOrLinkedField(20L, 2L, PageQuery.of(0, 10))
+                .map(SoilAnalysis::getId).content())
                 .containsExactlyInAnyOrder(doCiclo, ligado);
     }
 }

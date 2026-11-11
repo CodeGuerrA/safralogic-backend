@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.dao.DataAccessException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -24,6 +23,9 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.Operat
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationAIMapper;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationDetailsMapper;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -110,10 +112,11 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Operation> listByUserId(String userId, Pageable pageable) {
+    public PageResult<Operation> listByUserId(String userId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando operacoes do usuario paginadas: userId={}, page={}", userId, pageable.getPageNumber());
         try {
-            return repository.findAllByUserId(userId, pageable).map(mapper::toDomain);
+            return SpringPages.toResult(repository.findAllByUserId(userId, pageable).map(mapper::toDomain));
         } catch (DataAccessException e) {
             log.error("Erro na listagem paginada de operacoes por usuario: userId={}, erro={}", userId, e.getMessage(),
                     e);
@@ -124,10 +127,11 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Operation> listByCycleId(Long cycleId, Pageable pageable) {
+    public PageResult<Operation> listByCycleId(Long cycleId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando operacoes do ciclo: cycleId={}", cycleId);
         try {
-            return repository.findByCycleId(cycleId, pageable).map(mapper::toDomain);
+            return SpringPages.toResult(repository.findByCycleId(cycleId, pageable).map(mapper::toDomain));
         } catch (DataAccessException e) {
             log.error("Erro ao listar operacoes do ciclo: cycleId={}, erro={}", cycleId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,

@@ -21,6 +21,8 @@ import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisListPort;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 @ExtendWith(MockitoExtension.class)
 class ListSoilAnalysesServiceTest {
@@ -45,10 +47,13 @@ class ListSoilAnalysesServiceTest {
 
     @Test
     void should_listByCycleOrLinkedField_when_fieldHasAnActiveCycle() {
-        Page<SoilAnalysis> page = new PageImpl<>(List.of(SoilAnalysis.builder().id(1L).build()));
+        PageResult<SoilAnalysis> page = new PageResult<>(List.of(SoilAnalysis.builder().id(1L).build()), 1);
         when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
-        when(listPort.listByCycleOrLinkedField(10L, 5L, pageable)).thenReturn(page);
+        when(listPort.listByCycleOrLinkedField(10L, 5L, PageQuery.of(0, 20))).thenReturn(page);
 
-        assertThat(service.execute(5L, pageable)).isSameAs(page);
+        Page<SoilAnalysis> result = service.execute(5L, pageable);
+
+        assertThat(result.getContent()).isEqualTo(page.content());
+        assertThat(result.getTotalElements()).isEqualTo(1);
     }
 }

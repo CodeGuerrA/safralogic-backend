@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +20,7 @@ public class ListOperationsByCycleService {
 
     public Page<Operation> execute(Long cycleId, Pageable pageable) {
         log.debug("Listando operações por ciclo: cycleId={}", cycleId);
-        return listPort.listByCycleId(cycleId, pageable);
+        return SpringPages.toPage(
+                listPort.listByCycleId(cycleId, SpringPages.toQuery(pageable)), pageable);
     }
 }

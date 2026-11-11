@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerListPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +33,8 @@ public class ListProducerService {
         log.info("Listando produtores para o userId={}: page={}, size={}", userId, pageable.getPageNumber(),
                 pageable.getPageSize());
 
-        Page<Producer> producers = listPort.findAll(userId, pageable);
+        Page<Producer> producers = SpringPages.toPage(
+                listPort.findAll(userId, SpringPages.toQuery(pageable)), pageable);
 
         log.info("Produtores listados: total={}", producers.getTotalElements());
         return producers;

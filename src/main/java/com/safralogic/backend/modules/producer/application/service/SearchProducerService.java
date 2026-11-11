@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSearchPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +28,8 @@ public class SearchProducerService {
         log.info("Buscando produtores para o userId={}: query='{}', page={}, size={}", userId, query,
                 pageable.getPageNumber(), pageable.getPageSize());
 
-        Page<Producer> result = searchPort.search(userId, query, pageable);
+        Page<Producer> result = SpringPages.toPage(
+                searchPort.search(userId, query, SpringPages.toQuery(pageable)), pageable);
 
         log.info("Busca concluída: query='{}', total={}", query, result.getTotalElements());
         return result;

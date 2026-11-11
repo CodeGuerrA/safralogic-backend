@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.dao.DataAccessException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +18,9 @@ import com.safralogic.backend.modules.farm.domain.port.FarmListPort;
 import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmDetailsMapper;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -112,16 +114,18 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
      * Lista todas as fazendas ativas de um produtor com paginação.
      */
     @Override
-    public Page<Farm> listAll(Long producerId, String userId, Pageable pageable) {
+    public PageResult<Farm> listAll(Long producerId, String userId, PageQuery pageQuery) {
+        Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando fazendas: producerId={}, userId={}, page={}, size={}",
                 producerId, userId, pageable.getPageNumber(), pageable.getPageSize());
         try {
             // Se o producerId for enviado, filtra por Produtor + Usuário
             if (producerId != null) {
-                return farmRepository.findAllByProducerIdAndUserId(producerId, userId, pageable).map(mapper::toDomain);
+                return SpringPages.toResult(
+                        farmRepository.findAllByProducerIdAndUserId(producerId, userId, pageable).map(mapper::toDomain));
             }
             // Se o producerId for nulo, busca todas as fazendas do usuario.
-            return farmRepository.findAllByUserId(userId, pageable).map(mapper::toDomain);
+            return SpringPages.toResult(farmRepository.findAllByUserId(userId, pageable).map(mapper::toDomain));
         } catch (DataAccessException e) {
             log.error("Erro ao listar fazendas: producerId={}, userId={}, erro={}", producerId, userId, e.getMessage(),
                     e);

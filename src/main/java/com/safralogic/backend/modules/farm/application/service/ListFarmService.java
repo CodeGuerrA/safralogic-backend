@@ -9,6 +9,7 @@ import com.safralogic.backend.modules.farm.domain.port.FarmListPort;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
 import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +48,8 @@ public class ListFarmService {
                                                         "Produtor não encontrado", producerId));
                 }
 
-                Page<Farm> farms = listPort.listAll(producerId, userId, pageable);
+                Page<Farm> farms = SpringPages.toPage(
+                                listPort.listAll(producerId, userId, SpringPages.toQuery(pageable)), pageable);
 
                 log.debug("Fazendas listadas: total={}", farms.getTotalElements());
                 return farms;

@@ -21,6 +21,8 @@ import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitListPort;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 @ExtendWith(MockitoExtension.class)
 class ListVisitsServiceTest {
@@ -37,10 +39,10 @@ class ListVisitsServiceTest {
     void should_return_visits_of_active_cycle() {
         Pageable pageable = PageRequest.of(0, 20);
         Cycle activeCycle = Cycle.builder().id(10L).fieldId(5L).build();
-        Page<Visit> page = new PageImpl<>(List.of(Visit.builder().id(1L).fieldId(5L).cycleId(10L).build()));
+        PageResult<Visit> page = new PageResult<>(List.of(Visit.builder().id(1L).fieldId(5L).cycleId(10L).build()), 1);
 
         when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.of(activeCycle));
-        when(listPort.findAllByCycleId(10L, pageable)).thenReturn(page);
+        when(listPort.findAllByCycleId(10L, PageQuery.of(0, 20))).thenReturn(page);
 
         Page<Visit> result = service.execute(5L, pageable);
 

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitListPort;
+import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ public class ListOwnerVisitsService {
 
     public Page<Visit> execute(String userId, Long fieldId, LocalDate from, LocalDate to, Pageable pageable) {
         log.debug("Listando visitas do usuário: fieldId={}, from={}, to={}", fieldId, from, to);
-        return listPort.findAllByOwner(userId, fieldId, from, to, pageable);
+        return SpringPages.toPage(
+                listPort.findAllByOwner(userId, fieldId, from, to, SpringPages.toQuery(pageable)), pageable);
     }
 }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 import jakarta.persistence.EntityManager;
 
@@ -16,9 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapperImpl;
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
@@ -31,6 +29,9 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepos
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitDiagnosticItemPersistenceMapperImpl;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapperImpl;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.shared.pagination.SortOrder;
 
 /**
  * Lista geral de visitas do dono (para o app): escopo pelo dono da fazenda, filtros opcionais por
@@ -41,7 +42,8 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.Vis
         VisitDiagnosticItemPersistenceMapperImpl.class, AgriculturalLibraryPersistenceMapperImpl.class })
 class VisitQueryAdapterOwnerListTest {
 
-    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "date", "startTime", "id");
+    private static final List<SortOrder> NEWEST_FIRST = List.of(SortOrder.desc("date"), SortOrder.desc("startTime"),
+            SortOrder.desc("id"));
 
     @Autowired private VisitQueryAdapter adapter;
     @Autowired private VisitRepository repository;
@@ -79,8 +81,8 @@ class VisitQueryAdapterOwnerListTest {
                 .status(VisitStatus.OPEN).build());
     }
 
-    private PageRequest page(int number, int size) {
-        return PageRequest.of(number, size, NEWEST_FIRST);
+    private PageQuery page(int number, int size) {
+        return new PageQuery(number, size, NEWEST_FIRST);
     }
 
     @Test
@@ -89,10 +91,10 @@ class VisitQueryAdapterOwnerListTest {
         visit(anaField2, LocalDate.of(2026, 3, 3));
         visit(brunoField, LocalDate.of(2026, 3, 2));
 
-        Page<Visit> result = adapter.findAllByOwner("ana", null, null, null, page(0, 20));
+        PageResult<Visit> result = adapter.findAllByOwner("ana", null, null, null, page(0, 20));
 
-        assertThat(result.getTotalElements()).isEqualTo(2);
-        assertThat(result.getContent()).extracting(Visit::getDate)
+        assertThat(result.totalElements()).isEqualTo(2);
+        assertThat(result.content()).extracting(Visit::getDate)
                 .containsExactly(LocalDate.of(2026, 3, 3), LocalDate.of(2026, 3, 1));
     }
 
@@ -103,23 +105,23 @@ class VisitQueryAdapterOwnerListTest {
         visit(anaField1, LocalDate.of(2026, 3, 20));
         visit(anaField2, LocalDate.of(2026, 3, 10));
 
-        Page<Visit> byField = adapter.findAllByOwner("ana", anaField2.getId(), null, null, page(0, 20));
-        Page<Visit> byPeriod = adapter.findAllByOwner("ana", anaField1.getId(),
+        PageResult<Visit> byField = adapter.findAllByOwner("ana", anaField2.getId(), null, null, page(0, 20));
+        PageResult<Visit> byPeriod = adapter.findAllByOwner("ana", anaField1.getId(),
                 LocalDate.of(2026, 3, 10), LocalDate.of(2026, 3, 20), page(0, 20));
-        Page<Visit> onlyFrom = adapter.findAllByOwner("ana", null, LocalDate.of(2026, 3, 11), null, page(0, 20));
-        Page<Visit> onlyTo = adapter.findAllByOwner("ana", null, null, LocalDate.of(2026, 3, 1), page(0, 20));
+        PageResult<Visit> onlyFrom = adapter.findAllByOwner("ana", null, LocalDate.of(2026, 3, 11), null, page(0, 20));
+        PageResult<Visit> onlyTo = adapter.findAllByOwner("ana", null, null, LocalDate.of(2026, 3, 1), page(0, 20));
 
-        assertThat(byField.getTotalElements()).isEqualTo(1);
-        assertThat(byPeriod.getTotalElements()).isEqualTo(2);
-        assertThat(onlyFrom.getTotalElements()).isEqualTo(1);
-        assertThat(onlyTo.getTotalElements()).isEqualTo(1);
+        assertThat(byField.totalElements()).isEqualTo(1);
+        assertThat(byPeriod.totalElements()).isEqualTo(2);
+        assertThat(onlyFrom.totalElements()).isEqualTo(1);
+        assertThat(onlyTo.totalElements()).isEqualTo(1);
     }
 
     @Test
     void anotherUsersFieldFilter_returnsNothing() {
         visit(brunoField, LocalDate.of(2026, 3, 1));
 
-        assertThat(adapter.findAllByOwner("ana", brunoField.getId(), null, null, page(0, 20)).getTotalElements())
+        assertThat(adapter.findAllByOwner("ana", brunoField.getId(), null, null, page(0, 20)).totalElements())
                 .isZero();
     }
 
@@ -132,10 +134,10 @@ class VisitQueryAdapterOwnerListTest {
         Statistics statistics = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
         statistics.clear();
 
-        Page<Visit> first = adapter.findAllByOwner("ana", null, null, null, page(0, 20));
+        PageResult<Visit> first = adapter.findAllByOwner("ana", null, null, null, page(0, 20));
 
-        assertThat(first.getTotalElements()).isEqualTo(25);
-        assertThat(first.getContent()).hasSize(20);
+        assertThat(first.totalElements()).isEqualTo(25);
+        assertThat(first.content()).hasSize(20);
         // página + contagem + itens diagnósticos em lote: constante, não 20 + 2.
         assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(3);
     }

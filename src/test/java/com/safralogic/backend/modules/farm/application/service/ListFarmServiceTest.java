@@ -25,6 +25,8 @@ import com.safralogic.backend.modules.producer.application.exception.ProducerNot
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
+import com.safralogic.backend.shared.pagination.PageQuery;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 /**
  * Testes unitários para {@link ListFarmService}.
@@ -49,10 +51,10 @@ class ListFarmServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
         Producer producer = ProducerFixture.validProducerWithId();
         Farm farm = FarmFixture.validFarmWithId();
-        Page<Farm> expectedPage = new PageImpl<>(List.of(farm));
+        PageResult<Farm> expectedPage = new PageResult<>(List.of(farm), 1);
 
         when(producerFindPort.findById(producerId, "user-test")).thenReturn(Optional.of(producer));
-        when(listPort.listAll(producerId, "user-test", pageable)).thenReturn(expectedPage);
+        when(listPort.listAll(producerId, "user-test", PageQuery.of(0, 10))).thenReturn(expectedPage);
 
         // Act
         Page<Farm> result = listFarmService.execute(producerId, "user-test", pageable);
@@ -61,7 +63,7 @@ class ListFarmServiceTest {
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
         verify(producerFindPort, times(1)).findById(producerId, "user-test");
-        verify(listPort, times(1)).listAll(producerId, "user-test", pageable);
+        verify(listPort, times(1)).listAll(producerId, "user-test", PageQuery.of(0, 10));
     }
 
     @Test
