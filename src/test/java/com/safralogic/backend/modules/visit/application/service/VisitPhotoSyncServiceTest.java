@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.visit.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,11 +13,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.storage.domain.port.StorageDeletePort;
-import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
-import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 
 /**
  * Editar a visita só remove ou reordena as fotos que ela já tem. Aceitar chave
@@ -30,7 +26,6 @@ class VisitPhotoSyncServiceTest {
 
     @Mock private StorageDeletePort storageDeletePort;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
     private VisitPhotoSyncService service;
 
     @BeforeEach
@@ -38,12 +33,8 @@ class VisitPhotoSyncServiceTest {
         service = new VisitPhotoSyncService(storageDeletePort);
     }
 
-    private Visit visitWith(String... keys) throws Exception {
-        return Visit.builder().id(1L).photos(objectMapper.writeValueAsString(List.of(keys))).build();
-    }
-
-    private List<String> photosOf(Visit visit) throws Exception {
-        return List.of(objectMapper.readValue(visit.getPhotos(), String[].class));
+    private Visit visitWith(String... keys) {
+        return Visit.builder().id(1L).photos(List.of(keys)).build();
     }
 
     @Test
@@ -52,7 +43,7 @@ class VisitPhotoSyncServiceTest {
 
         service.sync(visit, List.of("fotos/a.jpg", "fotos/de-outro-usuario.jpg"));
 
-        assertThat(photosOf(visit)).containsExactly("fotos/a.jpg");
+        assertThat(visit.getPhotos()).containsExactly("fotos/a.jpg");
         verify(storageDeletePort, never()).delete(anyString());
     }
 
@@ -62,7 +53,7 @@ class VisitPhotoSyncServiceTest {
 
         List<String> removed = service.sync(visit, List.of("fotos/c.jpg", "fotos/a.jpg"));
 
-        assertThat(photosOf(visit)).containsExactly("fotos/c.jpg", "fotos/a.jpg");
+        assertThat(visit.getPhotos()).containsExactly("fotos/c.jpg", "fotos/a.jpg");
         assertThat(removed).containsExactly("fotos/b.jpg");
         verify(storageDeletePort, never()).delete(anyString());
     }
@@ -75,15 +66,5 @@ class VisitPhotoSyncServiceTest {
 
         verify(storageDeletePort).delete("fotos/b.jpg");
         verify(storageDeletePort).delete("fotos/c.jpg");
-    }
-
-    @Test
-    void unreadablePhotoList_failsInsteadOfAnsweringOkWithoutRemovingAnything() {
-        Visit visit = Visit.builder().id(1L).photos("isto-nao-e-json").build();
-
-        assertThatThrownBy(() -> service.sync(visit, List.of("fotos/a.jpg")))
-                .isInstanceOfSatisfying(VisitBusinessException.class,
-                        e -> assertThat(e.getVisitErrorCode()).isEqualTo(VisitErrorCode.VISIT_UPDATE_FAILED));
-        assertThat(visit.getPhotos()).isEqualTo("isto-nao-e-json");
     }
 }

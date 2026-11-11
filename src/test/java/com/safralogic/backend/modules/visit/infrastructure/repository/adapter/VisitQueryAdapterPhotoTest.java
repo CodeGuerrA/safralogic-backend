@@ -51,9 +51,12 @@ class VisitQueryAdapterPhotoTest {
         Long legacy = visitWithPhotos("[\"http://minio:9000/safralogic/fotos/21-03-2026-1.jpg\"]");
         visitWithPhotos("[\"fotos/21-03-2026-11.jpg\"]");
 
-        List<Long> found = adapter.findAllWithPhoto("fotos/21-03-2026-1.jpg").stream().map(Visit::getId).toList();
+        List<Visit> found = adapter.findAllWithPhoto("fotos/21-03-2026-1.jpg");
 
-        assertThat(found).containsExactlyInAnyOrder(current, legacy);
+        assertThat(found).extracting(Visit::getId).containsExactlyInAnyOrder(current, legacy);
+        // A visita chega ao domínio só com a chave: da URL inteira fica o último trecho (ObjectKeyUtils).
+        assertThat(found).filteredOn(visit -> visit.getId().equals(legacy)).singleElement()
+                .satisfies(visit -> assertThat(visit.getPhotos()).containsExactly("21-03-2026-1.jpg"));
     }
 
     @Test

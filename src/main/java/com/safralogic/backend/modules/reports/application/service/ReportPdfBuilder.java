@@ -20,8 +20,6 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
@@ -50,7 +48,6 @@ public class ReportPdfBuilder {
     private static final DateTimeFormatter GENERATED_AT_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final StorageReadPort storageReadPort;
-    private final ObjectMapper objectMapper;
     private final Clock clock;
 
     /** Um evento da linha do tempo da safra: visita ou manejo, na mesma régua. */
@@ -95,7 +92,7 @@ public class ReportPdfBuilder {
     public byte[] buildAiReport(GenerateReportDomainRequest request, ReportData data, AiReportResponseDTO aiData)
             throws IOException {
         Set<String> ownedPhotoKeys = data.visits().stream()
-                .flatMap(visit -> parsePhotoKeys(visit).stream())
+                .flatMap(visit -> visit.getPhotos().stream())
                 .collect(Collectors.toSet());
 
         try (PDDocument document = new PDDocument();
@@ -203,7 +200,7 @@ public class ReportPdfBuilder {
      */
     private void writeVisitPhotos(PDDocument document, PdfPageWriter pw, Visit visit, PDType0Font regular)
             throws IOException {
-        List<String> objectKeys = parsePhotoKeys(visit);
+        List<String> objectKeys = visit.getPhotos();
 
         if (objectKeys.isEmpty()) {
             pw.writeLine("Fotos: nenhuma registrada.", 10, regular);
@@ -227,20 +224,6 @@ public class ReportPdfBuilder {
         } catch (Exception e) {
             log.warn("Não foi possível embutir foto no relatório: objectKey={}, erro={}",
                     objectKey, e.getMessage());
-        }
-    }
-
-    private List<String> parsePhotoKeys(Visit visit) {
-        String json = visit.getPhotos();
-        if (json == null || json.isBlank()) {
-            return List.of();
-        }
-        try {
-            return objectMapper.readValue(json, new TypeReference<List<String>>() {
-            });
-        } catch (Exception e) {
-            log.warn("Campo fotos da visita {} não é um array JSON válido: {}", visit.getId(), e.getMessage());
-            return List.of();
         }
     }
 

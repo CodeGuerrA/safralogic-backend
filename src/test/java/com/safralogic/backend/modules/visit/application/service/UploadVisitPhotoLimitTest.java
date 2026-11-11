@@ -11,8 +11,8 @@ import static org.mockito.Mockito.when;
 
 import java.util.Arrays;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.validator.VisitPhotoValidator;
@@ -49,12 +48,11 @@ class UploadVisitPhotoLimitTest {
         when(savePort.save(any())).thenAnswer(inv -> stored = inv.getArgument(0));
     }
 
-    private static String photosJson(int count, String... extraKeys) {
+    private static List<String> photoKeys(int count, String... extraKeys) {
         return Stream.concat(
                 IntStream.range(0, count).mapToObj(i -> "fotos-old-" + i + ".jpg"),
                 Arrays.stream(extraKeys))
-                .map(key -> "\"" + key + "\"")
-                .collect(Collectors.joining(",", "[", "]"));
+                .toList();
     }
 
     private MockMultipartFile file() {
@@ -63,7 +61,7 @@ class UploadVisitPhotoLimitTest {
 
     @Test
     void visitWithTheLimitReached_refusesAnotherPhotoBeforeUploading() {
-        stored = Visit.builder().id(9L).photos(photosJson(LIMIT)).build();
+        stored = Visit.builder().id(9L).photos(photoKeys(LIMIT)).build();
 
         assertThatThrownBy(() -> service.execute(9L, file()))
                 .isInstanceOfSatisfying(VisitBusinessException.class, e -> {
@@ -77,18 +75,18 @@ class UploadVisitPhotoLimitTest {
 
     @Test
     void visitJustBelowTheLimit_stillAcceptsThePhoto() throws Exception {
-        stored = Visit.builder().id(9L).photos(photosJson(LIMIT - 1)).build();
+        stored = Visit.builder().id(9L).photos(photoKeys(LIMIT - 1)).build();
 
         Visit result = service.execute(9L, file());
 
-        assertThat(new ObjectMapper().readValue(result.getPhotos(), String[].class)).hasSize(LIMIT);
+        assertThat(result.getPhotos()).hasSize(LIMIT);
         verify(storage).upload(any(byte[].class), anyString(), anyString());
     }
 
     @Test
     void resendOfAPhotoTheVisitAlreadyHas_atTheLimit_returnsTheVisitInsteadOfFailing() {
         UUID photoId = UUID.randomUUID();
-        stored = Visit.builder().id(9L).photos(photosJson(LIMIT - 1, "fotos-v9-" + photoId + ".jpg")).build();
+        stored = Visit.builder().id(9L).photos(photoKeys(LIMIT - 1, "fotos-v9-" + photoId + ".jpg")).build();
 
         Visit result = service.execute(9L, file(), photoId);
 

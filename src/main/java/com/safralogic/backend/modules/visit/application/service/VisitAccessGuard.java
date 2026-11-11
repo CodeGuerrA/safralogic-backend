@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
-import com.safralogic.backend.modules.visit.application.util.VisitPhotoList;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
@@ -49,7 +48,7 @@ public class VisitAccessGuard {
      */
     public void requireOwnedPhoto(String objectKey, String userId) {
         boolean owned = findPort.findAllWithPhoto(objectKey).stream()
-                .filter(visit -> VisitPhotoList.keysOrEmpty(visit.getPhotos()).contains(objectKey))
+                .filter(visit -> visit.getPhotos().contains(objectKey))
                 .anyMatch(visit -> ownsField(visit.getFieldId(), userId));
         if (!owned) {
             throw new VisitNotFoundException(null);

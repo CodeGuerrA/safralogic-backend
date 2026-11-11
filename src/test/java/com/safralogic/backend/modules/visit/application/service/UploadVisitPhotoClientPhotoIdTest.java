@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,7 +16,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.visit.application.validator.VisitPhotoValidator;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
@@ -24,7 +24,7 @@ import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 /**
  * clientPhotoId: o reenvio da mesma foto não a duplica na visita (risco da §2.3, item 8). Usa o
- * ObjectMapper real, porque o que importa é o conteúdo final da lista de fotos.
+ * Lista real, porque o que importa é o conteúdo final da lista de fotos.
  */
 class UploadVisitPhotoClientPhotoIdTest {
 
@@ -39,7 +39,7 @@ class UploadVisitPhotoClientPhotoIdTest {
     @BeforeEach
     void setUp() {
         service = new UploadVisitPhotoService(findPort, savePort, storage, new VisitPhotoValidator());
-        stored = Visit.builder().id(9L).photos("[]").build();
+        stored = Visit.builder().id(9L).photos(List.of()).build();
         when(findPort.findByIdForUpdate(9L)).thenAnswer(inv -> Optional.of(stored));
         when(savePort.save(any())).thenAnswer(inv -> stored = inv.getArgument(0));
     }
@@ -55,7 +55,7 @@ class UploadVisitPhotoClientPhotoIdTest {
         service.execute(9L, file(), photoId);
         Visit second = service.execute(9L, file(), photoId);
 
-        assertThat(new ObjectMapper().readValue(second.getPhotos(), String[].class)).hasSize(1);
+        assertThat(second.getPhotos()).hasSize(1);
         verify(storage, times(1)).upload(any(byte[].class), anyString(), anyString());
     }
 
@@ -66,8 +66,7 @@ class UploadVisitPhotoClientPhotoIdTest {
 
         Visit result = service.execute(9L, file(), photoId);
 
-        assertThat(result.getPhotos()).contains(photoId.toString());
-        assertThat(new ObjectMapper().readValue(result.getPhotos(), String[].class)).hasSize(2);
+        assertThat(result.getPhotos()).hasSize(2).anyMatch(key -> key.contains(photoId.toString()));
     }
 
     @Test
@@ -76,7 +75,7 @@ class UploadVisitPhotoClientPhotoIdTest {
 
         Visit result = service.execute(9L, file(), photoId);
 
-        assertThat(result.getPhotos()).contains("v9-" + photoId);
+        assertThat(result.getPhotos()).singleElement().asString().contains("v9-" + photoId);
     }
 
     @Test
@@ -84,7 +83,7 @@ class UploadVisitPhotoClientPhotoIdTest {
         service.execute(9L, file(), null);
         Visit second = service.execute(9L, file(), null);
 
-        assertThat(new ObjectMapper().readValue(second.getPhotos(), String[].class)).hasSize(2);
+        assertThat(second.getPhotos()).hasSize(2);
         verify(storage, times(2)).upload(any(byte[].class), anyString(), anyString());
     }
 }

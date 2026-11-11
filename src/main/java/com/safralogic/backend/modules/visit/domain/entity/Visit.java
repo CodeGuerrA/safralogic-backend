@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -38,7 +39,8 @@ public class Visit {
     private String activities;
     private String nextSteps;
 
-    private String photos;
+    /** Chaves de objeto das fotos, na ordem de exibição; o formato da coluna é assunto da persistência. */
+    private List<String> photos;
     private String userId;
 
     /** Identificador de envio do cliente (idempotência da criação); null no cliente web. */
@@ -81,8 +83,13 @@ public class Visit {
         this.updatedAt = nowDateTime();
     }
 
-    public void replacePhotos(String photosJson) {
-        this.photos = photosJson;
+    /** Nunca nulo: visita sem foto devolve lista vazia. */
+    public List<String> getPhotos() {
+        return photos == null ? List.of() : photos;
+    }
+
+    public void replacePhotos(List<String> photoKeys) {
+        this.photos = List.copyOf(photoKeys);
     }
 
     public boolean isFromField(Long fieldId) {

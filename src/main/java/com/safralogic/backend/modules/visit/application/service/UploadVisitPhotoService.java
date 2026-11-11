@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.application.service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,7 +13,6 @@ import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
 import com.safralogic.backend.modules.storage.domain.util.StorageFolder;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
-import com.safralogic.backend.modules.visit.application.util.VisitPhotoList;
 import com.safralogic.backend.modules.visit.application.validator.VisitPhotoValidator;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitPhotoFormat;
@@ -59,7 +59,7 @@ public class UploadVisitPhotoService {
         VisitPhotoFormat format = photoValidator.validate(file);
 
         try {
-            List<String> photos = VisitPhotoList.stored(visit.getPhotos());
+            List<String> photos = new ArrayList<>(visit.getPhotos());
 
             String objectKey = clientPhotoId == null
                     ? ObjectKeyUtils.generatePhoto(StorageFolder.PHOTOS, "foto." + format.getExtension())
@@ -75,7 +75,7 @@ public class UploadVisitPhotoService {
             storageUploadPort.upload(file.getBytes(), format.getMimeType(), objectKey);
 
             photos.add(objectKey);
-            visit.replacePhotos(VisitPhotoList.toJson(photos));
+            visit.replacePhotos(photos);
         } catch (VisitBusinessException refusal) {
             throw refusal;
         } catch (Exception e) {

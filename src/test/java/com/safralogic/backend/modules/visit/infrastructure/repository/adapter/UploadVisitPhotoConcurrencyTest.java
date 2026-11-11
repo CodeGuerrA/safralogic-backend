@@ -73,8 +73,7 @@ class UploadVisitPhotoConcurrencyTest {
         SyncTestSupport.sendConcurrently(2, () -> service.execute(visit.getId(),
                 new MockMultipartFile("file", "foto.jpg", "image/jpeg", JPEG)));
 
-        List<String> photos = List.of(objectMapper.readValue(
-                query.findById(visit.getId()).orElseThrow().getPhotos(), String[].class));
+        List<String> photos = query.findById(visit.getId()).orElseThrow().getPhotos();
         assertThat(photos).hasSize(2).doesNotHaveDuplicates();
     }
 }

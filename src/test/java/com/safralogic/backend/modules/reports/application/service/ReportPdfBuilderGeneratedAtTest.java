@@ -12,7 +12,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
@@ -31,8 +30,7 @@ class ReportPdfBuilderGeneratedAtTest {
     private static final Clock BRASILIA_AT_22H = Clock.fixed(Instant.parse("2026-11-10T01:00:00Z"),
             BrazilDateTime.ZONE);
 
-    private final ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), new ObjectMapper(),
-            BRASILIA_AT_22H);
+    private final ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), BRASILIA_AT_22H);
 
     private final GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(10L))
             .type(ReportType.VISIT).build();

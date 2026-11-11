@@ -19,7 +19,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
@@ -53,7 +52,7 @@ class ReportPdfBuilderAiImagesTest {
     private final StorageReadPort storage = mock(StorageReadPort.class);
     private final ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, cycleFacade,
             mock(ProducerModuleFacade.class), visitFacade, operationFacade);
-    private final ReportPdfBuilder builder = new ReportPdfBuilder(storage, new ObjectMapper(), Clock.systemUTC());
+    private final ReportPdfBuilder builder = new ReportPdfBuilder(storage, Clock.systemUTC());
 
     @BeforeEach
     void ownedData() throws Exception {
@@ -64,7 +63,7 @@ class ReportPdfBuilderAiImagesTest {
         when(cycleFacade.findById(5L, USER))
                 .thenReturn(Cycle.builder().id(5L).fieldId(10L).name("Safra 25/26").culture("Soja").build());
         when(visitFacade.listByCycle(eq(5L), any(), eq(USER))).thenReturn(new PageImpl<>(List.of(
-                Visit.builder().id(1L).fieldId(10L).photos("[\"" + OWN_KEY + "\"]").build())));
+                Visit.builder().id(1L).fieldId(10L).photos(List.of(OWN_KEY)).build())));
         when(operationFacade.listByCycle(eq(5L), any(), eq(USER))).thenReturn(new PageImpl<>(List.of()));
         when(storage.getObject(OWN_KEY)).thenAnswer(call -> new ByteArrayInputStream(tinyPng()));
     }

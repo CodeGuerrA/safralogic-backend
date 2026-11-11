@@ -20,7 +20,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
@@ -50,7 +49,7 @@ class ReportPdfBuilderAiHonorsRequestTest {
     private final OperationModuleFacade operationFacade = mock(OperationModuleFacade.class);
     private final ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, cycleFacade,
             mock(ProducerModuleFacade.class), visitFacade, operationFacade);
-    private final ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), new ObjectMapper(), Clock.systemUTC());
+    private final ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), Clock.systemUTC());
 
     @BeforeEach
     void ownedData() {

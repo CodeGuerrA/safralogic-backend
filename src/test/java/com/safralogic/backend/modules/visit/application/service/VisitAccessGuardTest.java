@@ -17,7 +17,6 @@ import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
-import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
@@ -45,13 +44,13 @@ class VisitAccessGuardTest {
         return new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 3L);
     }
 
-    private static Visit visitWithPhotos(long fieldId, String photosJson) {
-        return Visit.builder().id(1L).fieldId(fieldId).photos(photosJson).build();
+    private static Visit visitWithPhotos(long fieldId, String... photoKeys) {
+        return Visit.builder().id(1L).fieldId(fieldId).photos(List.of(photoKeys)).build();
     }
 
     @Test
     void visitOfTheOwnersField_isReturned() {
-        Visit visit = visitWithPhotos(7L, "[]");
+        Visit visit = visitWithPhotos(7L);
         when(findVisitService.execute(1L)).thenReturn(visit);
 
         assertThat(guard.requireOwned(1L, "dono")).isSameAs(visit);
@@ -59,7 +58,7 @@ class VisitAccessGuardTest {
 
     @Test
     void visitOfAnotherUsersField_isNotFound() {
-        when(findVisitService.execute(1L)).thenReturn(visitWithPhotos(7L, "[]"));
+        when(findVisitService.execute(1L)).thenReturn(visitWithPhotos(7L));
         when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
 
         assertThatThrownBy(() -> guard.requireOwned(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
@@ -68,29 +67,16 @@ class VisitAccessGuardTest {
     @Test
     void photoInAVisitOfTheUser_isAllowed() {
         when(findPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg"))
-                .thenReturn(List.of(visitWithPhotos(7L, "[\"fotos/21-03-2026-a1.jpg\"]")));
+                .thenReturn(List.of(visitWithPhotos(7L, "fotos/21-03-2026-a1.jpg")));
 
         assertThatCode(() -> guard.requireOwnedPhoto("fotos/21-03-2026-a1.jpg", "dono")).doesNotThrowAnyException();
-    }
-
-    /*
-     * Fotos antigas guardavam a URL inteira do MinIO. A API entrega ao front a chave
-     * já normalizada pelo ObjectKeyUtils.extractObjectKey, e é essa que volta no pedido.
-     */
-    @Test
-    void legacyPhotoStoredAsFullUrl_isRecognisedByTheKeyTheApiHandsOut() {
-        String handedOut = ObjectKeyUtils.extractObjectKey("http://minio:9000/safralogic/fotos/21-03-2026-1.jpg");
-        when(findPort.findAllWithPhoto(handedOut)).thenReturn(List.of(
-                visitWithPhotos(7L, "[\"http://minio:9000/safralogic/fotos/21-03-2026-1.jpg\"]")));
-
-        assertThatCode(() -> guard.requireOwnedPhoto(handedOut, "dono")).doesNotThrowAnyException();
     }
 
     /* A busca por texto pode trazer candidata parecida: só a chave exata conta. */
     @Test
     void similarButDifferentKey_doesNotGrantAccess() {
         when(findPort.findAllWithPhoto("fotos/21-03-2026-1.jpg"))
-                .thenReturn(List.of(visitWithPhotos(7L, "[\"x-fotos/21-03-2026-1.jpg\"]")));
+                .thenReturn(List.of(visitWithPhotos(7L, "x-fotos/21-03-2026-1.jpg")));
 
         assertThatThrownBy(() -> guard.requireOwnedPhoto("fotos/21-03-2026-1.jpg", "dono"))
                 .isInstanceOf(VisitNotFoundException.class);
@@ -99,7 +85,7 @@ class VisitAccessGuardTest {
     @Test
     void photoOfAnotherUsersVisit_isNotFound() {
         when(findPort.findAllWithPhoto("fotos/21-03-2026-a1.jpg"))
-                .thenReturn(List.of(visitWithPhotos(7L, "[\"fotos/21-03-2026-a1.jpg\"]")));
+                .thenReturn(List.of(visitWithPhotos(7L, "fotos/21-03-2026-a1.jpg")));
         when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
 
         assertThatThrownBy(() -> guard.requireOwnedPhoto("fotos/21-03-2026-a1.jpg", "outro"))
