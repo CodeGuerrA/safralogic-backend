@@ -6,8 +6,12 @@ import java.util.List;
 
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -23,7 +27,8 @@ public class ReportRequestDTO {
     private Long farmId;
 
     @NotEmpty(message = "Informe ao menos um talhão.")
-    private List<Long> fieldIds;
+    @Size(max = 100, message = "Informe no máximo 100 talhões por relatório.")
+    private List<@NotNull(message = "Talhão inválido.") Long> fieldIds;
 
     /**
      * Opcional de propósito: a tela só exige safra quando o talhão tem ciclos
@@ -45,7 +50,8 @@ public class ReportRequestDTO {
     private LocalDate periodStart;
     private LocalDate periodEnd;
 
-    /** Texto livre que o usuário anexa ao final do relatório. */
+    /** Texto livre que o usuário anexa ao final do relatório. O limite é o da coluna (2000). */
+    @Size(max = 2000, message = "A observação pode ter no máximo 2000 caracteres.")
     private String observation;
 
     /**
@@ -55,6 +61,13 @@ public class ReportRequestDTO {
      */
     @Builder.Default
     private boolean useAi = false;
+
+    /** Período invertido geraria um relatório vazio sem dar sinal: recusa na entrada. */
+    @JsonIgnore
+    @AssertTrue(message = "A data inicial não pode ser depois da data final.")
+    public boolean isPeriodConsistent() {
+        return periodStart == null || periodEnd == null || !periodStart.isAfter(periodEnd);
+    }
 
     /**
      * Identificador de envio gerado pelo app (opcional). Reenviar o mesmo valor não gera outro
