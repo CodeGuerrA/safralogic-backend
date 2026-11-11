@@ -4,8 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import org.springframework.stereotype.Service;
-
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.weather.domain.model.DailyForecast;
 import com.safralogic.backend.modules.weather.domain.model.WeatherRisk;
@@ -21,7 +19,6 @@ import com.safralogic.backend.modules.weather.domain.model.WeatherRisk;
  * Adubação, calagem e "outro" não têm regra: também não tinham no original, e
  * inventar limiar para elas seria decidir agronomia sem respaldo.
  */
-@Service
 public class OperationWeatherRiskAnalyzer {
 
     /** Acima disso a deriva leva o produto para fora do alvo. */
