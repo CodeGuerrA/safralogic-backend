@@ -21,10 +21,12 @@ public class OperationCostQueryAdapter implements OperationCostPort {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CycleCostSummary> summarizeByCycle(Collection<Long> cycleIds) {
+    public List<CycleCostSummary> summarizeByCycle(Collection<Long> cycleIds, Collection<Long> coveredOperationIds) {
         if (cycleIds == null || cycleIds.isEmpty()) {
             return List.of();
         }
-        return repository.summarizeCostsByCycle(cycleIds);
+        return repository.summarizeCostsByCycle(cycleIds,
+                // IN () vazio não é portável: o id -1 nunca existe
+                coveredOperationIds == null || coveredOperationIds.isEmpty() ? List.of(-1L) : coveredOperationIds);
     }
 }

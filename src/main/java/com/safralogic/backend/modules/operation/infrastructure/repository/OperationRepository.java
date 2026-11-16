@@ -141,10 +141,11 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
         */
        @Query("""
                      SELECT new com.safralogic.backend.modules.operation.domain.dto.response.CycleCostSummary(
-                            op.cycleId, SUM(op.cost), COUNT(op), SUM(CASE WHEN op.cost IS NULL THEN 1L ELSE 0L END))
+                            op.cycleId, SUM(op.cost), COUNT(op), SUM(CASE WHEN op.cost IS NULL AND op.id NOT IN :coveredOperationIds THEN 1L ELSE 0L END))
                      FROM OperationJpaEntity op
                      WHERE op.cycleId IN :cycleIds
                      GROUP BY op.cycleId
                      """)
-       List<CycleCostSummary> summarizeCostsByCycle(@Param("cycleIds") Collection<Long> cycleIds);
+       List<CycleCostSummary> summarizeCostsByCycle(@Param("cycleIds") Collection<Long> cycleIds,
+                     @Param("coveredOperationIds") Collection<Long> coveredOperationIds);
 }

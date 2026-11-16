@@ -67,6 +67,7 @@ class CycleConcurrentUpdateTest {
     @MockitoBean private VisitFindPort visitFindPort;
     @MockitoBean private OperationFindPort operationFindPort;
     @MockitoBean private OperationCostPort costPort;
+    @MockitoBean private com.safralogic.backend.modules.inventory.domain.port.InputCostPort inputCostPort;
 
     private Hierarchy ana;
     private Cycle cycle;

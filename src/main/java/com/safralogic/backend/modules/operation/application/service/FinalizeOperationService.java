@@ -1,8 +1,10 @@
 package com.safralogic.backend.modules.operation.application.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.operation.application.event.OperationCompletedEvent;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -18,6 +20,7 @@ public class FinalizeOperationService {
 
     private final FindOperationService findOperationService;
     private final OperationUpdatePort updatePort;
+    private final ApplicationEventPublisher events;
 
     /**
      * Finaliza a operação. A regra (relato nulo é o cliente antigo, retentativa idêntica, relato diferente) é da
@@ -40,6 +43,10 @@ public class FinalizeOperationService {
                     log.info("Finalização sem relato (cliente antigo): id={}", id);
                 }
                 Operation saved = updatePort.update(operation);
+                // Só no COMPLETED: a retentativa (UNCHANGED) não pode baixar o estoque de novo.
+                // Síncrono e na mesma transação: quem escuta (estoque) pode recusar e a finalização volta atrás.
+                events.publishEvent(new OperationCompletedEvent(saved.getId(), saved.getFieldId(),
+                        saved.getCycleId(), saved.getDate(), userId));
                 log.info("Operação finalizada: id={}", saved.getId());
                 yield saved;
             }
