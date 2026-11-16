@@ -11,7 +11,17 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
+import org.mockito.InOrder;
+import org.mockito.Mockito;
+import org.springframework.data.domain.PageRequest;
+import com.safralogic.backend.modules.alert.application.service.CountUnreadAlertsService;
+import com.safralogic.backend.modules.alert.application.service.GenerateAlertsService;
+import com.safralogic.backend.modules.alert.application.service.ListAlertsService;
+import com.safralogic.backend.modules.alert.application.service.ReconcileAlertsService;
+import com.safralogic.backend.modules.alert.domain.port.AlertListPort;
+import com.safralogic.backend.shared.pagination.PageResult;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -72,5 +82,65 @@ class AlertReadServicesTest {
         when(update.markAllRead("ana", LocalDateTime.of(2026, 11, 16, 9, 0))).thenReturn(3);
 
         assertThat(new MarkAllAlertsReadService(update, clock).execute("ana")).isEqualTo(3);
+    }
+
+    // ---- contagem e lista conferem na hora, antes de responder ----
+
+    private final AlertListPort list = mock(AlertListPort.class);
+    private final GenerateAlertsService generate = mock(GenerateAlertsService.class);
+    private final ReconcileAlertsService reconcile = mock(ReconcileAlertsService.class);
+
+    @Test
+    void count_generatesAndResolvesForTheTokenUser_beforeCounting() {
+        when(list.countUnread("ana")).thenReturn(4L);
+
+        long count = new CountUnreadAlertsService(list, generate, reconcile).execute("ana");
+
+        InOrder order = Mockito.inOrder(generate, reconcile, list);
+        order.verify(generate).generateForUser("ana");
+        order.verify(reconcile).reconcileOnRead("ana");
+        order.verify(list).countUnread("ana");
+        assertThat(count).isEqualTo(4L);
+    }
+
+    @Test
+    void count_generationFails_stillReturnsTheCount_andStillResolves() {
+        when(generate.generateForUser("ana")).thenThrow(new IllegalStateException("banco de operações fora"));
+        when(list.countUnread("ana")).thenReturn(2L);
+
+        assertThat(new CountUnreadAlertsService(list, generate, reconcile).execute("ana")).isEqualTo(2L);
+        verify(reconcile).reconcileOnRead("ana");
+    }
+
+    @Test
+    void count_reconcileFails_stillReturnsTheCount() {
+        when(reconcile.reconcileOnRead("ana")).thenThrow(new IllegalStateException("fora"));
+        when(list.countUnread("ana")).thenReturn(2L);
+
+        assertThat(new CountUnreadAlertsService(list, generate, reconcile).execute("ana")).isEqualTo(2L);
+    }
+
+    @Test
+    void list_generatesAndResolvesForTheTokenUser_beforeListing() {
+        var pageable = PageRequest.of(0, 20);
+        when(list.listByUser(any(), org.mockito.ArgumentMatchers.anyBoolean(), any()))
+                .thenReturn(new PageResult<>(List.of(), 0));
+
+        new ListAlertsService(list, generate, reconcile).execute("ana", false, pageable);
+
+        InOrder order = Mockito.inOrder(generate, reconcile, list);
+        order.verify(generate).generateForUser("ana");
+        order.verify(reconcile).reconcileOnRead("ana");
+        order.verify(list).listByUser(any(), any(Boolean.class), any());
+    }
+
+    @Test
+    void list_generationFails_stillLists() {
+        when(generate.generateForUser("ana")).thenThrow(new IllegalStateException("fora"));
+        when(list.listByUser(any(), org.mockito.ArgumentMatchers.anyBoolean(), any()))
+                .thenReturn(new PageResult<>(List.of(), 0));
+
+        assertThat(new ListAlertsService(list, generate, reconcile).execute("ana", false, PageRequest.of(0, 20)).getTotalElements())
+                .isZero();
     }
 }

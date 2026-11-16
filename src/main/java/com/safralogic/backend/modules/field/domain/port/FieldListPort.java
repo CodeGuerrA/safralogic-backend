@@ -19,4 +19,7 @@ public interface FieldListPort {
 
     List<FieldOwnerSummary> findOwnerSummariesByIds(Collection<Long> fieldIds);
 
+    /** Os talhões ativos do usuário, com a fazenda; o filtro é no banco. */
+    List<FieldOwnerSummary> findOwnerSummariesByUser(String userId);
+
 }

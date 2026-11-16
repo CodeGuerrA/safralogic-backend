@@ -184,9 +184,23 @@ public class SoilAnalysisPersistenceAdapter
     @Transactional(readOnly = true)
     public Map<Long, LocalDate> latestReportDateByField() {
         List<ExtractionStatus> readable = List.of(ExtractionStatus.EXTRACTED, ExtractionStatus.REVIEWED);
+        return latestDates(repository.latestCreatedAtByField(readable), repository.latestCreatedAtByLinkedField(readable));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, LocalDate> latestReportDateByField(java.util.Collection<Long> fieldIds) {
+        if (fieldIds.isEmpty()) {
+            return Map.of();
+        }
+        List<ExtractionStatus> readable = List.of(ExtractionStatus.EXTRACTED, ExtractionStatus.REVIEWED);
+        return latestDates(repository.latestCreatedAtByFieldIn(readable, fieldIds),
+                repository.latestCreatedAtByLinkedFieldIn(readable, fieldIds));
+    }
+
+    private Map<Long, LocalDate> latestDates(List<Object[]> own, List<Object[]> linked) {
         Map<Long, LocalDate> latest = new HashMap<>();
-        Stream.concat(repository.latestCreatedAtByField(readable).stream(),
-                repository.latestCreatedAtByLinkedField(readable).stream())
+        Stream.concat(own.stream(), linked.stream())
                 .forEach(row -> latest.merge((Long) row[0], ((LocalDateTime) row[1]).toLocalDate(),
                         (a, b) -> a.isAfter(b) ? a : b));
         return latest;

@@ -20,6 +20,9 @@ public interface SoilAnalysisListPort {
      */
     Map<Long, LocalDate> latestReportDateByField();
 
+    /** Como {@link #latestReportDateByField()}, só dos talhões dados; o filtro é no banco. */
+    Map<Long, LocalDate> latestReportDateByField(java.util.Collection<Long> fieldIds);
+
     /** Os laudos do ciclo mais os que têm alguma amostra ligada ao talhão (EXT-09). */
     PageResult<SoilAnalysis> listByCycleOrLinkedField(Long cycleId, Long fieldId, PageQuery pageQuery);
 }

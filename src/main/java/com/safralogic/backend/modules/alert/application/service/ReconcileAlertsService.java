@@ -31,7 +31,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * Dois momentos, de propósito. Na leitura ({@link #reconcileOnRead}), só o que se confere com uma consulta
  * barata por id: operação finalizada, excluída ou reagendada. Assim quem finaliza a operação e abre o painel
- * já vê o alerta sumir, sem esperar a rotina das 6h e sem consultar previsão a cada abertura do painel. Na
+ * já vê o alerta sumir, sem esperar a rotina e sem consultar previsão a cada abertura do painel. Na
  * rotina diária ({@link #reconcileDaily}), o que é mais caro: reavaliar o clima e conferir laudo novo.
  */
 @Slf4j

@@ -94,4 +94,24 @@ class SoilAnalysisLatestReportDateTest {
 
         assertThat(adapter.latestReportDateByField()).isEmpty();
     }
+
+    @Test
+    void forGivenFields_onlyThoseFieldsCome_inTheirOwnReportsAndInLinkedSamples() {
+        report(1L, ExtractionStatus.EXTRACTED);
+        report(2L, ExtractionStatus.EXTRACTED, "bruno");
+        Long other = report(3L, ExtractionStatus.REVIEWED, "bruno");
+        layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(other).rowIndex(0).fieldId(9L).build());
+
+        assertThat(adapter.latestReportDateByField(java.util.List.of(1L, 9L))).containsOnlyKeys(1L, 9L);
+        assertThat(adapter.latestReportDateByField(java.util.List.of(2L))).containsOnlyKeys(2L);
+        assertThat(adapter.latestReportDateByField(java.util.List.of(4L))).isEmpty();
+        assertThat(adapter.latestReportDateByField(java.util.List.of())).isEmpty();
+    }
+
+    @Test
+    void forGivenFields_unreadReportsStillDoNotCount() {
+        report(1L, ExtractionStatus.FAILED);
+
+        assertThat(adapter.latestReportDateByField(java.util.List.of(1L))).isEmpty();
+    }
 }

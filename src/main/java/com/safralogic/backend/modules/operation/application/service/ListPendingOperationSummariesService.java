@@ -25,6 +25,11 @@ public class ListPendingOperationSummariesService {
         return listPort.listPendingSummariesBetween(from, until);
     }
 
+    /** Só as de um usuário, para a conferência na leitura; o id vem do usuário autenticado, nunca de parâmetro. */
+    public List<PendingOperationSummary> between(String userId, LocalDate from, LocalDate until) {
+        return listPort.listPendingSummariesBetween(userId, from, until);
+    }
+
     public List<PendingOperationSummary> byIds(Collection<Long> operationIds) {
         return listPort.listPendingSummariesByIds(operationIds);
     }

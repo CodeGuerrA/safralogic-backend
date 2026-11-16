@@ -121,6 +121,22 @@ class OperationPendingSummariesTest {
         assertThat(query.listPendingSummariesByIds(ids)).hasSize(1);
     }
 
+    @Test
+    void pendingBetweenForUser_returnsOnlyThatUsersPending_filteredInTheDatabase() {
+        LocalDate today = LocalDate.now();
+        Hierarchy bruno = SyncTestSupport.persistHierarchy(em, tm, "bruno");
+        save(ana, "ana", today.minusDays(2), OperationStatus.PENDING);
+        save(ana, "ana", today.minusDays(3), OperationStatus.COMPLETED);
+        save(ana, "ana", today.minusDays(40), OperationStatus.PENDING); // fora da janela
+        save(bruno, "bruno", today.minusDays(2), OperationStatus.PENDING);
+
+        List<PendingOperationSummary> found = query.listPendingSummariesBetween("ana", today.minusDays(10), today.minusDays(1));
+
+        assertThat(found).extracting(PendingOperationSummary::userId, PendingOperationSummary::fieldId)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("ana", ana.fieldId()));
+        assertThat(query.listPendingSummariesBetween("carla", today.minusDays(10), today.minusDays(1))).isEmpty();
+    }
+
     private void deactivateField(Long fieldId) {
         new org.springframework.transaction.support.TransactionTemplate(tm).executeWithoutResult(status ->
                 em.getEntityManager().createNativeQuery("UPDATE fields SET active = false WHERE id = :id")

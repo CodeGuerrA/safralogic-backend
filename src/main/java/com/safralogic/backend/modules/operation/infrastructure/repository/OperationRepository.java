@@ -110,6 +110,17 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
                      "ORDER BY op.date ASC, op.id ASC")
        List<OperationJpaEntity> findPendingBetween(@Param("from") LocalDate from, @Param("until") LocalDate until);
 
+       /** Pendentes de UM usuário numa janela de datas (o dono vem da fazenda); lida na abertura do sino e da lista. */
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN FETCH f.farm fa " +
+                     "WHERE fa.userId = :userId " +
+                     "AND op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
+                     "AND op.date BETWEEN :from AND :until " +
+                     "ORDER BY op.date ASC, op.id ASC")
+       List<OperationJpaEntity> findPendingBetweenByUserId(@Param("userId") String userId,
+                     @Param("from") LocalDate from, @Param("until") LocalDate until);
+
        @Query("SELECT op FROM OperationJpaEntity op " +
                      "JOIN FETCH op.field f " +
                      "JOIN FETCH f.farm fa " +

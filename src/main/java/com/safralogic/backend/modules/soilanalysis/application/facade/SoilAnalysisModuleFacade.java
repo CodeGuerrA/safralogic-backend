@@ -66,6 +66,9 @@ public interface SoilAnalysisModuleFacade {
      */
     Map<Long, LocalDate> latestReportDateByField();
 
+    /** Alertas, na leitura: como acima, só dos talhões dados (quem chama passa os do usuário). */
+    Map<Long, LocalDate> latestReportDateByField(java.util.Collection<Long> fieldIds);
+
     /** Tabela de referência, sem dado de ninguém: não há posse a conferir. */
     List<ReportedRange> plausibleRanges(ReportedUnit unit);
 }

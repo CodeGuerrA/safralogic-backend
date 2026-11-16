@@ -23,5 +23,8 @@ public interface OperationListPort {
     List<PendingOperationSummary> listPendingSummariesBetween(LocalDate from, LocalDate until);
 
     /** Dentre os ids dados, só os que ainda estão pendentes (e ativos). */
+    /** Como {@link #listPendingSummariesBetween(LocalDate, LocalDate)}, só as do usuário (filtro no banco). */
+    List<PendingOperationSummary> listPendingSummariesBetween(String userId, LocalDate from, LocalDate until);
+
     List<PendingOperationSummary> listPendingSummariesByIds(Collection<Long> operationIds);
 }

@@ -17,6 +17,10 @@ public class ListFieldOwnerSummariesService {
 
     private final FieldListPort listPort;
 
+    public List<FieldOwnerSummary> byUser(String userId) {
+        return listPort.findOwnerSummariesByUser(userId);
+    }
+
     public List<FieldOwnerSummary> execute(Collection<Long> fieldIds) {
         return listPort.findOwnerSummariesByIds(fieldIds);
     }

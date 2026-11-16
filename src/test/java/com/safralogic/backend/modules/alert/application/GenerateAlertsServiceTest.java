@@ -249,4 +249,98 @@ class GenerateAlertsServiceTest {
 
         assertThat(service.execute().resolved()).isEqualTo(3);
     }
+
+    // ---- generateForUser: o que é barato, na leitura (sem clima) ----
+
+    @Test
+    void forUser_overdueOperationOfTheUser_becomesAlert_askingOnlyThePastWindow() {
+        when(operations.findPendingBetween(any(String.class), any(), any()))
+                .thenReturn(List.of(operation(1, OperationType.SPRAYING, TODAY.minusDays(2))));
+
+        var summary = service.generateForUser("ana");
+
+        verify(operations).findPendingBetween("ana", TODAY.minusDays(60), TODAY.minusDays(1));
+        assertThat(saved()).singleElement().satisfies(a -> {
+            assertThat(a.getType()).isEqualTo(AlertType.OVERDUE_OPERATION);
+            assertThat(a.getUserId()).isEqualTo("ana");
+        });
+        assertThat(summary.created()).isEqualTo(1);
+    }
+
+    @Test
+    void forUser_neverAsksForTheOtherUsersOperations_norForTheWholeSystem() {
+        when(operations.findPendingBetween(any(String.class), any(), any())).thenReturn(List.of());
+
+        service.generateForUser("ana");
+
+        verify(operations, never()).findPendingBetween(any(LocalDate.class), any(LocalDate.class));
+        verify(soilReports, never()).findLatestReports();
+        verify(operations, never()).findPendingBetween(org.mockito.ArgumentMatchers.eq("bruno"), any(), any());
+    }
+
+    @Test
+    void forUser_operationOfTodayOrFuture_isNotOverdue_andWeatherIsNeverConsulted() {
+        when(operations.findPendingBetween(any(String.class), any(), any())).thenReturn(List.of(
+                operation(1, OperationType.SPRAYING, TODAY),
+                operation(2, OperationType.SPRAYING, TODAY.plusDays(3))));
+
+        var summary = service.generateForUser("ana");
+
+        verify(save, never()).saveIfAbsent(any());
+        verify(weather, never()).check(any());
+        assertThat(summary.created()).isZero();
+    }
+
+    @Test
+    void forUser_expiredSoilReport_becomesAlert_freshOneDoesNot() {
+        when(operations.findPendingBetween(any(String.class), any(), any())).thenReturn(List.of());
+        when(soilReports.findLatestReports("ana")).thenReturn(List.of(
+                soilReport(10, LocalDate.of(2024, 11, 16)),
+                soilReport(11, LocalDate.of(2024, 11, 17))));
+
+        service.generateForUser("ana");
+
+        assertThat(saved()).singleElement().satisfies(a -> {
+            assertThat(a.getType()).isEqualTo(AlertType.SOIL_REPORT_EXPIRED);
+            assertThat(a.getFieldId()).isEqualTo(10L);
+        });
+        verify(weather, never()).check(any());
+    }
+
+    @Test
+    void forUser_sameRuleAsTheDailyRoutine_sameAlertKey() {
+        var late = operation(1, OperationType.SPRAYING, TODAY.minusDays(2));
+        when(operations.findPendingBetween(any(LocalDate.class), any(LocalDate.class))).thenReturn(List.of(late));
+        when(operations.findPendingBetween(any(String.class), any(), any())).thenReturn(List.of(late));
+
+        service.execute();
+        service.generateForUser("ana");
+
+        assertThat(saved()).extracting(Alert::getDedupeKey).containsOnly("OVERDUE_OPERATION:1:2026-11-14").hasSize(2);
+    }
+
+    @Test
+    void forUser_runningTwiceInARow_secondTimeFindsItAlready_andDoesNotDuplicate() {
+        when(operations.findPendingBetween(any(String.class), any(), any()))
+                .thenReturn(List.of(operation(1, OperationType.SPRAYING, TODAY.minusDays(2))));
+        when(save.saveIfAbsent(any())).thenReturn(true, false);
+
+        var first = service.generateForUser("ana");
+        var second = service.generateForUser("ana");
+
+        assertThat(first.created()).isEqualTo(1);
+        assertThat(second.created()).isZero();
+        assertThat(second.alreadyExisting()).isEqualTo(1);
+    }
+
+    @Test
+    void forUser_operationsFail_soilReportsStillRun_andNothingIsThrown() {
+        when(operations.findPendingBetween(any(String.class), any(), any())).thenThrow(new IllegalStateException("fora"));
+        when(soilReports.findLatestReports("ana")).thenReturn(List.of(soilReport(10, LocalDate.of(2024, 3, 10))));
+
+        var summary = service.generateForUser("ana");
+
+        assertThat(summary.failed()).isEqualTo(1);
+        assertThat(summary.created()).isEqualTo(1);
+    }
 }
