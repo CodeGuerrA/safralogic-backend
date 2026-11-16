@@ -33,7 +33,7 @@ public interface InventoryModuleFacade {
 
     StockMovement adjustStock(Long itemId, BigDecimal countedBalance, String reason, String userId);
 
-    Page<StockMovement> listMovements(Long itemId, String userId, Pageable pageable);
+    Page<StockMovementEntry> listMovements(Long itemId, String userId, Pageable pageable);
 
     List<OperationInputLine> listOperationInputs(Long operationId, String userId);
 

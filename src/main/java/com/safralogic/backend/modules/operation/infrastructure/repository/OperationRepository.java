@@ -99,6 +99,17 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
                      @Param("fieldName") String fieldName,
                      @Param("userId") String userId);
 
+       /**
+        * Resumo para o extrato do estoque: operações ativas de qualquer status, só as deste usuário (o dono
+        * entra na própria consulta, pela fazenda do talhão). Uma consulta para o lote, sem N+1.
+        */
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN f.farm fa " +
+                     "WHERE op.id IN :ids AND fa.userId = :userId")
+       List<OperationJpaEntity> findSummariesByIdsAndUserId(@Param("ids") Collection<Long> ids,
+                     @Param("userId") String userId);
+
        /** Agenda do usuário: só as pendentes, de hoje em diante. */
        @Query("SELECT op FROM OperationJpaEntity op " +
                      "JOIN FETCH op.field f " +

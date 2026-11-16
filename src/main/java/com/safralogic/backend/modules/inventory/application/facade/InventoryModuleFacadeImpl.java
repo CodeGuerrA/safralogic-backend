@@ -14,7 +14,7 @@ import com.safralogic.backend.modules.inventory.application.service.DeleteInvent
 import com.safralogic.backend.modules.inventory.application.service.FindInventoryItemService;
 import com.safralogic.backend.modules.inventory.application.service.ListInventoryItemsService;
 import com.safralogic.backend.modules.inventory.application.service.ListOperationInputsService;
-import com.safralogic.backend.modules.inventory.application.service.ListStockMovementsService;
+import com.safralogic.backend.modules.inventory.application.service.ListStockMovementEntriesService;
 import com.safralogic.backend.modules.inventory.application.service.RegisterStockEntryService;
 import com.safralogic.backend.modules.inventory.application.service.ReplaceOperationInputsService;
 import com.safralogic.backend.modules.inventory.application.service.UpdateInventoryItemService;
@@ -36,7 +36,7 @@ public class InventoryModuleFacadeImpl implements InventoryModuleFacade {
     private final DeleteInventoryItemService deleteService;
     private final RegisterStockEntryService entryService;
     private final AdjustStockService adjustService;
-    private final ListStockMovementsService movementsService;
+    private final ListStockMovementEntriesService movementsService;
     private final ListOperationInputsService listInputsService;
     private final ReplaceOperationInputsService replaceInputsService;
 
@@ -78,7 +78,7 @@ public class InventoryModuleFacadeImpl implements InventoryModuleFacade {
     }
 
     @Override
-    public Page<StockMovement> listMovements(Long itemId, String userId, Pageable pageable) {
+    public Page<StockMovementEntry> listMovements(Long itemId, String userId, Pageable pageable) {
         return movementsService.execute(itemId, userId, pageable);
     }
 
