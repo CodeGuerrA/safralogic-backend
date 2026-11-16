@@ -35,6 +35,8 @@ public class RouterWorker {
                 case String s when s.contains("FIELD") -> RouteDecision.FIELD;
                 case String s when s.contains("OPERATION") -> RouteDecision.OPERATION;
                 case String s when s.contains("SOIL_ANALYSIS") -> RouteDecision.SOIL_ANALYSIS;
+                case String s when s.contains("SEASON_RESULT") -> RouteDecision.SEASON_RESULT;
+                case String s when s.contains("VISIT") -> RouteDecision.VISIT;
                 case String s when s.contains("SIMPLE_AGRO") -> RouteDecision.SIMPLE_AGRO;
                 default -> RouteDecision.SIMPLE_AGRO;
             };

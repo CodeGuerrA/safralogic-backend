@@ -13,15 +13,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.model.ToolContext;
 
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
-import com.safralogic.backend.modules.farm.application.service.FindFarmsByUserIdService;
+import com.safralogic.backend.modules.farm.application.facade.FarmQueryFacade;
 import com.safralogic.backend.modules.farm.domain.dto.response.FarmResponseDetails;
-import com.safralogic.backend.modules.producer.application.service.SearchProducerService;
 
 /** SEC-04: a listagem de fazendas usa o usuário do contexto do servidor. */
 @ExtendWith(MockitoExtension.class)
@@ -30,11 +30,13 @@ class FarmToolsTest {
     @Mock
     private FarmModuleFacade farmFacade;
     @Mock
-    private SearchProducerService searchProducerService;
+    private FarmQueryFacade farmQueryFacade;
     @Mock
-    private ToolCallEventBus toolCallEventBus;
+    private ProducerNameResolver producerNameResolver;
     @Mock
-    private FindFarmsByUserIdService findFarmsByUserIdService;
+    private FarmNameResolver farmNameResolver;
+    @Spy
+    private ToolCallEventBus toolCallEventBus = new ToolCallEventBus();
 
     @InjectMocks
     private FarmTools tools;
@@ -42,13 +44,13 @@ class FarmToolsTest {
     @Test
     void getFarms_usesTheUserFromTheContext() {
         List<FarmResponseDetails> expected = List.of();
-        when(findFarmsByUserIdService.execute("kc-dono")).thenReturn(expected);
+        when(farmQueryFacade.listFarmDetails("kc-dono")).thenReturn(expected);
 
         List<FarmResponseDetails> result = tools
                 .getFarms(new ToolContext(ExtractUtils.toolContext("req-1", "kc-dono")));
 
         assertThat(result).isSameAs(expected);
-        verify(findFarmsByUserIdService).execute("kc-dono");
+        verify(farmQueryFacade).listFarmDetails("kc-dono");
     }
 
     @Test
@@ -57,6 +59,6 @@ class FarmToolsTest {
 
         assertThatThrownBy(() -> tools.getFarms(withoutUser)).isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(findFarmsByUserIdService);
+        verifyNoInteractions(farmFacade, farmQueryFacade);
     }
 }

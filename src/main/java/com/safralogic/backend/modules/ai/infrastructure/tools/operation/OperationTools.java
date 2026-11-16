@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.ai.infrastructure.tools.operation;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.ai.chat.model.ToolContext;
@@ -10,18 +12,29 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.application.service.PendingActionService;
+import com.safralogic.backend.modules.ai.domain.enums.ActionType;
+import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
+import com.safralogic.backend.modules.ai.infrastructure.tools.Choices;
+import com.safralogic.backend.modules.ai.infrastructure.tools.Edits;
+import com.safralogic.backend.modules.ai.infrastructure.event.Proposals;
+import com.safralogic.backend.modules.ai.infrastructure.tools.ReversibleEdit;
+import com.safralogic.backend.modules.ai.infrastructure.tools.ToolReplies;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationByFieldNameCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationDetailsToolResult;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOperationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
+import com.safralogic.backend.modules.cycle.application.facade.ActiveCycleLookup;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
+import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 import lombok.RequiredArgsConstructor;
@@ -32,10 +45,14 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class OperationTools {
 
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
+
     private final ToolCallEventBus toolCallEventBus;
     private final OperationModuleFacade operationFacade;
     private final FieldNameResolver fieldNameResolver;
-    private final ActiveCycleFindPort cycleFindPort;
+    private final ActiveCycleLookup activeCycleLookup;
+    private final FieldModuleFacade fieldFacade;
+    private final PendingActionService pendingActionService;
 
     @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
     public List<OperationAIPendingResponse> searchPendingOperationsByField(
@@ -48,7 +65,7 @@ public class OperationTools {
                 () -> operationFacade.listPendingByFieldName(fieldName, userId));
     }
 
-    @Tool(description = "Updates the date and time of an existing operation. Use searchPendingOperationsByField first to get the correct operation ID if not sure. Date format: YYYY-MM-DD, Time format: HH:mm.")
+    @Tool(description = "Proposes a new date and time for an existing pending operation. Nothing is saved: the user must click Confirmar on the card shown in the chat (and can undo afterwards). Use searchPendingOperationsByField first to get the correct operation ID if not sure. Date format: YYYY-MM-DD, Time format: HH:mm.")
     public String rescheduleOperation(
             RescheduleOperationRequest request,
             ToolContext toolContext) {
@@ -56,12 +73,47 @@ public class OperationTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         try {
-            return ToolCalls.track(toolCallEventBus, requestId, "rescheduleOperation", () -> {
+            return ToolCalls.track(toolCallEventBus, requestId, "rescheduleOperation", call -> {
+                String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
+                if (busy != null) {
+                    return busy;
+                }
                 LocalDate date = LocalDate.parse(request.newDate());
                 LocalTime time = LocalTime.parse(request.newTime());
-                operationFacade.rescheduleOperation(request.operationId(), userId, date, time);
+                // Relê pela fachada: confere o dono e traz data e hora atuais para o antes e depois.
+                Operation current = operationFacade.findOperationById(request.operationId(), userId);
+                if (current.getStatus() == OperationStatus.COMPLETED) {
+                    return call.fail("Operação já finalizada não pode ser reagendada.");
+                }
+                if (date.equals(current.getDate()) && time.equals(current.getTime())) {
+                    return call.fail("Nada para alterar: a operação já está nesse dia e horário.");
+                }
+                Field field = fieldFacade.findFieldById(current.getFieldId(), userId);
 
-                return "Operação reagendada com sucesso para " + request.newDate() + " às " + request.newTime() + ".";
+                Long operationId = current.getId();
+                String link = operationsLink(field.getId());
+                String what = current.getType().getDescription() + " no talhão " + field.getIdentification();
+                List<String> summary = List.of("Operação: " + what,
+                        "De: " + whenOf(current.getDate(), current.getTime()),
+                        "Para: " + whenOf(date, time));
+
+                List<Edits.Field<Operation>> fields = List.of(
+                        Edits.value("date", "Data", Operation::getDate, date),
+                        Edits.value("time", "Hora", Operation::getTime, time));
+                String refused = Proposals.submit(toolCallEventBus, requestId, call,
+                        () -> pendingActionService.propose(userId, ActionType.RESCHEDULE, summary, link,
+                        ReversibleEdit.<Operation>of(
+                                () -> operationFacade.findOperationById(operationId, userId), current, fields,
+                                (base, values) -> operationFacade.rescheduleOperation(operationId, userId,
+                                        values.of("date", base.getDate()), values.of("time", base.getTime())),
+                                "Operação reagendada para " + whenOf(date, time) + ".",
+                                "Voltar a operação para " + whenOf(current.getDate(), current.getTime()),
+                                "Operação voltou para " + whenOf(current.getDate(), current.getTime()) + ".",
+                                link)));
+                if (refused != null) {
+                    return refused;
+                }
+                return ToolReplies.awaitingConfirmation("reagendamento de " + what);
             });
         } catch (Exception e) {
             return UserFacingError.of("Erro ao reagendar operação", e);
@@ -89,7 +141,7 @@ public class OperationTools {
                         .map(OperationDetailsToolResult::from).toList());
     }
 
-    @Tool(description = "Schedules a new agricultural operation for a specific field by its name. The agent MUST ask for specific fields depending on the type: For PLANTING, SPRAYING, FERTILIZING, LIMING, or OTHER, it MUST ask for 'productDescription' and 'dosage'. For HARVESTING (Colheita), it MUST ask for 'cropVariety', 'estimatedYield', 'grainMoisture', and 'destination'. Date (YYYY-MM-DD), time (HH:mm), area (ha), equipment, and operator are mandatory for ALL types.")
+    @Tool(description = "Proposes scheduling a new agricultural operation for a specific field by its name. Nothing is saved: the user must click Confirmar on the card shown in the chat. The agent MUST ask for specific fields depending on the type: For PLANTING, SPRAYING, FERTILIZING, LIMING, or OTHER, it MUST ask for 'productDescription' and 'dosage'. For HARVESTING (Colheita), it MUST ask for 'cropVariety', 'estimatedYield', 'grainMoisture', and 'destination'. Date (YYYY-MM-DD), time (HH:mm), area (ha), equipment, and operator are mandatory for ALL types. If the field name matches none or several, the options are shown to the user as buttons.")
     public String createOperationByFieldName(
             OperationByFieldNameCreationRequest request,
             ToolContext toolContext) {
@@ -99,10 +151,18 @@ public class OperationTools {
 
         try {
             return ToolCalls.track(toolCallEventBus, requestId, "createOperationByFieldName", call -> {
+                String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
+                if (busy != null) {
+                    return busy;
+                }
+                if (request.area() == null) {
+                    return call.fail("Informe a área do talhão em hectares.");
+                }
                 // 1. Resolve o talhão pelo nome
                 FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, request.fieldName());
                 if (!resolution.found()) {
-                    return call.fail(resolution.message());
+                    return Choices.offerFields(toolCallEventBus, requestId, call, request.fieldName(),
+                            resolution.candidates(), resolution.message());
                 }
                 Field field = resolution.field();
 
@@ -127,7 +187,7 @@ public class OperationTools {
                 }
 
                 // 2. Resolve o ciclo ativo deste talhão
-                Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId())
+                Cycle activeCycle = activeCycleLookup.findActiveCycle(field.getId(), userId)
                         .orElseThrow(() -> new RuntimeException("Não foi possível encontrar um ciclo ativo para o talhão '"
                                 + field.getIdentification() + "'. É necessário ter um ciclo ativo para registrar operações."));
 
@@ -153,15 +213,56 @@ public class OperationTools {
                         request.destination(),
                         userId);
 
-                // 4. Executa a criação da operação
-                operationFacade.createOperation(domainRequest);
-
-                return String.format("Operação de %s agendada com sucesso para o talhão %s no dia %s às %s.",
-                        request.type().getDescription(), field.getIdentification(), request.date(), request.time());
+                // 4. Só PROPÕE: o talhão e a safra do resumo são os achados no sistema; grava no Confirmar.
+                String when = whenOf(opDate, opTime);
+                String link = operationsLink(field.getId());
+                String refused = Proposals.submit(toolCallEventBus, requestId, call,
+                        () -> pendingActionService.propose(userId, ActionType.SCHEDULE,
+                        scheduleSummary(request, field, activeCycle, when), link, () -> {
+                            operationFacade.createOperation(domainRequest);
+                            return ActionResult.saved(String.format("Operação de %s agendada no talhão %s para %s.",
+                                    request.type().getDescription(), field.getIdentification(), when), link);
+                        }));
+                if (refused != null) {
+                    return refused;
+                }
+                return ToolReplies.awaitingConfirmation("agendamento de " + request.type().getDescription()
+                        + " no talhão " + field.getIdentification());
             });
         } catch (Exception e) {
-            log.error("Erro ao criar operação por nome de talhão: {}", e.getMessage());
+            log.error("Erro ao propor operação por nome de talhão: {}", e.getMessage());
             return UserFacingError.of("Erro ao agendar operação", e);
         }
+    }
+
+    private static List<String> scheduleSummary(OperationByFieldNameCreationRequest request, Field field,
+            Cycle cycle, String when) {
+        List<String> lines = new ArrayList<>();
+        lines.add("Operação: " + request.type().getDescription());
+        lines.add("Talhão: " + field.getIdentification());
+        lines.add("Safra: " + cycle.getName());
+        lines.add("Quando: " + when);
+        lines.add("Área: " + request.area().stripTrailingZeros().toPlainString() + " ha");
+        lines.add("Equipamento: " + request.equipment());
+        lines.add("Operador: " + request.operator());
+        if (OperationType.HARVESTING.equals(request.type())) {
+            lines.add("Variedade: " + request.cropVariety());
+            lines.add("Estimativa: " + request.estimatedYield().stripTrailingZeros().toPlainString() + " sc/ha");
+            lines.add("Umidade: " + request.grainMoisture().stripTrailingZeros().toPlainString() + " %");
+            lines.add("Destino: " + request.destination());
+        } else {
+            lines.add("Produto: " + request.productDescription());
+            lines.add("Dosagem: " + request.dosage());
+        }
+        return lines;
+    }
+
+    /** Data e hora para o texto; operação antiga sem hora mostra só a data. */
+    private static String whenOf(LocalDate date, LocalTime time) {
+        return time == null ? date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : date.atTime(time).format(DATE_TIME);
+    }
+
+    private static String operationsLink(Long fieldId) {
+        return "/talhoes/" + fieldId + "?aba=operacoes";
     }
 }

@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ai.application.service;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.infrastructure.event.ModelText;
 import com.safralogic.backend.modules.ai.application.worker.agronomy.SimpleAgroWorker;
 import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
 import com.safralogic.backend.modules.ai.application.worker.core.RouterWorker;
@@ -12,6 +13,8 @@ import com.safralogic.backend.modules.ai.application.worker.operation.SoilAnalys
 import com.safralogic.backend.modules.ai.application.worker.registration.FarmWorker;
 import com.safralogic.backend.modules.ai.application.worker.registration.FieldWorker;
 import com.safralogic.backend.modules.ai.application.worker.registration.ProducerWorker;
+import com.safralogic.backend.modules.ai.application.worker.season.SeasonWorker;
+import com.safralogic.backend.modules.ai.application.worker.visit.VisitWorker;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,11 +33,13 @@ public class AiService {
     private final FieldWorker fieldWorker;
     private final OperationWorker operationWorker;
     private final SoilAnalysisWorker soilAnalysisWorker;
+    private final VisitWorker visitWorker;
+    private final SeasonWorker seasonWorker;
     private final SimpleAgroWorker simpleAgroWorker;
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
         if (fileBase64 != null && !fileBase64.isEmpty()) {
-            return ocrWorker.extractTextStream(fileBase64, mimeType)
+            return ModelText.safe(ocrWorker.extractTextStream(fileBase64, mimeType))
                     .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao processar o anexo", e)))
                     .concatWith(Flux.just("{\"event\":\"done\"}"));
         }
@@ -70,6 +75,14 @@ public class AiService {
                             case SOIL_ANALYSIS -> {
                                 flowStateService.setFlow(userId, FlowState.SOIL_ANALYSIS_ACTIVE);
                                 yield soilAnalysisWorker.query(message, userId);
+                            }
+                            case VISIT -> {
+                                flowStateService.setFlow(userId, FlowState.VISIT_ACTIVE);
+                                yield visitWorker.query(message, userId);
+                            }
+                            case SEASON_RESULT -> {
+                                flowStateService.setFlow(userId, FlowState.SEASON_ACTIVE);
+                                yield seasonWorker.query(message, userId);
                             }
                             case SIMPLE_AGRO -> {
                                 flowStateService.setFlow(userId, FlowState.SIMPLE_AGRO_ACTIVE);

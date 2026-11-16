@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.ai.infrastructure.tools.operation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -15,10 +17,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.model.ToolContext;
 
+import com.safralogic.backend.modules.ai.application.service.PendingActionFixtures;
+import com.safralogic.backend.modules.ai.application.service.PendingActionService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationDetailsToolResult;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOperationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
@@ -32,10 +41,19 @@ import com.safralogic.backend.modules.operation.domain.dto.response.OperationRes
 @ExtendWith(MockitoExtension.class)
 class OperationToolsTest {
 
-    @Mock
-    private ToolCallEventBus toolCallEventBus;
+    @Spy
+    private ToolCallEventBus toolCallEventBus = new ToolCallEventBus();
     @Mock
     private OperationModuleFacade operationFacade;
+    @Mock
+    private FieldModuleFacade fieldFacade;
+    @Mock
+    private FieldNameResolver fieldNameResolver;
+    @Mock
+    private com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade cycleFacade;
+    private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
+    @Spy
+    private PendingActionService pendingActionService = actions.service;
 
     @InjectMocks
     private OperationTools tools;
@@ -66,14 +84,110 @@ class OperationToolsTest {
         verifyNoInteractions(operationFacade);
     }
 
+    /** A operação guardada no sistema: relida a cada leitura e trocada por cada reagendamento gravado. */
+    private final java.util.concurrent.atomic.AtomicReference<Operation> stored = new java.util.concurrent.atomic.AtomicReference<>();
+
+    private static Operation operation(LocalDate date, LocalTime time) {
+        return Operation.builder().id(7L).fieldId(3L).type(OperationType.SPRAYING).date(date).time(time).build();
+    }
+
+    private void operationIsScheduledFor(LocalDate date, LocalTime time) {
+        stored.set(operation(date, time));
+        org.mockito.Mockito.lenient().when(operationFacade.findOperationById(7L, "kc-dono"))
+                .thenAnswer(invocation -> stored.get());
+        org.mockito.Mockito.lenient()
+                .when(operationFacade.rescheduleOperation(org.mockito.ArgumentMatchers.eq(7L),
+                        org.mockito.ArgumentMatchers.eq("kc-dono"), any(), any()))
+                .thenAnswer(invocation -> {
+                    stored.set(operation(invocation.getArgument(2), invocation.getArgument(3)));
+                    return stored.get();
+                });
+        org.mockito.Mockito.lenient().when(fieldFacade.findFieldById(3L, "kc-dono"))
+                .thenReturn(Field.builder().id(3L).identification("Talhão Norte").build());
+    }
+
     @Test
-    void rescheduleOperation_passesTheUserFromTheContextToTheService() {
+    void rescheduleOperation_onlyProposes_andTheConfirmWritesWithTheUserFromTheContext() {
+        operationIsScheduledFor(LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
         RescheduleOperationRequest request = new RescheduleOperationRequest(7L, "2026-10-01", "08:30");
 
         String message = tools.rescheduleOperation(request, contextOf("kc-dono"));
 
+        verify(operationFacade, never()).rescheduleOperation(any(), any(), any(), any());
+        assertThat(message).contains("NADA foi gravado");
+        assertThat(actions.store.last().summaryLines()).containsExactly(
+                "Operação: Pulverização no talhão Talhão Norte", "De: 20/09/2026 às 07:00", "Para: 01/10/2026 às 08:30");
+
+        actions.service.confirm(actions.store.last().id(), "kc-dono");
+
         verify(operationFacade).rescheduleOperation(7L, "kc-dono", LocalDate.of(2026, 10, 1), LocalTime.of(8, 30));
-        assertThat(message).contains("sucesso");
+    }
+
+    @Test
+    void rescheduleOperation_undoPutsTheOriginalDateAndTimeBack() {
+        operationIsScheduledFor(LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
+        tools.rescheduleOperation(new RescheduleOperationRequest(7L, "2026-10-01", "08:30"), contextOf("kc-dono"));
+        var saved = actions.service.confirm(actions.store.last().id(), "kc-dono");
+
+        var undone = actions.service.undo(saved.undoActionId(), "kc-dono");
+
+        assertThat(undone.status()).isEqualTo(com.safralogic.backend.modules.ai.domain.enums.ActionStatus.UNDONE);
+        verify(operationFacade).rescheduleOperation(7L, "kc-dono", LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
+        assertThat(stored.get().getDate()).isEqualTo(LocalDate.of(2026, 9, 20));
+    }
+
+    @Test
+    void rescheduleOperation_undoAfterSomeoneRescheduledAgain_failsAndWritesNothing() {
+        operationIsScheduledFor(LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
+        tools.rescheduleOperation(new RescheduleOperationRequest(7L, "2026-10-01", "08:30"), contextOf("kc-dono"));
+        var saved = actions.service.confirm(actions.store.last().id(), "kc-dono");
+        // Em outra tela, a pessoa remarcou só a hora: voltar a data velha apagaria essa remarcação.
+        stored.set(operation(LocalDate.of(2026, 10, 1), LocalTime.of(14, 0)));
+
+        var undone = actions.service.undo(saved.undoActionId(), "kc-dono");
+
+        assertThat(undone.status()).isEqualTo(com.safralogic.backend.modules.ai.domain.enums.ActionStatus.FAILED);
+        assertThat(undone.message()).isEqualTo("O registro mudou depois da alteração; o desfazer foi cancelado.");
+        verify(operationFacade, org.mockito.Mockito.times(1)).rescheduleOperation(any(), any(), any(), any());
+        assertThat(stored.get().getTime()).isEqualTo(LocalTime.of(14, 0));
+    }
+
+    @Test
+    void rescheduleOperation_changingOnlyTheTime_undoesOnlyTheTime() {
+        operationIsScheduledFor(LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
+        tools.rescheduleOperation(new RescheduleOperationRequest(7L, "2026-09-20", "08:30"), contextOf("kc-dono"));
+        var saved = actions.service.confirm(actions.store.last().id(), "kc-dono");
+
+        actions.service.undo(saved.undoActionId(), "kc-dono");
+
+        verify(operationFacade).rescheduleOperation(7L, "kc-dono", LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
+    }
+
+    @Test
+    void secondProposalInTheSameRequest_isRefusedAndTheFirstCardStaysAlive() {
+        operationIsScheduledFor(LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
+        ToolContext sameRequest = contextOf("kc-dono");
+        tools.rescheduleOperation(new RescheduleOperationRequest(7L, "2026-10-01", "08:30"), sameRequest);
+
+        String second = tools.rescheduleOperation(new RescheduleOperationRequest(7L, "2026-10-05", "09:00"),
+                sameRequest);
+
+        assertThat(second).isEqualTo(
+                "Uma alteração por vez: peça para a pessoa confirmar ou cancelar esta antes da próxima.");
+        assertThat(actions.store.all()).hasSize(1);
+        assertThat(actions.service.confirm(actions.store.last().id(), "kc-dono").status())
+                .isEqualTo(com.safralogic.backend.modules.ai.domain.enums.ActionStatus.SAVED);
+    }
+
+    @Test
+    void rescheduleOperation_toTheSameDateAndTime_proposesNothing() {
+        operationIsScheduledFor(LocalDate.of(2026, 10, 1), LocalTime.of(8, 30));
+
+        String message = tools.rescheduleOperation(new RescheduleOperationRequest(7L, "2026-10-01", "08:30"),
+                contextOf("kc-dono"));
+
+        assertThat(message).contains("Nada para alterar");
+        assertThat(actions.store.all()).isEmpty();
     }
 
     @Test

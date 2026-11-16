@@ -15,6 +15,8 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.operation.SoilAnal
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.ProducerTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.season.SeasonTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.visit.VisitTools;
 
 /**
  * Menor privilégio (OWASP LLM01/LLM06): cada agente de worker oferece ao modelo só as ferramentas do
@@ -38,7 +40,7 @@ class AiConfigToolPrivilegeTest {
         var model = new CapturingChatModel("ok");
         var agent = config.farmAgent(ChatClient.builder(model), mock(FarmTools.class));
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("createFarm", "getFarms");
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("createFarm", "getFarms", "updateFarm");
     }
 
     @Test
@@ -46,7 +48,7 @@ class AiConfigToolPrivilegeTest {
         var model = new CapturingChatModel("ok");
         var agent = config.fieldAgent(ChatClient.builder(model), mock(FieldTools.class));
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("createField", "listFields");
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("createField", "listFields", "updateField");
     }
 
     @Test
@@ -54,7 +56,7 @@ class AiConfigToolPrivilegeTest {
         var model = new CapturingChatModel("ok");
         var agent = config.producerAgent(ChatClient.builder(model), mock(ProducerTools.class));
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("createProducer", "listProducers");
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("createProducer", "listProducers", "updateProducer");
     }
 
     @Test
@@ -64,6 +66,22 @@ class AiConfigToolPrivilegeTest {
 
         assertThat(toolNamesSentTo(agent, model))
                 .containsExactly("extractSoilAnalysisData", "listSoilAnalysesByField");
+    }
+
+    @Test
+    void visitAgent_canOnlyListAndProposeVisitEdits() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.visitAgent(ChatClient.builder(model), mock(VisitTools.class));
+
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("editVisit", "listVisitsByField");
+    }
+
+    @Test
+    void seasonAgent_isReadOnly() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.seasonAgent(ChatClient.builder(model), mock(SeasonTools.class));
+
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("getSeasonResult");
     }
 
     @Test

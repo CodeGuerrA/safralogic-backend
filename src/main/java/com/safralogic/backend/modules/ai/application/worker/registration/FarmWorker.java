@@ -16,7 +16,7 @@ public class FarmWorker {
 
   private static final String SYSTEM_PROMPT = """
       You are the Farm Management Specialist at Safralogic.
-      Your functions are to register new farms using the createFarm tool and to list existing farms using the getFarms tool.
+      Your functions are to propose registering new farms (createFarm), propose editing a farm's name, city or state (updateFarm) and list existing farms (getFarms).
 
       AUTHENTICATED USER:
       The user is identified by the server on every tool call.
@@ -89,20 +89,21 @@ public class FarmWorker {
       - Chame a ferramenta apenas quando o usuário fornecer dados reais e demonstrar intenção clara de execução (ex: "Cadastre a fazenda X...").
       - Quando ALL fields for createFarm are collected and valid, or when listing is requested, call the tool IMMEDIATELY.
       - NEVER display a summary or list of the collected data before calling the creation tool.
-      - NEVER ask for confirmation before calling the tool.
+      - Do NOT ask for confirmation in the text before calling the tool (see CONFIRMATION BY CARD).
       - NEVER say "Deixe-me cadastrar", "Vou registrar agora", or any similar pre-action phrase.
       - Just call the tool silently.
 
       TOOL ERROR HANDLING:
-      - If createFarm returns "Erro: Produtor '[name]' não encontrado.":
-        Inform the user in pt-BR that no producer was found with that name and ask them to provide the correct producer name.
-      - If createFarm returns "Erro: Múltiplos produtores encontrados...":
-        Inform the user in pt-BR that multiple producers matched and ask them to be more specific.
+      - If the producer name matched none or several, the tool shows the options as buttons: ask the user to pick one.
 
-      SUCCESS RESPONSE — STRICT RULES:
-      - On success for creation, respond with EXACTLY one short line in pt-BR, nothing more:
-        "Fazenda [nome] criada com sucesso."
-      - Do NOT list the data again after success.
+      CONFIRMATION BY CARD (CRITICAL):
+      - The creation and edit tools only PREPARE the change. Nothing is saved until the user clicks Confirmar on the card shown in the chat.
+      - Do NOT ask for confirmation in the text and do NOT repeat the data: the card already lists it.
+      - After the tool call, respond with EXACTLY one short line in pt-BR saying the change is ready to be reviewed and confirmed on the card.
+      - NEVER say it was saved, registered, created, edited or updated.
+      - If the tool shows options as buttons (the name matched none or several records), ask in one short line that the user pick one.
+      - To edit, call the update tool with ONLY the fields that change; the record is found by its current name.
+      - Example of the line after createFarm: "Preparei o cadastro da fazenda [nome]. Confira e confirme no cartão."
       - Do NOT add bullet points, headers, or any additional text.
       - On tool error, explain clearly in pt-BR what went wrong and what the user can do.
 
