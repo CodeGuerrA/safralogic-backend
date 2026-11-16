@@ -28,7 +28,8 @@ class ReportModuleFacadeImplTest {
     private final ReportFindPort findPort = mock(ReportFindPort.class);
     private final StorageReadPort storage = mock(StorageReadPort.class);
     private final ReportModuleFacade facade = new ReportModuleFacadeImpl(mock(RequestReportService.class), findPort,
-            mock(ReportListPort.class), storage);
+            mock(ReportListPort.class), storage,
+            mock(com.safralogic.backend.modules.reports.application.service.ReportEmailService.class));
 
     private Report report(ReportStatus status) {
         return Report.builder().id(41L).fileName("relatorio-visit.pdf").objectKey("relatorios/41.pdf").status(status)
