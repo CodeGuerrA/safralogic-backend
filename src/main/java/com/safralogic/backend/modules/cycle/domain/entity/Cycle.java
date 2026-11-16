@@ -19,6 +19,13 @@ import lombok.*;
 public class Cycle {
 
     private Long id;
+
+    /**
+     * Versão da linha para o bloqueio otimista: quem lê a safra guarda a versão, e a gravação só vale se ela ainda
+     * for a do banco. Nulo na safra que ainda não foi gravada.
+     */
+    private Long version;
+
     private Long fieldId;
     private String name;
     private String culture;

@@ -34,8 +34,9 @@ public class PersistenceExceptionHandler {
 
     /**
      * Gravação de um registro que outra requisição excluiu no meio (leitura antiga, exclusão, gravação do objeto
-     * inteiro). As entidades não têm @Version (ver ETags): esta falha só acontece quando a linha deixou de existir,
-     * então a resposta é a de "não encontrado". Conflito de versão de verdade é o If-Match, que responde 412.
+     * inteiro). A maioria das entidades não tem @Version (ver ETags): esta falha só acontece quando a linha deixou de existir,
+     * então a resposta é a de "não encontrado". A exceção é a safra (CycleJpaEntity tem @Version): o adaptador dela
+     * converte o conflito de versão em 409 antes de chegar aqui. Conflito de versão de verdade é o If-Match, que responde 412.
      */
     public ResponseEntity<AdvancedErrorResponse> handleRecordGone(
             ObjectOptimisticLockingFailureException ex, WebRequest request) {

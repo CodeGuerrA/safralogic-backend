@@ -35,6 +35,14 @@ public class CycleJpaEntity {
     @Column(name = "id", nullable = false, updatable = false)
     private Long id;
 
+    // Bloqueio otimista: lançar a colheita e concluir a safra ao mesmo tempo não pode sobrescrever um ao outro.
+    // Tem de ser Long (não long): versão nula é entidade nova no merge, e com long o 0 também pareceria nova.
+    // O DEFAULT 0 faz o ddl-auto=update acrescentar a coluna sem falhar nas safras que já existem
+    // (docs/sql/2026-11-cycle-version.sql).
+    @Version
+    @Column(name = "version", nullable = false, columnDefinition = "bigint not null default 0")
+    private Long version;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "field_id", nullable = false)
     private FieldJpaEntity field;
