@@ -88,8 +88,8 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
     public PageResult<Field> findAll(Long farmId, String userId, PageQuery pageQuery) {
         Pageable pageable = SpringPages.toPageable(pageQuery);
         try {
-            log.debug("Listando talhoes: farmId={}, userId={}, page={}, size={}",
-                    farmId, userId, pageable.getPageNumber(), pageable.getPageSize());
+            // O pageable inteiro: na página sem limite, getPageNumber() lança UnsupportedOperationException.
+            log.debug("Listando talhoes: farmId={}, userId={}, pageable={}", farmId, userId, pageable);
 
             Page<FieldJpaEntity> entities;
             if (farmId != null) {
