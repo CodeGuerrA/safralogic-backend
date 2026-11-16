@@ -14,6 +14,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -119,6 +121,7 @@ class AssessOperationWeatherServiceTest {
         DailyForecast incomplete = new DailyForecast(LocalDate.of(2026, 8, 20), null, 0.0, 10, 60.0, 30.0, 18.0);
         when(weatherForecastPort.findDailyForecast(any(Coordinates.class), any(LocalDate.class)))
                 .thenReturn(Optional.of(incomplete));
+        when(riskAnalyzer.hasRule(OperationType.SPRAYING)).thenReturn(true);
         when(riskAnalyzer.missingVariables(OperationType.SPRAYING, incomplete)).thenReturn(List.of("vento"));
 
         OperationWeatherAssessment result = service.execute(10L, OperationType.SPRAYING,
@@ -127,6 +130,25 @@ class AssessOperationWeatherServiceTest {
         assertEquals(ForecastAvailability.NO_FORECAST, result.availability());
         assertTrue(result.reason().contains("vento"));
         assertFalse(result.isSafe());
+        verify(riskAnalyzer, never()).analyze(any(), any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OperationType.class, names = {"FERTILIZING", "LIMING", "OTHER"})
+    @DisplayName("Tipo sem regra: há previsão, mas nada foi avaliado e o resultado não é seguro")
+    void assessWeather_typeWithoutRule_isNotSafe(OperationType type) {
+        stubFieldAndFarm(FarmFixture.farmWithLocation());
+        DailyForecast day = new DailyForecast(LocalDate.of(2026, 8, 20), 5.0, 0.0, 10, 60.0, 30.0, 18.0);
+        when(weatherForecastPort.findDailyForecast(any(Coordinates.class), any(LocalDate.class)))
+                .thenReturn(Optional.of(day));
+        when(riskAnalyzer.hasRule(type)).thenReturn(false);
+
+        OperationWeatherAssessment result = service.execute(10L, type, LocalDate.of(2026, 8, 20), "user-test");
+
+        assertEquals(ForecastAvailability.AVAILABLE, result.availability());
+        assertFalse(result.rulesApplied());
+        assertFalse(result.isSafe());
+        assertTrue(result.risks().isEmpty());
         verify(riskAnalyzer, never()).analyze(any(), any());
     }
 }

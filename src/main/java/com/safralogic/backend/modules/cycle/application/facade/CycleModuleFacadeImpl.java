@@ -7,9 +7,12 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.cycle.application.service.CompleteCycleService;
 import com.safralogic.backend.modules.cycle.application.service.CreateCycleService;
 import com.safralogic.backend.modules.cycle.application.service.CycleAccessGuard;
+import com.safralogic.backend.modules.cycle.application.service.CycleSeasonService;
+import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
 import com.safralogic.backend.modules.cycle.application.service.ListCyclesService;
 import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
+import com.safralogic.backend.modules.cycle.domain.dto.RecordHarvestDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 
 import lombok.RequiredArgsConstructor;
@@ -23,6 +26,7 @@ public class CycleModuleFacadeImpl implements CycleModuleFacade {
     private final CreateCycleService createCycleService;
     private final CompleteCycleService completeCycleService;
     private final ListCyclesService listCyclesService;
+    private final CycleSeasonService cycleSeasonService;
     private final CycleAccessGuard guard;
 
     @Override
@@ -50,5 +54,22 @@ public class CycleModuleFacadeImpl implements CycleModuleFacade {
     public Cycle findById(Long cycleId, String userId) {
         log.debug("Facade: buscando ciclo por id. cycleId={}", cycleId);
         return guard.requireOwned(cycleId, userId);
+    }
+
+    @Override
+    public Cycle recordHarvest(RecordHarvestDomainRequest request, String userId) {
+        var owned = guard.requireOwnedWithField(request.cycleId(), userId);
+        log.info("Facade: lançando colheita. cycleId={}", request.cycleId());
+        return cycleSeasonService.recordHarvest(owned, request);
+    }
+
+    @Override
+    public CycleSeasonResult findResult(Long cycleId, String userId) {
+        return cycleSeasonService.resultOf(guard.requireOwnedWithField(cycleId, userId));
+    }
+
+    @Override
+    public List<CycleSeasonResult> listResultsByField(Long fieldId, String userId) {
+        return cycleSeasonService.resultsOf(guard.requireOwnedField(fieldId, userId));
     }
 }

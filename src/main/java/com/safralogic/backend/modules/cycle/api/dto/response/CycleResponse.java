@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.cycle.api.dto.response;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -29,5 +30,14 @@ public record CycleResponse(
 
         @Schema(description = "Data de criação do registro") LocalDateTime createdAt,
 
-        @Schema(description = "Data da última atualização do registro") LocalDateTime updatedAt
+        @Schema(description = "Data da última atualização do registro") LocalDateTime updatedAt,
+
+        @Schema(description = "Sacas de 60 kg colhidas (romaneio); ausente antes da colheita", example = "500",
+                nullable = true) BigDecimal harvestedBags,
+
+        @Schema(description = "Área colhida em ha; ausente antes da colheita", example = "10.0000",
+                nullable = true) BigDecimal harvestedAreaHectares,
+
+        @Schema(description = "Preço da saca em R$; ausente quando não informado", example = "70.00",
+                nullable = true) BigDecimal salePricePerBag
 ) implements Versioned {}

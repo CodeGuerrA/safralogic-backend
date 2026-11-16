@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.weather.domain.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
@@ -8,6 +9,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.weather.domain.model.DailyForecast;
@@ -106,5 +109,20 @@ class OperationWeatherRiskAnalyzerTest {
         assertEquals(List.of("chuva"),
                 analyzer.missingVariables(OperationType.HARVESTING, dayWithout(5.0, null, 60.0)));
         assertTrue(analyzer.missingVariables(OperationType.FERTILIZING, dayWithout(null, null, null)).isEmpty());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OperationType.class, names = {"FERTILIZING", "LIMING", "OTHER"})
+    @DisplayName("Adubação, calagem e outro não têm regra: hasRule é falso, para não serem lidos como 'sem risco'")
+    void typesWithoutRule_reportNoRule(OperationType type) {
+        assertFalse(analyzer.hasRule(type));
+        assertTrue(analyzer.analyze(type, day(50, 30, 10)).isEmpty());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OperationType.class, names = {"SPRAYING", "HARVESTING", "PLANTING"})
+    @DisplayName("Pulverização, colheita e plantio têm regra")
+    void typesWithRule_reportRule(OperationType type) {
+        assertTrue(analyzer.hasRule(type));
     }
 }

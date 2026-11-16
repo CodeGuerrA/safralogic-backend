@@ -97,6 +97,7 @@ public class CreateOperationService {
                                 .estimatedYield(request.estimatedYield())
                                 .grainMoisture(request.grainMoisture())
                                 .destination(request.destination())
+                                .cost(request.cost())
                                 .createdBy(request.userId())
                                 .clientRequestId(request.clientRequestId())
                                 .build();
