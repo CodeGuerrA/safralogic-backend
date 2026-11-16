@@ -168,7 +168,7 @@ class CreateOperationServiceTest {
     private CreateOperationDomainRequest requestWithClientId(Long fieldId) {
         return new CreateOperationDomainRequest(
                 fieldId, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0), BigDecimal.TEN,
-                null, null, null, null, null, null, null, null, "user-1", clientRequestId);
+                null, null, null, null, null, null, null, null, "user-1", clientRequestId, null);
     }
 
     private void fieldAndCycleExist() {

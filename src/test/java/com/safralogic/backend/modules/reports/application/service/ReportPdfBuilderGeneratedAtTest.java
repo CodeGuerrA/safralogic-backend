@@ -36,7 +36,7 @@ class ReportPdfBuilderGeneratedAtTest {
             .type(ReportType.VISIT).build();
     private final ReportData data = new ReportData(Farm.builder().id(1L).name("Fazenda Boa").city("Sorriso")
             .state("MT").build(), null, null, List.of(Field.builder().id(10L).identification("T-01").build()),
-            List.of(), List.of());
+            List.of(), List.of(), null);
 
     private String pdfText(byte[] pdf) throws Exception {
         try (PDDocument document = Loader.loadPDF(pdf)) {

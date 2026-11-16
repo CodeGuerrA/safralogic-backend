@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.operation.infrastructure.repository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.safralogic.backend.modules.operation.domain.dto.response.CycleCostSummary;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 
@@ -131,4 +133,18 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
                      @Param("fieldName") String fieldName,
                      @Param("userId") String userId);
 
+
+       /*
+        * Custo das safras numa consulta só. SUM ignora NULL (custo não informado) e devolve NULL quando
+        * nenhuma operação tem custo; o CASE conta as sem custo. O @SQLRestriction da entidade já tira as
+        * operações excluídas. Expressão de construtor sem alias (Spring Data JPA, "Projections", JPQL).
+        */
+       @Query("""
+                     SELECT new com.safralogic.backend.modules.operation.domain.dto.response.CycleCostSummary(
+                            op.cycleId, SUM(op.cost), COUNT(op), SUM(CASE WHEN op.cost IS NULL THEN 1L ELSE 0L END))
+                     FROM OperationJpaEntity op
+                     WHERE op.cycleId IN :cycleIds
+                     GROUP BY op.cycleId
+                     """)
+       List<CycleCostSummary> summarizeCostsByCycle(@Param("cycleIds") Collection<Long> cycleIds);
 }

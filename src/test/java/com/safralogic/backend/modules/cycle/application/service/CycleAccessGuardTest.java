@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.cycle.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -9,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -17,8 +19,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
-import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
+import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 
 /**
@@ -45,10 +47,42 @@ class CycleAccessGuardTest {
     @Test
     void cycleOfAnotherUsersField_isNotFound() {
         when(findCycleByIdService.execute(5L)).thenReturn(Cycle.builder().id(5L).fieldId(7L).build());
-        when(fieldModuleFacade.findFieldById(7L, "outro"))
-                .thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 3L));
+        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(
+                new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
-        assertThatThrownBy(() -> guard.requireOwned(5L, "outro")).isInstanceOf(FarmNotFoundException.class);
+        assertThatThrownBy(() -> guard.requireOwned(5L, "outro")).isInstanceOf(CycleNotFoundException.class);
+    }
+
+    /**
+     * L1 da revisão de 16/11/2026: "é de outro dono" e "não existe" têm de ser indistinguíveis (mesma exceção,
+     * mesma chave de mensagem, mesmo status e mesmo texto), senão a resposta diz quais ids existem.
+     * Fonte: security-fundamentals.md item 1 e OWASP API1:2023 (BOLA).
+     */
+    @Test
+    void cycleOfAnotherUser_andUnknownCycle_areIndistinguishable() {
+        when(findCycleByIdService.execute(5L)).thenReturn(Cycle.builder().id(5L).fieldId(7L).build());
+        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(
+                new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
+        when(findCycleByIdService.execute(5L + 1)).thenThrow(new CycleNotFoundException(
+                CycleErrorCode.CYCLE_NOT_FOUND, "Ciclo não encontrado: id=6", 6L));
+
+        CycleNotFoundException otherOwner = catchThrowableOfType(CycleNotFoundException.class,
+                () -> guard.requireOwnedWithField(5L, "outro"));
+        CycleNotFoundException unknown = catchThrowableOfType(CycleNotFoundException.class,
+                () -> guard.requireOwnedWithField(6L, "outro"));
+
+        assertThat(otherOwner.getErrorCode()).isEqualTo("cycle.not-found").isEqualTo(unknown.getErrorCode());
+        assertThat(otherOwner.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND).isEqualTo(unknown.getHttpStatus());
+        assertThat(otherOwner.getMessage()).isEqualTo("Ciclo não encontrado: id=5");
+        assertThat(otherOwner.getCause()).isNull(); // a causa (talhão) não pode vazar nem em log de resposta
+    }
+
+    @Test
+    void fieldOfAnotherUser_stillAnswersFieldNotFound_whenTheCallerAsksForTheField() {
+        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(
+                new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
+
+        assertThatThrownBy(() -> guard.requireOwnedField(7L, "outro")).isInstanceOf(FieldNotFoundException.class);
     }
 
     @Test
