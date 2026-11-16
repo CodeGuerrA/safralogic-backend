@@ -8,9 +8,6 @@ import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
-
 /**
  * Custo do corpo da edição, para distinguir três casos que um {@code BigDecimal} nulo confunde: campo ausente
  * (o componente fica {@code null} e a edição mantém o custo), {@code null} explícito ({@code amount} nulo: limpa)
@@ -22,7 +19,7 @@ import jakarta.validation.constraints.Digits;
  */
 @JsonDeserialize(using = CostValue.Deserializer.class)
 public record CostValue(
-        @DecimalMin(value = "0.00", message = "O custo não pode ser negativo.") @Digits(integer = 10, fraction = 2, message = "O custo deve ter até 10 dígitos inteiros e 2 casas decimais (centavos).") BigDecimal amount) {
+        @ValidCost BigDecimal amount) {
 
     static final class Deserializer extends StdDeserializer<CostValue> {
 

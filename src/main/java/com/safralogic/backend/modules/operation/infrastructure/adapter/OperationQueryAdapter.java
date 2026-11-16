@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -136,6 +137,22 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             log.error("Erro ao listar operacoes do ciclo: cycleId={}, erro={}", cycleId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
                     "Erro ao listar operacoes do ciclo", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResult<Operation> listWithoutCostByCycleId(Long cycleId, PageQuery pageQuery) {
+        // A ordem é a da consulta; o sort do pedido não entra, senão ele se somaria ao ORDER BY fixo.
+        Pageable pageable = pageQuery.isUnpaged() ? Pageable.unpaged()
+                : PageRequest.of(pageQuery.page(), pageQuery.size());
+        log.debug("Listando operacoes sem custo do ciclo: cycleId={}", cycleId);
+        try {
+            return SpringPages.toResult(repository.findWithoutCostByCycleId(cycleId, pageable).map(mapper::toDomain));
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar operacoes sem custo do ciclo: cycleId={}, erro={}", cycleId, e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar operacoes sem custo do ciclo", null, e);
         }
     }
 

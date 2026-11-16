@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.application.facade;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -28,6 +29,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     private final FindOperationService findService;
     private final ListOperationService listService;
     private final UpdateOperationService updateService;
+    private final UpdateOperationCostService updateCostService;
     private final FinalizeOperationService finalizeService;
     private final ReopenOperationService reopenService;
     private final DeleteOperationService deleteService;
@@ -68,6 +70,11 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     }
 
     @Override
+    public Operation updateCost(Long id, BigDecimal cost, String userId) {
+        return updateCostService.execute(id, cost, userId);
+    }
+
+    @Override
     public Operation finalizeOperation(Long id, String userId, String completionNotes) {
         return finalizeService.execute(id, userId, completionNotes);
     }
@@ -91,6 +98,12 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     public Page<Operation> listByCycle(Long cycleId, Pageable pageable, String userId) {
         guard.requireOwnedCycle(cycleId, userId);
         return listOperationsByCycleService.execute(cycleId, pageable);
+    }
+
+    @Override
+    public Page<Operation> listWithoutCostByCycle(Long cycleId, Pageable pageable, String userId) {
+        guard.requireOwnedCycle(cycleId, userId);
+        return listOperationsByCycleService.executeWithoutCost(cycleId, pageable);
     }
 
     @Override

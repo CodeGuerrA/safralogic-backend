@@ -29,6 +29,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class Operation {
 
+    private static final int MAX_COST_DECIMALS = 2;
+    private static final int MAX_COST_INTEGER_DIGITS = 10;
+
     private Long id;
     private Long fieldId;
     private OperationType type;
@@ -136,6 +139,26 @@ public class Operation {
         // Garante a integridade limpando campos que não pertencem ao novo tipo (se
         // mudar)
         this.sanitizeFieldsByType();
+    }
+
+    /**
+     * Corrige só o custo, em operação pendente ou finalizada. O custo é dado financeiro, não o registro do que
+     * aconteceu no campo; por isso, ao contrário de {@link #update}, não recusa a finalizada. Reabrir para corrigir
+     * custo estornaria o estoque do insumo, e esta troca não toca em status nem em mais nada. {@code null} é "sem
+     * custo". O limite é o da API (não negativo, até 10 dígitos inteiros e 2 casas); a entidade o repete porque a
+     * ferramenta da IA chega aqui sem passar pela validação do corpo HTTP.
+     */
+    public void changeCost(BigDecimal newCost) {
+        if (newCost != null) {
+            BigDecimal normalized = newCost.stripTrailingZeros();
+            boolean tooManyDecimals = normalized.scale() > MAX_COST_DECIMALS;
+            boolean tooManyIntegerDigits = normalized.precision() - normalized.scale() > MAX_COST_INTEGER_DIGITS;
+            if (newCost.signum() < 0 || tooManyDecimals || tooManyIntegerDigits) {
+                throw new OperationStateException(OperationErrorCode.OPERATION_INVALID_COST,
+                        "Custo inválido: precisa ser 0 ou mais, com até 10 dígitos inteiros e 2 casas.", this.id);
+            }
+        }
+        this.cost = newCost;
     }
 
     /** Resultado de {@link #complete}: o serviço só traduz cada um (grava, responde 200 sem gravar, ou 409). */

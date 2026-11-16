@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.operation.domain.dto.response.OperationRes
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.time.LocalTime;
@@ -23,7 +24,16 @@ public interface OperationModuleFacade {
     Page<Operation> listOperationsByField(Long fieldId, String userId, Pageable pageable);
     Page<Operation> listByCycle(Long cycleId, Pageable pageable, String userId);
 
+    /** Operações do ciclo sem custo, da mais recente à mais antiga; o ciclo tem de ser do usuário. */
+    Page<Operation> listWithoutCostByCycle(Long cycleId, Pageable pageable, String userId);
+
     Operation updateOperation(UpdateOperationDomainRequest request);
+
+    /**
+     * Corrige só o custo (null = sem custo), em operação pendente ou finalizada e sem reabri-la. Recusa com 422 se a
+     * safra já foi encerrada.
+     */
+    Operation updateCost(Long id, BigDecimal cost, String userId);
 
     /**
      * Finaliza a operação guardando o relato do que foi feito. Relato {@code null} é o cliente antigo (o app do

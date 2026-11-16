@@ -45,6 +45,12 @@ public enum OperationErrorCode {
     /** Safra já encerrada: o encerramento exige zero operação pendente, então não nasce operação nova nela. */
     OPERATION_CYCLE_COMPLETED("operation.cycle.completed"),
 
+    /** Custo fora do limite (negativo, mais de 2 casas ou mais de 10 dígitos inteiros). */
+    OPERATION_INVALID_COST("operation.invalid.cost"),
+
+    /** Safra encerrada: o custo da operação não muda mais (a conta econômica da safra já fechou). */
+    OPERATION_COST_CYCLE_COMPLETED("operation.cost.cycle.completed"),
+
     /** clientRequestId já gasto por operação de outro talhão ou já excluída (a constraint o mantém preso). */
     OPERATION_CLIENT_REQUEST_ID_CONFLICT("operation.client-request-id-conflict");
 
