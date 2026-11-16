@@ -77,6 +77,7 @@ class OperationCostRoutesHttpTest {
     @MockitoBean private FindOperationsByFieldNameService findByFieldNameService;
     @MockitoBean private FindPendingOperationsByFieldNameService findPendingByFieldNameService;
     @MockitoBean private ListScheduledOperationsService listScheduledService;
+    @MockitoBean private ListPendingOperationSummariesService pendingSummariesService;
 
     private static Operation completed(BigDecimal cost) {
         return Operation.builder().id(5L).fieldId(7L).cycleId(9L).type(OperationType.SPRAYING)
