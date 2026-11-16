@@ -20,6 +20,7 @@ public class FieldBusinessException extends BusinessException {
 
     private static HttpStatus resolveStatus(FieldErrorCode errorCode) {
         return switch (errorCode) {
+            case FIELD_HAS_ACTIVE_CYCLE -> HttpStatus.CONFLICT;
             case FIELD_CREATION_FAILED, FIELD_UPDATE_FAILED, FIELD_DEACTIVATION_FAILED, FIELD_READ_FAILED ->
                 HttpStatus.INTERNAL_SERVER_ERROR;
             default -> HttpStatus.BAD_REQUEST;

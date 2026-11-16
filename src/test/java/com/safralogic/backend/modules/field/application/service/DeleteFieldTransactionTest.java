@@ -16,6 +16,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.cycle.infrastructure.repository.adapter.CycleQueryAdapter;
+import com.safralogic.backend.modules.cycle.infrastructure.repository.mapper.CyclePersistenceMapperImpl;
 import com.safralogic.backend.modules.farm.infrastructure.repository.adapter.FarmQueryAdapter;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmDetailsMapperImpl;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapperImpl;
@@ -36,7 +38,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 @DataJpaTest
 @Import({ DeleteFieldService.class, FieldQueryAdapter.class, FieldPersistenceAdapter.class, FarmQueryAdapter.class,
         FieldPersistenceMapperImpl.class, FieldMapperDetailsImpl.class, FarmPersistenceMapperImpl.class,
-        FarmDetailsMapperImpl.class, IfMatchPrecondition.class, DeleteFieldTransactionTest.FailingCascade.class })
+        FarmDetailsMapperImpl.class, IfMatchPrecondition.class, CycleQueryAdapter.class, CyclePersistenceMapperImpl.class, DeleteFieldTransactionTest.FailingCascade.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class DeleteFieldTransactionTest {
 
