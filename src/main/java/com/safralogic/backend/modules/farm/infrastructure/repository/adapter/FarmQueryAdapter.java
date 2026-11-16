@@ -116,8 +116,8 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
     @Override
     public PageResult<Farm> listAll(Long producerId, String userId, PageQuery pageQuery) {
         Pageable pageable = SpringPages.toPageable(pageQuery);
-        log.debug("Listando fazendas: producerId={}, userId={}, page={}, size={}",
-                producerId, userId, pageable.getPageNumber(), pageable.getPageSize());
+        // O pageable inteiro: na página sem limite, getPageNumber() lança UnsupportedOperationException.
+        log.debug("Listando fazendas: producerId={}, userId={}, pageable={}", producerId, userId, pageable);
         try {
             // Se o producerId for enviado, filtra por Produtor + Usuário
             if (producerId != null) {
