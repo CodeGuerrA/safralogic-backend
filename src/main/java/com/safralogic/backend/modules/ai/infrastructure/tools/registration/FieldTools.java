@@ -75,7 +75,7 @@ public class FieldTools {
             List<String> summary = new ArrayList<>();
             summary.add("Talhão: " + request.identification());
             summary.add("Fazenda: " + farm.getName());
-            summary.add("Área: " + columnScale(request.area()).stripTrailingZeros().toPlainString() + " ha");
+            summary.add("Área: " + Edits.decimal(columnScale(request.area())) + " ha");
             summary.add("Cultura: " + request.currentCrop());
             summary.add("Solo: " + request.soilType());
 

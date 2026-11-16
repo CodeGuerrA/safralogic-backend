@@ -8,6 +8,7 @@ import java.util.function.Function;
 
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.infrastructure.tools.Edits;
 import com.safralogic.backend.modules.ai.infrastructure.tools.NameRefs;
 import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.field.application.facade.FieldLister;
@@ -97,7 +98,7 @@ public class FieldNameResolver {
                     return farm.isBlank() ? "" : FARM_KEYWORD + " " + farm;
                 },
                 field -> field.getArea() == null ? ""
-                        : "área " + field.getArea().stripTrailingZeros().toPlainString().replace('.', ',') + " ha",
+                        : "área " + Edits.decimal(field.getArea()) + " ha",
                 field -> field.getCurrentCrop() == null ? "" : "cultura " + field.getCurrentCrop());
     }
 

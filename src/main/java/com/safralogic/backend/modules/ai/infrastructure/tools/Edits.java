@@ -1,8 +1,11 @@
 package com.safralogic.backend.modules.ai.infrastructure.tools;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -92,6 +95,18 @@ public final class Edits {
         if (value == null || (value instanceof String s && s.isBlank())) {
             return "(vazio)";
         }
-        return value instanceof BigDecimal number ? number.stripTrailingZeros().toPlainString() : value.toString();
+        return value instanceof BigDecimal number ? decimal(number) : value.toString();
+    }
+
+    /**
+     * O número como o cartão de confirmação mostra: vírgula decimal, ponto de milhar e sem zeros sobrando
+     * ("120,5", "1.234,5"). Fonte única do formato dos números que o assistente propõe gravar.
+     */
+    public static String decimal(BigDecimal value) {
+        BigDecimal stripped = value.stripTrailingZeros();
+        // DecimalFormat não é thread-safe: um por chamada.
+        DecimalFormat format = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.of("pt", "BR")));
+        format.setMaximumFractionDigits(Math.max(0, stripped.scale()));
+        return format.format(stripped);
     }
 }

@@ -468,7 +468,7 @@ class ProposalToolsTest {
         fieldTools.updateField(new FieldUpdateRequest("Talhão 1", null, new BigDecimal("4.04686"), null, null),
                 context);
 
-        assertThat(actions.store.last().summaryLines()).contains("Área (ha): 100 → 4.0469");
+        assertThat(actions.store.last().summaryLines()).contains("Área (ha): 100 → 4,0469");
         ActionOutcome saved = actions.service.confirm(actions.store.last().id(), USER);
         assertThat(stored.get().getArea()).isEqualByComparingTo("4.0469");
 
@@ -537,7 +537,7 @@ class ProposalToolsTest {
         fieldTools.updateField(new FieldUpdateRequest("Talhão 1", null, new BigDecimal("12.5"), null, null), context);
 
         verify(fieldFacade, never()).updateField(any());
-        assertThat(actions.store.last().summaryLines()).containsExactly("Talhão: Talhão 1", "Área (ha): 10 → 12.5");
+        assertThat(actions.store.last().summaryLines()).containsExactly("Talhão: Talhão 1", "Área (ha): 10 → 12,5");
 
         actions.service.confirm(actions.store.last().id(), USER);
 

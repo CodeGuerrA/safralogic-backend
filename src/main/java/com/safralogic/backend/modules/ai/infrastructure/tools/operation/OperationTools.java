@@ -242,13 +242,13 @@ public class OperationTools {
         lines.add("Talhão: " + field.getIdentification());
         lines.add("Safra: " + cycle.getName());
         lines.add("Quando: " + when);
-        lines.add("Área: " + request.area().stripTrailingZeros().toPlainString() + " ha");
+        lines.add("Área: " + Edits.decimal(request.area()) + " ha");
         lines.add("Equipamento: " + request.equipment());
         lines.add("Operador: " + request.operator());
         if (OperationType.HARVESTING.equals(request.type())) {
             lines.add("Variedade: " + request.cropVariety());
-            lines.add("Estimativa: " + request.estimatedYield().stripTrailingZeros().toPlainString() + " sc/ha");
-            lines.add("Umidade: " + request.grainMoisture().stripTrailingZeros().toPlainString() + " %");
+            lines.add("Estimativa: " + Edits.decimal(request.estimatedYield()) + " sc/ha");
+            lines.add("Umidade: " + Edits.decimal(request.grainMoisture()) + " %");
             lines.add("Destino: " + request.destination());
         } else {
             lines.add("Produto: " + request.productDescription());
