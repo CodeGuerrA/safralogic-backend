@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <title th:text="${subject}">Relatório</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f3f4f1;">
+    <!-- Preheader: aparece ao lado do assunto na caixa de entrada e não aparece no corpo -->
+    <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: #f3f4f1;" th:text="${preheader}">Prévia</div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; background-color: #f3f4f1;">
+        <tr>
+            <td align="center" style="padding: 32px 12px;">
+                <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 600px; background-color: #ffffff; border: 1px solid #dfe3dc; border-top: 4px solid #047857; border-radius: 8px;">
+                    <tr>
+                        <td style="padding: 28px 32px 0 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; line-height: 24px; font-weight: bold; color: #047857;">SafraLogic</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 20px 32px 4px 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 24px; line-height: 32px; font-weight: bold; color: #1f2933;"><span th:text="${reportType}">Relatório</span></td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 0 32px 20px 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #52606d;"><span th:text="${fieldName}">Talhão</span>, <span th:text="${farmName}">Fazenda</span></td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 0 32px 8px 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 26px; color: #1f2933;">
+                            <p style="margin: 0 0 16px 0;">Olá, <span th:text="${recipientName}">Produtor</span>.</p>
+                            <p th:each="paragraph : ${paragraphs}" style="margin: 0 0 16px 0;"><th:block th:each="line, state : ${paragraph}"><th:block th:text="${line}">linha</th:block><br th:unless="${state.last}"></th:block></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 32px 8px 32px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; background-color: #f8f9f7; border: 1px solid #dfe3dc; border-radius: 8px;">
+                                <tr>
+                                    <td colspan="2" style="padding: 16px 20px 8px 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; font-weight: bold; color: #1f2933;">Resumo do relatório</td>
+                                </tr>
+                                <tr>
+                                    <td width="150" valign="top" style="padding: 6px 8px 6px 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #52606d;">Tipo</td>
+                                    <td valign="top" style="padding: 6px 20px 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #1f2933;"><span th:text="${reportType}">Tipo</span></td>
+                                </tr>
+                                <tr>
+                                    <td width="150" valign="top" style="padding: 6px 8px 6px 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #52606d;">Talhão</td>
+                                    <td valign="top" style="padding: 6px 20px 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #1f2933;"><span th:text="${fieldName}">Talhão</span></td>
+                                </tr>
+                                <tr>
+                                    <td width="150" valign="top" style="padding: 6px 8px 6px 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #52606d;">Fazenda</td>
+                                    <td valign="top" style="padding: 6px 20px 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #1f2933;"><span th:text="${farmName}">Fazenda</span></td>
+                                </tr>
+                                <tr>
+                                    <td width="150" valign="top" style="padding: 6px 8px 6px 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #52606d;">Data</td>
+                                    <td valign="top" style="padding: 6px 20px 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #1f2933;"><span th:text="${reportDate}">Data</span></td>
+                                </tr>
+                                <tr th:each="item : ${highlights}">
+                                    <td width="150" valign="top" style="padding: 6px 8px 6px 20px; border-top: 1px solid #dfe3dc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #52606d;" th:text="${item.label}">Rótulo</td>
+                                    <td valign="top" style="padding: 6px 20px 6px 0; border-top: 1px solid #dfe3dc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; font-weight: bold; color: #1f2933;" th:text="${item.value}">Valor</td>
+                                </tr>
+                                <tr><td colspan="2" style="font-size: 1px; line-height: 8px;">&nbsp;</td></tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 16px 32px 8px 32px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; border: 1px solid #dfe3dc; border-radius: 8px;">
+                                <tr>
+                                    <td style="padding: 14px 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #1f2933;">O relatório completo segue em anexo (PDF, <span th:text="${attachmentSize}">240 KB</span>).<br><span style="color: #52606d;" th:text="${attachmentFileName}">relatorio.pdf</span></td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 20px 32px 32px 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #1f2933;">
+                            <p style="margin: 0;">Atenciosamente,</p>
+                            <p style="margin: 0; font-weight: bold;" th:text="${senderName}">Técnico</p>
+                            <p style="margin: 0; color: #52606d;" th:if="${senderEmail != null}" th:text="${senderEmail}">tecnico@exemplo.com</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="border-top: 1px solid #dfe3dc; padding: 16px 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #52606d;">
+                            Enviado pelo SafraLogic. <span th:if="${senderEmail != null}">Para responder, use o botão de resposta do seu e-mail: a resposta vai direto para o técnico.</span>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

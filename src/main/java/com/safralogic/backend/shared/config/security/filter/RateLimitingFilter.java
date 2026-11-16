@@ -43,11 +43,13 @@ public class RateLimitingFilter implements Filter {
 
     private final Cache<String, Bucket> authBuckets = newBucketCache();
     private final Cache<String, Bucket> aiBuckets = newBucketCache();
+    private final Cache<String, Bucket> emailBuckets = newBucketCache();
     private final Cache<String, Bucket> generalBuckets = newBucketCache();
 
     // Limites Padrão Corporativo Profissional (Requisições por Minuto)
     private static final int AUTH_LIMIT = 10; // Para prevenir Bruteforce e Credential Stuffing no /login
     private static final int AI_LIMIT = 15; // Para controlar custos altos com chamadas aos modelos (LLMs)
+    private static final int EMAIL_LIMIT = 5; // Envio de e-mail do relatório: SMTP é recurso compartilhado e a reputação do remetente é de todos
     private static final int GENERAL_LIMIT = 300; // API Limite comum (permite fluxo de navegação e componentes
                                                   // dashboard sem erro p/ o usuário)
 
@@ -67,6 +69,8 @@ public class RateLimitingFilter implements Filter {
         Bucket bucket;
         if (isAuthPath(path)) {
             bucket = authBuckets.get(clientIp, k -> createNewBucket(AUTH_LIMIT));
+        } else if (isReportEmailSend(path, httpRequest.getMethod())) {
+            bucket = emailBuckets.get(clientIp, k -> createNewBucket(EMAIL_LIMIT));
         } else if (isAiPath(path)) {
             bucket = aiBuckets.get(clientIp, k -> createNewBucket(AI_LIMIT));
         } else {
@@ -102,6 +106,11 @@ public class RateLimitingFilter implements Filter {
     private boolean isAiPath(String path) {
         return path != null && (path.contains("/v1/agent") || path.contains("/v1/ai")
                 || path.contains("/v1/reports/generate"));
+    }
+
+    /** Só o envio (POST /reports/{id}/email); a prévia e o destinatário (GET) seguem no balde geral. */
+    private boolean isReportEmailSend(String path, String method) {
+        return "POST".equalsIgnoreCase(method) && path != null && path.matches(".*/v1/reports/[^/]+/email/?");
     }
 
     private Bucket createNewBucket(int limit) {
