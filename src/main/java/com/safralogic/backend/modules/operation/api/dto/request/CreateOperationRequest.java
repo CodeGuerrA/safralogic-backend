@@ -6,6 +6,8 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Positive;
@@ -49,5 +51,7 @@ public record CreateOperationRequest(
         
         @Schema(description = "ID of linked visit", example = "1") @JsonProperty("visitaVinculada") Long linkedVisitId,
 
-        @Schema(description = "Identificador de envio gerado pelo cliente (UUID). Opcional. Com ele, reenviar a mesma criação (app offline) não duplica: devolve 200 com a operação já criada.", nullable = true) UUID clientRequestId) {
+        @Schema(description = "Identificador de envio gerado pelo cliente (UUID). Opcional. Com ele, reenviar a mesma criação (app offline) não duplica: devolve 200 com a operação já criada.", nullable = true) UUID clientRequestId,
+
+        @DecimalMin(value = "0.00", message = "O custo não pode ser negativo.") @Digits(integer = 10, fraction = 2, message = "O custo deve ter até 10 dígitos inteiros e 2 casas decimais (centavos).") @Schema(description = "Custo total da operação em R$ (valor da nota fiscal do serviço ou do insumo). Opcional.", example = "1533.95", nullable = true) BigDecimal cost) {
 }

@@ -13,7 +13,8 @@ public class CycleNotFoundException extends BusinessException {
     private final Long cycleId;
 
     private static HttpStatus resolveStatus(CycleErrorCode errorCode) {
-        if (errorCode == CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID) {
+        // CYCLE_NOT_FOUND também é 404: com 400, a safra inexistente (400) e a de outro dono (404) se distinguiam.
+        if (errorCode == CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID || errorCode == CycleErrorCode.CYCLE_NOT_FOUND) {
             return HttpStatus.NOT_FOUND;
         }
         return HttpStatus.BAD_REQUEST;

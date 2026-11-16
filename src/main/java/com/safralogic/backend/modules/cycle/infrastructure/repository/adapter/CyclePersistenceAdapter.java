@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.cycle.infrastructure.repository.adapter;
 
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,11 @@ public class CyclePersistenceAdapter implements CycleSavePort {
             return mapper.toDomainEntity(saved);
         } catch (CycleBusinessException e) {
             throw e;
+        } catch (ObjectOptimisticLockingFailureException e) {
+            // A safra não é excluída, então versão velha só pode ser outra gravação no meio: conflito, não "não encontrada".
+            log.info("Safra alterada por outra requisição durante a gravação: cycleId={}", cycle.getId());
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_CONCURRENT_MODIFICATION,
+                    "Safra alterada por outra requisição: id=" + cycle.getId(), e);
         } catch (Exception e) {
             if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
                 log.info("Envio repetido barrado pela constraint: createdBy={}", cycle.getCreatedBy());

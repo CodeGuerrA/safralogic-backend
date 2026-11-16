@@ -50,5 +50,7 @@ public record OperationResponse(
 
         @Schema(description = "Data de criação; ausente em operação antiga", nullable = true) LocalDateTime createdAt,
 
-        @Schema(description = "Data da última alteração; ausente se nunca alterada", nullable = true) LocalDateTime updatedAt) implements Versioned {
+        @Schema(description = "Data da última alteração; ausente se nunca alterada", nullable = true) LocalDateTime updatedAt,
+
+        @Schema(description = "Custo total da operação em R$; ausente quando não informado", nullable = true) BigDecimal cost) implements Versioned {
 }

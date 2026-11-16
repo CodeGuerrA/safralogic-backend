@@ -82,7 +82,7 @@ class OperationReadModifyWriteConcurrencyTest {
             try {
                 updateService.execute(new UpdateOperationDomainRequest(pending.getId(), ana.fieldId(), null,
                         OperationType.PLANTING, LocalDate.of(2026, 3, 22), LocalTime.NOON, BigDecimal.ONE,
-                        null, null, null, null, null, null, null, null, "ana"));
+                        null, null, null, null, null, null, null, null, "ana", null));
             } catch (RuntimeException refusedBecauseAlreadyCompleted) {
                 // esperado quando a finalização chega primeiro: a regra da entidade recusa a edição
             }
