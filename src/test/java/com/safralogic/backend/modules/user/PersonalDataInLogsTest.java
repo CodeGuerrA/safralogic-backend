@@ -40,9 +40,9 @@ import com.safralogic.backend.modules.user.infrastructure.repository.adapter.Use
 import com.safralogic.backend.modules.user.infrastructure.repository.mapper.UserPersistenceMapper;
 import com.safralogic.backend.shared.util.StringSanitizer;
 import com.safralogic.backend.modules.user.domain.port.auth.PasswordRecoveryCodePort;
-import com.safralogic.backend.modules.user.infrastructure.external.email.config.EmailSenderProperties;
-import com.safralogic.backend.modules.user.infrastructure.external.email.exception.EmailTemplateException;
-import com.safralogic.backend.modules.user.infrastructure.external.email.service.EmailSenderService;
+import com.safralogic.backend.shared.infrastructure.email.config.EmailSenderProperties;
+import com.safralogic.backend.shared.infrastructure.email.exception.EmailTemplateException;
+import com.safralogic.backend.shared.infrastructure.email.service.EmailSenderService;
 import com.safralogic.backend.modules.user.infrastructure.external.email.service.EmailStrategyExecutor;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.redis.adapter.RedisPasswordRecoveryCodeAdapter;

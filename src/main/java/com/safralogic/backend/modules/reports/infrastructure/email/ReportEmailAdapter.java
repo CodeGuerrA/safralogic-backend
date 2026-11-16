@@ -13,14 +13,14 @@ import com.safralogic.backend.modules.reports.domain.dto.RenderedReportEmail;
 import com.safralogic.backend.modules.reports.domain.dto.ReportEmailContent;
 import com.safralogic.backend.modules.reports.domain.dto.ReportHighlight;
 import com.safralogic.backend.modules.reports.domain.port.ReportEmailPort;
-import com.safralogic.backend.modules.user.infrastructure.external.email.service.EmailSenderService;
-import com.safralogic.backend.modules.user.infrastructure.external.email.template.EmailTemplateProcessor;
+import com.safralogic.backend.shared.infrastructure.email.service.SmtpAttachmentMailAdapter;
+import com.safralogic.backend.shared.infrastructure.email.template.EmailTemplateProcessor;
 
 import lombok.RequiredArgsConstructor;
 
 /**
  * Monta o e-mail do relatório (HTML por Thymeleaf, onde {@code th:text} escapa todo texto de quem escreve, e a
- * versão em texto puro) e entrega ao envio SMTP que o projeto já tem. A mensagem do técnico é texto puro:
+ * versão em texto puro) e entrega ao envio SMTP compartilhado do núcleo comum (sem nova tentativa), como o módulo de usuário faz com o mesmo processador de template. A mensagem do técnico é texto puro:
  * cada parágrafo (linha em branco) vira um {@code <p>}, nunca HTML vindo do cliente.
  */
 @Component
@@ -32,7 +32,7 @@ public class ReportEmailAdapter implements ReportEmailPort {
     private static final int PREHEADER_MAX = 110;
 
     private final EmailTemplateProcessor templateProcessor;
-    private final EmailSenderService emailSenderService;
+    private final SmtpAttachmentMailAdapter mailSender;
 
     @Override
     public RenderedReportEmail render(ReportEmailContent content) {
@@ -61,7 +61,7 @@ public class ReportEmailAdapter implements ReportEmailPort {
     @Override
     public void send(ReportEmailContent content, byte[] pdf) {
         RenderedReportEmail email = render(content);
-        emailSenderService.sendWithAttachment(content.recipientEmail(), blankToNull(content.senderEmail()),
+        mailSender.send(content.recipientEmail(), blankToNull(content.senderEmail()),
                 content.senderName(), email.subject(), email.html(), email.text(), content.attachmentFileName(), pdf);
     }
 
@@ -81,7 +81,7 @@ public class ReportEmailAdapter implements ReportEmailPort {
 
     private static String preheader(ReportEmailContent content) {
         String flat = content.message() == null ? "" : content.message().replaceAll("\\s+", " ").strip();
-        String base = flat.isEmpty() ? content.reportTypeLabel() + " - " + content.fieldName() : flat;
+        String base = flat.isEmpty() ? content.reportTypeLabel() + (content.fieldName() == null ? "" : " - " + content.fieldName()) : flat;
         return base.length() <= PREHEADER_MAX ? base : base.substring(0, PREHEADER_MAX - 1).stripTrailing() + "…";
     }
 
@@ -91,10 +91,12 @@ public class ReportEmailAdapter implements ReportEmailPort {
         for (List<String> paragraph : paragraphs) {
             text.append(String.join("\n", paragraph)).append("\n\n");
         }
-        text.append("DADOS DO RELATÓRIO\n")
-                .append("Tipo: ").append(content.reportTypeLabel()).append('\n')
-                .append("Talhão: ").append(content.fieldName()).append('\n')
-                .append("Fazenda: ").append(content.farmName()).append('\n')
+        text.append("Dados do relatório\n")
+                .append("Tipo: ").append(content.reportTypeLabel()).append('\n');
+        if (content.fieldName() != null) {
+            text.append("Talhão: ").append(content.fieldName()).append('\n');
+        }
+        text.append("Fazenda: ").append(content.farmName()).append('\n')
                 .append("Data: ").append(date).append('\n');
         for (ReportHighlight highlight : content.highlights()) {
             text.append(highlight.label()).append(": ").append(highlight.value()).append('\n');

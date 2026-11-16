@@ -2,7 +2,8 @@ package com.safralogic.backend.modules.user.infrastructure.external.email.servic
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.infrastructure.external.email.exception.EmailTemplateException;
+import com.safralogic.backend.shared.infrastructure.email.exception.EmailTemplateException;
+import com.safralogic.backend.shared.infrastructure.email.service.EmailSenderService;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailStrategy;
 
 import lombok.RequiredArgsConstructor;

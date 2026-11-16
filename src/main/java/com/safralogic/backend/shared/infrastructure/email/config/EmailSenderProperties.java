@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.user.infrastructure.external.email.config;
+package com.safralogic.backend.shared.infrastructure.email.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
