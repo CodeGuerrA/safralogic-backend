@@ -37,16 +37,6 @@ public interface UserModuleFacade {
     void reactivateUser(String userId);
 
     /**
-     * Atualiza o email de um usuário existente, coordenando a atualização no
-     * provedor de identidade e no banco de dados.
-     *
-     * @param userId ID do usuário a ser atualizado
-     * @param email  novo email
-     * @return Usuário atualizado
-     */
-    User updateUserEmail(String userId, String email);
-
-    /**
      * Primeiro acesso: troca a senha temporária pela permanente, com a senha
      * temporária como prova de posse da conta.
      *

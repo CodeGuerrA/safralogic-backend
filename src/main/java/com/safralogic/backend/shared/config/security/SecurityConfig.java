@@ -79,6 +79,11 @@ public class SecurityConfig {
                                                 // (SEC-03). Criar conta NÃO é público: só DEV, no controller.
                                                 .requestMatchers(HttpMethod.PUT, "/api/v1/users/*/set-password")
                                                 .permitAll()
+                                                // Troca de e-mail: quem abre o link do e-mail pode estar sem sessão;
+                                                // a prova é o token de uso único (OWASP, Changing Registered Email)
+                                                .requestMatchers(HttpMethod.POST, "/api/v1/users/email-change/confirm",
+                                                                "/api/v1/users/email-change/cancel")
+                                                .permitAll()
                                                 .anyRequest().authenticated())
                                 .oauth2ResourceServer(oauth2 -> oauth2
                                                 .jwt(jwt -> {

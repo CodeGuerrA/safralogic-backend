@@ -25,6 +25,8 @@ public enum UserErrorCode {
     USER_UPDATE_FAILED("user.update.failed"), // Erro ao tentar atualizar dados
     EMAIL_UNCHANGED("user.email.unchanged"), // Novo email idêntico ao atual
     USER_NOT_FOUND("user.not.found"), // ID ou Email não localizado
+    EMAIL_CHANGE_WRONG_PASSWORD("user.email.change.wrong.password"), // Senha atual errada ao pedir a troca de e-mail
+    EMAIL_CHANGE_TOKEN_INVALID("user.email.change.token.invalid"), // Link da troca de e-mail inválido, expirado ou já usado
 
     // erros de validação
     MANDATORY_PASSWORD_CHANGE("user.password.change.required"), // Troca de senha obrigatória
