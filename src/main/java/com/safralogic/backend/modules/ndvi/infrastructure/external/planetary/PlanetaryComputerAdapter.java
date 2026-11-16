@@ -20,8 +20,8 @@ import com.safralogic.backend.modules.ndvi.domain.model.GeoPoint;
 import com.safralogic.backend.modules.ndvi.domain.model.PixelReading;
 import com.safralogic.backend.modules.ndvi.domain.model.SatelliteScene;
 import com.safralogic.backend.modules.ndvi.domain.model.VegetationSource;
-import com.safralogic.backend.modules.ndvi.domain.port.SatelliteScenePort;
 import com.safralogic.backend.modules.ndvi.infrastructure.config.NdviProperties;
+import com.safralogic.backend.modules.ndvi.infrastructure.external.SatelliteSceneProvider;
 import com.safralogic.backend.modules.ndvi.infrastructure.external.planetary.dto.PointValuesResponse;
 import com.safralogic.backend.modules.ndvi.infrastructure.external.planetary.dto.StacSearchResponse;
 
@@ -34,16 +34,18 @@ import lombok.extern.slf4j.Slf4j;
  * (azul), B04 (vermelho), B08 (infravermelho próximo) e SCL (classificação, nuvem incluída) numa chamada só.
  * Sem chave e sem baixar imagem.
  *
- * <p>Limite do provedor: HTTP 429 (por IP). Ao receber um, o adapter para de consultar pelo tempo do
- * Retry-After (ou {@code cooldownSeconds}) e devolve vazio, em vez de insistir e piorar o bloqueio.
+ * <p>Limite do provedor: HTTP 429 (por IP) ou 503 (indisponível). Ao receber um, o adapter para de consultar pelo
+ * tempo do Retry-After (ou {@code cooldownSeconds}, no máximo 15 minutos) e devolve vazio, em vez de insistir e
+ * piorar o bloqueio. Nenhuma mensagem de erro vai para o log: a URL leva a coordenada do talhão.
  */
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class PlanetaryComputerAdapter implements SatelliteScenePort {
+public class PlanetaryComputerAdapter implements SatelliteSceneProvider {
 
     private static final VegetationSource SOURCE = new VegetationSource("Sentinel-2 L2A", 10);
     private static final int SEARCH_LIMIT = 500;
+    private static final long MAX_COOLDOWN_SECONDS = 15 * 60;
 
     private final RestClient ndviRestClient;
     private final NdviProperties properties;
@@ -52,6 +54,11 @@ public class PlanetaryComputerAdapter implements SatelliteScenePort {
     @Override
     public boolean isEnabled() {
         return properties.enabled();
+    }
+
+    @Override
+    public boolean isPaused() {
+        return isCoolingDown();
     }
 
     @Override
@@ -77,7 +84,7 @@ public class PlanetaryComputerAdapter implements SatelliteScenePort {
                     .body(body), StacSearchResponse.class);
             return response.map(StacSearchResponse::features).map(this::toScenes);
         } catch (Exception e) {
-            log.warn("context=ndvi, action=findScenes, result=failed, error={}", e.getMessage());
+            log.warn("context=ndvi, action=findScenes, result=failed, error={}", e.getClass().getSimpleName());
             return Optional.empty();
         }
     }
@@ -101,14 +108,15 @@ public class PlanetaryComputerAdapter implements SatelliteScenePort {
         try {
             return exchange(ndviRestClient.get().uri(url), PointValuesResponse.class).flatMap(this::toPixel);
         } catch (Exception e) {
-            log.warn("context=ndvi, action=readPixel, result=failed, error={}", e.getMessage());
+            log.warn("context=ndvi, action=readPixel, result=failed, error={}", e.getClass().getSimpleName());
             return Optional.empty();
         }
     }
 
     private <T> Optional<T> exchange(RestClient.RequestHeadersSpec<?> request, Class<T> type) {
         return request.exchange((req, res) -> {
-            if (res.getStatusCode().value() == 429) {
+            int status = res.getStatusCode().value();
+            if (status == 429 || status == 503) {
                 startCooldown(res.getHeaders());
                 return Optional.<T>empty();
             }
@@ -171,6 +179,7 @@ public class PlanetaryComputerAdapter implements SatelliteScenePort {
                 // Retry-After em data HTTP: fica o tempo padrão.
             }
         }
+        seconds = Math.min(seconds, MAX_COOLDOWN_SECONDS);
         blockedUntil.set(Instant.now().plus(Duration.ofSeconds(seconds)));
         log.warn("context=ndvi, action=throttled, result=cooldown, seconds={}", seconds);
     }

@@ -13,7 +13,8 @@ public class NdviBusinessException extends BusinessException {
     private final NdviErrorCode ndviErrorCode;
 
     public NdviBusinessException(NdviErrorCode errorCode, String message) {
-        super(errorCode.getMessageKey(), message, HttpStatus.BAD_REQUEST);
+        super(errorCode.getMessageKey(), message,
+                errorCode == NdviErrorCode.NDVI_TOO_MANY_REQUESTS ? HttpStatus.TOO_MANY_REQUESTS : HttpStatus.BAD_REQUEST);
         this.ndviErrorCode = errorCode;
     }
 }
