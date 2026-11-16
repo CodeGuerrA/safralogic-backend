@@ -83,7 +83,7 @@ class ReportPdfBuilderSeasonResultTest {
     @Test
     void theCostPerHectareSaysWhichAreaItWasDividedBy_theHarvestedOneWhenThereIsHarvest() throws Exception {
         SeasonResult result = SeasonResult.calculate(new BigDecimal("170.00"), 0, new BigDecimal("100"),
-                new BigDecimal("500"), new BigDecimal("70"));
+                new BigDecimal("500"), new BigDecimal("70"), null);
 
         String text = pdfText(builder.buildReport(request, data(result, new BigDecimal("100"))));
 
@@ -92,7 +92,7 @@ class ReportPdfBuilderSeasonResultTest {
 
     @Test
     void withoutHarvest_theAreaOfTheFieldIsTheBase() throws Exception {
-        SeasonResult result = SeasonResult.calculate(new BigDecimal("170.00"), 0, new BigDecimal("120.5"), null, null);
+        SeasonResult result = SeasonResult.calculate(new BigDecimal("170.00"), 0, new BigDecimal("120.5"), null, null, null);
 
         String text = pdfText(builder.buildReport(request, data(result)));
 
