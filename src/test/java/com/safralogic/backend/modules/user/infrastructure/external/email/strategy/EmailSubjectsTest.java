@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.user.infrastructure.external.email.template.EmailTemplateProcessor;
+import com.safralogic.backend.shared.infrastructure.email.template.EmailTemplateProcessor;
 
 /** Os e-mails do SafraLogic levam o nome do SafraLogic no assunto, nunca o de outro produto. */
 class EmailSubjectsTest {

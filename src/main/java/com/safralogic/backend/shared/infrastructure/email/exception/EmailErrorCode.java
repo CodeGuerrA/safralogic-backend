@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.user.infrastructure.external.email.exception;
+package com.safralogic.backend.shared.infrastructure.email.exception;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

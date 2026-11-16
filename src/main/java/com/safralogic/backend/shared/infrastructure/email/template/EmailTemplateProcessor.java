@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.user.infrastructure.external.email.template;
+package com.safralogic.backend.shared.infrastructure.email.template;
 
 import java.util.Map;
 
@@ -8,7 +8,7 @@ import org.thymeleaf.context.Context;
 import org.thymeleaf.exceptions.TemplateProcessingException;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 
-import com.safralogic.backend.modules.user.infrastructure.external.email.exception.EmailTemplateException;
+import com.safralogic.backend.shared.infrastructure.email.exception.EmailTemplateException;
 
 import lombok.extern.slf4j.Slf4j;
 

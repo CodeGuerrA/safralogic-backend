@@ -21,7 +21,7 @@ class RateLimitReportEmailTest {
     }
 
     @Test
-    void sixthSendInAMinute_isRefused_butPreviewAndDraftStillPass() throws Exception {
+    void doFilter_sixthSendInAMinute_isRefused_butPreviewAndDraftStillPass() throws Exception {
         for (int i = 0; i < 5; i++) {
             assertThat(send("POST", "/api/v1/reports/7/email")).as("envio %d", i + 1).isEqualTo(200);
         }
@@ -29,5 +29,20 @@ class RateLimitReportEmailTest {
         assertThat(send("POST", "/api/v1/reports/7/email")).isEqualTo(429);
         assertThat(send("POST", "/api/v1/reports/7/email/preview")).isEqualTo(200);
         assertThat(send("GET", "/api/v1/reports/7/email")).isEqualTo(200);
+    }
+
+    @Test
+    void doFilter_whenRefused_answersRetryAfterInWholeSecondsOfTheRefill() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            send("POST", "/api/v1/reports/7/email");
+        }
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/reports/7/email");
+        request.setRemoteAddr("203.0.113.9");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, new MockFilterChain());
+
+        assertThat(response.getStatus()).isEqualTo(429);
+        assertThat(Long.parseLong(response.getHeader("Retry-After"))).isBetween(1L, 60L);
     }
 }

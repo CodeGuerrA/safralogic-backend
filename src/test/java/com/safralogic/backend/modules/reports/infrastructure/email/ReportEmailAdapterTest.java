@@ -18,13 +18,13 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import com.safralogic.backend.modules.reports.domain.dto.RenderedReportEmail;
 import com.safralogic.backend.modules.reports.domain.dto.ReportEmailContent;
 import com.safralogic.backend.modules.reports.domain.dto.ReportHighlight;
-import com.safralogic.backend.modules.user.infrastructure.external.email.service.EmailSenderService;
-import com.safralogic.backend.modules.user.infrastructure.external.email.template.EmailTemplateProcessor;
+import com.safralogic.backend.shared.infrastructure.email.service.SmtpAttachmentMailAdapter;
+import com.safralogic.backend.shared.infrastructure.email.template.EmailTemplateProcessor;
 
 /** O e-mail renderizado de verdade (Thymeleaf real, com o template do projeto): escape, parágrafos e dados. */
 class ReportEmailAdapterTest {
 
-    private final EmailSenderService sender = mock(EmailSenderService.class);
+    private final SmtpAttachmentMailAdapter sender = mock(SmtpAttachmentMailAdapter.class);
     private final ReportEmailAdapter adapter = new ReportEmailAdapter(new EmailTemplateProcessor(engine()), sender);
 
     private static SpringTemplateEngine engine() {
@@ -46,7 +46,7 @@ class ReportEmailAdapterTest {
     }
 
     @Test
-    void html_escapesEveryUserText() {
+    void render_escapesEveryUserText() {
         ReportEmailContent hostile = new ReportEmailContent("<b>João</b>", "joao@fazenda.com", "Assunto",
                 "<script>alert(1)</script>\n\n<img src=x onerror=alert(2)>", "<i>Técnico</i>", "a@b.com",
                 "Relatório de Visita Técnica", "Talhão <1>", "Fazenda & Cia", LocalDate.of(2026, 11, 16),
@@ -59,7 +59,7 @@ class ReportEmailAdapterTest {
     }
 
     @Test
-    void html_turnsBlankLineSeparatedBlocksIntoParagraphs_andShowsTheReportData() {
+    void render_turnsBlankLineSeparatedBlocksIntoParagraphs_andShowsTheReportData() {
         String html = adapter.render(content("Olá!\n\nSegue o relatório.\nQualquer dúvida, fale comigo.", "c@x.com"))
                 .html();
 
@@ -93,7 +93,7 @@ class ReportEmailAdapterTest {
 
         adapter.send(content, pdf);
 
-        verify(sender).sendWithAttachment(eq("joao@fazenda.com"), eq("carlos@safralogic.com"), eq("Carlos Técnico"),
+        verify(sender).send(eq("joao@fazenda.com"), eq("carlos@safralogic.com"), eq("Carlos Técnico"),
                 eq("Relatório - Talhão 12"), eq(adapter.render(content).html()), eq(adapter.render(content).text()),
                 eq("relatorio-visit.pdf"), eq(pdf));
     }
@@ -109,5 +109,23 @@ class ReportEmailAdapterTest {
     void paragraphsOf_ignoresBlankBlocks_andNormalizesLineEndings() {
         assertThat(ReportEmailAdapter.paragraphsOf("a\r\nb\r\n\r\n\r\n  \r\nc")).hasSize(2);
         assertThat(ReportEmailAdapter.paragraphsOf("   ")).isEmpty();
+    }
+
+    @Test
+    void reportWithoutField_omitsTheFieldRow_inHtmlAndText_withoutADash() {
+        ReportEmailContent farmWide = new ReportEmailContent("João", "joao@fazenda.com", "Assunto", "Olá",
+                "Carlos", null, "Relatório de Safra Completa", null, "Fazenda Boa Vista",
+                LocalDate.of(2026, 11, 16), "r.pdf", 1000L, List.of());
+
+        RenderedReportEmail email = adapter.render(farmWide);
+
+        assertThat(email.html()).doesNotContain("Talhão").doesNotContain("—");
+        assertThat(email.text()).doesNotContain("Talhão").doesNotContain("—").contains("Fazenda: Fazenda Boa Vista");
+    }
+
+    @Test
+    void render_plainTextHasNoAllCapsHeading() {
+        assertThat(adapter.render(content("Olá", null)).text()).contains("Dados do relatório")
+                .doesNotContain("DADOS DO RELATÓRIO");
     }
 }

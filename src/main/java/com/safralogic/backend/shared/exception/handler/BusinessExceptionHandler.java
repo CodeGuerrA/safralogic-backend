@@ -4,6 +4,7 @@ import com.safralogic.backend.shared.exception.DomainRuleException;
 
 import java.util.List;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
@@ -23,7 +24,14 @@ public class BusinessExceptionHandler {
     private final ExceptionResponseBuilder responseBuilder;
 
     public ResponseEntity<AdvancedErrorResponse> handle(BusinessException ex, WebRequest request) {
-        return respond(ex.getHttpStatus(), ex.getErrorCode(), ex.getPublicCode(), ex, request);
+        ResponseEntity<AdvancedErrorResponse> response = respond(ex.getHttpStatus(), ex.getErrorCode(), ex.getPublicCode(), ex,
+                request);
+        if (ex.getRetryAfterSeconds() == null) {
+            return response;
+        }
+        return ResponseEntity.status(response.getStatusCode())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(response.getBody());
     }
 
     /** O domínio recusa sem escolher status: regra recusada é erro de quem pediu, 400. */

@@ -9,14 +9,21 @@ package com.safralogic.backend.modules.reports.domain.enums;
  */
 public enum ReportType {
 
-    VISIT("visit"),
-    MANAGEMENT("management"),
-    FULL_SEASON("full-season");
+    VISIT("visit", "Relatório de Visita Técnica"),
+    MANAGEMENT("management", "Relatório de Manejo"),
+    FULL_SEASON("full-season", "Relatório de Safra Completa");
 
     private final String wireValue;
+    private final String label;
 
-    ReportType(String wireValue) {
+    ReportType(String wireValue, String label) {
         this.wireValue = wireValue;
+        this.label = label;
+    }
+
+    /** O nome do tipo como a pessoa lê, no PDF e no e-mail: uma fonte só para os dois. */
+    public String getLabel() {
+        return label;
     }
 
     public String getWireValue() {
