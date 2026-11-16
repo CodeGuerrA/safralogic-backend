@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +26,7 @@ import com.safralogic.backend.modules.farm.infrastructure.repository.entity.Farm
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.operation.api.dto.response.OperationResponse;
 import com.safralogic.backend.modules.operation.api.mapper.OperationApiMapperImpl;
+import com.safralogic.backend.modules.operation.domain.dto.response.CycleCostSummary;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
@@ -36,12 +41,13 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.entity.
  * que é a mesma do feed de sincronização do app.
  */
 @DataJpaTest
-@Import({ com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
+@Import({ com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationCostQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class, OperationApiMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class OperationCostPersistenceTest {
 
     @Autowired private OperationPersistenceAdapter persistence;
+    @Autowired private OperationCostQueryAdapter costs;
     @Autowired private OperationRepository repository;
     @Autowired private OperationApiMapperImpl apiMapper;
     @Autowired private TestEntityManager em;
@@ -89,5 +95,55 @@ class OperationCostPersistenceTest {
         Operation created = persistence.save(operation(7L, null));
 
         assertThat(repository.findById(created.getId()).orElseThrow().getCost()).isNull();
+    }
+
+    private Map<Long, CycleCostSummary> summariesOf(List<Long> cycleIds) {
+        return costs.summarizeByCycle(cycleIds).stream()
+                .collect(Collectors.toMap(CycleCostSummary::cycleId, Function.identity()));
+    }
+
+    @Test
+    void sumsTheCostOfEachCycleAndCountsTheOperationsWithoutCost() {
+        persistence.save(operation(7L, new BigDecimal("1000.00")));
+        persistence.save(operation(7L, new BigDecimal("533.95")));
+        persistence.save(operation(7L, null));
+        persistence.save(operation(8L, new BigDecimal("10.00")));
+        persistence.save(operation(9L, new BigDecimal("999.00"))); // outra safra, fora do pedido
+
+        Map<Long, CycleCostSummary> byCycle = summariesOf(List.of(7L, 8L));
+
+        assertThat(byCycle).containsOnlyKeys(7L, 8L);
+        assertThat(byCycle.get(7L).totalCost()).isEqualByComparingTo("1533.95");
+        assertThat(byCycle.get(7L).operationCount()).isEqualTo(3);
+        assertThat(byCycle.get(7L).operationsWithoutCost()).isEqualTo(1);
+        assertThat(byCycle.get(8L).totalCost()).isEqualByComparingTo("10.00");
+        assertThat(byCycle.get(8L).operationsWithoutCost()).isZero();
+    }
+
+    @Test
+    void aCycleWhoseOperationsHaveNoCostHasNoTotal() {
+        persistence.save(operation(7L, null));
+
+        CycleCostSummary summary = summariesOf(List.of(7L)).get(7L);
+
+        assertThat(summary.totalCost()).isNull();
+        assertThat(summary.operationsWithoutCost()).isEqualTo(1);
+    }
+
+    @Test
+    void aDeletedOperationDoesNotCount() {
+        persistence.save(operation(7L, new BigDecimal("100.00")));
+        Operation deleted = persistence.save(operation(7L, new BigDecimal("900.00")));
+        Operation loaded = new OperationPersistenceMapperImpl()
+                .toDomain(repository.findById(deleted.getId()).orElseThrow());
+        loaded.deactivate();
+        persistence.save(loaded);
+
+        assertThat(summariesOf(List.of(7L)).get(7L).totalCost()).isEqualByComparingTo("100.00");
+    }
+
+    @Test
+    void noCyclesAsked_noQueryAndNoSummary() {
+        assertThat(costs.summarizeByCycle(List.of())).isEmpty();
     }
 }
