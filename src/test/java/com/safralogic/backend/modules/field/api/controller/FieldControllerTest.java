@@ -125,7 +125,7 @@ class FieldControllerTest {
         }
 
         @Test
-        void should_updateFieldLocation_andReturn200() {
+        void should_updateFieldLocation_passingTheRequestToTheFacade() {
                 Field field = Field.builder().id(1L).build();
                 FieldResponse response = new FieldResponse(1L, 2L, "G", BigDecimal.ONE, null, "A", -13.45, -56.08, null,
                                 null);
@@ -133,12 +133,15 @@ class FieldControllerTest {
                 when(facade.updateFieldLocation(any())).thenReturn(field);
                 when(mapper.toResponse(field)).thenReturn(response);
 
-                ResponseEntity<FieldResponse> result = controller.updateFieldLocation(1L,
+                controller.updateFieldLocation(1L,
                                 new com.safralogic.backend.modules.field.api.dto.request.UpdateFieldLocationRequest(-13.45,
                                                 -56.08),
                                 jwt);
 
-                assertEquals(HttpStatus.OK, result.getStatusCode());
-                assertEquals(-13.45, java.util.Objects.requireNonNull(result.getBody()).latitude());
+                // O que o controller promete é repassar id, ponto e dono da conta; status e corpo
+                // ficam nos testes de rota (FieldLocationRoutesTest), com os serviços e tratadores reais.
+                verify(facade).updateFieldLocation(
+                                new com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldLocationDomainRequest(
+                                                1L, -13.45, -56.08, "user-test"));
         }
 }

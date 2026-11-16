@@ -51,6 +51,13 @@ class PlanetaryComputerAdapterTest {
         assertThat(scenes).contains(List.of(SCENE));
     }
 
+    /*
+     * Formato da resposta de /item/point (titiler.core, modelo Point): {"coordinates":[lon,lat],
+     * "values":[...],"band_names":[...]}, com valor nulo onde a máscara do pixel é zero. Fonte:
+     * https://developmentseed.org/titiler/endpoints/stac/ (endpoint /point) e a especificação do
+     * Planetary Computer em https://planetarycomputer.microsoft.com/api/data/v1/docs. Os nomes das bandas
+     * ("B02_b1") são o ativo mais o índice da banda, como o titiler os devolve.
+     */
     @Test
     void readPixel_mapsBandsByName() {
         PlanetaryComputerAdapter adapter = adapter();
