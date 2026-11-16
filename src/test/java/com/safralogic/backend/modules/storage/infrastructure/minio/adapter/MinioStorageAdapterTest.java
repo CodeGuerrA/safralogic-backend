@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,8 @@ import com.safralogic.backend.modules.storage.infrastructure.minio.config.MinioP
 
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
+import io.minio.StatObjectArgs;
+import io.minio.StatObjectResponse;
 import io.minio.errors.ErrorResponseException;
 import io.minio.messages.ErrorResponse;
 
@@ -34,7 +38,7 @@ class MinioStorageAdapterTest {
     }
 
     @Test
-    void missingObject_isANotFoundBusinessError_with404() throws Exception {
+    void getObject_ofAMissingObject_isANotFoundBusinessError_with404() throws Exception {
         when(client.getObject(any(GetObjectArgs.class))).thenThrow(minioError("NoSuchKey"));
 
         assertThatThrownBy(() -> adapter.getObject("relatorios/9.pdf"))
@@ -45,9 +49,37 @@ class MinioStorageAdapterTest {
     }
 
     @Test
-    void anyOtherStorageFailure_staysAStorageException() throws Exception {
+    void getObject_withAnyOtherStorageFailure_staysAStorageException() throws Exception {
         when(client.getObject(any(GetObjectArgs.class))).thenThrow(minioError("InternalError"));
 
         assertThatThrownBy(() -> adapter.getObject("relatorios/9.pdf")).isInstanceOf(StorageException.class);
+    }
+
+    @Test
+    void sizeOf_returnsTheObjectSizeFromTheMetadata_withoutReadingTheContent() throws Exception {
+        StatObjectResponse stat = mock(StatObjectResponse.class);
+        when(stat.size()).thenReturn(245_760L);
+        when(client.statObject(any(StatObjectArgs.class))).thenReturn(stat);
+
+        assertThat(adapter.sizeOf("relatorios/9.pdf")).isEqualTo(245_760L);
+        verify(client, never()).getObject(any(GetObjectArgs.class));
+    }
+
+    @Test
+    void sizeOf_ofAMissingObject_isANotFoundBusinessError_with404() throws Exception {
+        when(client.statObject(any(StatObjectArgs.class))).thenThrow(minioError("NoSuchKey"));
+
+        assertThatThrownBy(() -> adapter.sizeOf("relatorios/9.pdf"))
+                .isInstanceOfSatisfying(StorageObjectNotFoundException.class, ex -> {
+                    assertThat(ex.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+                    assertThat(ex.getErrorCode()).isEqualTo("storage.object-not-found");
+                });
+    }
+
+    @Test
+    void sizeOf_withAnyOtherStorageFailure_staysAStorageException() throws Exception {
+        when(client.statObject(any(StatObjectArgs.class))).thenThrow(minioError("InternalError"));
+
+        assertThatThrownBy(() -> adapter.sizeOf("relatorios/9.pdf")).isInstanceOf(StorageException.class);
     }
 }

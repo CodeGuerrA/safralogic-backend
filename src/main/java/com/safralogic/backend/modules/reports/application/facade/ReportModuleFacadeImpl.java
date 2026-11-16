@@ -7,12 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.reports.application.service.ReportEmailService;
-import com.safralogic.backend.modules.reports.application.service.ReportEmailService.Delivery;
-import com.safralogic.backend.modules.reports.application.service.ReportEmailService.Draft;
-import com.safralogic.backend.modules.reports.application.service.ReportEmailService.Sender;
 import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
-import com.safralogic.backend.modules.reports.domain.dto.RenderedReportEmail;
 import com.safralogic.backend.modules.reports.application.exception.ReportNotAvailableException;
 import com.safralogic.backend.modules.reports.application.service.RequestReportService;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
@@ -31,7 +26,6 @@ public class ReportModuleFacadeImpl implements ReportModuleFacade {
     private final ReportFindPort reportFindPort;
     private final ReportListPort reportListPort;
     private final StorageReadPort storageReadPort;
-    private final ReportEmailService emailService;
 
     @Override
     public Report request(GenerateReportDomainRequest request, String userId, String userName) {
@@ -62,21 +56,5 @@ public class ReportModuleFacadeImpl implements ReportModuleFacade {
             }
             return new ReportFile(report.getFileName(), storageReadPort.getObject(report.getObjectKey()));
         });
-    }
-
-    @Override
-    public Draft emailDraft(Long reportId, String userId) {
-        return emailService.draft(reportId, userId);
-    }
-
-    @Override
-    public RenderedReportEmail previewEmail(Long reportId, String subject, String message, Sender sender,
-            String userId) {
-        return emailService.preview(reportId, subject, message, sender, userId);
-    }
-
-    @Override
-    public Delivery sendEmail(Long reportId, String subject, String message, Sender sender, String userId) {
-        return emailService.send(reportId, subject, message, sender, userId);
     }
 }

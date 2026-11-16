@@ -1,6 +1,8 @@
 package com.safralogic.backend.shared.config.security.filter;
 
+import com.safralogic.backend.shared.util.RetryAfter;
 import io.github.bucket4j.Bucket;
+import io.github.bucket4j.ConsumptionProbe;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -9,6 +11,7 @@ import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UrlPathHelper;
@@ -49,7 +52,7 @@ public class RateLimitingFilter implements Filter {
     // Limites Padrão Corporativo Profissional (Requisições por Minuto)
     private static final int AUTH_LIMIT = 10; // Para prevenir Bruteforce e Credential Stuffing no /login
     private static final int AI_LIMIT = 15; // Para controlar custos altos com chamadas aos modelos (LLMs)
-    private static final int EMAIL_LIMIT = 5; // Envio de e-mail do relatório: SMTP é recurso compartilhado e a reputação do remetente é de todos
+    private static final int EMAIL_LIMIT = 5; // Envio de e-mail do relatório, por IP (defesa extra; o limite por usuário, ReportEmailQuotaPort, fica no BucketReportEmailQuotaAdapter)
     private static final int GENERAL_LIMIT = 300; // API Limite comum (permite fluxo de navegação e componentes
                                                   // dashboard sem erro p/ o usuário)
 
@@ -77,11 +80,14 @@ public class RateLimitingFilter implements Filter {
             bucket = generalBuckets.get(clientIp, k -> createNewBucket(GENERAL_LIMIT));
         }
 
-        if (bucket.tryConsume(1)) {
+        ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+        if (probe.isConsumed()) {
             chain.doFilter(request, response);
         } else {
             log.warn("Rate limit excedido para IP: {} no caminho: {}", clientIp, path);
             httpResponse.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+            httpResponse.setHeader(HttpHeaders.RETRY_AFTER,
+                    String.valueOf(RetryAfter.seconds(Duration.ofNanos(probe.getNanosToWaitForRefill()))));
             httpResponse.setContentType("application/json;charset=UTF-8");
             httpResponse.getWriter().write(
                     "{\"error\": \"RATE_LIMIT_EXCEEDED\", \"message\": \"Muitas requisições efetuadas. Tente novamente aguardando alguns segundos.\"}");

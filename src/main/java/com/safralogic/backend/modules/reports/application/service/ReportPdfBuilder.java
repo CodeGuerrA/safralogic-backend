@@ -362,11 +362,7 @@ public class ReportPdfBuilder {
     // -------------------------------------------------------------------------
 
     private String reportTypeLabel(ReportType type) {
-        return switch (type) {
-            case VISIT -> "Relatório de Visita Técnica";
-            case MANAGEMENT -> "Relatório de Manejo";
-            case FULL_SEASON -> "Relatório de Safra Completa";
-        };
+        return type.getLabel();
     }
 
     private String fieldNames(List<Field> fields) {

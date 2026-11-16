@@ -25,6 +25,7 @@ import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
+import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
@@ -89,6 +90,20 @@ public class ReportDataLoader {
 
         return new ReportData(farm, producer, cycle, fields, visits, operations,
                 season == null ? null : season.result());
+    }
+
+    /**
+     * Os nomes que o relatório cita, da fazenda, do talhão (se houver) e do produtor dono, sempre pelo usuário:
+     * um elo que não é dele é 404 na fachada do módulo dono.
+     */
+    public ReportParties loadParties(Report report, String userId) {
+        Farm farm = farmFacade.findFarmById(report.getFarmId(), userId);
+        // Sem talhão (relatório da fazenda) não há o que mostrar: a linha some, sem traço no lugar.
+        String fieldName = report.getFieldId() == null ? null
+                : fieldFacade.findFieldById(report.getFieldId(), userId).getIdentification();
+        Producer producer = producerFacade.findProducerById(farm.getProducerId(), userId);
+        return new ReportParties(farm.getName(), fieldName, producer.getId(), producer.getName(),
+                producer.getEmail());
     }
 
     /**
