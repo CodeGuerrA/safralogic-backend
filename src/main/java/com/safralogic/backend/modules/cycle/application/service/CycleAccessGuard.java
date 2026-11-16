@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.domain.entity.Field;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,12 +22,16 @@ public class CycleAccessGuard {
     private final FieldModuleFacade fieldModuleFacade;
 
     public Cycle requireOwned(Long cycleId, String userId) {
-        Cycle cycle = findCycleByIdService.execute(cycleId);
-        requireOwnedField(cycle.getFieldId(), userId);
-        return cycle;
+        return requireOwnedWithField(cycleId, userId).cycle();
     }
 
-    public void requireOwnedField(Long fieldId, String userId) {
-        fieldModuleFacade.findFieldById(fieldId, userId);
+    /** A mesma conferência, devolvendo também o talhão (a área dele entra na colheita e no resultado). */
+    public OwnedCycle requireOwnedWithField(Long cycleId, String userId) {
+        Cycle cycle = findCycleByIdService.execute(cycleId);
+        return new OwnedCycle(cycle, requireOwnedField(cycle.getFieldId(), userId));
+    }
+
+    public Field requireOwnedField(Long fieldId, String userId) {
+        return fieldModuleFacade.findFieldById(fieldId, userId);
     }
 }

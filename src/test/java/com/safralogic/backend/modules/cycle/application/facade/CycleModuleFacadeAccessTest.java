@@ -17,11 +17,17 @@ import com.safralogic.backend.modules.cycle.application.service.CompleteCycleSer
 import com.safralogic.backend.modules.cycle.application.service.CreateCycleService;
 import com.safralogic.backend.modules.cycle.application.service.CycleAccessGuard;
 import com.safralogic.backend.modules.cycle.application.service.ListCyclesService;
+import com.safralogic.backend.modules.cycle.application.service.OwnedCycle;
+import com.safralogic.backend.modules.cycle.application.service.RecordHarvestService;
 import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
+import com.safralogic.backend.modules.cycle.domain.dto.RecordHarvestDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.field.domain.entity.Field;
+
+import java.math.BigDecimal;
 
 /**
  * SEC-02: cada entrada do módulo de ciclos confere a posse antes de agir. Outro
@@ -34,6 +40,7 @@ class CycleModuleFacadeAccessTest {
     @Mock private CreateCycleService createCycleService;
     @Mock private CompleteCycleService completeCycleService;
     @Mock private ListCyclesService listCyclesService;
+    @Mock private RecordHarvestService recordHarvestService;
 
     @InjectMocks private CycleModuleFacadeImpl facade;
 
@@ -79,5 +86,28 @@ class CycleModuleFacadeAccessTest {
         assertThatThrownBy(() -> facade.listCyclesByField(7L, "outro")).isInstanceOf(FarmNotFoundException.class);
         assertThatThrownBy(() -> facade.findById(5L, "outro")).isInstanceOf(FarmNotFoundException.class);
         verifyNoInteractions(listCyclesService);
+    }
+
+    @Test
+    void recordHarvest_inAnotherUsersCycle_recordsNothing() {
+        when(guard.requireOwnedWithField(5L, "outro")).thenThrow(notTheOwner());
+
+        assertThatThrownBy(() -> facade.recordHarvest(
+                new RecordHarvestDomainRequest(5L, BigDecimal.TEN, null, null), "outro"))
+                .isInstanceOf(FarmNotFoundException.class);
+        verifyNoInteractions(recordHarvestService);
+    }
+
+    @Test
+    void recordHarvest_byTheOwner_checksBeforeRecording() {
+        RecordHarvestDomainRequest request = new RecordHarvestDomainRequest(5L, BigDecimal.TEN, null, null);
+        OwnedCycle owned = new OwnedCycle(Cycle.builder().id(5L).fieldId(7L).build(), Field.builder().id(7L).build());
+        when(guard.requireOwnedWithField(5L, "dono")).thenReturn(owned);
+
+        facade.recordHarvest(request, "dono");
+
+        InOrder order = inOrder(guard, recordHarvestService);
+        order.verify(guard).requireOwnedWithField(5L, "dono");
+        order.verify(recordHarvestService).execute(owned, request);
     }
 }

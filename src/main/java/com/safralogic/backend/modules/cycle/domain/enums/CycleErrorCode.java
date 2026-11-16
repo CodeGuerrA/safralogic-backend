@@ -15,7 +15,8 @@ public enum CycleErrorCode {
     CYCLE_NOT_FOUND("cycle.not-found"),
     CYCLE_NOT_FOUND_BY_FIELD_ID("cycle.not-found-by-field-id"),
     CYCLE_HAS_OPEN_VISITS("cycle.has-open-visits"),
-    CYCLE_HAS_PENDING_OPERATIONS("cycle.has-pending-operations");
+    CYCLE_HAS_PENDING_OPERATIONS("cycle.has-pending-operations"),
+    CYCLE_HARVEST_AREA_EXCEEDS_FIELD("cycle.harvest-area-exceeds-field");
 
     private final String messageKey;
 }

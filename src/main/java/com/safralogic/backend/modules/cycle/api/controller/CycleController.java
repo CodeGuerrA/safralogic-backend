@@ -9,11 +9,13 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.cycle.api.dto.request.CreateCycleRequest;
+import com.safralogic.backend.modules.cycle.api.dto.request.RecordHarvestRequest;
 import com.safralogic.backend.modules.cycle.api.dto.response.CycleResponse;
 import com.safralogic.backend.modules.cycle.api.mapper.CycleApiMapper;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
+import com.safralogic.backend.modules.cycle.domain.dto.RecordHarvestDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
@@ -81,6 +83,23 @@ public class CycleController {
 
                 log.info("Ciclo finalizado: id={}, endDate={}", id, completed.getEndDate());
                 return ResponseEntity.ok(response);
+        }
+
+        @PutMapping("/cycles/{id}/harvest")
+        @Operation(summary = "Lançar a colheita", description = "Grava as sacas do romaneio, a área colhida (sem ela, a do talhão) e o preço da saca (opcional). Vale na safra ativa e na concluída; repetir o pedido substitui a colheita anterior.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Colheita gravada", content = @Content(schema = @Schema(implementation = CycleResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Valor inválido ou área colhida maior que o talhão", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Ciclo não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<CycleResponse> recordHarvest(
+                        @Parameter(description = "ID do ciclo", example = "1", required = true) @PathVariable Long id,
+                        @RequestBody @Valid RecordHarvestRequest request,
+                        @AuthenticationPrincipal Jwt jwt) {
+
+                Cycle saved = cycleModuleFacade.recordHarvest(new RecordHarvestDomainRequest(id, request.harvestedBags(),
+                                request.harvestedAreaHectares(), request.salePricePerBag()), jwt.getSubject());
+                return ResponseEntity.ok(cycleApiMapper.toResponse(saved));
         }
 
         @GetMapping("/cycles/{cycleId}")

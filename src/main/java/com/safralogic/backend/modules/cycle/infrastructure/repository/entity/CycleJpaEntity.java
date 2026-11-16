@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.cycle.infrastructure.repository.entity;
 
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -60,6 +61,16 @@ public class CycleJpaEntity {
 
     @Column(name = "client_request_id")
     private UUID clientRequestId;
+
+    // Colheita: anuláveis e sem DEFAULT, entram sem reescrever a tabela (docs/sql/2026-11-cycle-harvest.sql).
+    @Column(name = "harvested_bags", precision = 12, scale = 2)
+    private BigDecimal harvestedBags;
+
+    @Column(name = "harvested_area_hectares", precision = 12, scale = 4)
+    private BigDecimal harvestedAreaHectares;
+
+    @Column(name = "sale_price_per_bag", precision = 10, scale = 2)
+    private BigDecimal salePricePerBag;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
