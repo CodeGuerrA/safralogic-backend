@@ -216,6 +216,18 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
+    public List<PendingOperationSummary> listPendingSummariesBetween(String userId, LocalDate from, LocalDate until) {
+        try {
+            return repository.findPendingBetweenByUserId(userId, from, until).stream().map(this::toSummary).toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar operacoes pendentes do usuario por janela: erro={}", e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar operacoes pendentes", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<PendingOperationSummary> listPendingSummariesByIds(Collection<Long> operationIds) {
         if (operationIds.isEmpty()) {
             return List.of();

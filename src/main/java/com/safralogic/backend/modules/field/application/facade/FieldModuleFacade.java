@@ -37,4 +37,7 @@ public interface FieldModuleFacade {
 
     /** Rotina do sistema (alertas): talhão, fazenda e dono dos ids dados; ignora inativos. */
     List<FieldOwnerSummary> listOwnerSummaries(Collection<Long> fieldIds);
+
+    /** Alertas, na leitura: os talhões ativos de um usuário, com a fazenda. */
+    List<FieldOwnerSummary> listOwnerSummariesByUser(String userId);
 }

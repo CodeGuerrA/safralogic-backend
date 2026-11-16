@@ -26,6 +26,11 @@ public class OperationAlertSourceAdapter implements PendingOperationsPort {
     }
 
     @Override
+    public List<OperationRef> findPendingBetween(String userId, LocalDate from, LocalDate until) {
+        return operationFacade.listPendingBetween(userId, from, until).stream().map(this::toRef).toList();
+    }
+
+    @Override
     public List<OperationRef> findPendingByIds(Collection<Long> operationIds) {
         return operationFacade.listPendingByIds(operationIds).stream().map(this::toRef).toList();
     }

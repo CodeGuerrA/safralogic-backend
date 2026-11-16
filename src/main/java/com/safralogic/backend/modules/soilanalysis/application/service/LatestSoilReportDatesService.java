@@ -19,4 +19,9 @@ public class LatestSoilReportDatesService {
     public Map<Long, LocalDate> execute() {
         return listPort.latestReportDateByField();
     }
+
+    /** Só dos talhões dados (os do usuário que abriu o sino). */
+    public Map<Long, LocalDate> execute(java.util.Collection<Long> fieldIds) {
+        return listPort.latestReportDateByField(fieldIds);
+    }
 }

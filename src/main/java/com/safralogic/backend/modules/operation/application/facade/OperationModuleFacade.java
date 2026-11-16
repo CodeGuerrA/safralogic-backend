@@ -62,6 +62,9 @@ public interface OperationModuleFacade {
     /** Rotina do sistema (alertas): pendentes de todos os usuários com data na janela, inclusive as pontas. */
     List<PendingOperationSummary> listPendingBetween(LocalDate from, LocalDate until);
 
+    /** Alertas, na leitura: pendentes de um usuário com data na janela, inclusive as pontas. */
+    List<PendingOperationSummary> listPendingBetween(String userId, LocalDate from, LocalDate until);
+
     /** Rotina do sistema (alertas): dentre os ids, os que continuam pendentes. */
     List<PendingOperationSummary> listPendingByIds(Collection<Long> operationIds);
 }

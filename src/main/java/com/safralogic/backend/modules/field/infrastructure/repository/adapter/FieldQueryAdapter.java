@@ -141,6 +141,20 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
 
     @Override
     @Transactional(readOnly = true)
+    public List<FieldOwnerSummary> findOwnerSummariesByUser(String userId) {
+        try {
+            return repository.findWithFarmByUserId(userId).stream()
+                    .map(f -> new FieldOwnerSummary(f.getId(), f.getIdentification(), f.getFarm().getId(),
+                            f.getFarm().getName(), f.getFarm().getUserId()))
+                    .toList();
+        } catch (Exception e) {
+            log.error("Erro ao buscar talhoes do usuario: erro={}", e.getMessage(), e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões do usuário", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<FieldOwnerSummary> findOwnerSummariesByIds(Collection<Long> fieldIds) {
         if (fieldIds.isEmpty()) {
             return List.of();

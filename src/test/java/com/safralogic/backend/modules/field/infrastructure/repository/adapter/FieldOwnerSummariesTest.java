@@ -88,4 +88,12 @@ class FieldOwnerSummariesTest {
 
         assertThat(adapter.findOwnerSummariesByIds(ids)).hasSize(2);
     }
+
+    @Test
+    void byUser_returnsOnlyThatUsersActiveFields() {
+        assertThat(adapter.findOwnerSummariesByUser("ana")).extracting(FieldOwnerSummary::fieldName, FieldOwnerSummary::userId)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Norte", "ana"));
+        assertThat(adapter.findOwnerSummariesByUser("bruno")).extracting(FieldOwnerSummary::fieldName).containsExactly("Sul");
+        assertThat(adapter.findOwnerSummariesByUser("carla")).isEmpty();
+    }
 }

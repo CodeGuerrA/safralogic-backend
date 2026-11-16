@@ -150,4 +150,9 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     public Map<Long, LocalDate> latestReportDateByField() {
         return latestReportDatesService.execute();
     }
+
+    @Override
+    public Map<Long, LocalDate> latestReportDateByField(java.util.Collection<Long> fieldIds) {
+        return latestReportDatesService.execute(fieldIds);
+    }
 }

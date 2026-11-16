@@ -17,9 +17,15 @@ import lombok.extern.slf4j.Slf4j;
 public class ListAlertsService {
 
     private final AlertListPort listPort;
+    private final GenerateAlertsService generateService;
     private final ReconcileAlertsService reconcileService;
 
     public Page<Alert> execute(String userId, boolean includeResolved, Pageable pageable) {
+        try {
+            generateService.generateForUser(userId);
+        } catch (RuntimeException e) {
+            log.warn("context=ListAlertsService, action=generateForUser, result=failed", e);
+        }
         try {
             reconcileService.reconcileOnRead(userId);
         } catch (RuntimeException e) {

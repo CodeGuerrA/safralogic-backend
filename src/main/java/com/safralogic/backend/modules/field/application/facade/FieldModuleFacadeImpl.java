@@ -82,4 +82,9 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     public List<FieldOwnerSummary> listOwnerSummaries(Collection<Long> fieldIds) {
         return listOwnerSummariesService.execute(fieldIds);
     }
+
+    @Override
+    public List<FieldOwnerSummary> listOwnerSummariesByUser(String userId) {
+        return listOwnerSummariesService.byUser(userId);
+    }
 }

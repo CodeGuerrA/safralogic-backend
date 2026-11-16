@@ -122,6 +122,11 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     }
 
     @Override
+    public List<PendingOperationSummary> listPendingBetween(String userId, LocalDate from, LocalDate until) {
+        return listPendingSummariesService.between(userId, from, until);
+    }
+
+    @Override
     public List<PendingOperationSummary> listPendingByIds(Collection<Long> operationIds) {
         return listPendingSummariesService.byIds(operationIds);
     }

@@ -8,4 +8,7 @@ import com.safralogic.backend.modules.alert.domain.model.SoilReportRef;
 public interface LatestSoilReportsPort {
 
     List<SoilReportRef> findLatestReports();
+
+    /** Como acima, só dos talhões do usuário (filtro no banco). */
+    List<SoilReportRef> findLatestReports(String userId);
 }

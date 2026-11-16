@@ -20,8 +20,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * A rotina diária: olha as operações e os laudos de todos os usuários, grava os alertas novos e tira da lista
- * os que não valem mais.
+ * A rotina (de hora em hora): olha as operações e os laudos de todos os usuários, grava os alertas novos e tira
+ * da lista os que não valem mais. Além dela, {@link #generateForUser} confere atraso e laudo de um usuário na
+ * hora em que ele abre o sino ou a lista.
  *
  * Idempotente: cada alerta tem uma chave (tipo, objeto e, onde muda o fato, a data) e o que já existe, lido ou
  * resolvido, não é gravado de novo. Rodar duas vezes no mesmo dia, ou em duas instâncias, não duplica nada.
@@ -70,17 +71,43 @@ public class GenerateAlertsService {
         }
     }
 
+    /**
+     * O que é barato, para um usuário só, na hora em que ele abre o sino ou a lista: operação atrasada e laudo
+     * vencido, pela mesma regra da rotina. Sem clima (previsão externa): esse fica com a rotina de hora em hora.
+     * Idempotente e sem lançar: cada fase falha sozinha e vai para o log. O usuário vem do token, nunca de parâmetro.
+     */
+    public Summary generateForUser(String userId) {
+        LocalDate today = LocalDate.now(clock);
+        int[] counts = new int[3];
+        runPhase("operationsForUser", counts, () -> generateFromOperations(pendingOperationsPort.findPendingBetween(
+                userId, today.minusDays(settings.overdueLookbackDays()), today.minusDays(1)), today, counts, false));
+        runPhase("soilReportsForUser", counts,
+                () -> generateFromSoilReports(soilReportsPort.findLatestReports(userId), today, counts));
+        return new Summary(counts[0], counts[1], counts[2], 0);
+    }
+
     private void generateFromOperations(LocalDate today, int[] counts) {
-        List<OperationRef> operations = pendingOperationsPort.findPendingBetween(
-                today.minusDays(settings.overdueLookbackDays()), today.plusDays(settings.weatherHorizonDays()));
+        generateFromOperations(pendingOperationsPort.findPendingBetween(
+                today.minusDays(settings.overdueLookbackDays()), today.plusDays(settings.weatherHorizonDays())),
+                today, counts, true);
+    }
+
+    private void generateFromOperations(List<OperationRef> operations, LocalDate today, int[] counts, boolean withWeather) {
         for (OperationRef op : operations) {
-            Alert candidate = op.date().isBefore(today) ? Alert.overdueOperation(op, today) : weatherAlertOrNull(op);
-            save(candidate, counts);
+            if (op.date().isBefore(today)) {
+                save(Alert.overdueOperation(op, today), counts);
+            } else if (withWeather) {
+                save(weatherAlertOrNull(op), counts);
+            }
         }
     }
 
     private void generateFromSoilReports(LocalDate today, int[] counts) {
-        for (SoilReportRef report : soilReportsPort.findLatestReports()) {
+        generateFromSoilReports(soilReportsPort.findLatestReports(), today, counts);
+    }
+
+    private void generateFromSoilReports(List<SoilReportRef> reports, LocalDate today, int[] counts) {
+        for (SoilReportRef report : reports) {
             if (soilPolicy.isExpired(report.reportDate(), today)) {
                 save(Alert.soilReportExpired(report, soilPolicy.maxAgeMonths()), counts);
             }
