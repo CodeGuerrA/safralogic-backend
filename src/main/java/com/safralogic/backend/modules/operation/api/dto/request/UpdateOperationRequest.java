@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Positive;
@@ -46,5 +48,7 @@ public record UpdateOperationRequest(
 
         @Schema(description = "Destination or Storage (if Harvesting)") @Size(max = 255, message = "O destino deve ter no máximo 255 caracteres") String destination,
 
-        @Schema(description = "ID of linked visit", example = "1") @JsonProperty("visitaVinculada") Long linkedVisitId) {
+        @Schema(description = "ID of linked visit", example = "1") @JsonProperty("visitaVinculada") Long linkedVisitId,
+
+        @DecimalMin(value = "0.00", message = "O custo não pode ser negativo.") @Digits(integer = 10, fraction = 2, message = "O custo deve ter até 10 dígitos inteiros e 2 casas decimais (centavos).") @Schema(description = "Custo total da operação em R$. A edição substitui o objeto inteiro: sem o campo, o custo fica vazio.", example = "1533.95", nullable = true) BigDecimal cost) {
 }

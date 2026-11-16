@@ -112,7 +112,7 @@ class OperationTest {
     private static UpdateOperationDomainRequest editarParaColheitaEm(LocalDate data) {
         return new UpdateOperationDomainRequest(1L, 10L, null, OperationType.HARVESTING, data,
                 LocalTime.of(7, 0), new BigDecimal("5"), null, null, null, null, null, null, null, null,
-                "user-1");
+                "user-1", null);
     }
 
     @Test
@@ -160,7 +160,7 @@ class OperationTest {
 
         operation.update(new UpdateOperationDomainRequest(1L, 2L, null, OperationType.PLANTING,
                 LocalDate.of(2026, 9, 1), LocalTime.of(7, 0), new BigDecimal("5"), null, null, null, null, null,
-                null, null, null, "user-1"));
+                null, null, null, "user-1", null));
 
         assertThat(operation.getFieldId()).isEqualTo(1L);
         assertThat(operation.getCycleId()).isEqualTo(5L);
@@ -185,5 +185,30 @@ class OperationTest {
                         e -> assertThat(e.getErrorCode())
                                 .isEqualTo(OperationErrorCode.OPERATION_NOT_COMPLETED));
         assertThat(operation.getStatus()).isEqualTo(OperationStatus.PENDING);
+    }
+
+    @Test
+    void update_pendingOperation_copiesTheCost() {
+        // O custo vale para todo tipo de operação: é o valor da nota fiscal do serviço ou do insumo.
+        Operation operation = Operation.builder().status(OperationStatus.PENDING).type(OperationType.PLANTING)
+                .cost(new BigDecimal("100.00")).build();
+
+        operation.update(new UpdateOperationDomainRequest(1L, 1L, null, OperationType.SPRAYING,
+                LocalDate.of(2026, 9, 1), LocalTime.of(7, 0), new BigDecimal("5"), null, null, "Fungicida",
+                "1 L/ha", null, null, null, null, "user-1", new BigDecimal("1533.95")));
+
+        assertThat(operation.getCost()).isEqualByComparingTo("1533.95");
+    }
+
+    @Test
+    void sanitizeFieldsByType_keepsTheCostOnEveryType() {
+        Operation harvest = Operation.builder().type(OperationType.HARVESTING).cost(new BigDecimal("80")).build();
+        Operation spraying = Operation.builder().type(OperationType.SPRAYING).cost(new BigDecimal("90")).build();
+
+        harvest.sanitizeFieldsByType();
+        spraying.sanitizeFieldsByType();
+
+        assertThat(harvest.getCost()).isEqualByComparingTo("80");
+        assertThat(spraying.getCost()).isEqualByComparingTo("90");
     }
 }

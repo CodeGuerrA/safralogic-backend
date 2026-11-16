@@ -63,6 +63,9 @@ public class Operation {
     private BigDecimal grainMoisture;
     private String destination;
 
+    /** Custo total em R$ (nota fiscal do serviço ou do insumo), para todo tipo; nulo quando não informado. */
+    private BigDecimal cost;
+
     @Builder.Default
     private boolean active = true;
 
@@ -118,6 +121,7 @@ public class Operation {
         this.estimatedYield = request.estimatedYield();
         this.grainMoisture = request.grainMoisture();
         this.destination = request.destination();
+        this.cost = request.cost();
 
         // Garante a integridade limpando campos que não pertencem ao novo tipo (se
         // mudar)

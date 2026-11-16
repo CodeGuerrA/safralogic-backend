@@ -22,5 +22,6 @@ public record UpdateOperationDomainRequest(
                 BigDecimal estimatedYield,
                 BigDecimal grainMoisture,
                 String destination,
-                String userId) {
+                String userId,
+                BigDecimal cost) {
 }

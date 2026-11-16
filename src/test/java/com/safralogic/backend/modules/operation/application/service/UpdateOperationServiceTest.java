@@ -50,7 +50,7 @@ class UpdateOperationServiceTest {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.empty());
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
                 7L, 1L, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
-                BigDecimal.ONE, null, null, null, null, null, null, null, null, "user-1");
+                BigDecimal.ONE, null, null, null, null, null, null, null, null, "user-1", null);
 
         assertThatThrownBy(() -> service.execute(request)).isInstanceOf(FieldNotFoundException.class);
         verify(updatePort, never()).update(any());
@@ -65,7 +65,7 @@ class UpdateOperationServiceTest {
                         .area(new BigDecimal("120.5")).build()));
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
                 7L, 1L, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
-                new BigDecimal("999"), null, null, null, null, null, null, null, null, "user-1");
+                new BigDecimal("999"), null, null, null, null, null, null, null, null, "user-1", null);
 
         assertThatThrownBy(() -> service.execute(request))
                 .isInstanceOfSatisfying(OperationBusinessException.class, e -> {
@@ -84,7 +84,7 @@ class UpdateOperationServiceTest {
                         .area(new BigDecimal("120.5")).build()));
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
                 7L, 2L, null, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
-                new BigDecimal("999"), null, null, null, null, null, null, null, null, "user-1");
+                new BigDecimal("999"), null, null, null, null, null, null, null, null, "user-1", null);
 
         assertThatThrownBy(() -> service.execute(request))
                 .isInstanceOfSatisfying(OperationBusinessException.class,
@@ -102,7 +102,7 @@ class UpdateOperationServiceTest {
                         .area(new BigDecimal("120.5")).build()));
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
                 7L, 1L, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
-                BigDecimal.ONE, null, null, null, null, null, null, null, null, "user-1");
+                BigDecimal.ONE, null, null, null, null, null, null, null, null, "user-1", null);
 
         assertThatThrownBy(() -> service.execute(request))
                 .isInstanceOfSatisfying(OperationStateException.class, e -> {
