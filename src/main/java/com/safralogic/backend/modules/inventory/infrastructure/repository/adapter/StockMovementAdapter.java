@@ -70,4 +70,13 @@ public class StockMovementAdapter implements StockMovementPort, InputCostPort {
         }
         return repository.summarizeCostByCycle(cycleIds, COST_TYPES);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> operationIdsWithCost(Collection<Long> cycleIds) {
+        if (cycleIds == null || cycleIds.isEmpty()) {
+            return List.of();
+        }
+        return repository.findOperationIdsWithCost(cycleIds, COST_TYPES);
+    }
 }

@@ -74,7 +74,8 @@ public class CycleSeasonService {
 
     private Map<Long, CycleCostSummary> costsOf(List<Cycle> cycles) {
         List<Long> ids = cycles.stream().map(Cycle::getId).toList();
-        return costPort.summarizeByCycle(ids).stream()
+        // Operação que gastou insumo do estoque tem custo, mesmo sem o custo informado à mão.
+        return costPort.summarizeByCycle(ids, inputCostPort.operationIdsWithCost(ids)).stream()
                 .collect(Collectors.toMap(CycleCostSummary::cycleId, Function.identity()));
     }
 

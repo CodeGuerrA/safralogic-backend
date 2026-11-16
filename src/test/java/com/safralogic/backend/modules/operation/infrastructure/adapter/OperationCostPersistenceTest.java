@@ -98,7 +98,7 @@ class OperationCostPersistenceTest {
     }
 
     private Map<Long, CycleCostSummary> summariesOf(List<Long> cycleIds) {
-        return costs.summarizeByCycle(cycleIds).stream()
+        return costs.summarizeByCycle(cycleIds, List.of()).stream()
                 .collect(Collectors.toMap(CycleCostSummary::cycleId, Function.identity()));
     }
 
@@ -144,6 +144,18 @@ class OperationCostPersistenceTest {
 
     @Test
     void noCyclesAsked_noQueryAndNoSummary() {
-        assertThat(costs.summarizeByCycle(List.of())).isEmpty();
+        assertThat(costs.summarizeByCycle(List.of(), List.of())).isEmpty();
+    }
+
+    @Test
+    void anOperationCoveredByStockCost_doesNotCountAsWithoutCost() {
+        Operation withStock = persistence.save(operation(7L, null));
+        persistence.save(operation(7L, null));
+        persistence.save(operation(7L, new BigDecimal("10.00")));
+
+        CycleCostSummary summary = costs.summarizeByCycle(List.of(7L), List.of(withStock.getId())).get(0);
+
+        assertThat(summary.operationCount()).isEqualTo(3);
+        assertThat(summary.operationsWithoutCost()).isEqualTo(1);
     }
 }

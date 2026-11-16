@@ -434,4 +434,15 @@ class InventoryStockFlowTest {
         assertThat(page.getTotalElements()).isZero();
     }
 
+    @Test
+    void anOperationThatSpentStock_isReportedAsHavingCost_untilItIsReopened() {
+        InventoryItem urea = newItem("Ureia", "100", "2");
+        replaceService.execute(9L, List.of(new ReplaceOperationInputsService.Line(urea.getId(), bd("30"))), ANA);
+
+        finalizeOperation(9L);
+        assertThat(inputCostPort.operationIdsWithCost(List.of(5L))).containsExactly(9L);
+
+        reopenOperation(9L);
+        assertThat(inputCostPort.operationIdsWithCost(List.of(5L))).isEmpty();
+    }
 }

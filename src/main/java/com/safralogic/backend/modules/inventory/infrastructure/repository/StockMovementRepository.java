@@ -26,4 +26,15 @@ public interface StockMovementRepository extends JpaRepository<StockMovementJpaE
             """)
     List<CycleInputCost> summarizeCostByCycle(@Param("cycleIds") Collection<Long> cycleIds,
             @Param("types") Collection<MovementType> types);
+
+    /** Operação com saída líquida (a soma com sinal dos totais é negativa) gastou insumo. */
+    @Query("""
+            SELECT m.operationId
+            FROM StockMovementJpaEntity m
+            WHERE m.cycleId IN :cycleIds AND m.type IN :types AND m.operationId IS NOT NULL
+            GROUP BY m.operationId
+            HAVING SUM(m.totalCost) < 0
+            """)
+    List<Long> findOperationIdsWithCost(@Param("cycleIds") Collection<Long> cycleIds,
+            @Param("types") Collection<MovementType> types);
 }

@@ -46,7 +46,7 @@ class CycleSeasonServiceTest {
     void theResultUsesTheHarvestedArea_andTheCostOfTheCycle() {
         Cycle cycle = Cycle.builder().id(5L).fieldId(7L).harvestedBags(bd("400")).harvestedAreaHectares(bd("8"))
                 .salePricePerBag(bd("70")).build();
-        when(costPort.summarizeByCycle(List.of(5L)))
+        when(costPort.summarizeByCycle(List.of(5L), List.of()))
                 .thenReturn(List.of(new CycleCostSummary(5L, bd("12000"), 6, 1)));
 
         CycleSeasonResult result = service().resultOf(new OwnedCycle(cycle, FIELD));
@@ -60,7 +60,7 @@ class CycleSeasonServiceTest {
     @Test
     void theCostOfTheStockInputs_isAddedToTheInformedCost() {
         Cycle cycle = Cycle.builder().id(5L).fieldId(7L).build();
-        when(costPort.summarizeByCycle(List.of(5L)))
+        when(costPort.summarizeByCycle(List.of(5L), List.of()))
                 .thenReturn(List.of(new CycleCostSummary(5L, bd("2000"), 2, 0)));
         when(inputCostPort.summarizeByCycle(List.of(5L))).thenReturn(List.of(new CycleInputCost(5L, bd("1000"))));
 
@@ -83,7 +83,7 @@ class CycleSeasonServiceTest {
     @Test
     void beforeTheHarvest_theCostPerHectareUsesTheFieldArea() {
         Cycle cycle = Cycle.builder().id(5L).fieldId(7L).build();
-        when(costPort.summarizeByCycle(List.of(5L)))
+        when(costPort.summarizeByCycle(List.of(5L), List.of()))
                 .thenReturn(List.of(new CycleCostSummary(5L, bd("2000"), 2, 0)));
 
         CycleSeasonResult result = service().resultOf(new OwnedCycle(cycle, FIELD));
@@ -95,7 +95,7 @@ class CycleSeasonServiceTest {
     @Test
     void aCycleWithoutOperations_hasNoCost() {
         Cycle cycle = Cycle.builder().id(5L).fieldId(7L).build();
-        when(costPort.summarizeByCycle(List.of(5L))).thenReturn(List.of());
+        when(costPort.summarizeByCycle(List.of(5L), List.of())).thenReturn(List.of());
 
         CycleSeasonResult result = service().resultOf(new OwnedCycle(cycle, FIELD));
 
@@ -108,7 +108,7 @@ class CycleSeasonServiceTest {
         Cycle newest = Cycle.builder().id(9L).fieldId(7L).build();
         Cycle oldest = Cycle.builder().id(3L).fieldId(7L).harvestedBags(bd("500")).build();
         when(listPort.findAllByFieldId(7L)).thenReturn(List.of(newest, oldest));
-        when(costPort.summarizeByCycle(anyCollection())).thenReturn(List.of(
+        when(costPort.summarizeByCycle(anyCollection(), anyCollection())).thenReturn(List.of(
                 new CycleCostSummary(3L, bd("15339.50"), 8, 0), new CycleCostSummary(9L, bd("1000"), 1, 0)));
 
         List<CycleSeasonResult> results = service().resultsOf(FIELD);
@@ -116,6 +116,21 @@ class CycleSeasonServiceTest {
         assertThat(results).extracting(r -> r.cycle().getId()).containsExactly(9L, 3L);
         assertThat(results.get(0).result().totalCost()).isEqualByComparingTo("1000.00");
         assertThat(results.get(1).result().costPerHectare()).isEqualByComparingTo("1533.95");
-        verify(costPort, times(1)).summarizeByCycle(anyCollection());
+        verify(costPort, times(1)).summarizeByCycle(anyCollection(), anyCollection());
+    }
+
+    @Test
+    void operationsCoveredByStockCost_areHandedToTheCostPort_soTheyAreNotCountedAsWithoutCost() {
+        when(inputCostPort.operationIdsWithCost(List.of(5L))).thenReturn(List.of(11L));
+        when(costPort.summarizeByCycle(List.of(5L), List.of(11L)))
+                .thenReturn(List.of(new CycleCostSummary(5L, null, 2, 1)));
+        when(inputCostPort.summarizeByCycle(List.of(5L))).thenReturn(List.of(new CycleInputCost(5L, bd("300"))));
+
+        Cycle cycle = Cycle.builder().id(5L).fieldId(7L).build();
+        CycleSeasonResult result = service().resultOf(new OwnedCycle(cycle, FIELD));
+
+        assertThat(result.result().operationsWithoutCost()).isEqualTo(1);
+        assertThat(result.result().totalCost()).isEqualByComparingTo("300");
+        verify(costPort).summarizeByCycle(List.of(5L), List.of(11L));
     }
 }
