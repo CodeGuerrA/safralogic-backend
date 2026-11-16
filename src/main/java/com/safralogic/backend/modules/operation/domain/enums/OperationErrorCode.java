@@ -33,6 +33,12 @@ public enum OperationErrorCode {
     OPERATION_ALREADY_COMPLETED("operation.already.completed"),
     OPERATION_NOT_COMPLETED("operation.not.completed"),
 
+    /** Finalizar exige o relato do que foi feito: ele é o histórico da safra. */
+    OPERATION_COMPLETION_NOTES_REQUIRED("operation.completion.notes.required"),
+
+    /** Operação já finalizada com outro relato: o relato do histórico só muda depois de reabrir. */
+    OPERATION_COMPLETION_NOTES_CONFLICT("operation.completion.notes.conflict"),
+
     /** Operação sem safra (ciclo) ativa no talhão: é preciso iniciar uma safra antes. */
     OPERATION_NO_ACTIVE_CYCLE("operation.no.active.cycle"),
 

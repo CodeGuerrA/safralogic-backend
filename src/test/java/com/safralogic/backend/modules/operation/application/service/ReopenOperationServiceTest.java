@@ -46,6 +46,19 @@ class ReopenOperationServiceTest {
     }
 
     @Test
+    void execute_completedOperation_keepsTheNotesInTheHistory() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.COMPLETED)
+                .completionNotes("Aplicado em todo o talhão").build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+        when(updatePort.update(operation)).thenReturn(operation);
+
+        Operation reaberta = service.execute(1L, DONO);
+
+        assertThat(reaberta.getStatus()).isEqualTo(OperationStatus.PENDING);
+        assertThat(reaberta.getCompletionNotes()).isEqualTo("Aplicado em todo o talhão");
+    }
+
+    @Test
     void execute_pendingOperation_entityRefusalLeavesWithoutSaving() {
         Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
         when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);

@@ -4,9 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Positive;
@@ -50,5 +49,5 @@ public record UpdateOperationRequest(
 
         @Schema(description = "ID of linked visit", example = "1") @JsonProperty("visitaVinculada") Long linkedVisitId,
 
-        @DecimalMin(value = "0.00", message = "O custo não pode ser negativo.") @Digits(integer = 10, fraction = 2, message = "O custo deve ter até 10 dígitos inteiros e 2 casas decimais (centavos).") @Schema(description = "Custo total da operação em R$. A edição substitui o objeto inteiro: sem o campo, o custo fica vazio.", example = "1533.95", nullable = true) BigDecimal cost) {
+        @Valid @Schema(description = "Custo total da operação em R$. Até 10 dígitos inteiros e 2 casas decimais, não negativo. Campo ausente mantém o custo atual; null explícito limpa; um valor troca.", example = "1533.95", nullable = true, type = "number", minimum = "0") CostValue cost) {
 }

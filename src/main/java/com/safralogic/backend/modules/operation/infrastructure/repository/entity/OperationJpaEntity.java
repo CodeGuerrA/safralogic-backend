@@ -102,6 +102,9 @@ public class OperationJpaEntity implements ChangeTracked {
     @Column(name = "cost", precision = 12, scale = 2)
     private BigDecimal cost;
 
+    @Column(name = "completion_notes", columnDefinition = "TEXT")
+    private String completionNotes;
+
     @Column(name = "visita_vinculada")
     private Long linkedVisitId;
 
