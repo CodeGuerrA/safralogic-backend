@@ -26,7 +26,7 @@ import com.safralogic.backend.modules.user.infrastructure.external.email.strateg
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailChangeCurrentAddressEmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.RecoveryCodeEmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.WelcomeEmailStrategy;
-import com.safralogic.backend.modules.user.infrastructure.external.email.template.EmailTemplateProcessor;
+import com.safralogic.backend.shared.infrastructure.email.template.EmailTemplateProcessor;
 
 /**
  * Os dois e-mails da troca: um ao endereço NOVO (confirmar) e outro ao ATUAL (confirmar e "não fui eu").

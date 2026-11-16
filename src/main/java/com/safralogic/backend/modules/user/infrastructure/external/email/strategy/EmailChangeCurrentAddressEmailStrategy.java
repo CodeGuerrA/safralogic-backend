@@ -6,7 +6,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.user.infrastructure.external.email.dto.EmailChangeCurrentAddressContent;
-import com.safralogic.backend.modules.user.infrastructure.external.email.template.EmailTemplateProcessor;
+import com.safralogic.backend.shared.infrastructure.email.template.EmailTemplateProcessor;
 
 import lombok.RequiredArgsConstructor;
 
