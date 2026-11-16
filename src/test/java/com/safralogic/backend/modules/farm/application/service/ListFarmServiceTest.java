@@ -67,6 +67,19 @@ class ListFarmServiceTest {
     }
 
     @Test
+    @DisplayName("Lista todas as fazendas do usuário quando a página é sem limite (estoque pede assim)")
+    void should_list_all_farms_when_pageable_is_unpaged() {
+        Farm farm = FarmFixture.validFarmWithId();
+        when(listPort.listAll(null, "user-test", PageQuery.unpaged(List.of())))
+                .thenReturn(new PageResult<>(List.of(farm), 1));
+
+        Page<Farm> result = listFarmService.execute(null, "user-test", Pageable.unpaged());
+
+        assertEquals(List.of(farm), result.getContent());
+        verifyNoInteractions(producerFindPort);
+    }
+
+    @Test
     @DisplayName("Deve lançar ProducerNotFoundException quando produtor está inativo")
     void should_throw_producer_not_found_when_producer_is_inactive() {
         // Arrange
