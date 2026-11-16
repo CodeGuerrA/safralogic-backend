@@ -112,7 +112,7 @@ class OperationTest {
     private static UpdateOperationDomainRequest editarParaColheitaEm(LocalDate data) {
         return new UpdateOperationDomainRequest(1L, 10L, null, OperationType.HARVESTING, data,
                 LocalTime.of(7, 0), new BigDecimal("5"), null, null, null, null, null, null, null, null,
-                "user-1");
+                "user-1", null, false);
     }
 
     @Test
@@ -160,7 +160,7 @@ class OperationTest {
 
         operation.update(new UpdateOperationDomainRequest(1L, 2L, null, OperationType.PLANTING,
                 LocalDate.of(2026, 9, 1), LocalTime.of(7, 0), new BigDecimal("5"), null, null, null, null, null,
-                null, null, null, "user-1"));
+                null, null, null, "user-1", null, false));
 
         assertThat(operation.getFieldId()).isEqualTo(1L);
         assertThat(operation.getCycleId()).isEqualTo(5L);
@@ -185,5 +185,104 @@ class OperationTest {
                         e -> assertThat(e.getErrorCode())
                                 .isEqualTo(OperationErrorCode.OPERATION_NOT_COMPLETED));
         assertThat(operation.getStatus()).isEqualTo(OperationStatus.PENDING);
+    }
+
+    @Test
+    void update_pendingOperation_copiesTheCost() {
+        // O custo vale para todo tipo de operação: é o valor da nota fiscal do serviço ou do insumo.
+        Operation operation = Operation.builder().status(OperationStatus.PENDING).type(OperationType.PLANTING)
+                .cost(new BigDecimal("100.00")).build();
+
+        operation.update(new UpdateOperationDomainRequest(1L, 1L, null, OperationType.SPRAYING,
+                LocalDate.of(2026, 9, 1), LocalTime.of(7, 0), new BigDecimal("5"), null, null, "Fungicida",
+                "1 L/ha", null, null, null, null, "user-1", new BigDecimal("1533.95"), false));
+
+        assertThat(operation.getCost()).isEqualByComparingTo("1533.95");
+    }
+
+    @Test
+    void sanitizeFieldsByType_keepsTheCostOnEveryType() {
+        Operation harvest = Operation.builder().type(OperationType.HARVESTING).cost(new BigDecimal("80")).build();
+        Operation spraying = Operation.builder().type(OperationType.SPRAYING).cost(new BigDecimal("90")).build();
+
+        harvest.sanitizeFieldsByType();
+        spraying.sanitizeFieldsByType();
+
+        assertThat(harvest.getCost()).isEqualByComparingTo("80");
+        assertThat(spraying.getCost()).isEqualByComparingTo("90");
+    }
+
+    @Test
+    void complete_withNotes_completesAndKeepsTrimmedNotes() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
+
+        operation.complete("  Feito  ");
+
+        assertThat(operation.getStatus()).isEqualTo(OperationStatus.COMPLETED);
+        assertThat(operation.getCompletionNotes()).isEqualTo("Feito");
+    }
+
+    @Test
+    void complete_withBlankNotes_refusesAndStaysPending() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
+
+        assertThatThrownBy(() -> operation.complete(" \n ")).isInstanceOf(OperationStateException.class);
+        assertThat(operation.getStatus()).isEqualTo(OperationStatus.PENDING);
+        assertThat(operation.getCompletionNotes()).isNull();
+    }
+
+    @Test
+    void complete_withNullNotes_completesWithoutNotes_forTheOldClient() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
+
+        assertThat(operation.complete(null)).isEqualTo(Operation.CompletionOutcome.COMPLETED);
+
+        assertThat(operation.getStatus()).isEqualTo(OperationStatus.COMPLETED);
+        assertThat(operation.getCompletionNotes()).isNull();
+    }
+
+    @Test
+    void complete_reopenedOperationWithoutNotes_clearsTheOldNotes() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
+        operation.complete("2 L/ha");
+        operation.reopen();
+
+        operation.complete(null);
+
+        assertThat(operation.getStatus()).isEqualTo(OperationStatus.COMPLETED);
+        assertThat(operation.getCompletionNotes()).isNull();
+    }
+
+    @Test
+    void complete_alreadyCompleted_isUnchangedForNoNotesOrTheSameNotes_conflictForOtherNotes() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.COMPLETED)
+                .completionNotes("Original").build();
+
+        assertThat(operation.complete(null)).isEqualTo(Operation.CompletionOutcome.UNCHANGED);
+        assertThat(operation.complete("  Original ")).isEqualTo(Operation.CompletionOutcome.UNCHANGED);
+        assertThat(operation.complete("Outro")).isEqualTo(Operation.CompletionOutcome.NOTES_CONFLICT);
+        assertThat(operation.getStatus()).isEqualTo(OperationStatus.COMPLETED);
+        assertThat(operation.getCompletionNotes()).isEqualTo("Original");
+    }
+
+    @Test
+    void update_costAbsent_keepsTheCost_nullClears_valueReplaces() {
+        Operation operation = Operation.builder().status(OperationStatus.PENDING).type(OperationType.SPRAYING)
+                .cost(new BigDecimal("100.00")).build();
+
+        operation.update(updateWithCost(null, false));
+        assertThat(operation.getCost()).isEqualByComparingTo("100.00");
+
+        operation.update(updateWithCost(new BigDecimal("250.50"), false));
+        assertThat(operation.getCost()).isEqualByComparingTo("250.50");
+
+        operation.update(updateWithCost(null, true));
+        assertThat(operation.getCost()).isNull();
+    }
+
+    private UpdateOperationDomainRequest updateWithCost(BigDecimal cost, boolean clearCost) {
+        return new UpdateOperationDomainRequest(1L, 1L, null, OperationType.SPRAYING, LocalDate.of(2026, 9, 1),
+                LocalTime.of(7, 0), new BigDecimal("5"), null, null, "Fungicida", "1 L/ha", null, null, null, null,
+                "user-1", cost, clearCost);
     }
 }

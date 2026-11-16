@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
@@ -71,7 +72,8 @@ public class ReportDataLoader {
         // usuário para imprimir as visitas dele no PDF.
         Set<Long> ownedFieldIds = fields.stream().map(Field::getId).collect(Collectors.toSet());
 
-        Cycle cycle = loadOwnedCycle(request.getCycleId(), userId, ownedFieldIds);
+        CycleSeasonResult season = loadOwnedSeason(request.getCycleId(), userId, ownedFieldIds);
+        Cycle cycle = season == null ? null : season.cycle();
 
         List<Visit> visits = loadVisits(request, userId, ownedFieldIds).stream()
                 .filter(visit -> ownedFieldIds.contains(visit.getFieldId()))
@@ -85,7 +87,8 @@ public class ReportDataLoader {
                 .sorted(Comparator.comparing(Operation::getDate, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
 
-        return new ReportData(farm, producer, cycle, fields, visits, operations);
+        return new ReportData(farm, producer, cycle, fields, visits, operations,
+                season == null ? null : season.result());
     }
 
     /**
@@ -112,7 +115,23 @@ public class ReportDataLoader {
         if (cycleId == null) {
             return null;
         }
-        Cycle cycle = cycleFacade.findById(cycleId, userId);
+        return requireInOwnedFields(cycleFacade.findById(cycleId, userId), ownedFieldIds);
+    }
+
+    /**
+     * A mesma conferência, trazendo o resultado da safra (custo e colheita) calculado pelo módulo de safras,
+     * que é a fonte única da conta. Só o relatório usa; a checagem do pedido fica no {@link #loadOwnedCycle}.
+     */
+    private CycleSeasonResult loadOwnedSeason(Long cycleId, String userId, Set<Long> ownedFieldIds) {
+        if (cycleId == null) {
+            return null;
+        }
+        CycleSeasonResult season = cycleFacade.findResult(cycleId, userId);
+        requireInOwnedFields(season == null ? null : season.cycle(), ownedFieldIds);
+        return season;
+    }
+
+    private static Cycle requireInOwnedFields(Cycle cycle, Set<Long> ownedFieldIds) {
         if (cycle == null || !ownedFieldIds.contains(cycle.getFieldId())) {
             throw new IllegalArgumentException("Ciclo informado não pertence aos talhões selecionados.");
         }

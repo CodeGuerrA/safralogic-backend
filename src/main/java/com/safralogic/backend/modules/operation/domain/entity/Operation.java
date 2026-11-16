@@ -63,6 +63,12 @@ public class Operation {
     private BigDecimal grainMoisture;
     private String destination;
 
+    /** Custo total em R$ (nota fiscal do serviço ou do insumo), para todo tipo; nulo quando não informado. */
+    private BigDecimal cost;
+
+    /** O que foi feito, escrito ao finalizar; fica no histórico mesmo depois de reabrir. Nulo na operação ainda não finalizada. */
+    private String completionNotes;
+
     @Builder.Default
     private boolean active = true;
 
@@ -118,14 +124,58 @@ public class Operation {
         this.estimatedYield = request.estimatedYield();
         this.grainMoisture = request.grainMoisture();
         this.destination = request.destination();
+        // Exceção consciente à regra "a edição substitui o objeto inteiro": o custo ausente MANTÉM o valor. O app do
+        // celular não manda o campo no PUT (operation_draft.dart), e o web ainda não tem o campo; com a regra antiga,
+        // editar qualquer outro dado zerava o custo lançado. Só o null explícito (clearCost) limpa; um valor troca.
+        if (request.clearCost()) {
+            this.cost = null;
+        } else if (request.cost() != null) {
+            this.cost = request.cost();
+        }
 
         // Garante a integridade limpando campos que não pertencem ao novo tipo (se
         // mudar)
         this.sanitizeFieldsByType();
     }
 
-    public void complete() {
+    /** Resultado de {@link #complete}: o serviço só traduz cada um (grava, responde 200 sem gravar, ou 409). */
+    public enum CompletionOutcome {
+        /** A operação passou a finalizada: é preciso gravar. */
+        COMPLETED,
+        /** Já estava finalizada com este relato (ou a retentativa veio sem relato): nada mudou, nada a gravar. */
+        UNCHANGED,
+        /** Já finalizada com outro relato: o histórico só muda depois de reabrir. */
+        NOTES_CONFLICT
+    }
+
+    /**
+     * Finaliza a operação. Fonte única da regra "já finalizada" para a finalização:
+     * <ul>
+     * <li>pendente com relato: finaliza e guarda o relato aparado (finalizar de novo uma reaberta substitui o
+     * relato anterior);</li>
+     * <li>pendente com {@code null} (cliente antigo, o app do celular ainda sem o passo do relato): finaliza e
+     * limpa o relato, porque o antigo descreveria a finalização anterior como se fosse esta;</li>
+     * <li>já finalizada, sem relato ou com o mesmo relato: {@link CompletionOutcome#UNCHANGED}, a retentativa do
+     * app;</li>
+     * <li>já finalizada com relato diferente: {@link CompletionOutcome#NOTES_CONFLICT}, sem alterar nada.</li>
+     * </ul>
+     * Relato só de espaços é recusado (o 400 da validação chega antes no web; aqui protege os outros caminhos).
+     */
+    public CompletionOutcome complete(String completionNotes) {
+        String trimmed = completionNotes == null ? null : completionNotes.strip();
+        if (trimmed != null && trimmed.isEmpty()) {
+            throw new OperationStateException(
+                    OperationErrorCode.OPERATION_COMPLETION_NOTES_REQUIRED,
+                    "Informe o que foi feito para finalizar a operação.", this.id);
+        }
+        if (this.status == OperationStatus.COMPLETED) {
+            return trimmed == null || trimmed.equals(this.completionNotes)
+                    ? CompletionOutcome.UNCHANGED
+                    : CompletionOutcome.NOTES_CONFLICT;
+        }
+        this.completionNotes = trimmed;
         this.status = OperationStatus.COMPLETED;
+        return CompletionOutcome.COMPLETED;
     }
 
     /**

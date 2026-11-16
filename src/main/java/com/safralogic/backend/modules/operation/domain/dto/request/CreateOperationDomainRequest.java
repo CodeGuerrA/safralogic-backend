@@ -23,14 +23,15 @@ public record CreateOperationDomainRequest(
                 BigDecimal grainMoisture,
                 String destination,
                 String userId,
-                UUID clientRequestId) {
+                UUID clientRequestId,
+                BigDecimal cost) {
 
-        /** Sem identificador de envio (web, assistente de IA): a criação não é deduplicada. */
+        /** Sem identificador de envio nem custo (assistente de IA): a criação não é deduplicada. */
         public CreateOperationDomainRequest(Long fieldId, Long cycleId, OperationType type, LocalDate date,
                         LocalTime time, BigDecimal area, String equipment, String operator, String productDescription,
                         String dosage, String cropVariety, BigDecimal estimatedYield, BigDecimal grainMoisture,
                         String destination, String userId) {
                 this(fieldId, cycleId, type, date, time, area, equipment, operator, productDescription, dosage,
-                                cropVariety, estimatedYield, grainMoisture, destination, userId, null);
+                                cropVariety, estimatedYield, grainMoisture, destination, userId, null, null);
         }
 }

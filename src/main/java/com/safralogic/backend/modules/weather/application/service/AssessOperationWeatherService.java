@@ -61,6 +61,10 @@ public class AssessOperationWeatherService {
                     "Sem previsão disponível para %s.".formatted(date));
         }
 
+        if (!riskAnalyzer.hasRule(type)) {
+            return OperationWeatherAssessment.assessedWithoutRule(forecast.get());
+        }
+
         List<String> missing = riskAnalyzer.missingVariables(type, forecast.get());
         if (!missing.isEmpty()) {
             // Dado ausente não vira zero nem "sem risco": sem o dado que a regra usa, não há avaliação.

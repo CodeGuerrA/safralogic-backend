@@ -24,7 +24,7 @@ public class OperationBusinessException extends BusinessException {
                     OPERATION_READ_FAILED ->
                 HttpStatus.INTERNAL_SERVER_ERROR;
             case OPERATION_NO_ACTIVE_CYCLE, OPERATION_CYCLE_COMPLETED -> HttpStatus.UNPROCESSABLE_ENTITY;
-            case OPERATION_CLIENT_REQUEST_ID_CONFLICT -> HttpStatus.CONFLICT;
+            case OPERATION_CLIENT_REQUEST_ID_CONFLICT, OPERATION_COMPLETION_NOTES_CONFLICT -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };
     }
