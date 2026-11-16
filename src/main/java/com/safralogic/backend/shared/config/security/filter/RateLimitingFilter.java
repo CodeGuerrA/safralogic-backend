@@ -65,7 +65,7 @@ public class RateLimitingFilter implements Filter {
         String clientIp = httpRequest.getRemoteAddr();
 
         Bucket bucket;
-        if (isAuthPath(path)) {
+        if (isAuthPath(httpRequest.getMethod(), path)) {
             bucket = authBuckets.get(clientIp, k -> createNewBucket(AUTH_LIMIT));
         } else if (isAiPath(path)) {
             bucket = aiBuckets.get(clientIp, k -> createNewBucket(AI_LIMIT));
@@ -91,8 +91,27 @@ public class RateLimitingFilter implements Filter {
                 .build();
     }
 
-    private boolean isAuthPath(String path) {
-        return path != null && (path.contains("/v1/auth") || path.contains("/v1/users"));
+    /**
+     * O limite de 10/min por IP é do que prova credencial ou token: o login e as rotas de /v1/users que
+     * recebem senha ou token de uso único (pedir e confirmar/cancelar a troca de e-mail, definir senha,
+     * trocar senha). As leituras de /v1/users (como a consulta da troca pendente) vão ao limite geral: o
+     * perfil as repete a cada volta de foco e, no mesmo limite, deixaria a pessoa sem conseguir trocar o e-mail.
+     */
+    private boolean isAuthPath(String method, String path) {
+        if (path == null) {
+            return false;
+        }
+        if (path.contains("/v1/auth")) {
+            return true;
+        }
+        if (!path.contains("/v1/users")) {
+            return false;
+        }
+        boolean post = "POST".equalsIgnoreCase(method);
+        return (post && (path.endsWith("/email-change") || path.endsWith("/email-change/confirm")
+                || path.endsWith("/email-change/cancel")))
+                || ("PUT".equalsIgnoreCase(method) && path.endsWith("/set-password"))
+                || ("PATCH".equalsIgnoreCase(method) && path.endsWith("/password"));
     }
 
     /**
