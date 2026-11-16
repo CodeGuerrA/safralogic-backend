@@ -18,7 +18,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationByCycleListPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationByUserListPort;
@@ -30,7 +30,7 @@ class ListOperationServiceTest {
 
     @Mock private OperationByUserListPort userListPort;
     @Mock private OperationByCycleListPort cycleListPort;
-    @Mock private CycleFindPort cycleFindPort;
+    @Mock private ActiveCycleFindPort cycleFindPort;
 
     @InjectMocks private ListOperationService service;
 

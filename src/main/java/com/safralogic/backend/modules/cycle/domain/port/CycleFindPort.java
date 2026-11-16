@@ -5,9 +5,8 @@ import java.util.UUID;
 
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 
-public interface CycleFindPort {
+public interface CycleFindPort extends ActiveCycleFindPort {
     Optional<Cycle> findById(Long id);
-    Optional<Cycle> findActiveByFieldId(Long fieldId);
 
     /**
      * Há safra em andamento? Trava da exclusão: talhão, fazenda e produtor com safra ativa não se excluem.

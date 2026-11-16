@@ -4,7 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationByCycleListPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationByUserListPort;
@@ -20,7 +20,7 @@ public class ListOperationService {
 
     private final OperationByUserListPort userListPort;
     private final OperationByCycleListPort cycleListPort;
-    private final CycleFindPort cycleFindPort;
+    private final ActiveCycleFindPort cycleFindPort;
 
     public Page<Operation> execute(Long fieldId, String userId, Pageable pageable) {
         log.info("context=execute, action=listOperations, fieldId={}, userId={}", fieldId, userId);
