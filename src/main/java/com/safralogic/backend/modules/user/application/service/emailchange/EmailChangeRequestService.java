@@ -23,10 +23,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Pede a troca de e-mail da própria conta (OWASP, "Changing A User's Registered Email Address"):
- * reautentica com a senha atual, guarda o endereço novo como PENDENTE, envia o link de confirmação
- * ao endereço novo e um aviso, com link de cancelamento, ao antigo. Nada muda no Keycloak nem no
- * banco aqui: o e-mail antigo segue valendo para login e recuperação até a confirmação.
+ * Pede a troca de e-mail da própria conta (OWASP, "Changing A User's Registered Email Address",
+ * conta sem MFA): reautentica com a senha atual, guarda o endereço novo como PENDENTE e gera três
+ * links de uso único: confirmar no endereço NOVO, confirmar no endereço ATUAL e "não fui eu"
+ * (cancela), os dois últimos no mesmo e-mail ao endereço atual. Nada muda no Keycloak nem no banco
+ * aqui: o e-mail antigo segue valendo para login e recuperação até os dois confirmarem. O caminho
+ * com MFA (um e-mail só de aviso, MFA no lugar da senha) não existe: o realm não oferece MFA hoje.
  */
 @Slf4j
 @Service
@@ -51,18 +53,21 @@ public class EmailChangeRequestService {
         String newEmail = EmailNormalizer.normalize(rawNewEmail);
         emailUpdateValidator.validate(user, newEmail);
 
-        String confirmToken = EmailChangeToken.generate();
+        String newConfirmToken = EmailChangeToken.generate();
+        String currentConfirmToken = EmailChangeToken.generate();
         String cancelToken = EmailChangeToken.generate();
-        PendingEmailChange pending = new PendingEmailChange(
+        PendingEmailChange pending = PendingEmailChange.requested(
                 userId,
                 newEmail,
-                EmailChangeToken.hash(confirmToken),
+                EmailChangeToken.hash(newConfirmToken),
+                EmailChangeToken.hash(currentConfirmToken),
                 EmailChangeToken.hash(cancelToken),
                 Instant.now(clock).plus(VALIDITY));
         emailChangePort.save(pending, VALIDITY);
 
-        notificationPort.sendEmailChangeConfirmation(user, newEmail, confirmToken, VALIDITY);
-        notificationPort.sendEmailChangeNotice(user, newEmail, cancelToken, VALIDITY);
+        notificationPort.sendEmailChangeConfirmation(user, newEmail, newConfirmToken, VALIDITY);
+        notificationPort.sendEmailChangeCurrentAddressConfirmation(user, newEmail, currentConfirmToken, cancelToken,
+                VALIDITY);
         return pending;
     }
 

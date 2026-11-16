@@ -34,7 +34,7 @@ import com.safralogic.backend.modules.user.fixture.UserFixture;
 
 /**
  * OWASP, troca de e-mail: reautentica com a senha atual, guarda o endereço novo como pendente (hash, nunca o
- * token), avisa os DOIS endereços e não troca nada antes da confirmação. Nenhum e-mail real sai: o canal é mock.
+ * token), manda os links aos DOIS endereços e não troca nada antes da confirmação. Nenhum e-mail real sai: o canal é mock.
  */
 class EmailChangeRequestServiceTest {
 
@@ -77,7 +77,7 @@ class EmailChangeRequestServiceTest {
     }
 
     @Test
-    void success_storesOnlyHashes_andSendsBothEmails() {
+    void success_storesOnlyHashes_andSendsTheThreeLinksToTheTwoAddresses() {
         when(finder.findById("u1")).thenReturn(user);
 
         PendingEmailChange result = service.request("u1", "  Novo@Fazenda.COM ", "SenhaCerta@1");
@@ -87,24 +87,28 @@ class EmailChangeRequestServiceTest {
 
         ArgumentCaptor<PendingEmailChange> stored = ArgumentCaptor.forClass(PendingEmailChange.class);
         verify(port).save(stored.capture(), eq(Duration.ofHours(1)));
-        ArgumentCaptor<String> confirmToken = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> newToken = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> currentToken = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> cancelToken = ArgumentCaptor.forClass(String.class);
-        verify(notifications).sendEmailChangeConfirmation(eq(user), eq("novo@fazenda.com"), confirmToken.capture(),
+        verify(notifications).sendEmailChangeConfirmation(eq(user), eq("novo@fazenda.com"), newToken.capture(),
                 eq(Duration.ofHours(1)));
-        verify(notifications).sendEmailChangeNotice(eq(user), eq("novo@fazenda.com"), cancelToken.capture(),
-                eq(Duration.ofHours(1)));
+        verify(notifications).sendEmailChangeCurrentAddressConfirmation(eq(user), eq("novo@fazenda.com"),
+                currentToken.capture(), cancelToken.capture(), eq(Duration.ofHours(1)));
 
         assertThat(stored.getValue()).isEqualTo(result);
         assertThat(result.newEmail()).isEqualTo("novo@fazenda.com");
         assertThat(result.expiresAt()).isEqualTo(NOW.plus(Duration.ofHours(1)));
+        assertThat(result.newConfirmed()).isFalse();
+        assertThat(result.currentConfirmed()).isFalse();
         // O que fica guardado é o hash; o token em texto só vai por e-mail
-        assertThat(result.confirmHash()).isEqualTo(EmailChangeToken.hash(confirmToken.getValue()))
-                .isNotEqualTo(confirmToken.getValue());
+        assertThat(result.newConfirmHash()).isEqualTo(EmailChangeToken.hash(newToken.getValue()))
+                .isNotEqualTo(newToken.getValue());
+        assertThat(result.currentConfirmHash()).isEqualTo(EmailChangeToken.hash(currentToken.getValue()));
         assertThat(result.cancelHash()).isEqualTo(EmailChangeToken.hash(cancelToken.getValue()))
                 .isNotEqualTo(cancelToken.getValue());
-        // Os dois links são diferentes: quem tem o de cancelar não confirma, e vice-versa
-        assertThat(confirmToken.getValue()).isNotEqualTo(cancelToken.getValue());
-        assertThat(confirmToken.getValue()).hasSizeGreaterThanOrEqualTo(43);
+        // Os três links são diferentes: quem tem um não usa o outro
+        assertThat(java.util.Set.of(newToken.getValue(), currentToken.getValue(), cancelToken.getValue())).hasSize(3);
+        assertThat(newToken.getValue()).hasSizeGreaterThanOrEqualTo(43);
     }
 
     @Test
@@ -121,11 +125,11 @@ class EmailChangeRequestServiceTest {
 
     @Test
     void findPending_hidesAnExpiredChange() {
-        when(port.findByUser("u1")).thenReturn(java.util.Optional.of(new PendingEmailChange("u1", "n@x.com", "a", "b",
+        when(port.findByUser("u1")).thenReturn(java.util.Optional.of(PendingEmailChange.requested("u1", "n@x.com", "a", "b", "c",
                 NOW.minusSeconds(1))));
         assertThat(service.findPending("u1")).isEmpty();
 
-        when(port.findByUser("u1")).thenReturn(java.util.Optional.of(new PendingEmailChange("u1", "n@x.com", "a", "b",
+        when(port.findByUser("u1")).thenReturn(java.util.Optional.of(PendingEmailChange.requested("u1", "n@x.com", "a", "b", "c",
                 NOW.plusSeconds(60))));
         assertThat(service.findPending("u1")).isPresent();
     }

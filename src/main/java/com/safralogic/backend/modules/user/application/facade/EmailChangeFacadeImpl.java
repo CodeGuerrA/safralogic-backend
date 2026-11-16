@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.user.application.service.emailchange.EmailChangeCancellationService;
 import com.safralogic.backend.modules.user.application.service.emailchange.EmailChangeConfirmationService;
 import com.safralogic.backend.modules.user.application.service.emailchange.EmailChangeRequestService;
+import com.safralogic.backend.modules.user.domain.dto.EmailChangeConfirmationResult;
 import com.safralogic.backend.modules.user.domain.dto.PendingEmailChange;
 
 import lombok.RequiredArgsConstructor;
@@ -30,8 +31,8 @@ public class EmailChangeFacadeImpl implements EmailChangeFacade {
     }
 
     @Override
-    public void confirmChange(String token) {
-        confirmationService.confirm(token);
+    public EmailChangeConfirmationResult confirmChange(String token) {
+        return confirmationService.confirm(token);
     }
 
     @Override

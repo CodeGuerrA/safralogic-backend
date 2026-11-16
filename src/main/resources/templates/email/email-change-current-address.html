@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pedido para trocar o e-mail - SafraLogic</title>
+    <title>Confirme a troca do e-mail - SafraLogic</title>
     <style>
         body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
         table { border-collapse: collapse !important; }
@@ -21,18 +21,21 @@
                 <table role="presentation" class="email-container" style="border: 0; border-collapse: collapse; width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; margin: 0 auto;">
                     <tr>
                         <td style="background-color: #1E40AF; padding: 30px 35px; color: #ffffff; text-align: left;">
-                            <h1 style="margin: 0; font-size: 24px; font-weight: bold; color: #ffffff;">Pedido para trocar o e-mail</h1>
+                            <h1 style="margin: 0; font-size: 24px; font-weight: bold; color: #ffffff;">Confirme a troca do e-mail</h1>
                         </td>
                     </tr>
                     <tr>
                         <td class="padding-box" style="padding: 35px; color: #1F2937; font-size: 16px; line-height: 1.6; text-align: left;">
                             <p style="margin-top: 0;">Olá, <strong th:text="${username}">Usuário</strong>.</p>
-                            <p>Alguém pediu para trocar o e-mail da sua conta do <strong>SafraLogic</strong> para <strong th:text="${newEmail}">novo@exemplo.com</strong>.</p>
-                            <p>Enquanto o novo endereço não for confirmado, nada muda e você continua entrando com este e-mail.</p>
-                            <p><strong>Foi você?</strong> Não precisa fazer nada neste e-mail. Basta abrir o link que enviamos para o endereço novo.</p>
+                            <p>Foi pedida a troca do e-mail da sua conta do <strong>SafraLogic</strong> para <strong th:text="${newEmail}">novo@exemplo.com</strong>.</p>
+                            <p>Por segurança, a troca só vale depois que <strong>os dois endereços confirmarem</strong>: este e o novo. Enquanto isso, nada muda e você continua entrando com este e-mail.</p>
+                            <p><strong>Foi você?</strong> Confirme neste endereço e, se ainda não fez, abra também o link que enviamos ao endereço novo.</p>
+                            <p style="margin: 28px 0 12px;">
+                                <a th:href="${confirmLink}" href="#" style="background-color: #1E40AF; color: #ffffff; text-decoration: none; padding: 14px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">Confirmar a troca</a>
+                            </p>
                             <p><strong>Não foi você?</strong> Cancele o pedido agora e troque a sua senha por precaução.</p>
-                            <p style="margin: 28px 0;">
-                                <a th:href="${cancelLink}" href="#" style="background-color: #B91C1C; color: #ffffff; text-decoration: none; padding: 14px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">Cancelar a troca de e-mail</a>
+                            <p style="margin: 12px 0 28px;">
+                                <a th:href="${cancelLink}" href="#" style="background-color: #B91C1C; color: #ffffff; text-decoration: none; padding: 14px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">Não fui eu</a>
                             </p>
                             <p style="color: #4B5563; font-size: 14px;">O pedido vence sozinho em <span th:text="${validityMinutes}">60</span> minutos. Se precisar de ajuda, fale com o suporte do SafraLogic.</p>
                         </td>

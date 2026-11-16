@@ -5,18 +5,18 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.user.infrastructure.external.email.dto.EmailChangeNoticeContent;
+import com.safralogic.backend.modules.user.infrastructure.external.email.dto.EmailChangeCurrentAddressContent;
 import com.safralogic.backend.modules.user.infrastructure.external.email.template.EmailTemplateProcessor;
 
 import lombok.RequiredArgsConstructor;
 
-/** Aviso ao endereço antigo de que a troca foi pedida. Template {@code email-change-notice.html}. */
+/** E-mail ao endereço atual: confirmar a troca ou "não fui eu". Template {@code email-change-current-address.html}. */
 @Component
 @RequiredArgsConstructor
-public class EmailChangeNoticeEmailStrategy implements EmailStrategy<EmailChangeNoticeContent> {
+public class EmailChangeCurrentAddressEmailStrategy implements EmailStrategy<EmailChangeCurrentAddressContent> {
 
-    private static final String TEMPLATE_NAME = "email-change-notice";
-    private static final String SUBJECT = "Pedido para trocar o e-mail da sua conta - SafraLogic";
+    private static final String TEMPLATE_NAME = "email-change-current-address";
+    private static final String SUBJECT = "Confirme a troca do e-mail da sua conta - SafraLogic";
 
     private final EmailTemplateProcessor templateProcessor;
 
@@ -26,10 +26,11 @@ public class EmailChangeNoticeEmailStrategy implements EmailStrategy<EmailChange
     }
 
     @Override
-    public String buildContent(EmailChangeNoticeContent dto) {
+    public String buildContent(EmailChangeCurrentAddressContent dto) {
         Map<String, Object> variables = Map.of(
                 "username", dto.username(),
                 "newEmail", dto.newEmail(),
+                "confirmLink", dto.confirmLink(),
                 "cancelLink", dto.cancelLink(),
                 "validityMinutes", dto.validityMinutes(),
                 "currentYear", Year.now().getValue());
