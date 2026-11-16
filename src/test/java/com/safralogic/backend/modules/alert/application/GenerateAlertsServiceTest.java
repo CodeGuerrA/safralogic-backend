@@ -176,6 +176,73 @@ class GenerateAlertsServiceTest {
     }
 
     @Test
+    void execute_twoOwners_eachGetsTheirOwnAlerts_andNothingCrossesOver() {
+        var ana = operation(1, OperationType.SPRAYING, TODAY.minusDays(2));
+        var bruno = new com.safralogic.backend.modules.alert.domain.model.OperationRef(
+                2L, "bruno", 20L, "Talhão Sul", 6L, "Fazenda Dois", OperationType.PLANTING, TODAY.minusDays(4));
+        when(operations.findPendingBetween(any(), any())).thenReturn(List.of(ana, bruno));
+
+        service.execute();
+
+        assertThat(saved()).extracting(Alert::getUserId, Alert::getOperationId, Alert::getFieldName)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("ana", 1L, "Talhão Norte"),
+                        org.assertj.core.groups.Tuple.tuple("bruno", 2L, "Talhão Sul"));
+    }
+
+    @Test
+    void execute_rescheduledToTheFutureAndLateAgain_warnsAgain() {
+        // 1ª rodada: atrasada desde dia 10. A rodada seguinte (outra data) é outro fato, com outra chave.
+        var firstLateness = operation(1, OperationType.SPRAYING, TODAY.minusDays(6));
+        var secondLateness = operation(1, OperationType.SPRAYING, TODAY.minusDays(1));
+        when(operations.findPendingBetween(any(), any())).thenReturn(List.of(firstLateness), List.of(secondLateness));
+
+        service.execute();
+        service.execute();
+
+        assertThat(saved()).extracting(Alert::getDedupeKey)
+                .containsExactly("OVERDUE_OPERATION:1:2026-11-10", "OVERDUE_OPERATION:1:2026-11-15");
+    }
+
+    @Test
+    void execute_operationsPhaseFails_soilReportsAndReconcileStillRun() {
+        when(operations.findPendingBetween(any(), any())).thenThrow(new IllegalStateException("banco de operações fora"));
+        when(soilReports.findLatestReports()).thenReturn(List.of(soilReport(10, LocalDate.of(2024, 3, 10))));
+        when(reconcile.reconcileDaily()).thenReturn(2);
+
+        var summary = service.execute();
+
+        assertThat(summary.failed()).isEqualTo(1);
+        assertThat(summary.created()).isEqualTo(1);
+        assertThat(summary.resolved()).isEqualTo(2);
+    }
+
+    @Test
+    void execute_soilPhaseFails_reconcileStillRuns() {
+        when(operations.findPendingBetween(any(), any())).thenReturn(List.of());
+        when(soilReports.findLatestReports()).thenThrow(new IllegalStateException("laudos fora"));
+        when(reconcile.reconcileDaily()).thenReturn(4);
+
+        var summary = service.execute();
+
+        assertThat(summary.failed()).isEqualTo(1);
+        assertThat(summary.resolved()).isEqualTo(4);
+    }
+
+    @Test
+    void execute_reconcileFails_createdAlertsAreKept() {
+        when(operations.findPendingBetween(any(), any()))
+                .thenReturn(List.of(operation(1, OperationType.SPRAYING, TODAY.minusDays(2))));
+        when(reconcile.reconcileDaily()).thenThrow(new IllegalStateException("reconciliação fora"));
+
+        var summary = service.execute();
+
+        assertThat(summary.created()).isEqualTo(1);
+        assertThat(summary.failed()).isEqualTo(1);
+        assertThat(summary.resolved()).isZero();
+    }
+
+    @Test
     void execute_always_reconcilesAtTheEnd() {
         when(operations.findPendingBetween(any(), any())).thenReturn(List.of());
         when(reconcile.reconcileDaily()).thenReturn(3);

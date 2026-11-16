@@ -31,25 +31,29 @@ class AlertReadServicesTest {
     private final AlertUpdatePort update = mock(AlertUpdatePort.class);
 
     @Test
-    void markRead_ownAlert_setsReadAtAndSaves() {
-        Alert alert = Alert.builder().id(1L).userId("ana").build();
-        when(find.findByIdAndUserId(1L, "ana")).thenReturn(Optional.of(alert));
-        when(update.update(any())).thenAnswer(i -> i.getArgument(0));
+    void markRead_ownAlert_updatesOnlyReadAt() {
+        LocalDateTime now = LocalDateTime.of(2026, 11, 16, 9, 0);
+        Alert unread = Alert.builder().id(1L).userId("ana").build();
+        Alert read = unread.toBuilder().readAt(now).build();
+        when(find.findByIdAndUserId(1L, "ana")).thenReturn(Optional.of(unread), Optional.of(read));
+        when(update.markRead(1L, "ana", now)).thenReturn(1);
 
         Alert result = new MarkAlertReadService(find, update, clock).execute(1L, "ana");
 
+        // UPDATE só da coluna read_at (sem regravar a linha inteira) e a leitura do estado final
+        verify(update).markRead(1L, "ana", now);
         assertThat(result.isUnread()).isFalse();
-        assertThat(result.getReadAt()).isEqualTo(LocalDateTime.of(2026, 11, 16, 9, 0));
+        assertThat(result.getReadAt()).isEqualTo(now);
     }
 
     @Test
-    void markRead_alertOfAnotherUser_is404_andNothingIsSaved() {
+    void markRead_alertOfAnotherUser_is404_andNothingIsWritten() {
         when(find.findByIdAndUserId(1L, "bruno")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> new MarkAlertReadService(find, update, clock).execute(1L, "bruno"))
                 .isInstanceOfSatisfying(AlertNotFoundException.class,
                         e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND));
-        verify(update, never()).update(any());
+        verify(update, never()).markRead(any(), any(), any());
     }
 
     @Test
@@ -60,7 +64,7 @@ class AlertReadServicesTest {
         Alert result = new MarkAlertReadService(find, update, clock).execute(1L, "ana");
 
         assertThat(result.getReadAt()).isEqualTo(LocalDateTime.of(2026, 11, 15, 7, 0));
-        verify(update, never()).update(any());
+        verify(update, never()).markRead(any(), any(), any());
     }
 
     @Test

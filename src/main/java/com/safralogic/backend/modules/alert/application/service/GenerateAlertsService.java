@@ -49,24 +49,42 @@ public class GenerateAlertsService {
         LocalDate today = LocalDate.now(clock);
         int[] counts = new int[3]; // created, existing, failed
 
+        // Cada fase falha sozinha: operação fora do ar não impede o aviso de laudo nem a conferência dos abertos.
+        runPhase("operations", counts, () -> generateFromOperations(today, counts));
+        runPhase("soilReports", counts, () -> generateFromSoilReports(today, counts));
+        int[] resolved = new int[1];
+        runPhase("reconcile", counts, () -> resolved[0] = reconcileService.reconcileDaily());
+
+        Summary summary = new Summary(counts[0], counts[1], counts[2], resolved[0]);
+        log.info("context=GenerateAlertsService, action=execute, result=done, created={}, alreadyExisting={}, failed={}, resolved={}",
+                summary.created(), summary.alreadyExisting(), summary.failed(), summary.resolved());
+        return summary;
+    }
+
+    private void runPhase(String phase, int[] counts, Runnable body) {
+        try {
+            body.run();
+        } catch (RuntimeException e) {
+            counts[2]++;
+            log.error("context=GenerateAlertsService, action=phase, phase={}, result=failed", phase, e);
+        }
+    }
+
+    private void generateFromOperations(LocalDate today, int[] counts) {
         List<OperationRef> operations = pendingOperationsPort.findPendingBetween(
                 today.minusDays(settings.overdueLookbackDays()), today.plusDays(settings.weatherHorizonDays()));
         for (OperationRef op : operations) {
             Alert candidate = op.date().isBefore(today) ? Alert.overdueOperation(op, today) : weatherAlertOrNull(op);
             save(candidate, counts);
         }
+    }
 
+    private void generateFromSoilReports(LocalDate today, int[] counts) {
         for (SoilReportRef report : soilReportsPort.findLatestReports()) {
             if (soilPolicy.isExpired(report.reportDate(), today)) {
                 save(Alert.soilReportExpired(report, soilPolicy.maxAgeMonths()), counts);
             }
         }
-
-        int resolved = reconcileService.reconcileDaily();
-        Summary summary = new Summary(counts[0], counts[1], counts[2], resolved);
-        log.info("context=GenerateAlertsService, action=execute, result=done, created={}, alreadyExisting={}, failed={}, resolved={}",
-                summary.created(), summary.alreadyExisting(), summary.failed(), summary.resolved());
-        return summary;
     }
 
     private Alert weatherAlertOrNull(OperationRef op) {
