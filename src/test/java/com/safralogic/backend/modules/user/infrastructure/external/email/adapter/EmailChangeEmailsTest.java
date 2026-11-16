@@ -110,4 +110,23 @@ class EmailChangeEmailsTest {
 
         assertThat(html).contains("contato de suporte do SafraLogic").doesNotContain("suporte@");
     }
+
+    /* O nome vem do cadastro e o e-mail novo, de quem pediu a troca: nenhum dos dois pode virar HTML. */
+    @Test
+    void nameAndEmail_areEscapedInEveryTemplate() {
+        String name = "<script>alert('x')</script>";
+        String email = "\"><img src=x onerror=alert(1)>@x.com";
+
+        String confirmationHtml = confirmation.buildContent(
+                new EmailChangeConfirmationContent(name, "https://app.exemplo.com/confirmar-email?token=t", 60));
+        String currentHtml = currentAddress.buildContent(new EmailChangeCurrentAddressContent(name, email,
+                "https://app.exemplo.com/confirmar-email?token=t", "https://app.exemplo.com/cancelar-troca-de-email?token=c", 60));
+        String completedHtml = completed.buildContent(new EmailChangeCompletedContent(name, email, "suporte@x.com"));
+
+        for (String html : java.util.List.of(confirmationHtml, currentHtml, completedHtml)) {
+            assertThat(html).doesNotContain("<script>alert").doesNotContain("<img src=x").contains("&lt;script&gt;");
+        }
+        assertThat(currentHtml).contains("&quot;&gt;&lt;img");
+        assertThat(completedHtml).contains("&quot;&gt;&lt;img");
+    }
 }
