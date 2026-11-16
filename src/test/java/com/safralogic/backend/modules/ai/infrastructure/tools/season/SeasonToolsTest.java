@@ -59,7 +59,7 @@ class SeasonToolsTest {
     private void resultOf(Cycle cycle) {
         when(cycles.findResult(cycle.getId(), USER)).thenReturn(new CycleSeasonResult(cycle,
                 SeasonResult.calculate(new BigDecimal("15339.50"), 0, BigDecimal.TEN, new BigDecimal("500"),
-                        new BigDecimal("70"))));
+                        new BigDecimal("70"), null)));
     }
 
     @Test
