@@ -45,7 +45,7 @@ class ReportEmailSummaryServiceTest {
                 .build();
         Visit older = Visit.builder().date(LocalDate.of(2026, 10, 1)).photos(List.of()).build();
         when(loader.load(any(), eq(USER))).thenReturn(
-                new ReportData(null, null, null, List.of(), List.of(latest, older), List.of()));
+                new ReportData(null, null, null, List.of(), List.of(latest, older), List.of(), null));
 
         List<ReportHighlight> items = service.highlights(report(ReportType.VISIT), USER);
 
@@ -61,7 +61,7 @@ class ReportEmailSummaryServiceTest {
         Operation spraying = Operation.builder().type(OperationType.SPRAYING).date(LocalDate.of(2026, 10, 20))
                 .area(new BigDecimal("80")).build();
         when(loader.load(any(), eq(USER))).thenReturn(
-                new ReportData(null, null, null, List.of(), List.of(), List.of(liming, spraying)));
+                new ReportData(null, null, null, List.of(), List.of(), List.of(liming, spraying), null));
 
         List<ReportHighlight> items = service.highlights(report(ReportType.MANAGEMENT), USER);
 
@@ -76,7 +76,7 @@ class ReportEmailSummaryServiceTest {
                 .build();
         Field field = Field.builder().area(new BigDecimal("120.5")).build();
         when(loader.load(any(), eq(USER))).thenReturn(
-                new ReportData(null, null, cycle, List.of(field), List.of(Visit.builder().build()), List.of()));
+                new ReportData(null, null, cycle, List.of(field), List.of(Visit.builder().build()), List.of(), null));
 
         List<ReportHighlight> items = service.highlights(report(ReportType.FULL_SEASON), USER);
 
@@ -90,7 +90,7 @@ class ReportEmailSummaryServiceTest {
     @Test
     void usesTheReportScope_notAnythingFromTheClient() {
         when(loader.load(any(), eq(USER))).thenReturn(
-                new ReportData(null, null, null, List.of(), List.of(), List.of()));
+                new ReportData(null, null, null, List.of(), List.of(), List.of(), null));
 
         service.highlights(report(ReportType.VISIT), USER);
 
