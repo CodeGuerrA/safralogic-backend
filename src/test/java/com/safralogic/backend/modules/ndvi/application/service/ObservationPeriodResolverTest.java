@@ -54,4 +54,34 @@ class ObservationPeriodResolverTest {
         assertThat(periods.current().end()).isEqualTo(TODAY);
         assertThat(periods.current().start()).isEqualTo(TODAY.minusDays(200));
     }
+
+    @Test
+    void openCycleBeatsAnEndedOneEvenWithAnEarlierStart() {
+        Cycle ended = Cycle.builder().id(9L).name("Milho").startDate(LocalDate.parse("2026-02-01"))
+                .status(com.safralogic.backend.modules.cycle.domain.enums.CycleStatus.COMPLETED).build();
+        Cycle open = Cycle.builder().id(1L).name("Soja").startDate(LocalDate.parse("2026-01-10")).build();
+
+        Periods periods = resolver.fromCycles(List.of(ended, open), TODAY, 366);
+
+        assertThat(periods.current().label()).isEqualTo("Soja");
+        assertThat(periods.previous().label()).isEqualTo("Milho");
+    }
+
+    @Test
+    void sameStart_highestIdWins() {
+        Cycle first = Cycle.builder().id(3L).name("Primeira").startDate(LocalDate.parse("2026-01-10")).build();
+        Cycle second = Cycle.builder().id(8L).name("Segunda").startDate(LocalDate.parse("2026-01-10")).build();
+
+        Periods periods = resolver.fromCycles(List.of(first, second), TODAY, 366);
+
+        assertThat(periods.current().label()).isEqualTo("Segunda");
+    }
+
+    @Test
+    void whereThePeriodIsNotARealCycle_theLabelsAreNeutral() {
+        Periods periods = resolver.fromRange(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 8, 1), TODAY, 366);
+
+        assertThat(periods.current().label()).isEqualTo("Período atual");
+        assertThat(periods.previous().label()).isEqualTo("Período anterior");
+    }
 }

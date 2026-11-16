@@ -32,6 +32,7 @@ public record VegetationSeriesResponse(
             @Schema(description = "true enquanto parte das imagens ainda está sendo lida: pergunte de novo em alguns segundos") boolean partial,
             int scenesTotal,
             int scenesRead,
+            @Schema(description = "imagens que o provedor recusou ou não conseguiu entregar; não melhoram perguntando de novo na hora") int scenesFailed,
             List<Observation> observations) {
     }
 
@@ -53,7 +54,7 @@ public record VegetationSeriesResponse(
             return null;
         }
         return new Period(series.label(), series.start(), series.end(), series.partial(), series.scenesTotal(),
-                series.scenesRead(), series.observations().stream().map(VegetationSeriesResponse::observation).toList());
+                series.scenesRead(), series.scenesFailed(), series.observations().stream().map(VegetationSeriesResponse::observation).toList());
     }
 
     private static Observation observation(VegetationObservation o) {

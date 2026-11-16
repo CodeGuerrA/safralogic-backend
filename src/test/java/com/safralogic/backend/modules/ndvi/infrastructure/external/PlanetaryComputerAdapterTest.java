@@ -25,7 +25,7 @@ import com.safralogic.backend.modules.ndvi.infrastructure.external.planetary.Pla
 class PlanetaryComputerAdapterTest {
 
     private static final NdviProperties PROPERTIES = new NdviProperties(true, "https://stac.test/v1",
-            "https://data.test/v1", "sentinel-2-l2a", 3, 10, 6, 20, 366, 6, 7, 60);
+            "https://data.test/v1", "sentinel-2-l2a", 3, 10, 6, 20, 366, 6, 7, 60, 300, 20, 4);
     private static final GeoPoint POINT = new GeoPoint(-13.452134, -56.089201);
     private static final SatelliteScene SCENE = new SatelliteScene("S2B_x", LocalDate.of(2026, 5, 5), "05.12");
 
@@ -74,6 +74,30 @@ class PlanetaryComputerAdapterTest {
         assertThat(adapter.readPixel(POINT, SCENE)).isEmpty();
         assertThat(adapter.findScenes(POINT, LocalDate.of(2026, 5, 1), LocalDate.of(2026, 8, 1))).isEmpty();
         server.verify();
+    }
+
+    @Test
+    void serviceUnavailable_isTreatedLikeThrottling() {
+        PlanetaryComputerAdapter adapter = adapter();
+        server.expect(once(), r -> { }).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertThat(adapter.readPixel(POINT, SCENE)).isEmpty();
+        assertThat(adapter.isPaused()).isTrue();
+        assertThat(adapter.readPixel(POINT, SCENE)).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void retryAfterIsCappedAtFifteenMinutes() {
+        PlanetaryComputerAdapter adapter = adapter();
+        server.expect(once(), r -> { }).andRespond(
+                withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "86400"));
+
+        adapter.readPixel(POINT, SCENE);
+
+        java.util.concurrent.atomic.AtomicReference<java.time.Instant> until = (java.util.concurrent.atomic.AtomicReference<java.time.Instant>) org.springframework.test.util.ReflectionTestUtils
+                .getField(adapter, "blockedUntil");
+        assertThat(until.get()).isBefore(java.time.Instant.now().plusSeconds(15 * 60 + 5));
     }
 
     @Test

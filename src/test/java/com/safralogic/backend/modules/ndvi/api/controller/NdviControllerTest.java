@@ -59,7 +59,7 @@ class NdviControllerTest {
         PeriodSeries current = new PeriodSeries("Soja 2025/26", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 11, 16),
                 List.of(new VegetationObservation(LocalDate.of(2026, 11, 5), 0.81234, 0.7, ObservationQuality.CLEAR,
                         "S2B_x")),
-                1, 1);
+                1, 1, 0);
         when(service.execute(eq(7L), eq("user-a"), any(), any())).thenReturn(FieldVegetation.available(
                 new VegetationSource("Sentinel-2 L2A", 10), current, null, Instant.parse("2026-11-16T12:00:00Z")));
 

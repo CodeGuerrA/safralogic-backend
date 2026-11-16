@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ndvi.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -11,7 +12,8 @@ import static org.mockito.Mockito.when;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.Executor;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.RejectedExecutionException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,8 @@ import com.safralogic.backend.modules.ndvi.domain.model.PixelReading;
 import com.safralogic.backend.modules.ndvi.domain.model.SatelliteScene;
 import com.safralogic.backend.modules.ndvi.domain.model.VegetationSource;
 import com.safralogic.backend.modules.ndvi.domain.port.SatelliteScenePort;
+import com.safralogic.backend.modules.ndvi.domain.port.UserQuotaPort;
+import com.safralogic.backend.modules.ndvi.infrastructure.config.NdviProperties;
 import com.safralogic.backend.modules.ndvi.domain.service.SpectralIndexCalculator;
 import com.safralogic.backend.shared.util.BrazilDateTime;
 
@@ -48,14 +52,31 @@ class GetFieldVegetationServiceTest {
     private CycleModuleFacade cycleFacade;
     @Mock
     private SatelliteScenePort scenePort;
+    @Mock
+    private UserQuotaPort quota;
 
     private GetFieldVegetationService service;
 
     @BeforeEach
     void build() {
-        Executor direct = Runnable::run;
+        buildService(1);
+    }
+
+    private void buildService(int deadlineSeconds) {
+        NdviProperties properties = new NdviProperties(true, "https://stac.test", "https://data.test",
+                "sentinel-2-l2a", 3, 10, 6, 20, 366, 6, deadlineSeconds, 60, 300, 20, 4);
         service = new GetFieldVegetationService(fieldFacade, cycleFacade, scenePort, new ObservationPeriodResolver(),
-                new SpectralIndexCalculator(), direct, 5, 366);
+                new SpectralIndexCalculator(), quota, properties);
+        lenient().when(quota.tryAcquireRequest(any())).thenReturn(true);
+        lenient().when(quota.tryAcquireRead(any())).thenReturn(true);
+    }
+
+    private static <T> CompletableFuture<Optional<T>> done(T value) {
+        return CompletableFuture.completedFuture(Optional.of(value));
+    }
+
+    private static <T> CompletableFuture<Optional<T>> failed() {
+        return CompletableFuture.completedFuture(Optional.empty());
     }
 
     private static Field located() {
@@ -111,11 +132,11 @@ class GetFieldVegetationServiceTest {
         when(scenePort.isEnabled()).thenReturn(true);
         SatelliteScene recent = scene("new", 5);
         SatelliteScene older = scene("old", 20);
-        when(scenePort.findScenes(any(GeoPoint.class), any(), any())).thenReturn(Optional.of(List.of(recent, older)));
+        when(scenePort.findScenes(any(GeoPoint.class), any(), any())).thenReturn(done(List.of(recent, older)));
         when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(recent)))
-                .thenReturn(Optional.of(new PixelReading(1329, 1282, 6933, 9)));
+                .thenReturn(done(new PixelReading(1329, 1282, 6933, 9)));
         when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(older)))
-                .thenReturn(Optional.of(new PixelReading(1329, 1282, 6933, 4)));
+                .thenReturn(done(new PixelReading(1329, 1282, 6933, 4)));
 
         FieldVegetation result = service.execute(1L, "user-a", null, null);
 
@@ -126,24 +147,131 @@ class GetFieldVegetationServiceTest {
         assertThat(result.previous()).isNull();
     }
 
-    @Test
-    void sceneThatFailedToRead_makesTheSeriesPartial() {
+    private void stubBasics(SatelliteScene... scenes) {
         when(fieldFacade.findFieldById(1L, "user-a")).thenReturn(located());
         when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
+        when(scenePort.findScenes(any(), any(), any())).thenReturn(done(List.of(scenes)));
+    }
+
+    @Test
+    void sceneThatFailedToRead_countsAsFailed_notAsPartial() {
         SatelliteScene good = scene("good", 5);
         SatelliteScene bad = scene("bad", 10);
-        when(scenePort.findScenes(any(), any(), any())).thenReturn(Optional.of(List.of(good, bad)));
+        stubBasics(good, bad);
         when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(good)))
-                .thenReturn(Optional.of(new PixelReading(1329, 1282, 6933, 4)));
-        when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(bad))).thenReturn(Optional.empty());
+                .thenReturn(done(new PixelReading(1329, 1282, 6933, 4)));
+        when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(bad))).thenReturn(failed());
+
+        FieldVegetation result = service.execute(1L, "user-a", null, null);
+
+        assertThat(result.current().partial()).isFalse();
+        assertThat(result.current().scenesRead()).isEqualTo(1);
+        assertThat(result.current().scenesFailed()).isEqualTo(1);
+        assertThat(result.current().observations()).hasSize(1);
+    }
+
+    @Test
+    void rejectedRead_isPending_andTheResponseIsAvailableAndPartial() {
+        SatelliteScene good = scene("good", 5);
+        SatelliteScene queued = scene("queued", 10);
+        stubBasics(good, queued);
+        when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(good)))
+                .thenReturn(done(new PixelReading(1329, 1282, 6933, 4)));
+        when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(queued)))
+                .thenReturn(CompletableFuture.failedFuture(new RejectedExecutionException("fila cheia")));
+
+        FieldVegetation result = service.execute(1L, "user-a", null, null);
+
+        assertThat(result.availability()).isEqualTo(VegetationAvailability.AVAILABLE);
+        assertThat(result.current().partial()).isTrue();
+        assertThat(result.current().scenesFailed()).isZero();
+        assertThat(result.current().observations()).hasSize(1);
+    }
+
+    @Test
+    void everyReadPending_isAvailableAndPartial_notUnavailable() {
+        stubBasics(scene("a", 5), scene("b", 10));
+        when(scenePort.readPixel(any(), any()))
+                .thenReturn(CompletableFuture.failedFuture(new RejectedExecutionException("fila cheia")));
+
+        FieldVegetation result = service.execute(1L, "user-a", null, null);
+
+        assertThat(result.availability()).isEqualTo(VegetationAvailability.AVAILABLE);
+        assertThat(result.current().partial()).isTrue();
+        assertThat(result.current().scenesRead()).isZero();
+    }
+
+    @Test
+    void slowExecutor_hitsTheDeadlineAndAnswersPartial() {
+        buildService(0); // prazo zero: o que ainda não terminou fica pendente
+        stubBasics(scene("slow", 5));
+        when(scenePort.readPixel(any(), any())).thenReturn(new CompletableFuture<>()); // nunca termina
+
+        FieldVegetation result = service.execute(1L, "user-a", null, null);
+
+        assertThat(result.availability()).isEqualTo(VegetationAvailability.AVAILABLE);
+        assertThat(result.current().partial()).isTrue();
+        assertThat(result.current().scenesRead()).isZero();
+    }
+
+    @Test
+    void userOverTheReadCap_leavesTheSceneUntouchedAndPending() {
+        SatelliteScene one = scene("one", 5);
+        stubBasics(one);
+        when(quota.tryAcquireRead("user-a")).thenReturn(false);
 
         FieldVegetation result = service.execute(1L, "user-a", null, null);
 
         assertThat(result.current().partial()).isTrue();
-        assertThat(result.current().scenesRead()).isEqualTo(1);
-        assertThat(result.current().observations()).hasSize(1);
+        verify(scenePort, never()).readPixel(any(), any());
+    }
+
+    @Test
+    void readSlot_isGivenBackWhenTheReadEnds() {
+        stubBasics(scene("one", 5));
+        when(scenePort.readPixel(any(), any())).thenReturn(done(new PixelReading(1329, 1282, 6933, 4)));
+
+        service.execute(1L, "user-a", null, null);
+
+        verify(quota).releaseRead("user-a");
+    }
+
+    @Test
+    void tooManyRequestsFromTheUser_isRejectedBeforeAnyProviderCall() {
+        when(fieldFacade.findFieldById(1L, "user-a")).thenReturn(located());
+        when(scenePort.source()).thenReturn(SOURCE);
+        when(scenePort.isEnabled()).thenReturn(true);
+        when(quota.tryAcquireRequest("user-a")).thenReturn(false);
+
+        assertThrows(NdviBusinessException.class, () -> service.execute(1L, "user-a", null, null));
+        verify(scenePort, never()).findScenes(any(), any(), any());
+    }
+
+    @Test
+    void pausedProvider_isUnavailableWithoutCallingIt() {
+        when(fieldFacade.findFieldById(1L, "user-a")).thenReturn(located());
+        when(scenePort.source()).thenReturn(SOURCE);
+        when(scenePort.isEnabled()).thenReturn(true);
+        when(scenePort.isPaused()).thenReturn(true);
+
+        assertThat(service.execute(1L, "user-a", null, null).availability())
+                .isEqualTo(VegetationAvailability.UNAVAILABLE);
+        verify(scenePort, never()).findScenes(any(), any(), any());
+    }
+
+    @Test
+    void previousPeriod_isOnlyQueriedAfterTheCurrentOneSucceeds() {
+        when(fieldFacade.findFieldById(1L, "user-a")).thenReturn(located());
+        when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
+        when(scenePort.source()).thenReturn(SOURCE);
+        when(scenePort.isEnabled()).thenReturn(true);
+        when(scenePort.findScenes(any(), any(), any())).thenReturn(failed());
+
+        service.execute(1L, "user-a", null, null);
+
+        verify(scenePort, org.mockito.Mockito.times(1)).findScenes(any(), any(), any());
     }
 
     @Test
@@ -152,7 +280,7 @@ class GetFieldVegetationServiceTest {
         when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
-        when(scenePort.findScenes(any(), any(), any())).thenReturn(Optional.empty());
+        when(scenePort.findScenes(any(), any(), any())).thenReturn(failed());
 
         FieldVegetation result = service.execute(1L, "user-a", null, null);
 
@@ -166,8 +294,8 @@ class GetFieldVegetationServiceTest {
         when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
-        when(scenePort.findScenes(any(), any(), any())).thenReturn(Optional.of(List.of(scene("a", 5))));
-        when(scenePort.readPixel(any(), any())).thenReturn(Optional.empty());
+        when(scenePort.findScenes(any(), any(), any())).thenReturn(done(List.of(scene("a", 5))));
+        when(scenePort.readPixel(any(), any())).thenReturn(failed());
 
         assertThat(service.execute(1L, "user-a", null, null).availability())
                 .isEqualTo(VegetationAvailability.UNAVAILABLE);
@@ -179,7 +307,7 @@ class GetFieldVegetationServiceTest {
         when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
-        when(scenePort.findScenes(any(), any(), any())).thenReturn(Optional.of(List.of()));
+        when(scenePort.findScenes(any(), any(), any())).thenReturn(done(List.<SatelliteScene>of()));
 
         FieldVegetation result = service.execute(1L, "user-a", null, null);
 

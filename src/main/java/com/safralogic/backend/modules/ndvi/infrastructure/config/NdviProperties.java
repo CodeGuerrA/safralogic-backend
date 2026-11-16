@@ -13,6 +13,10 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param maxWindowDays        maior período aceito por série
  * @param sceneCacheHours      por quanto tempo a lista de cenas de um ponto e período é reaproveitada
  * @param readingCacheDays     por quanto tempo o pixel de uma cena é reaproveitado (a cena não muda)
+
+ * @param readQueueCapacity    leituras esperando vaga no pool; além disso a cena fica pendente
+ * @param requestsPerMinutePerUser pedidos da série por minuto, por usuário
+ * @param maxReadsInFlightPerUser  leituras que um usuário pode ter em voo ao mesmo tempo
  * @param cooldownSeconds      pausa nas consultas depois de um 429, quando o provedor não manda Retry-After
  */
 @ConfigurationProperties(prefix = "ndvi")
@@ -28,5 +32,8 @@ public record NdviProperties(
         @DefaultValue("366") int maxWindowDays,
         @DefaultValue("6") int sceneCacheHours,
         @DefaultValue("7") int readingCacheDays,
-        @DefaultValue("60") int cooldownSeconds) {
+        @DefaultValue("60") int cooldownSeconds,
+        @DefaultValue("300") int readQueueCapacity,
+        @DefaultValue("20") int requestsPerMinutePerUser,
+        @DefaultValue("4") int maxReadsInFlightPerUser) {
 }

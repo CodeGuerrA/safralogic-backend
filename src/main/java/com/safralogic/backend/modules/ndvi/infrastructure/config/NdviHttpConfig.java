@@ -24,8 +24,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class NdviHttpConfig {
 
-    private static final int QUEUE_CAPACITY = 300;
-
     private final NdviProperties properties;
 
     @Bean
@@ -40,7 +38,7 @@ public class NdviHttpConfig {
     public Executor ndviReadExecutor() {
         int threads = properties.maxConcurrentReads();
         ThreadPoolExecutor executor = new ThreadPoolExecutor(threads, threads, 30, TimeUnit.SECONDS,
-                new ArrayBlockingQueue<>(QUEUE_CAPACITY), runnable -> {
+                new ArrayBlockingQueue<>(properties.readQueueCapacity()), runnable -> {
                     Thread thread = new Thread(runnable, "ndvi-read");
                     thread.setDaemon(true);
                     return thread;
