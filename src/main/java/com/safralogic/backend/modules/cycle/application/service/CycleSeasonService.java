@@ -7,29 +7,44 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
+import com.safralogic.backend.modules.cycle.domain.dto.RecordHarvestDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.SeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleListPort;
-import com.safralogic.backend.modules.cycle.domain.service.SeasonEconomics;
+import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.domain.dto.response.CycleCostSummary;
 import com.safralogic.backend.modules.operation.domain.port.OperationCostPort;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
- * Resultado da safra: junta o custo das operações (uma consulta para todas as safras pedidas) com a colheita e
- * entrega à conta da Embrapa. Antes da colheita, o custo por hectare usa a área do talhão.
+ * Resultado econômico da safra: lança ou corrige a colheita (safra ativa ou concluída; a regra da área fica na
+ * entidade) e junta o custo das operações (uma consulta para todas as safras pedidas) com a colheita na conta
+ * da Embrapa. Antes da colheita, o custo por hectare usa a área do talhão.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
-public class CycleResultService {
+public class CycleSeasonService {
 
-    private final OperationCostPort costPort;
+    private final CycleSavePort savePort;
     private final CycleListPort listPort;
-    private final SeasonEconomics economics;
+    private final OperationCostPort costPort;
+
+    @Transactional
+    public Cycle recordHarvest(OwnedCycle owned, RecordHarvestDomainRequest request) {
+        Cycle cycle = owned.cycle();
+        cycle.recordHarvest(request.harvestedBags(), request.harvestedAreaHectares(), request.salePricePerBag(),
+                owned.field().getArea());
+        Cycle saved = savePort.save(cycle);
+        log.info("Colheita lançada: cycleId={}", saved.getId());
+        return saved;
+    }
 
     public CycleSeasonResult resultOf(OwnedCycle owned) {
         Cycle cycle = owned.cycle();
@@ -54,7 +69,7 @@ public class CycleResultService {
         CycleCostSummary cost = costs.get(cycle.getId());
         BigDecimal area = cycle.getHarvestedAreaHectares() != null ? cycle.getHarvestedAreaHectares()
                 : field.getArea();
-        SeasonResult result = economics.calculate(
+        SeasonResult result = SeasonResult.calculate(
                 cost == null ? null : cost.totalCost(),
                 cost == null ? 0 : cost.operationsWithoutCost(),
                 area, cycle.getHarvestedBags(), cycle.getSalePricePerBag());

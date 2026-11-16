@@ -1,10 +1,28 @@
 package com.safralogic.backend.modules.cycle.domain.dto;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Resultado econômico de uma safra. Cada número é nulo quando falta o dado de que ele depende, para a tela
  * não mostrar zero no lugar de "não informado". Valores com 2 casas, arredondados só na saída.
+ *
+ * <p>
+ * A conta sai de {@link #calculate}, pelas fórmulas da Embrapa Soja (Hirakuri, M. H. Avaliação econômica da
+ * produção de soja para a safra 2013/14. Londrina: Embrapa Soja, 2013. Circular Técnica 102):
+ * <ul>
+ * <li>receita bruta RB = Y × P (fórmula 1), Y em sacas de 60 kg e P em R$/sc;</li>
+ * <li>custo operacional COP = soma dos custos lançados nas operações (fórmula 2, CT = COP);</li>
+ * <li>lucro operacional LO = RB − COP (fórmula 3);</li>
+ * <li>lucratividade LUC = LO / RB × 100 (fórmula 5);</li>
+ * <li>ponto de equilíbrio: a produtividade em que LO = 0, ou seja, Y = COP/ha ÷ P (derivado da fórmula 3).</li>
+ * </ul>
+ * As sacas vêm do romaneio, já com o desconto de umidade e impureza do comprador.
+ *
+ * <p>
+ * Arredondamento: meio para o par (NBR 5891), 2 casas, só na saída; as contas internas usam 10 casas. Fica
+ * aqui, e não no {@code AgronomicRounding} da calculadora, porque o domínio de um módulo não importa outro
+ * módulo.
  *
  * @param totalCost                  soma dos custos das operações, R$
  * @param operationsWithoutCost      operações da safra sem custo informado
@@ -32,4 +50,47 @@ public record SeasonResult(
         BigDecimal operationalProfit,
         BigDecimal profitabilityPercent,
         BigDecimal breakEvenBagsPerHectare) {
+
+    private static final RoundingMode ROUNDING = RoundingMode.HALF_EVEN;
+    private static final int OUTPUT_SCALE = 2;
+    private static final int WORK_SCALE = 10;
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
+    public static SeasonResult calculate(BigDecimal totalCost, long operationsWithoutCost, BigDecimal areaHectares,
+            BigDecimal harvestedBags, BigDecimal salePricePerBag) {
+        BigDecimal costPerHectare = divide(totalCost, areaHectares);
+        BigDecimal grossRevenue = multiply(harvestedBags, salePricePerBag);
+        BigDecimal operationalProfit = grossRevenue == null || totalCost == null ? null
+                : grossRevenue.subtract(totalCost);
+
+        return new SeasonResult(
+                round(totalCost),
+                operationsWithoutCost,
+                areaHectares,
+                harvestedBags,
+                salePricePerBag,
+                round(costPerHectare),
+                round(divide(harvestedBags, areaHectares)),
+                round(divide(totalCost, harvestedBags)),
+                round(grossRevenue),
+                round(operationalProfit),
+                round(multiply(divide(operationalProfit, grossRevenue), HUNDRED)),
+                round(divide(costPerHectare, salePricePerBag)));
+    }
+
+    /** Nulo quando falta um dos lados ou o divisor é zero (sem área, sem saca, sem receita). */
+    private static BigDecimal divide(BigDecimal dividend, BigDecimal divisor) {
+        if (dividend == null || divisor == null || divisor.signum() == 0) {
+            return null;
+        }
+        return dividend.divide(divisor, WORK_SCALE, ROUNDING);
+    }
+
+    private static BigDecimal multiply(BigDecimal left, BigDecimal right) {
+        return left == null || right == null ? null : left.multiply(right);
+    }
+
+    private static BigDecimal round(BigDecimal value) {
+        return value == null ? null : value.setScale(OUTPUT_SCALE, ROUNDING);
+    }
 }

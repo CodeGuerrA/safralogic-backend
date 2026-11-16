@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.cycle.api.dto.response.CycleResultResponse;
 import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
+import com.safralogic.backend.modules.cycle.domain.dto.SeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
-import com.safralogic.backend.modules.cycle.domain.service.SeasonEconomics;
 
 class CycleApiMapperResultTest {
 
@@ -20,7 +20,7 @@ class CycleApiMapperResultTest {
         Cycle cycle = Cycle.builder().id(5L).name("Safra Soja 2025/26").culture("Soja")
                 .startDate(LocalDate.of(2025, 10, 1)).endDate(LocalDate.of(2026, 3, 1)).status(CycleStatus.COMPLETED)
                 .build();
-        var result = new SeasonEconomics().calculate(new BigDecimal("15339.50"), 2, BigDecimal.TEN,
+        var result = SeasonResult.calculate(new BigDecimal("15339.50"), 2, BigDecimal.TEN,
                 new BigDecimal("500"), new BigDecimal("70"));
 
         CycleResultResponse response = new CycleApiMapperImpl().toResultResponse(new CycleSeasonResult(cycle, result));

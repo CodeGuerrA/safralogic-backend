@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.cycle.domain.dto.SeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.cycle.domain.service.SeasonEconomics;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
@@ -47,7 +46,7 @@ class ReportPdfBuilderSeasonResultTest {
 
     @Test
     void theHarvestedSeasonShowsTheResultLineByLine() throws Exception {
-        SeasonResult result = new SeasonEconomics().calculate(new BigDecimal("15339.50"), 2, BigDecimal.TEN,
+        SeasonResult result = SeasonResult.calculate(new BigDecimal("15339.50"), 2, BigDecimal.TEN,
                 new BigDecimal("500"), new BigDecimal("70"));
 
         String text = pdfText(builder.buildReport(request, data(result)));
@@ -67,7 +66,7 @@ class ReportPdfBuilderSeasonResultTest {
 
     @Test
     void withoutHarvestOrCost_theEstimateStaysAndNoEconomicLineIsPrinted() throws Exception {
-        SeasonResult empty = new SeasonEconomics().calculate(null, 0, BigDecimal.TEN, null, null);
+        SeasonResult empty = SeasonResult.calculate(null, 0, BigDecimal.TEN, null, null);
 
         String text = pdfText(builder.buildReport(request, data(empty)));
 

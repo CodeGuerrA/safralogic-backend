@@ -17,19 +17,20 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleListPort;
-import com.safralogic.backend.modules.cycle.domain.service.SeasonEconomics;
+import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.domain.dto.response.CycleCostSummary;
 import com.safralogic.backend.modules.operation.domain.port.OperationCostPort;
 
 @ExtendWith(MockitoExtension.class)
-class CycleResultServiceTest {
+class CycleSeasonServiceTest {
 
     @Mock private OperationCostPort costPort;
     @Mock private CycleListPort listPort;
+    @Mock private CycleSavePort savePort;
 
-    private CycleResultService service() {
-        return new CycleResultService(costPort, listPort, new SeasonEconomics());
+    private CycleSeasonService service() {
+        return new CycleSeasonService(savePort, listPort, costPort);
     }
 
     private static BigDecimal bd(String value) {

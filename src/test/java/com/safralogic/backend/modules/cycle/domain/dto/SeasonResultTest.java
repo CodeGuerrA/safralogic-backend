@@ -1,12 +1,10 @@
-package com.safralogic.backend.modules.cycle.domain.service;
+package com.safralogic.backend.modules.cycle.domain.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
-
-import com.safralogic.backend.modules.cycle.domain.dto.SeasonResult;
 
 /**
  * Oráculo: Hirakuri, M. H. Avaliação econômica da produção de soja para a safra 2013/14. Londrina: Embrapa
@@ -15,9 +13,7 @@ import com.safralogic.backend.modules.cycle.domain.dto.SeasonResult;
  * receita bruta R$ 3.500,00/ha, lucro operacional R$ 1.966,05/ha, lucratividade 56,17%.
  * Aqui o talhão tem 10 ha, então os totais são dez vezes os valores por hectare.
  */
-class SeasonEconomicsTest {
-
-    private final SeasonEconomics economics = new SeasonEconomics();
+class SeasonResultTest {
 
     private static BigDecimal bd(String value) {
         return new BigDecimal(value);
@@ -25,7 +21,7 @@ class SeasonEconomicsTest {
 
     @Test
     void reproducesTheEmbrapaExample() {
-        SeasonResult result = economics.calculate(bd("15339.50"), 0, bd("10"), bd("500"), bd("70.00"));
+        SeasonResult result = SeasonResult.calculate(bd("15339.50"), 0, bd("10"), bd("500"), bd("70.00"));
 
         assertThat(result.costPerHectare()).isEqualByComparingTo("1533.95");
         assertThat(result.productivityBagsPerHectare()).isEqualByComparingTo("50.00");
@@ -36,7 +32,7 @@ class SeasonEconomicsTest {
 
     @Test
     void derivesTheCostPerBagAndTheBreakEvenFromTheSameExample() {
-        SeasonResult result = economics.calculate(bd("15339.50"), 0, bd("10"), bd("500"), bd("70.00"));
+        SeasonResult result = SeasonResult.calculate(bd("15339.50"), 0, bd("10"), bd("500"), bd("70.00"));
 
         // 1.533,95 / 50 = 30,679 (custo de cada saca); 1.533,95 / 70 = 21,913 sc/ha (lucro operacional zero)
         assertThat(result.costPerBag()).isEqualByComparingTo("30.68");
@@ -46,8 +42,8 @@ class SeasonEconomicsTest {
     @Test
     void roundsHalfEvenOnlyAtTheOutput() {
         // 100 / 3 ha = 33,333...; 0,125 por hectare arredonda para 0,12 (meio para o par, NBR 5891)
-        SeasonResult thirds = economics.calculate(bd("100"), 0, bd("3"), null, null);
-        SeasonResult half = economics.calculate(bd("0.25"), 0, bd("2"), null, null);
+        SeasonResult thirds = SeasonResult.calculate(bd("100"), 0, bd("3"), null, null);
+        SeasonResult half = SeasonResult.calculate(bd("0.25"), 0, bd("2"), null, null);
 
         assertThat(thirds.costPerHectare()).isEqualByComparingTo("33.33");
         assertThat(half.costPerHectare()).isEqualByComparingTo("0.12");
@@ -55,7 +51,7 @@ class SeasonEconomicsTest {
 
     @Test
     void withoutThePrice_onlyCostAndProductivityAreShown() {
-        SeasonResult result = economics.calculate(bd("15339.50"), 0, bd("10"), bd("500"), null);
+        SeasonResult result = SeasonResult.calculate(bd("15339.50"), 0, bd("10"), bd("500"), null);
 
         assertThat(result.costPerHectare()).isEqualByComparingTo("1533.95");
         assertThat(result.productivityBagsPerHectare()).isEqualByComparingTo("50.00");
@@ -68,7 +64,7 @@ class SeasonEconomicsTest {
 
     @Test
     void beforeTheHarvest_onlyTheCostPerHectareIsShown() {
-        SeasonResult result = economics.calculate(bd("2000"), 3, bd("10"), null, null);
+        SeasonResult result = SeasonResult.calculate(bd("2000"), 3, bd("10"), null, null);
 
         assertThat(result.totalCost()).isEqualByComparingTo("2000.00");
         assertThat(result.costPerHectare()).isEqualByComparingTo("200.00");
@@ -79,7 +75,7 @@ class SeasonEconomicsTest {
 
     @Test
     void withoutAnyCost_theCostNumbersStayEmptyButTheHarvestShows() {
-        SeasonResult result = economics.calculate(null, 2, bd("10"), bd("500"), bd("70"));
+        SeasonResult result = SeasonResult.calculate(null, 2, bd("10"), bd("500"), bd("70"));
 
         assertThat(result.totalCost()).isNull();
         assertThat(result.costPerHectare()).isNull();
@@ -92,7 +88,7 @@ class SeasonEconomicsTest {
     @Test
     void aLostHarvest_hasNoCostPerBagAndNoProfitability() {
         // Zero saca é colheita perdida, não dado faltando: produtividade zero, receita zero, prejuízo do custo.
-        SeasonResult result = economics.calculate(bd("1000"), 0, bd("10"), BigDecimal.ZERO, bd("70"));
+        SeasonResult result = SeasonResult.calculate(bd("1000"), 0, bd("10"), BigDecimal.ZERO, bd("70"));
 
         assertThat(result.productivityBagsPerHectare()).isEqualByComparingTo("0.00");
         assertThat(result.grossRevenue()).isEqualByComparingTo("0.00");
@@ -103,7 +99,7 @@ class SeasonEconomicsTest {
 
     @Test
     void withoutArea_nothingPerHectare() {
-        SeasonResult result = economics.calculate(bd("1000"), 0, null, bd("500"), bd("70"));
+        SeasonResult result = SeasonResult.calculate(bd("1000"), 0, null, bd("500"), bd("70"));
 
         assertThat(result.costPerHectare()).isNull();
         assertThat(result.productivityBagsPerHectare()).isNull();

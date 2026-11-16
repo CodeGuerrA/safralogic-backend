@@ -15,11 +15,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.cycle.application.service.CompleteCycleService;
 import com.safralogic.backend.modules.cycle.application.service.CreateCycleService;
-import com.safralogic.backend.modules.cycle.application.service.CycleResultService;
+import com.safralogic.backend.modules.cycle.application.service.CycleSeasonService;
 import com.safralogic.backend.modules.cycle.application.service.CycleAccessGuard;
 import com.safralogic.backend.modules.cycle.application.service.ListCyclesService;
 import com.safralogic.backend.modules.cycle.application.service.OwnedCycle;
-import com.safralogic.backend.modules.cycle.application.service.RecordHarvestService;
 import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.RecordHarvestDomainRequest;
@@ -41,8 +40,7 @@ class CycleModuleFacadeAccessTest {
     @Mock private CreateCycleService createCycleService;
     @Mock private CompleteCycleService completeCycleService;
     @Mock private ListCyclesService listCyclesService;
-    @Mock private RecordHarvestService recordHarvestService;
-    @Mock private CycleResultService cycleResultService;
+    @Mock private CycleSeasonService cycleSeasonService;
 
     @InjectMocks private CycleModuleFacadeImpl facade;
 
@@ -97,7 +95,7 @@ class CycleModuleFacadeAccessTest {
         assertThatThrownBy(() -> facade.recordHarvest(
                 new RecordHarvestDomainRequest(5L, BigDecimal.TEN, null, null), "outro"))
                 .isInstanceOf(FarmNotFoundException.class);
-        verifyNoInteractions(recordHarvestService);
+        verifyNoInteractions(cycleSeasonService);
     }
 
     @Test
@@ -108,9 +106,9 @@ class CycleModuleFacadeAccessTest {
 
         facade.recordHarvest(request, "dono");
 
-        InOrder order = inOrder(guard, recordHarvestService);
+        InOrder order = inOrder(guard, cycleSeasonService);
         order.verify(guard).requireOwnedWithField(5L, "dono");
-        order.verify(recordHarvestService).execute(owned, request);
+        order.verify(cycleSeasonService).recordHarvest(owned, request);
     }
 
     @Test
@@ -120,6 +118,6 @@ class CycleModuleFacadeAccessTest {
 
         assertThatThrownBy(() -> facade.findResult(5L, "outro")).isInstanceOf(FarmNotFoundException.class);
         assertThatThrownBy(() -> facade.listResultsByField(7L, "outro")).isInstanceOf(FarmNotFoundException.class);
-        verifyNoInteractions(cycleResultService);
+        verifyNoInteractions(cycleSeasonService);
     }
 }
