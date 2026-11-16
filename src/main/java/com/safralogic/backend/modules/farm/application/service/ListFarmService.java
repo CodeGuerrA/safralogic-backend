@@ -38,8 +38,9 @@ public class ListFarmService {
          *                                   inativo
          */
         public Page<Farm> execute(Long producerId, String userId, Pageable pageable) {
-                log.debug("Listando fazendas: producerId={}, userId={}, page={}, size={}",
-                                producerId, userId, pageable.getPageNumber(), pageable.getPageSize());
+                // O pageable inteiro, e não getPageNumber(): a página sem limite (Pageable.unpaged(), que o
+                // estoque usa para os ids das fazendas ativas) lança UnsupportedOperationException nesses métodos.
+                log.debug("Listando fazendas: producerId={}, userId={}, pageable={}", producerId, userId, pageable);
 
                 if (producerId != null) {
                         producerFindPort.findById(producerId, userId)
