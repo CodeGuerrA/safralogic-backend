@@ -295,6 +295,7 @@ public class ReportPdfBuilder {
         List<String> lines = new ArrayList<>();
         addMoney(lines, "Custo da safra", result.totalCost());
         addMoney(lines, "Custo por hectare", result.costPerHectare());
+        addAccountArea(lines, result, data);
         if (result.totalCost() != null && result.operationsWithoutCost() > 0) {
             lines.add("Operações sem custo: " + result.operationsWithoutCost());
         }
@@ -314,6 +315,23 @@ public class ReportPdfBuilder {
             pw.writeSpacing(2);
             pw.writeLine("Fórmulas: Embrapa Soja, Circular Técnica 102 (Hirakuri, 2013).", 8, regular);
         }
+    }
+
+    /** A base das contas por hectare: a área colhida lançada na colheita ou, sem ela, a do talhão (como o cálculo). */
+    private static void addAccountArea(List<String> lines, SeasonResult result, ReportData data) {
+        // A linha explica o custo por hectare: sem ele impresso, ela não diz nada.
+        if (result.costPerHectare() == null || result.areaHectares() == null) {
+            return;
+        }
+        boolean harvested = data.cycle() != null && data.cycle().getHarvestedAreaHectares() != null;
+        lines.add("Área da conta: " + hectares(result.areaHectares()) + (harvested ? " ha colhidos" : " ha do talhão"));
+    }
+
+    /** 120.50 vira "120,5" e 100.00 vira "100": hectare sem casa que não diz nada. */
+    private static String hectares(BigDecimal value) {
+        DecimalFormat format = new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(PT_BR));
+        format.setRoundingMode(RoundingMode.HALF_EVEN);
+        return format.format(value);
     }
 
     private static void addMoney(List<String> lines, String label, BigDecimal value) {
