@@ -45,7 +45,8 @@ public class UserBusinessException extends BusinessException {
     @Override
     public String getPublicCode() {
         return switch (userErrorCode) {
-            case EMAIL_CHANGE_WRONG_PASSWORD, EMAIL_CHANGE_TOKEN_INVALID, EMAIL_CHANGE_FLOW_CHANGED -> userErrorCode.name();
+            case EMAIL_CHANGE_WRONG_PASSWORD, EMAIL_CHANGE_TOKEN_INVALID, EMAIL_CHANGE_FLOW_CHANGED,
+                    EMAIL_UNCHANGED -> userErrorCode.name();
             default -> null;
         };
     }
