@@ -30,7 +30,7 @@ class SeasonResultFormatterTest {
 
     private static SeasonResult closed() {
         return SeasonResult.calculate(new BigDecimal("15339.50"), 0, new BigDecimal("10"), new BigDecimal("500"),
-                new BigDecimal("70"));
+                new BigDecimal("70"), null);
     }
 
     @Test
@@ -63,7 +63,7 @@ class SeasonResultFormatterTest {
     @Test
     void operationsWithoutCost_saysHowManyAndLinksToTheOperations() {
         SeasonResult result = SeasonResult.calculate(new BigDecimal("1000"), 3, new BigDecimal("10"),
-                new BigDecimal("500"), new BigDecimal("70"));
+                new BigDecimal("500"), new BigDecimal("70"), null);
 
         String text = formatter.format("Talhão 1", cycle(CycleStatus.ACTIVE), result, OPERATIONS, SEASON);
 
@@ -74,7 +74,7 @@ class SeasonResultFormatterTest {
     @Test
     void singleOperationWithoutCost_usesTheSingular() {
         SeasonResult result = SeasonResult.calculate(new BigDecimal("1000"), 1, new BigDecimal("10"),
-                new BigDecimal("500"), new BigDecimal("70"));
+                new BigDecimal("500"), new BigDecimal("70"), null);
 
         String text = formatter.format("Talhão 1", cycle(CycleStatus.ACTIVE), result, OPERATIONS, SEASON);
 
@@ -83,7 +83,7 @@ class SeasonResultFormatterTest {
 
     @Test
     void missingHarvestAndPrice_areListedWithTheSeasonLink_andTheCellsShowADash() {
-        SeasonResult result = SeasonResult.calculate(new BigDecimal("2500.75"), 0, new BigDecimal("10"), null, null);
+        SeasonResult result = SeasonResult.calculate(new BigDecimal("2500.75"), 0, new BigDecimal("10"), null, null, null);
 
         String text = formatter.format("Talhão 1", cycle(CycleStatus.ACTIVE), result, OPERATIONS, SEASON);
 
@@ -96,7 +96,7 @@ class SeasonResultFormatterTest {
 
     @Test
     void noCostAtAll_saysSo() {
-        SeasonResult result = SeasonResult.calculate(null, 0, new BigDecimal("10"), null, null);
+        SeasonResult result = SeasonResult.calculate(null, 0, new BigDecimal("10"), null, null, null);
 
         String text = formatter.format("Talhão 1", cycle(CycleStatus.ACTIVE), result, OPERATIONS, SEASON);
 

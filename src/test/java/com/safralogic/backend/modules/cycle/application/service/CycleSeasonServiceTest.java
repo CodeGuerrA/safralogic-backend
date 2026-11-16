@@ -133,4 +133,29 @@ class CycleSeasonServiceTest {
         assertThat(result.result().totalCost()).isEqualByComparingTo("300");
         verify(costPort).summarizeByCycle(List.of(5L), List.of(11L));
     }
+
+    @Test
+    void theExpectedPrice_isSavedOnTheCycle() {
+        Cycle cycle = Cycle.builder().id(5L).fieldId(7L).status(com.safralogic.backend.modules.cycle.domain.enums.CycleStatus.ACTIVE).build();
+        when(savePort.save(cycle)).thenReturn(cycle);
+
+        Cycle saved = service().changeExpectedSalePrice(cycle, bd("120.00"));
+
+        assertThat(saved.getExpectedSalePricePerBag()).isEqualByComparingTo("120.00");
+        verify(savePort).save(cycle);
+    }
+
+    @Test
+    void beforeTheHarvest_theResultGivesTheBreakEvenWithTheExpectedPrice() {
+        Cycle cycle = Cycle.builder().id(5L).fieldId(7L).expectedSalePricePerBag(bd("100")).build();
+        when(costPort.summarizeByCycle(List.of(5L), List.of()))
+                .thenReturn(List.of(new CycleCostSummary(5L, bd("12000"), 2, 0)));
+
+        CycleSeasonResult result = service().resultOf(new OwnedCycle(cycle, FIELD));
+
+        assertThat(result.result().breakEvenBagsPerHectare()).isEqualByComparingTo("12.00"); // 1.200/ha ÷ R$ 100
+        assertThat(result.result().breakEvenPriceSource())
+                .isEqualTo(com.safralogic.backend.modules.cycle.domain.enums.BreakEvenPriceSource.EXPECTED);
+        assertThat(result.result().grossRevenue()).isNull();
+    }
 }

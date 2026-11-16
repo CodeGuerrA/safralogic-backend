@@ -39,5 +39,8 @@ public record CycleResponse(
                 nullable = true) BigDecimal harvestedAreaHectares,
 
         @Schema(description = "Preço da saca em R$; ausente quando não informado", example = "70.00",
-                nullable = true) BigDecimal salePricePerBag
+                nullable = true) BigDecimal salePricePerBag,
+
+        @Schema(description = "Preço esperado da saca em R$, informado antes da colheita; ausente quando não informado",
+                example = "120.00", nullable = true) BigDecimal expectedSalePricePerBag
 ) implements Versioned {}

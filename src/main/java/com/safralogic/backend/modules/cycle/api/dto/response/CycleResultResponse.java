@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.cycle.api.dto.response;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import com.safralogic.backend.modules.cycle.domain.enums.BreakEvenPriceSource;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -27,5 +28,7 @@ public record CycleResultResponse(
         @Schema(description = "Receita bruta, R$", nullable = true, example = "35000.00") BigDecimal grossRevenue,
         @Schema(description = "Lucro operacional, R$", nullable = true, example = "19660.50") BigDecimal operationalProfit,
         @Schema(description = "Lucratividade, % da receita", nullable = true, example = "56.17") BigDecimal profitabilityPercent,
-        @Schema(description = "Ponto de equilíbrio: produtividade com lucro zero, sc/ha", nullable = true, example = "21.91") BigDecimal breakEvenBagsPerHectare) {
+        @Schema(description = "Ponto de equilíbrio: produtividade com lucro zero, sc/ha", nullable = true, example = "21.91") BigDecimal breakEvenBagsPerHectare,
+        @Schema(description = "Preço esperado da saca, R$, informado antes da colheita", nullable = true, example = "120.00") BigDecimal expectedSalePricePerBag,
+        @Schema(description = "Preço que o ponto de equilíbrio usou: o da colheita (HARVEST) ou o esperado (EXPECTED); ausente quando não foi calculado", nullable = true, example = "EXPECTED") BreakEvenPriceSource breakEvenPriceSource) {
 }

@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.cycle.domain.dto;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+import com.safralogic.backend.modules.cycle.domain.enums.BreakEvenPriceSource;
+
 /**
  * Resultado econômico de uma safra. Cada número é nulo quando falta o dado de que ele depende, para a tela
  * não mostrar zero no lugar de "não informado". Valores com 2 casas, arredondados só na saída.
@@ -17,6 +19,9 @@ import java.math.RoundingMode;
  * <li>lucratividade LUC = LO / RB × 100 (fórmula 5);</li>
  * <li>ponto de equilíbrio: a produtividade em que LO = 0, ou seja, Y = COP/ha ÷ P (derivado da fórmula 3).</li>
  * </ul>
+ * O ponto de equilíbrio usa o preço da colheita e, sem ele, o preço esperado digitado antes da colheita (a
+ * Circular Técnica 126 da Embrapa Soja também calcula a produtividade de equilíbrio com o preço de venda esperado).
+ * Receita, lucro e lucratividade só existem com a colheita real: o preço esperado nunca projeta receita.
  * As sacas vêm do romaneio, já com o desconto de umidade e impureza do comprador.
  *
  * <p>
@@ -36,6 +41,8 @@ import java.math.RoundingMode;
  * @param operationalProfit          lucro operacional, R$
  * @param profitabilityPercent       lucratividade, % da receita
  * @param breakEvenBagsPerHectare    produtividade em que o lucro operacional é zero, sc/ha
+ * @param expectedSalePricePerBag    preço esperado da saca, R$ (digitado antes da colheita)
+ * @param breakEvenPriceSource       qual preço o ponto de equilíbrio usou; nulo quando ele não foi calculado
  */
 public record SeasonResult(
         BigDecimal totalCost,
@@ -49,7 +56,9 @@ public record SeasonResult(
         BigDecimal grossRevenue,
         BigDecimal operationalProfit,
         BigDecimal profitabilityPercent,
-        BigDecimal breakEvenBagsPerHectare) {
+        BigDecimal breakEvenBagsPerHectare,
+        BigDecimal expectedSalePricePerBag,
+        BreakEvenPriceSource breakEvenPriceSource) {
 
     private static final RoundingMode ROUNDING = RoundingMode.HALF_EVEN;
     private static final int OUTPUT_SCALE = 2;
@@ -57,11 +66,14 @@ public record SeasonResult(
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     public static SeasonResult calculate(BigDecimal totalCost, long operationsWithoutCost, BigDecimal areaHectares,
-            BigDecimal harvestedBags, BigDecimal salePricePerBag) {
+            BigDecimal harvestedBags, BigDecimal salePricePerBag, BigDecimal expectedSalePricePerBag) {
         BigDecimal costPerHectare = divide(totalCost, areaHectares);
         BigDecimal grossRevenue = multiply(harvestedBags, salePricePerBag);
         BigDecimal operationalProfit = grossRevenue == null || totalCost == null ? null
                 : grossRevenue.subtract(totalCost);
+
+        BigDecimal breakEvenPrice = salePricePerBag != null ? salePricePerBag : expectedSalePricePerBag;
+        BigDecimal breakEven = round(divide(costPerHectare, breakEvenPrice));
 
         return new SeasonResult(
                 round(totalCost),
@@ -75,7 +87,10 @@ public record SeasonResult(
                 round(grossRevenue),
                 round(operationalProfit),
                 round(multiply(divide(operationalProfit, grossRevenue), HUNDRED)),
-                round(divide(costPerHectare, salePricePerBag)));
+                breakEven,
+                expectedSalePricePerBag,
+                breakEven == null ? null
+                        : salePricePerBag != null ? BreakEvenPriceSource.HARVEST : BreakEvenPriceSource.EXPECTED);
     }
 
     /** Nulo quando falta um dos lados ou o divisor é zero (sem área, sem saca, sem receita). */
