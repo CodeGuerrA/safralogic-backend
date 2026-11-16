@@ -1,0 +1,42 @@
+package com.safralogic.backend.modules.alert.infrastructure.source;
+
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+
+import org.springframework.stereotype.Component;
+
+import com.safralogic.backend.modules.alert.domain.model.OperationRef;
+import com.safralogic.backend.modules.alert.domain.port.PendingOperationsPort;
+import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.operation.domain.dto.response.PendingOperationSummary;
+
+import lombok.RequiredArgsConstructor;
+
+/** Traduz o que o módulo de operações entrega para o vocabulário dos alertas (camada anticorrupção). */
+@Component
+@RequiredArgsConstructor
+public class OperationAlertSourceAdapter implements PendingOperationsPort {
+
+    private final OperationModuleFacade operationFacade;
+
+    @Override
+    public List<OperationRef> findPendingBetween(LocalDate from, LocalDate until) {
+        return operationFacade.listPendingBetween(from, until).stream().map(this::toRef).toList();
+    }
+
+    @Override
+    public List<OperationRef> findPendingBetween(String userId, LocalDate from, LocalDate until) {
+        return operationFacade.listPendingBetween(userId, from, until).stream().map(this::toRef).toList();
+    }
+
+    @Override
+    public List<OperationRef> findPendingByIds(Collection<Long> operationIds) {
+        return operationFacade.listPendingByIds(operationIds).stream().map(this::toRef).toList();
+    }
+
+    private OperationRef toRef(PendingOperationSummary s) {
+        return new OperationRef(s.operationId(), s.userId(), s.fieldId(), s.fieldName(), s.farmId(), s.farmName(),
+                s.type(), s.date());
+    }
+}

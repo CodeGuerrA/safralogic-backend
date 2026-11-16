@@ -13,15 +13,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
+import org.mockito.Spy;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.model.ToolContext;
 
+import com.safralogic.backend.modules.ai.application.service.PendingActionFixtures;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationByFieldNameCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.application.facade.CycleQueryFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
@@ -31,14 +34,19 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 @ExtendWith(MockitoExtension.class)
 class OperationToolsFieldLookupTest {
 
-    @Mock
-    private ToolCallEventBus toolCallEventBus;
+    @Spy
+    private ToolCallEventBus toolCallEventBus = new ToolCallEventBus();
     @Mock
     private FieldNameResolver fieldNameResolver;
     @Mock
-    private CycleFindPort cycleFindPort;
+    private CycleQueryFacade cycleFacade;
     @Mock
     private OperationModuleFacade operationFacade;
+    @Mock
+    private FieldModuleFacade fieldFacade;
+    private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
+    @Spy
+    private com.safralogic.backend.modules.ai.application.service.PendingActionService pendingActionService = actions.service;
 
     @InjectMocks
     private OperationTools tools;
@@ -53,30 +61,40 @@ class OperationToolsFieldLookupTest {
     }
 
     @Test
-    void ambiguousFieldName_returnsTheChoiceMessage_andSchedulesNothing() {
+    void ambiguousFieldName_offersTheMatchesAsButtons_andProposesNothing() {
+        Field a = Field.builder().id(1L).identification("Talhão 10").build();
+        Field b = Field.builder().id(2L).identification("Talhão 11").build();
         when(fieldNameResolver.resolve("kc-dono", "Talhão 1"))
-                .thenReturn(new FieldNameResolver.Resolution(null, "Múltiplos talhões encontrados"));
+                .thenReturn(new FieldNameResolver.Resolution(null, "Múltiplos talhões encontrados",
+                        java.util.List.of("Talhão 10", "Talhão 11")));
 
         String message = tools.createOperationByFieldName(request("Talhão 1"), contextOf("kc-dono"));
 
-        assertThat(message).contains("Múltiplos talhões");
-        verifyNoInteractions(operationFacade, cycleFindPort);
+        assertThat(message).contains("botões").contains("Nada foi gravado");
+        verify(toolCallEventBus).emitChoices("req-1", java.util.List.of(
+                new com.safralogic.backend.modules.ai.infrastructure.event.Choice("Talhão 10", "Talhão 10"),
+                new com.safralogic.backend.modules.ai.infrastructure.event.Choice("Talhão 11", "Talhão 11")));
+        verify(toolCallEventBus, org.mockito.Mockito.never()).submit(any(), any());
+        verifyNoInteractions(operationFacade, cycleFacade);
     }
 
     @Test
-    void success_usesTheResolvedFieldAndNamesItInTheAnswer() {
+    void success_proposesForTheResolvedField_andNamesItInTheAnswer() {
         Field real = Field.builder().id(1L).farmId(3L).identification("Talhão 1").build();
         when(fieldNameResolver.resolve("kc-dono", "talhao um"))
                 .thenReturn(new FieldNameResolver.Resolution(real, null));
-        Cycle cycle = Cycle.builder().id(9L).build();
-        when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(cycle));
+        Cycle cycle = Cycle.builder().id(9L).name("Safra").build();
+        when(cycleFacade.findActiveCycle(1L, "kc-dono")).thenReturn(Optional.of(cycle));
 
         String message = tools.createOperationByFieldName(request("talhao um"), contextOf("kc-dono"));
 
+        verifyNoInteractions(operationFacade);
+        var proposed = actions.store.last();
+        pendingActionService.confirm(proposed.id(), "kc-dono");
         ArgumentCaptor<CreateOperationDomainRequest> captor = ArgumentCaptor.forClass(CreateOperationDomainRequest.class);
         verify(operationFacade).createOperation(captor.capture());
         assertThat(captor.getValue().fieldId()).isEqualTo(1L);
         assertThat(message).contains("Talhão 1").doesNotContain("talhao um");
-        verify(toolCallEventBus, org.mockito.Mockito.atLeastOnce()).emit(any(), any());
+        assertThat(proposed.summaryLines()).contains("Talhão: Talhão 1");
     }
 }

@@ -32,8 +32,13 @@ class ReportPdfBuilderSeasonResultTest {
             .fieldIds(List.of(10L)).cycleId(5L).type(ReportType.FULL_SEASON).build();
 
     private ReportData data(SeasonResult result) {
+        return data(result, null);
+    }
+
+    private ReportData data(SeasonResult result, BigDecimal harvestedArea) {
         return new ReportData(Farm.builder().id(1L).name("Fazenda Boa").city("Sorriso").state("MT").build(), null,
-                Cycle.builder().id(5L).fieldId(10L).name("Safra Soja 2025/26").culture("Soja").build(),
+                Cycle.builder().id(5L).fieldId(10L).name("Safra Soja 2025/26").culture("Soja")
+                        .harvestedAreaHectares(harvestedArea).build(),
                 List.of(Field.builder().id(10L).identification("T-01").area(BigDecimal.TEN).build()), List.of(),
                 List.of(), result);
     }
@@ -47,7 +52,7 @@ class ReportPdfBuilderSeasonResultTest {
     @Test
     void theHarvestedSeasonShowsTheResultLineByLine() throws Exception {
         SeasonResult result = SeasonResult.calculate(new BigDecimal("15339.50"), 2, BigDecimal.TEN,
-                new BigDecimal("500"), new BigDecimal("70"));
+                new BigDecimal("500"), new BigDecimal("70"), null);
 
         String text = pdfText(builder.buildReport(request, data(result)));
 
@@ -66,12 +71,31 @@ class ReportPdfBuilderSeasonResultTest {
 
     @Test
     void withoutHarvestOrCost_theEstimateStaysAndNoEconomicLineIsPrinted() throws Exception {
-        SeasonResult empty = SeasonResult.calculate(null, 0, BigDecimal.TEN, null, null);
+        SeasonResult empty = SeasonResult.calculate(null, 0, BigDecimal.TEN, null, null, null);
 
         String text = pdfText(builder.buildReport(request, data(empty)));
 
         assertThat(text).contains("Produtividade estimada: Não informado")
                 .doesNotContain("Custo da safra")
                 .doesNotContain("Circular Técnica 102");
+    }
+
+    @Test
+    void theCostPerHectareSaysWhichAreaItWasDividedBy_theHarvestedOneWhenThereIsHarvest() throws Exception {
+        SeasonResult result = SeasonResult.calculate(new BigDecimal("170.00"), 0, new BigDecimal("100"),
+                new BigDecimal("500"), new BigDecimal("70"), null);
+
+        String text = pdfText(builder.buildReport(request, data(result, new BigDecimal("100"))));
+
+        assertThat(text).contains("Custo por hectare: R$ 1,70").contains("Área da conta: 100 ha colhidos");
+    }
+
+    @Test
+    void withoutHarvest_theAreaOfTheFieldIsTheBase() throws Exception {
+        SeasonResult result = SeasonResult.calculate(new BigDecimal("170.00"), 0, new BigDecimal("120.5"), null, null, null);
+
+        String text = pdfText(builder.buildReport(request, data(result)));
+
+        assertThat(text).contains("Área da conta: 120,5 ha do talhão");
     }
 }

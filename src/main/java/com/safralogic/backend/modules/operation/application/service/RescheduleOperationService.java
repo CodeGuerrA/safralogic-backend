@@ -23,6 +23,7 @@ public class RescheduleOperationService {
 
     private final FindOperationService findOperationService;
     private final OperationUpdatePort updatePort;
+    private final OperationAccessGuard guard;
 
     @Transactional
     public Operation execute(String userId, Long operationId, LocalDate newDate, LocalTime newTime) {
@@ -37,6 +38,7 @@ public class RescheduleOperationService {
          * sem revelar que aquele id existe.
          */
         Operation operation = findOperationService.executeForUpdate(operationId, userId);
+        guard.requireWritableCycle(operation.getCycleId(), userId);
 
         /*
          * 2. Delega a mudança à própria entidade: é ela que sabe que operação

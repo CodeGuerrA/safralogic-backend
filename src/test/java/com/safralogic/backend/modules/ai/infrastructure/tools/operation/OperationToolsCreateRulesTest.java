@@ -17,11 +17,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.model.ToolContext;
 
+import com.safralogic.backend.modules.ai.application.service.PendingActionFixtures;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationByFieldNameCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.application.facade.CycleQueryFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
@@ -44,9 +46,11 @@ class OperationToolsCreateRulesTest {
         }
     };
     private final FieldNameResolver resolver = mock(FieldNameResolver.class);
-    private final CycleFindPort cycles = mock(CycleFindPort.class);
+    private final CycleQueryFacade cycles = mock(CycleQueryFacade.class);
     private final OperationModuleFacade operations = mock(OperationModuleFacade.class);
-    private final OperationTools tools = new OperationTools(bus, operations, resolver, cycles);
+    private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
+    private final OperationTools tools = new OperationTools(bus, operations, resolver, cycles,
+            mock(FieldModuleFacade.class), actions.service);
     private final ToolContext context = new ToolContext(ExtractUtils.toolContext("req-1", USER));
 
     private final Field field = Field.builder().id(1L).farmId(3L).identification("Talhão 1").build();
@@ -79,6 +83,19 @@ class OperationToolsCreateRulesTest {
     }
 
     @Test
+    void withoutTheArea_asksForItInsteadOfFailingOnTheSummary() {
+        OperationByFieldNameCreationRequest noArea = new OperationByFieldNameCreationRequest("Talhão 1",
+                OperationType.PLANTING, "2026-11-20", "08:00", null, "Trator", "João", "Soja", "2 kg/ha", null, null,
+                null, null);
+
+        assertThat(tools.createOperationByFieldName(noArea, context)).isEqualTo("Informe a área do talhão em hectares.");
+
+        assertThat(events).contains(ERROR_EVENT);
+        assertThat(actions.store.all()).isEmpty();
+        verifyNoInteractions(operations, cycles);
+    }
+
+    @Test
     void harvesting_missingAnyOfTheFourFields_asksForThem_andSchedulesNothing() {
         fieldIsFound();
         BigDecimal yield = new BigDecimal("60");
@@ -96,14 +113,20 @@ class OperationToolsCreateRulesTest {
     }
 
     @Test
-    void harvesting_doesNotNeedProductOrDosage() {
+    void harvesting_doesNotNeedProductOrDosage_andOnlyProposesUntilTheConfirm() {
         fieldIsFound();
-        when(cycles.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(9L).build()));
+        when(cycles.findActiveCycle(1L, USER)).thenReturn(Optional.of(Cycle.builder().id(9L).name("Safra 25/26").build()));
 
         String message = tools.createOperationByFieldName(
                 harvesting("Soja TMG", new BigDecimal("60"), new BigDecimal("13"), "Silo"), context);
 
-        assertThat(message).contains("agendada com sucesso");
+        assertThat(message).contains("Proposta registrada").contains("NADA foi gravado");
+        verify(operations, never()).createOperation(any());
+        assertThat(actions.store.last().summaryLines()).contains("Talhão: Talhão 1", "Safra: Safra 25/26",
+                "Destino: Silo");
+
+        actions.service.confirm(actions.store.last().id(), USER);
+
         ArgumentCaptor<CreateOperationDomainRequest> captor = ArgumentCaptor.forClass(CreateOperationDomainRequest.class);
         verify(operations).createOperation(captor.capture());
         assertThat(captor.getValue().cycleId()).isEqualTo(9L);
@@ -123,7 +146,7 @@ class OperationToolsCreateRulesTest {
     @Test
     void fieldWithoutAnActiveCycle_schedulesNothing_andTheUserGetsAnErrorMessage() {
         fieldIsFound();
-        when(cycles.findActiveByFieldId(1L)).thenReturn(Optional.empty());
+        when(cycles.findActiveCycle(1L, USER)).thenReturn(Optional.empty());
 
         String message = tools.createOperationByFieldName(planting("Soja", "2 kg/ha"), context);
 
@@ -135,7 +158,7 @@ class OperationToolsCreateRulesTest {
     @Test
     void invalidDate_schedulesNothing() {
         fieldIsFound();
-        when(cycles.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(9L).build()));
+        when(cycles.findActiveCycle(1L, USER)).thenReturn(Optional.of(Cycle.builder().id(9L).build()));
         OperationByFieldNameCreationRequest badDate = new OperationByFieldNameCreationRequest("Talhão 1",
                 OperationType.PLANTING, "20/11/2026", "08:00", new BigDecimal("10"), "Trator", "João", "Soja",
                 "2 kg/ha", null, null, null, null);

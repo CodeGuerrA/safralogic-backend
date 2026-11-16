@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 
 import com.safralogic.backend.modules.user.api.dto.request.LoginRequest;
+import com.safralogic.backend.modules.user.api.dto.request.RefreshTokenRequest;
 import com.safralogic.backend.modules.user.api.dto.response.LoginResponse;
 import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.application.facade.AuthFacade;
@@ -93,6 +94,17 @@ class AuthControllerTest {
 
         assertThat(response.getStatusCode().value()).isEqualTo(200);
         verify(authFacade).login("user", "pass", true);
+    }
+
+    @Test
+    void should_AskBrowserToClearSiteData_when_LogoutSucceeds() {
+        ResponseEntity<Void> response = authController.logout(new RefreshTokenRequest("refresh"));
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        // Diretivas entre aspas: sem elas o navegador ignora o cabeçalho (gramática quoted-string).
+        assertThat(response.getHeaders().getFirst("Clear-Site-Data"))
+                .isEqualTo("\"cache\", \"cookies\", \"storage\"");
+        verify(authFacade).logout("refresh");
     }
 
     @Test

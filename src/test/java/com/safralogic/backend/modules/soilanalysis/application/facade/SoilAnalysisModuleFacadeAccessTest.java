@@ -20,6 +20,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockMultipartFile;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.soilanalysis.application.service.DeleteSoilAnalysisService;
@@ -54,7 +56,7 @@ class SoilAnalysisModuleFacadeAccessTest {
 
     @Test
     void delete_ofAnotherUsersReport_deletesNothing() {
-        when(guard.requireOwned(1L, "outro")).thenThrow(notTheOwner());
+        when(guard.requireOwnedWritable(1L, "outro")).thenThrow(notTheOwner());
 
         assertThatThrownBy(() -> facade.delete(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
         verifyNoInteractions(deleteService);
@@ -62,12 +64,12 @@ class SoilAnalysisModuleFacadeAccessTest {
 
     @Test
     void delete_byTheOwner_checksBeforeDeleting() {
-        when(guard.requireOwned(1L, "dono")).thenReturn(SoilAnalysis.builder().id(1L).fieldId(7L).build());
+        when(guard.requireOwnedWritable(1L, "dono")).thenReturn(SoilAnalysis.builder().id(1L).fieldId(7L).build());
 
         facade.delete(1L, "dono");
 
         InOrder order = inOrder(guard, deleteService);
-        order.verify(guard).requireOwned(1L, "dono");
+        order.verify(guard).requireOwnedWritable(1L, "dono");
         order.verify(deleteService).execute(1L);
     }
 
@@ -105,5 +107,14 @@ class SoilAnalysisModuleFacadeAccessTest {
         verify(listByCycleService, never()).execute(anyLong(), any());
         verify(listLayersService, never()).execute(anyLong());
         verify(guard, never()).requireOwnedByObjectKey(anyString(), anyString());
+    }
+
+    @Test
+    void delete_ofAReportInACompletedCycle_deletesNothing_with422() {
+        when(guard.requireOwnedWritable(1L, "dono")).thenThrow(ReadOnlyCycleFixture.refusal());
+
+        assertThatThrownBy(() -> facade.delete(1L, "dono"))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        verifyNoInteractions(deleteService);
     }
 }

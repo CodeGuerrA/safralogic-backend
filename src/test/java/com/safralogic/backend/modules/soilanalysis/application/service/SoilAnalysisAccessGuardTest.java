@@ -2,7 +2,9 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -13,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
@@ -88,5 +92,42 @@ class SoilAnalysisAccessGuardTest {
         when(cycleModuleFacade.findById(5L, "outro")).thenThrow(notTheOwner());
 
         assertThatThrownBy(() -> guard.requireOwnedCycle(5L, "outro")).isInstanceOf(FarmNotFoundException.class);
+    }
+
+    // ---- safra encerrada é só leitura: a posse vem antes (404), a recusa por safra depois (422) ----
+
+    @Test
+    void ownedWritable_ofAReportInAnActiveCycle_returnsIt() {
+        SoilAnalysis inCycle = report.toBuilder().cycleId(5L).build();
+        when(findSoilAnalysisService.execute(1L)).thenReturn(inCycle);
+
+        assertThat(guard.requireOwnedWritable(1L, "dono")).isSameAs(inCycle);
+        verify(cycleModuleFacade).requireWritable(5L, "dono");
+    }
+
+    @Test
+    void ownedWritable_ofAReportInACompletedCycle_is422() {
+        when(findSoilAnalysisService.execute(1L)).thenReturn(report.toBuilder().cycleId(5L).build());
+        doThrow(ReadOnlyCycleFixture.refusal()).when(cycleModuleFacade).requireWritable(5L, "dono");
+
+        assertThatThrownBy(() -> guard.requireOwnedWritable(1L, "dono"))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+    }
+
+    @Test
+    void ownedWritable_ofAnotherUsersReport_is404_andTheCycleIsNeverChecked() {
+        when(findSoilAnalysisService.execute(1L)).thenReturn(report.toBuilder().cycleId(5L).build());
+        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
+
+        assertThatThrownBy(() -> guard.requireOwnedWritable(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
+        verifyNoInteractions(cycleModuleFacade);
+    }
+
+    @Test
+    void ownedWritable_ofAReportWithoutCycle_isNotChecked() {
+        when(findSoilAnalysisService.execute(1L)).thenReturn(report);
+
+        assertThat(guard.requireOwnedWritable(1L, "dono")).isSameAs(report);
+        verifyNoInteractions(cycleModuleFacade);
     }
 }

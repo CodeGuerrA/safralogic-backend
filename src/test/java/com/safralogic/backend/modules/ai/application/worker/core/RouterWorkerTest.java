@@ -31,6 +31,8 @@ class RouterWorkerTest {
         assertThat(routeFor("FIELD")).isEqualTo(RouteDecision.FIELD);
         assertThat(routeFor("OPERATION")).isEqualTo(RouteDecision.OPERATION);
         assertThat(routeFor("SOIL_ANALYSIS")).isEqualTo(RouteDecision.SOIL_ANALYSIS);
+        assertThat(routeFor("VISIT")).isEqualTo(RouteDecision.VISIT);
+        assertThat(routeFor("SEASON_RESULT")).isEqualTo(RouteDecision.SEASON_RESULT);
         assertThat(routeFor("SIMPLE_AGRO")).isEqualTo(RouteDecision.SIMPLE_AGRO);
     }
 

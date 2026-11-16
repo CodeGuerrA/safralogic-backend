@@ -31,7 +31,7 @@ public class LinkSoilSampleToFieldService {
     /** @param fieldId nulo desliga a amostra */
     public SoilAnalysisLayer execute(Long soilAnalysisId, Long layerId, Long fieldId, Integer depthFromCm,
             Integer depthToCm, String userId) {
-        SoilAnalysis report = guard.requireOwned(soilAnalysisId, userId);
+        SoilAnalysis report = guard.requireOwnedWritable(soilAnalysisId, userId);
         SoilAnalysisLayer layer = layerPort.findById(layerId)
                 .filter(found -> soilAnalysisId.equals(found.getSoilAnalysisId()))
                 .orElseThrow(() -> new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_LAYER_NOT_FOUND,

@@ -139,6 +139,19 @@ class FieldQueryAdapterTest {
         }
 
         @Test
+        void should_findAll_global_unpaged() {
+                // O assistente acha o talhão pelo nome listando todos, sem página.
+                entityManager.persist(FieldJpaEntity.builder().farm(farm1).identification("F1").area(BigDecimal.ONE)
+                                .soilType("S").active(true).build());
+                entityManager.persistAndFlush(FieldJpaEntity.builder().farm(farm2).identification("F2")
+                                .area(BigDecimal.ONE).soilType("S").active(true).build());
+
+                PageResult<Field> result = adapter.findAll(null, "user-test", PageQuery.unpaged(List.of()));
+
+                assertThat(result.content()).extracting(Field::getIdentification).containsExactlyInAnyOrder("F1", "F2");
+        }
+
+        @Test
         void should_findFieldByIdentification_caseInsensitive() {
                 FieldJpaEntity entity = FieldJpaEntity.builder()
                                 .farm(farm1)

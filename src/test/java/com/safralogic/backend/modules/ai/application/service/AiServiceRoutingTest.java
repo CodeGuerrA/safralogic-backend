@@ -24,6 +24,8 @@ import com.safralogic.backend.modules.ai.application.worker.operation.SoilAnalys
 import com.safralogic.backend.modules.ai.application.worker.registration.FarmWorker;
 import com.safralogic.backend.modules.ai.application.worker.registration.FieldWorker;
 import com.safralogic.backend.modules.ai.application.worker.registration.ProducerWorker;
+import com.safralogic.backend.modules.ai.application.worker.season.SeasonWorker;
+import com.safralogic.backend.modules.ai.application.worker.visit.VisitWorker;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -55,6 +57,10 @@ class AiServiceRoutingTest {
     @Mock
     private SoilAnalysisWorker soilAnalysisWorker;
     @Mock
+    private VisitWorker visitWorker;
+    @Mock
+    private SeasonWorker seasonWorker;
+    @Mock
     private SimpleAgroWorker simpleAgroWorker;
 
     @InjectMocks
@@ -73,6 +79,24 @@ class AiServiceRoutingTest {
         assertThat(send(RouteDecision.PRODUCER, FlowState.NONE)).containsExactly(THINKING, "p", DONE);
 
         verify(flowStateService).setFlow("u1", FlowState.REGISTRATION_ACTIVE);
+    }
+
+    @Test
+    void visit_goesToTheVisitWorker_andMarksTheVisitFlow() {
+        when(visitWorker.query("msg", "u1")).thenReturn(Flux.just("v"));
+
+        assertThat(send(RouteDecision.VISIT, FlowState.NONE)).containsExactly(THINKING, "v", DONE);
+
+        verify(flowStateService).setFlow("u1", FlowState.VISIT_ACTIVE);
+    }
+
+    @Test
+    void seasonResult_goesToTheSeasonWorker_andMarksTheSeasonFlow() {
+        when(seasonWorker.query("msg", "u1")).thenReturn(Flux.just("s"));
+
+        assertThat(send(RouteDecision.SEASON_RESULT, FlowState.NONE)).containsExactly(THINKING, "s", DONE);
+
+        verify(flowStateService).setFlow("u1", FlowState.SEASON_ACTIVE);
     }
 
     @Test

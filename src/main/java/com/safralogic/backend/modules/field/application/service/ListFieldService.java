@@ -26,8 +26,9 @@ public class ListFieldService {
     private final FarmFindPort farmFindPort;
 
     public Page<Field> execute(Long farmId, String userId, Pageable pageable) {
-        log.debug("Listando talhoes: farmId={}, userId={}, page={}, size={}",
-                farmId, userId, pageable.getPageNumber(), pageable.getPageSize());
+        // O pageable inteiro, e não getPageNumber(): a página sem limite (Pageable.unpaged(), que o assistente
+        // usa para achar o talhão pelo nome) lança UnsupportedOperationException nesses métodos.
+        log.debug("Listando talhoes: farmId={}, userId={}, pageable={}", farmId, userId, pageable);
 
         // Se o farmId for enviado, valida a existência da fazenda para o usuário
         if (farmId != null) {

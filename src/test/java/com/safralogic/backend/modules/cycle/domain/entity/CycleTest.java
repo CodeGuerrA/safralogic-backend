@@ -24,6 +24,15 @@ class CycleTest {
         assertThat(cycle.getEndDate()).isEqualTo(LocalDate.of(2026, 11, 9));
     }
 
+    @Test
+    void isCompleted_isTrueOnlyAfterTheCycleIsCompleted() {
+        Cycle cycle = Cycle.builder().id(1L).build();
+
+        assertThat(cycle.isCompleted()).isFalse();
+        cycle.complete(LocalDate.of(2026, 11, 9));
+        assertThat(cycle.isCompleted()).isTrue();
+    }
+
     private static BigDecimal bd(String value) {
         return new BigDecimal(value);
     }
@@ -72,5 +81,48 @@ class CycleTest {
         assertThat(cycle.getStatus()).isEqualTo(CycleStatus.COMPLETED);
         assertThat(cycle.getHarvestedBags()).isEqualByComparingTo("500");
         assertThat(cycle.getSalePricePerBag()).isNull();
+    }
+
+    @Test
+    void expectedPrice_inAnActiveCycle_isStored() {
+        Cycle cycle = Cycle.builder().id(1L).status(CycleStatus.ACTIVE).build();
+
+        cycle.changeExpectedSalePrice(bd("120.00"));
+
+        assertThat(cycle.getExpectedSalePricePerBag()).isEqualByComparingTo("120.00");
+    }
+
+    @Test
+    void expectedPrice_null_clearsIt() {
+        Cycle cycle = Cycle.builder().id(1L).status(CycleStatus.ACTIVE).expectedSalePricePerBag(bd("120")).build();
+
+        cycle.changeExpectedSalePrice(null);
+
+        assertThat(cycle.getExpectedSalePricePerBag()).isNull();
+    }
+
+    @Test
+    void expectedPrice_zeroOrNegative_isRefusedWithoutChangingAnything() {
+        Cycle cycle = Cycle.builder().id(1L).status(CycleStatus.ACTIVE).expectedSalePricePerBag(bd("120")).build();
+
+        assertThatThrownBy(() -> cycle.changeExpectedSalePrice(BigDecimal.ZERO))
+                .isInstanceOf(CycleHarvestException.class);
+        assertThatThrownBy(() -> cycle.changeExpectedSalePrice(bd("-1")))
+                .isInstanceOf(CycleHarvestException.class);
+
+        assertThat(cycle.getExpectedSalePricePerBag()).isEqualByComparingTo("120");
+    }
+
+    @Test
+    void expectedPrice_inACompletedCycle_isRefusedAsReadOnly() {
+        Cycle cycle = Cycle.builder().id(1L).status(CycleStatus.COMPLETED).expectedSalePricePerBag(bd("120")).build();
+
+        assertThatThrownBy(() -> cycle.changeExpectedSalePrice(bd("90")))
+                .isInstanceOfSatisfying(CycleHarvestException.class, e -> assertThat(e.getErrorCode())
+                        .isEqualTo(CycleErrorCode.CYCLE_READ_ONLY));
+        assertThatThrownBy(() -> cycle.changeExpectedSalePrice(null))
+                .isInstanceOf(CycleHarvestException.class);
+
+        assertThat(cycle.getExpectedSalePricePerBag()).isEqualByComparingTo("120");
     }
 }

@@ -4,7 +4,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleOnFarmExistsPort;
 import com.safralogic.backend.modules.farm.application.event.FarmDeletedEvent;
 import com.safralogic.backend.modules.farm.application.exception.FarmBusinessException;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
@@ -28,7 +28,7 @@ public class DeleteFarmService {
     private final FarmFindPort findPort;
     private final FarmSavePort savePort;
     private final ProducerModuleFacade producerModuleFacade;
-    private final CycleFindPort cycleFindPort;
+    private final ActiveCycleOnFarmExistsPort cycleFindPort;
     private final ApplicationEventPublisher eventPublisher;
 
     /**

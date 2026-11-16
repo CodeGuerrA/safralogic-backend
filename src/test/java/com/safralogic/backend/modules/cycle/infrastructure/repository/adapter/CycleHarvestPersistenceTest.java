@@ -57,4 +57,21 @@ class CycleHarvestPersistenceTest {
         assertThat(loaded.getSalePricePerBag()).isEqualByComparingTo("70.00");
         assertThat(repository.findById(cycle.getId()).orElseThrow().getUpdatedAt()).isNotNull();
     }
+
+    @Test
+    void theExpectedPriceIsStoredReadBackAndCleared() {
+        Cycle cycle = persistence.save(Cycle.builder().fieldId(ana.fieldId()).name("Safra").culture("Soja")
+                .startDate(LocalDate.of(2025, 10, 1)).status(CycleStatus.ACTIVE).createdBy("ana").build());
+
+        cycle.changeExpectedSalePrice(new BigDecimal("120.50"));
+        persistence.save(cycle);
+
+        Cycle loaded = query.findById(cycle.getId()).orElseThrow();
+        assertThat(loaded.getExpectedSalePricePerBag()).isEqualByComparingTo("120.50");
+
+        loaded.changeExpectedSalePrice(null);
+        persistence.save(loaded);
+
+        assertThat(query.findById(cycle.getId()).orElseThrow().getExpectedSalePricePerBag()).isNull();
+    }
 }

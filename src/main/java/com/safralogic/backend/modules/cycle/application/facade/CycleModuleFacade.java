@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.cycle.application.facade;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
@@ -21,8 +22,17 @@ public interface CycleModuleFacade {
     List<Cycle> listCyclesByField(Long fieldId, String userId);
     Cycle findById(Long cycleId, String userId);
 
-    /** Lança ou corrige a colheita da safra, ativa ou concluída. */
+    /**
+     * Confere que a safra é do usuário (404 se não for) e que está em andamento (422 se encerrada). Para quem vai
+     * criar, alterar, excluir, finalizar ou reabrir algo que pertence à safra.
+     */
+    Cycle requireWritable(Long cycleId, String userId);
+
+    /** Lança ou corrige a colheita da safra em andamento; na encerrada, 422 (safra só leitura). */
     Cycle recordHarvest(RecordHarvestDomainRequest request, String userId);
+
+    /** Informa, corrige ou apaga (nulo) o preço esperado da saca; só na safra em andamento. */
+    Cycle changeExpectedSalePrice(Long cycleId, BigDecimal price, String userId);
 
     /** Resultado econômico da safra (custo, colheita e as contas da Embrapa). */
     CycleSeasonResult findResult(Long cycleId, String userId);

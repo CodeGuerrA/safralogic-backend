@@ -27,6 +27,8 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FarmT
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.registration.ProducerTools;
 import com.safralogic.backend.modules.ai.infrastructure.tools.reports.ReportTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.season.SeasonTools;
+import com.safralogic.backend.modules.ai.infrastructure.tools.visit.VisitTools;
 
 import reactor.netty.http.client.HttpClient;
 import reactor.netty.resources.ConnectionProvider;
@@ -85,6 +87,8 @@ public class AiConfig {
                                                                     - FIELD: user wants to register, add, list or manage a field/talhão
                                                                     - OPERATION: user asks about scheduled operations or wants to schedule/record an activity (planting, harvest, spraying)
                                                                     - SOIL_ANALYSIS: user asks about soil analyses or wants to extract data from a PDF
+                                                                    - VISIT: user asks about technical visits (visitas tecnicas) of a field or wants to edit one
+                                                                    - SEASON_RESULT: user asks for the result of a crop season (safra) of a field: cost, profit, productivity, revenue, break-even, "deu lucro", "quanto gastei"
                                                                     - SIMPLE_AGRO: general agronomic questions (pests, diseases, management, technical terms, product registration, chemicals/agrofit)
 
 
@@ -103,8 +107,8 @@ public class AiConfig {
 
                                                                     STATE-AWARE ROUTING (CRITICAL):
                                                                     You will receive the user message preceded by "Current Flow: [STATE]".
-                                                                    - If [STATE] is REGISTRATION_ACTIVE, FARM_ACTIVE, FIELD_ACTIVE, OPERATION_ACTIVE, or SOIL_ANALYSIS_ACTIVE:
-                                                                      - If the message is a specific value (name, city, UF, number) or clearly continuing the process, MAINTAIN the current category (PRODUCER, FARM, FIELD, OPERATION, or SOIL_ANALYSIS).
+                                                                    - If [STATE] is REGISTRATION_ACTIVE, FARM_ACTIVE, FIELD_ACTIVE, OPERATION_ACTIVE, SOIL_ANALYSIS_ACTIVE, VISIT_ACTIVE, or SEASON_ACTIVE:
+                                                                      - If the message is a specific value (name, city, UF, number) or clearly continuing the process, MAINTAIN the current category (PRODUCER, FARM, FIELD, OPERATION, SOIL_ANALYSIS, VISIT, or SEASON_RESULT).
                                                                       - If the message is a completely NEW and UNRELATED query, SWITCH to the appropriate new category.
                                                                       - If in doubt and the message is short, assume it belongs to the current [STATE] domain.
                                                                       - EXCEPTION: this whole section loses to the CAPABILITY AND GREETING
@@ -170,6 +174,16 @@ public class AiConfig {
                 return toolsAgent(builder, soilAnalysisTools);
         }
 
+        @Bean
+        public ChatClient visitAgent(ChatClient.Builder builder, VisitTools visitTools) {
+                return toolsAgent(builder, visitTools);
+        }
+
+        @Bean
+        public ChatClient seasonAgent(ChatClient.Builder builder, SeasonTools seasonTools) {
+                return toolsAgent(builder, seasonTools);
+        }
+
         private ChatClient toolsAgent(ChatClient.Builder builder, Object tools) {
                 return builder
                                 .defaultSystem(
@@ -177,7 +191,7 @@ public class AiConfig {
                                                                     You are a Safralogic assistant specializing in agricultural management.
 
                                                                     You can:
-                                                                    - Register new producers.
+                                                                    - Propose registering or editing producers, farms and fields (the user confirms in the chat; nothing is saved before that).
                                                                     - List all registered producers of the authenticated user.
                                                                     - List all farms (fazendas) of the authenticated user (use getFarms).
                                                                     - Create farms for existing producers (you can search for the producer by name directly in the farm creation tool).

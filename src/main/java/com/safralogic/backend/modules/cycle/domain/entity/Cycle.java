@@ -53,6 +53,12 @@ public class Cycle {
     /** Preço da saca em R$; opcional (sem ele, a safra mostra custo e produtividade, sem receita). */
     private BigDecimal salePricePerBag;
 
+    /**
+     * Preço esperado da saca em R$, digitado antes da colheita para dar o ponto de equilíbrio da safra em andamento.
+     * Nulo quando não informado; o preço da colheita, quando existe, vale mais que ele.
+     */
+    private BigDecimal expectedSalePricePerBag;
+
     /** Regra única de encerramento: situação concluída e data de término. */
     public void complete(LocalDate endDate) {
         this.status = CycleStatus.COMPLETED;
@@ -60,8 +66,9 @@ public class Cycle {
     }
 
     /**
-     * Lança ou corrige a colheita. Vale também na safra concluída, porque o romaneio costuma chegar depois do
-     * encerramento. Sem área, vale o talhão todo; área maior que o talhão é recusada, sem mudar nada.
+     * Lança ou corrige a colheita. A safra encerrada é só leitura (o CycleAccessGuard recusa antes): a colheita se
+     * lança com a safra em andamento. Sem área, vale o talhão todo; área maior que o talhão é recusada, sem mudar
+     * nada.
      */
     public void recordHarvest(BigDecimal bags, BigDecimal areaHectares, BigDecimal pricePerBag,
             BigDecimal fieldAreaHectares) {
@@ -73,6 +80,27 @@ public class Cycle {
         this.harvestedBags = bags;
         this.harvestedAreaHectares = area;
         this.salePricePerBag = pricePerBag;
+    }
+
+    /**
+     * Informa, corrige ou apaga (nulo) o preço esperado da saca. Só na safra em andamento: a encerrada é só leitura
+     * (a API recusa antes, no CycleAccessGuard, com 422). O preço precisa ser maior que zero; recusado, nada muda.
+     */
+    public void changeExpectedSalePrice(BigDecimal price) {
+        if (isCompleted()) {
+            throw new CycleHarvestException(CycleErrorCode.CYCLE_READ_ONLY,
+                    "Safra encerrada: só leitura. cycleId=" + this.id);
+        }
+        if (price != null && price.signum() <= 0) {
+            throw new CycleHarvestException(CycleErrorCode.CYCLE_EXPECTED_PRICE_NOT_POSITIVE,
+                    "O preço esperado da saca deve ser maior que zero: safra id=" + this.id);
+        }
+        this.expectedSalePricePerBag = price;
+    }
+
+    /** Safra encerrada: só leitura (a regra de recusa fica no CycleAccessGuard, que responde 422). */
+    public boolean isCompleted() {
+        return this.status == CycleStatus.COMPLETED;
     }
 
     public boolean isFromField(Long fieldId) {

@@ -19,7 +19,7 @@ import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.application.facade.ActiveCycleLookup;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -33,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 public class SoilAnalysisTools {
 
     private final FieldNameResolver fieldNameResolver;
-    private final CycleFindPort cycleFindPort;
+    private final ActiveCycleLookup activeCycleLookup;
     private final SoilAnalysisModuleFacade soilAnalysisFacade;
     private final OcrWorker ocrWorker;
     private final ToolCallEventBus toolCallEventBus;
@@ -60,7 +60,7 @@ public class SoilAnalysisTools {
             }
             Field field = resolution.field();
 
-            Cycle activeCycle = cycleFindPort.findActiveByFieldId(field.getId()).orElse(null);
+            Cycle activeCycle = activeCycleLookup.findActiveCycle(field.getId(), userId).orElse(null);
             if (activeCycle == null) {
                 return "Talhão '" + field.getIdentification() + "' não possui ciclo ativo no momento.";
             }

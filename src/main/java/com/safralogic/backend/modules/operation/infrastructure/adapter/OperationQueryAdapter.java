@@ -1,11 +1,14 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -14,11 +17,20 @@ import org.springframework.transaction.annotation.Transactional;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationSummary;
+import com.safralogic.backend.modules.operation.domain.dto.response.PendingOperationSummary;
+import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
-import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByCycleListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByUserListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationFieldDetailsListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationSummaryListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationWithoutCostListPort;
+import com.safralogic.backend.modules.operation.domain.port.PendingOperationSummaryListPort;
+import com.safralogic.backend.modules.operation.domain.port.ScheduledOperationListPort;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationAIMapper;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationDetailsMapper;
@@ -36,7 +48,11 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class OperationQueryAdapter implements OperationFindPort, OperationListPort {
+public class OperationQueryAdapter implements OperationFindPort, OperationByUserListPort, OperationByCycleListPort,
+        OperationWithoutCostListPort, OperationFieldDetailsListPort, ScheduledOperationListPort,
+        PendingOperationSummaryListPort, OperationSummaryListPort {
+
+    private static final int IN_BATCH = 1000;
 
     private final OperationRepository repository;
     private final OperationPersistenceMapper mapper;
@@ -141,6 +157,26 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
+    public PageResult<Operation> listWithoutCostByCycleId(Long cycleId, Collection<Long> coveredOperationIds,
+            PageQuery pageQuery) {
+        // A ordem é a da consulta; o sort do pedido não entra, senão ele se somaria ao ORDER BY fixo.
+        Pageable pageable = pageQuery.isUnpaged() ? Pageable.unpaged()
+                : PageRequest.of(pageQuery.page(), pageQuery.size());
+        log.debug("Listando operacoes sem custo do ciclo: cycleId={}", cycleId);
+        try {
+            return SpringPages.toResult(repository.findWithoutCostByCycleId(cycleId,
+                    // IN () vazio não é portável: o id -1 nunca existe
+                    coveredOperationIds == null || coveredOperationIds.isEmpty() ? List.of(-1L) : coveredOperationIds,
+                    pageable).map(mapper::toDomain));
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar operacoes sem custo do ciclo: cycleId={}, erro={}", cycleId, e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar operacoes sem custo do ciclo", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean existsPendingByCycleId(Long cycleId) {
         log.debug("Verificando operacoes pendentes no ciclo: cycleId={}", cycleId);
         return repository.existsByCycleIdAndStatus(cycleId, OperationStatus.PENDING);
@@ -194,5 +230,82 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
                     "Erro ao buscar operacoes pendentes por talhao", null, e);
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PendingOperationSummary> listPendingSummariesBetween(LocalDate from, LocalDate until) {
+        try {
+            return repository.findPendingBetween(from, until).stream().map(this::toSummary).toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar operacoes pendentes por janela: erro={}", e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar operacoes pendentes", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PendingOperationSummary> listPendingSummariesBetween(String userId, LocalDate from, LocalDate until) {
+        try {
+            return repository.findPendingBetweenByUserId(userId, from, until).stream().map(this::toSummary).toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar operacoes pendentes do usuario por janela: erro={}", e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar operacoes pendentes", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PendingOperationSummary> listPendingSummariesByIds(Collection<Long> operationIds) {
+        if (operationIds.isEmpty()) {
+            return List.of();
+        }
+        try {
+            // IN em lotes de 1000: a reconciliação diária confere todos os alertas de atraso abertos.
+            List<Long> ids = List.copyOf(operationIds);
+            List<PendingOperationSummary> result = new ArrayList<>();
+            for (int from = 0; from < ids.size(); from += IN_BATCH) {
+                repository.findPendingByIds(ids.subList(from, Math.min(from + IN_BATCH, ids.size()))).stream()
+                        .map(this::toSummary).forEach(result::add);
+            }
+            return result;
+        } catch (DataAccessException e) {
+            log.error("Erro ao conferir operacoes pendentes por id: erro={}", e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao conferir operacoes pendentes", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OperationSummary> listSummariesByIdsAndUserId(Collection<Long> operationIds, String userId) {
+        if (operationIds.isEmpty()) {
+            return List.of();
+        }
+        try {
+            // IN em lotes de 1000: a página do extrato é pequena, mas a porta aceita qualquer lista.
+            List<Long> ids = List.copyOf(operationIds);
+            List<OperationSummary> result = new ArrayList<>();
+            for (int from = 0; from < ids.size(); from += IN_BATCH) {
+                repository.findSummariesByIdsAndUserId(ids.subList(from, Math.min(from + IN_BATCH, ids.size())), userId)
+                        .stream()
+                        .map(op -> new OperationSummary(op.getId(), op.getType(), op.getDate(), op.getField().getId(),
+                                op.getField().getIdentification()))
+                        .forEach(result::add);
+            }
+            return result;
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar resumos de operacoes por id: erro={}", e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao buscar resumos de operacoes", null, e);
+        }
+    }
+
+    private PendingOperationSummary toSummary(OperationJpaEntity op) {
+        return new PendingOperationSummary(op.getId(), op.getField().getFarm().getUserId(), op.getField().getId(),
+                op.getField().getIdentification(), op.getField().getFarm().getId(), op.getField().getFarm().getName(),
+                op.getType(), op.getDate());
     }
 }

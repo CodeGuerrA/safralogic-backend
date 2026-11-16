@@ -20,6 +20,7 @@ public interface CycleApiMapper {
                 cycle.getEndDate(), cycle.getStatus(), result.totalCost(), result.operationsWithoutCost(),
                 result.areaHectares(), result.harvestedBags(), result.salePricePerBag(), result.costPerHectare(),
                 result.productivityBagsPerHectare(), result.costPerBag(), result.grossRevenue(),
-                result.operationalProfit(), result.profitabilityPercent(), result.breakEvenBagsPerHectare());
+                result.operationalProfit(), result.profitabilityPercent(), result.breakEvenBagsPerHectare(), result.expectedSalePricePerBag(),
+                result.breakEvenPriceSource());
     }
 }

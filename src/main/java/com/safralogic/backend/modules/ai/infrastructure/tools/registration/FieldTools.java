@@ -1,62 +1,152 @@
 package com.safralogic.backend.modules.ai.infrastructure.tools.registration;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.field.application.facade.FieldDetailsLister;
 import com.safralogic.backend.modules.ai.application.service.FlowStateService;
+import com.safralogic.backend.modules.ai.application.service.PendingActionService;
+import com.safralogic.backend.modules.ai.domain.enums.ActionType;
+import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCalls;
+import com.safralogic.backend.modules.ai.infrastructure.tools.Choices;
+import com.safralogic.backend.modules.ai.infrastructure.tools.Edits;
+import com.safralogic.backend.modules.ai.infrastructure.event.Proposals;
+import com.safralogic.backend.modules.ai.infrastructure.tools.ReversibleEdit;
+import com.safralogic.backend.modules.ai.infrastructure.tools.ToolReplies;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FieldCreationRequest;
+import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FieldUpdateRequest;
+import com.safralogic.backend.modules.ai.infrastructure.tools.operation.FieldNameResolver;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.farm.application.service.SearchFarmByNameService;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
-import com.safralogic.backend.modules.field.application.service.FindFieldByFarmNameService;
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
+import com.safralogic.backend.modules.field.domain.entity.Field;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class FieldTools {
 
+    /** A coluna da área guarda 4 casas: o cartão já mostra o valor que será gravado, e o desfazer compara igual. */
+    private static final int AREA_SCALE = 4;
+
     private final FieldModuleFacade fieldFacade;
+    private final FieldDetailsLister fieldDetailsLister;
     private final ToolCallEventBus toolCallEventBus;
     private final FlowStateService flowStateService;
-    private final FindFieldByFarmNameService findFieldByFarmNameService;
-    private final SearchFarmByNameService searchFarmByNameService;
+    private final FarmNameResolver farmNameResolver;
+    private final FieldNameResolver fieldNameResolver;
+    private final PendingActionService pendingActionService;
 
-    // Ferramenta para meu fazer o cadastro de um talhao.
-    @Tool(description = "Useful for creating a new field (talhão) within a specific farm. It requires the farm name, identification (the name of the field), area (in hectares), current crop (e.g., Soy, Corn) and soil type. The farm is automatically looked up by name; if multiple farms with the same name exist, an error will guide the user to be more specific.")
+    // Ferramenta para meu agente PROPOR o cadastro de um talhao (grava só no Confirmar).
+    @Tool(description = "Proposes the registration of a new field (talhão) within a specific farm. Nothing is saved: the user must click Confirmar on the card shown in the chat. It requires the farm name, identification (the name of the field), area (in hectares), current crop (e.g., Soy, Corn) and soil type. The farm is looked up by name; if the name matches none or several, the options are shown to the user as buttons.")
     public String createField(FieldCreationRequest request, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
         return ToolCalls.track(toolCallEventBus, requestId, "createField", call -> {
-            List<Farm> farms = searchFarmByNameService.execute(request.farmName(), userId);
-
-            if (farms.isEmpty()) {
-                return call.fail("Erro: Fazenda '" + request.farmName() + "' não encontrada.");
+            String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
+            if (busy != null) {
+                return busy;
+            }
+            if (request.area() == null) {
+                return call.fail("Informe a área do talhão em hectares.");
+            }
+            FarmNameResolver.Resolution resolution = farmNameResolver.resolve(userId, request.farmName());
+            if (!resolution.found()) {
+                return Choices.offerLabels(toolCallEventBus, requestId, call, "fazenda", request.farmName(),
+                        resolution.candidates(), resolution.message());
             }
 
-            if (farms.size() > 1) {
-                String names = String.join(", ", farms.stream().map(Farm::getName).toList());
-                return call.fail("Erro: Múltiplas fazendas encontradas com o nome '" + request.farmName() + "' ("
-                        + names + "). Por favor, seja mais específico.");
-            }
+            Farm farm = resolution.farm();
+            Long farmId = farm.getId();
+            // A fazenda do resumo é a achada no sistema, não o texto que o modelo repassou.
+            List<String> summary = new ArrayList<>();
+            summary.add("Talhão: " + request.identification());
+            summary.add("Fazenda: " + farm.getName());
+            summary.add("Área: " + Edits.decimal(columnScale(request.area())) + " ha");
+            summary.add("Cultura: " + request.currentCrop());
+            summary.add("Solo: " + request.soilType());
 
-            Farm farm = farms.get(0);
-            fieldFacade.createField(new CreateFieldDomainRequest(farm.getId(), request.identification(),
-                    request.area(), request.currentCrop(), request.soilType(), userId));
-            // O cadastro terminou de verdade: o fluxo de conversa acaba aqui, sem depender do texto do modelo.
+            String refused = Proposals.submit(toolCallEventBus, requestId, call,
+                    () -> pendingActionService.propose(userId, ActionType.CREATE, summary, null, () -> {
+                Field created = fieldFacade.createField(new CreateFieldDomainRequest(farmId,
+                        request.identification(), columnScale(request.area()), request.currentCrop(), request.soilType(), userId));
+                return ActionResult.saved("Talhão " + request.identification() + " cadastrado na fazenda "
+                        + farm.getName() + ".", "/talhoes/" + created.getId());
+            }));
+            if (refused != null) {
+                return refused;
+            }
+            // A conversa do cadastro acaba aqui: o que falta é o clique, sem depender do texto do modelo.
             flowStateService.clearFlow(userId);
-            return "Talhão '" + request.identification() + "' criado com sucesso na fazenda " + farm.getName() + ".";
+            return ToolReplies.awaitingConfirmation("cadastro do talhão " + request.identification());
+        });
+    }
+
+    // Ferramenta para meu agente PROPOR a edição de um talhão.
+    @Tool(description = "Proposes changes to an existing field (talhão): identification, area, current crop or soil type. The field is found by its current name. Nothing is saved: the user must click Confirmar on the card shown in the chat. Send only the fields that change.")
+    public String updateField(FieldUpdateRequest request, ToolContext toolContext) {
+        String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
+
+        return ToolCalls.track(toolCallEventBus, requestId, "updateField", call -> {
+            String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
+            if (busy != null) {
+                return busy;
+            }
+            FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, request.fieldName());
+            if (!resolution.found()) {
+                return Choices.offerFields(toolCallEventBus, requestId, call, request.fieldName(),
+                        resolution.candidates(), resolution.message());
+            }
+            // Relê pela fachada: confere o dono e traz os dados atuais para o antes e depois.
+            Field current = fieldFacade.findFieldById(resolution.field().getId(), userId);
+
+            List<Edits.Field<Field>> fields = List.of(
+                    Edits.text("identification", "Nome", Field::getIdentification, request.newIdentification()),
+                    Edits.number("area", "Área (ha)", Field::getArea, columnScale(request.area())),
+                    Edits.text("currentCrop", "Cultura", Field::getCurrentCrop, request.currentCrop()),
+                    Edits.text("soilType", "Solo", Field::getSoilType, request.soilType()));
+            List<String> changes = Edits.lines(current, fields);
+            if (changes.isEmpty()) {
+                return call.fail("Nada para alterar: os dados informados são iguais aos atuais ou não foram informados.");
+            }
+            List<String> summary = new ArrayList<>();
+            summary.add("Talhão: " + current.getIdentification());
+            summary.addAll(changes);
+
+            Long id = current.getId();
+            String link = "/talhoes/" + id;
+            String refused = Proposals.submit(toolCallEventBus, requestId, call,
+                    () -> pendingActionService.propose(userId, ActionType.UPDATE, summary, link,
+                    ReversibleEdit.<Field>of(
+                            () -> fieldFacade.findFieldById(id, userId), current, fields,
+                            (base, values) -> fieldFacade.updateField(new UpdateFieldDomainRequest(id,
+                                    values.of("identification", base.getIdentification()),
+                                    values.of("area", base.getArea()),
+                                    values.of("currentCrop", base.getCurrentCrop()),
+                                    values.of("soilType", base.getSoilType()), userId)),
+                            "Talhão " + (request.newIdentification() == null || request.newIdentification().isBlank()
+                                    ? current.getIdentification() : request.newIdentification().strip())
+                                    + " atualizado.",
+                            "Voltar o talhão " + current.getIdentification() + " aos dados anteriores",
+                            "Talhão " + current.getIdentification() + " voltou aos dados anteriores.", link)));
+            if (refused != null) {
+                return refused;
+            }
+            return ToolReplies.awaitingConfirmation("edição do talhão " + current.getIdentification());
         });
     }
 
@@ -67,7 +157,10 @@ public class FieldTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         return ToolCalls.track(toolCallEventBus, requestId, "listFields",
-                () -> findFieldByFarmNameService.execute(farmName, userId));
+                () -> fieldDetailsLister.listFieldDetailsByFarmName(farmName, userId));
     }
 
+    private static BigDecimal columnScale(BigDecimal area) {
+        return area == null ? null : area.setScale(AREA_SCALE, RoundingMode.HALF_UP);
+    }
 }

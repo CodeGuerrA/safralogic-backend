@@ -10,7 +10,7 @@ import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainReques
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.CycleByIdFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
@@ -23,7 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class CompleteCycleService {
 
-    private final CycleFindPort findPort;
+    private final CycleByIdFindPort findPort;
     private final CycleSavePort savePort;
     private final VisitFindPort visitFindPort;
     private final OperationFindPort operationFindPort;

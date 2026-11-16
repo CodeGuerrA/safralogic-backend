@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
-import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationFieldDetailsListPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class FindOperationsByFieldNameService {
 
-    private final OperationListPort listPort;
+    private final OperationFieldDetailsListPort listPort;
 
     /**
      * Busca operações vinculadas ao nome do talhão para o usuário informado.

@@ -18,17 +18,19 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByCycleListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByUserListPort;
 import com.safralogic.backend.shared.pagination.PageQuery;
 import com.safralogic.backend.shared.pagination.PageResult;
 
 @ExtendWith(MockitoExtension.class)
 class ListOperationServiceTest {
 
-    @Mock private OperationListPort listPort;
-    @Mock private CycleFindPort cycleFindPort;
+    @Mock private OperationByUserListPort userListPort;
+    @Mock private OperationByCycleListPort cycleListPort;
+    @Mock private ActiveCycleFindPort cycleFindPort;
 
     @InjectMocks private ListOperationService service;
 
@@ -42,14 +44,14 @@ class ListOperationServiceTest {
 
         assertThat(result.getContent()).isEmpty();
         assertThat(result.getTotalElements()).isZero();
-        verifyNoInteractions(listPort);
+        verifyNoInteractions(userListPort, cycleListPort);
     }
 
     @Test
     void should_listTheActiveCycleOperations_when_fieldHasOne() {
         PageResult<Operation> page = new PageResult<>(List.of(Operation.builder().id(1L).build()), 1);
         when(cycleFindPort.findActiveByFieldId(5L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
-        when(listPort.listByCycleId(10L, new PageQuery(0, 20, List.of()))).thenReturn(page);
+        when(cycleListPort.listByCycleId(10L, new PageQuery(0, 20, List.of()))).thenReturn(page);
 
         Page<Operation> result = service.execute(5L, "user-1", pageable);
 

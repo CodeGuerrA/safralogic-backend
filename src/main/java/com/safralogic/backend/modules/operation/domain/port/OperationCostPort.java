@@ -14,5 +14,9 @@ import com.safralogic.backend.modules.operation.domain.dto.response.CycleCostSum
  */
 public interface OperationCostPort {
 
-    List<CycleCostSummary> summarizeByCycle(Collection<Long> cycleIds);
+    /**
+     * @param coveredOperationIds operações que têm custo por outra via (os insumos baixados do estoque); elas não
+     *                            contam como "sem custo" mesmo sem o custo informado
+     */
+    List<CycleCostSummary> summarizeByCycle(Collection<Long> cycleIds, Collection<Long> coveredOperationIds);
 }

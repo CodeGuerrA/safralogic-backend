@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldOwnerSummary;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
@@ -34,6 +37,8 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
+
+    private static final int IN_BATCH = 1000;
 
     private final FieldRepository repository;
     private final FieldPersistenceMapper mapper;
@@ -83,8 +88,8 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
     public PageResult<Field> findAll(Long farmId, String userId, PageQuery pageQuery) {
         Pageable pageable = SpringPages.toPageable(pageQuery);
         try {
-            log.debug("Listando talhoes: farmId={}, userId={}, page={}, size={}",
-                    farmId, userId, pageable.getPageNumber(), pageable.getPageSize());
+            // O pageable inteiro: na página sem limite, getPageNumber() lança UnsupportedOperationException.
+            log.debug("Listando talhoes: farmId={}, userId={}, pageable={}", farmId, userId, pageable);
 
             Page<FieldJpaEntity> entities;
             if (farmId != null) {
@@ -131,6 +136,43 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
             throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED,
                     "Erro ao buscar talhoes por nome da fazenda",
                     null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FieldOwnerSummary> findOwnerSummariesByUser(String userId) {
+        try {
+            return repository.findWithFarmByUserId(userId).stream()
+                    .map(f -> new FieldOwnerSummary(f.getId(), f.getIdentification(), f.getFarm().getId(),
+                            f.getFarm().getName(), f.getFarm().getUserId()))
+                    .toList();
+        } catch (Exception e) {
+            log.error("Erro ao buscar talhoes do usuario: erro={}", e.getMessage(), e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões do usuário", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FieldOwnerSummary> findOwnerSummariesByIds(Collection<Long> fieldIds) {
+        if (fieldIds.isEmpty()) {
+            return List.of();
+        }
+        try {
+            // IN em lotes de 1000: a rotina diária pode juntar muitos talhões de uma vez.
+            List<Long> ids = List.copyOf(fieldIds);
+            List<FieldOwnerSummary> result = new ArrayList<>();
+            for (int from = 0; from < ids.size(); from += IN_BATCH) {
+                repository.findWithFarmByIds(ids.subList(from, Math.min(from + IN_BATCH, ids.size()))).stream()
+                        .map(f -> new FieldOwnerSummary(f.getId(), f.getIdentification(), f.getFarm().getId(),
+                            f.getFarm().getName(), f.getFarm().getUserId()))
+                        .forEach(result::add);
+            }
+            return result;
+        } catch (Exception e) {
+            log.error("Erro ao buscar talhoes com dono: erro={}", e.getMessage(), e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões por ids", null, e);
         }
     }
 }

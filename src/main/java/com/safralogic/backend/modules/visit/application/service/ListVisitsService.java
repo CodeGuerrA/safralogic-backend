@@ -4,7 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitListPort;
 import com.safralogic.backend.shared.pagination.SpringPages;
@@ -18,7 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ListVisitsService {
 
     private final VisitListPort listPort;
-    private final CycleFindPort cycleFindPort;
+    private final ActiveCycleFindPort cycleFindPort;
 
     public Page<Visit> execute(Long fieldId, Pageable pageable) {
         log.debug("Listando visitas do ciclo ativo: fieldId={}", fieldId);

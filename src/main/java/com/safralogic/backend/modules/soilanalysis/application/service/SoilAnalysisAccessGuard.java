@@ -32,6 +32,18 @@ public class SoilAnalysisAccessGuard {
         return report;
     }
 
+    /**
+     * Para quem vai alterar ou excluir o laudo: dono primeiro (404), depois a safra dele (422 se encerrada, que é só
+     * leitura). Laudo sem safra não tem o que conferir; a leitura segue pelo requireOwned.
+     */
+    public SoilAnalysis requireOwnedWritable(Long soilAnalysisId, String userId) {
+        SoilAnalysis report = requireOwned(soilAnalysisId, userId);
+        if (report.getCycleId() != null) {
+            cycleModuleFacade.requireWritable(report.getCycleId(), userId);
+        }
+        return report;
+    }
+
     public void requireOwnedField(Long fieldId, String userId) {
         fieldModuleFacade.findFieldById(fieldId, userId);
     }

@@ -41,15 +41,17 @@ public class SimpleAgroWorker {
             |------|---------------|----------------|
             | 🌱 Agronomia | Diagnóstico, identificação técnica e manejo com base Embrapa (RespondeAgro) | "Minhas folhas de soja estão com manchas alaranjadas" |
             | 🧪 Defensivos | Produtos registrados no AGROFIT/MAPA por cultura e alvo | "Quais fungicidas registrados para ferrugem na soja?" |
-            | 👤 Produtores | Cadastrar e listar produtores rurais | "Cadastre o produtor João da Silva" |
-            | 🏡 Fazendas | Cadastrar e listar fazendas | "Liste minhas fazendas" |
-            | 🌾 Talhões | Cadastrar e listar talhões de uma fazenda | "Cadastre o Talhão Norte na Fazenda Esperança" |
+            | 👤 Produtores | Cadastrar, editar e listar produtores rurais | "Cadastre o produtor João da Silva" |
+            | 🏡 Fazendas | Cadastrar, editar e listar fazendas | "Liste minhas fazendas" |
+            | 🌾 Talhões | Cadastrar, editar e listar talhões de uma fazenda | "Cadastre o Talhão Norte na Fazenda Esperança" |
             | 📅 Operações | Agendar, consultar histórico e reagendar atividades de campo | "Agende um plantio no Talhão Norte para 10/04 às 07h" |
+            | 📋 Visitas | Consultar as visitas técnicas e editar o texto de uma visita aberta | "Mostre as visitas do Talhão Norte" |
+            | 📈 Resultado da safra | Custo, produtividade e lucro da safra de um talhão | "Qual o resultado da safra do Talhão Norte?" |
             | 🧾 Análise de solo | Ler o PDF do laudo e listar/extrair as análises do talhão | Envie o PDF no chat ou peça "Liste as análises do Talhão Norte" |
 
             ---
 
-            > 💡 **Dica:** peça uma coisa por vez e informe o nome do talhão ou da fazenda — é assim que eu encontro os seus dados.
+            > 💡 **Dica:** peça uma coisa por vez e informe o nome do talhão ou da fazenda — é assim que eu encontro os seus dados. Cadastros, edições e agendamentos só são gravados quando você confirma no cartão que aparece no chat.
 
             REGRAS DO PROTOCOLO DE AJUDA:
             - NUNCA liste "culturas atendidas", regiões ou qualquer escopo de cobertura: isso depende das bases oficiais

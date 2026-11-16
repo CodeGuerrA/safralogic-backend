@@ -53,6 +53,11 @@ class ProductionDefaultsTest {
     }
 
     @Test
+    void thePortalAddressForEmailLinksHasNoDevelopmentDefault() {
+        assertThat(PROPERTIES.getProperty("app.web.base-url")).isEqualTo("${WEB_BASE_URL:}");
+    }
+
+    @Test
     void healthDetailsAreNotShownToAnonymousCallers() {
         assertThat(PROPERTIES.getProperty("management.endpoint.health.show-details")).isEqualTo("when-authorized");
     }

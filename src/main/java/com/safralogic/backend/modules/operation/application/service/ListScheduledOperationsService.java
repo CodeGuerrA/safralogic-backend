@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
-import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+import com.safralogic.backend.modules.operation.domain.port.ScheduledOperationListPort;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ListScheduledOperationsService {
 
-    private final OperationListPort listPort;
+    private final ScheduledOperationListPort listPort;
 
     /**
      * Lista todas as operações agendadas vinculadas ao usuário.

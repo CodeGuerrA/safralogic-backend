@@ -70,6 +70,13 @@ public class FieldJpaEntity implements ChangeTracked {
     @Column(name = "soil_type")
     private String soilType;
 
+    // Ponto do talhão (WGS 84), opcional: ddl-auto=update cria 'double precision' nullable, sem reescrever a tabela.
+    @Column(name = "latitude")
+    private Double latitude;
+
+    @Column(name = "longitude")
+    private Double longitude;
+
     @Builder.Default
     @Column(name = "active", nullable = false)
     private boolean active = true;

@@ -8,11 +8,18 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.user.api.dto.request.*;
+import com.safralogic.backend.modules.user.api.dto.response.EmailChangeConfirmationResponse;
+import com.safralogic.backend.modules.user.api.dto.response.PendingEmailChangeResponse;
 import com.safralogic.backend.modules.user.api.dto.response.UserResponse;
 import com.safralogic.backend.modules.user.api.mapper.UserMapper;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
+import com.safralogic.backend.modules.user.application.facade.EmailChangeFacade;
 import com.safralogic.backend.modules.user.application.facade.UserModuleFacade;
 import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
+import com.safralogic.backend.modules.user.domain.dto.EmailChangeConfirmationResult;
+import com.safralogic.backend.modules.user.domain.dto.PendingEmailChange;
 import com.safralogic.backend.modules.user.domain.entity.User;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
@@ -35,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 public class UserController {
 
         private final UserModuleFacade userModuleFacade;
+        private final EmailChangeFacade emailChangeFacade;
         private final UserMapper userMapper;
 
         @PostMapping
@@ -105,26 +113,92 @@ public class UserController {
         }
 
         @PutMapping("/{id}/email")
-        @PreAuthorize("@userAccess.isSelf(#id, authentication) or hasRole('DEV')")
-        @ResponseStatus(HttpStatus.OK)
-        @Operation(summary = "Atualizar email do usuário", description = "Atualiza o email de um usuário existente.")
+        @PreAuthorize("@userAccess.isSelf(#id, authentication)")
+        @Operation(summary = "Troca direta de e-mail (aposentada)", description = "Rota antiga, que trocava o e-mail sem senha. Responde 410 Gone com o código EMAIL_CHANGE_FLOW_CHANGED; a troca agora é POST /users/{id}/email-change, com a senha atual e a confirmação nos dois e-mails.", deprecated = true)
+        @ApiResponse(responseCode = "410", description = "Fluxo aposentado (code EMAIL_CHANGE_FLOW_CHANGED)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        public ResponseEntity<Void> updateEmailRetired(
+                        @Parameter(description = "ID do usuário", required = true) @PathVariable String id) {
+
+                // Não chama serviço nenhum: o app móvel antigo só precisa saber que o fluxo mudou.
+                throw new UserBusinessException(UserErrorCode.EMAIL_CHANGE_FLOW_CHANGED,
+                                "Rota antiga de troca direta de e-mail chamada", id);
+        }
+
+        @PostMapping("/{id}/email-change")
+        @PreAuthorize("@userAccess.isSelf(#id, authentication)")
+        @ResponseStatus(HttpStatus.ACCEPTED)
+        @Operation(summary = "Pedir troca de e-mail", description = "Exige a senha atual. Não troca o e-mail: guarda o endereço novo como pendente, envia o link de confirmação ao endereço novo e outro (com o \"não fui eu\") ao atual. O e-mail antigo continua valendo até os DOIS confirmarem. Só o próprio usuário (nem DEV troca, pois não tem a senha).")
         @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Email atualizado com sucesso", content = @Content(schema = @Schema(implementation = UserResponse.class))),
-                        @ApiResponse(responseCode = "404", description = "Usuário não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+                        @ApiResponse(responseCode = "202", description = "Pedido aceito; faltam as confirmações nos dois e-mails", content = @Content(schema = @Schema(implementation = PendingEmailChangeResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "E-mail inválido, igual ao atual, ou senha atual incorreta (code EMAIL_CHANGE_WRONG_PASSWORD)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "409", description = "E-mail já usado por outra conta", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "429", description = "Muitas tentativas", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
-        public ResponseEntity<UserResponse> updateUserEmail(
-                        @Parameter(description = "ID do usuário", example = "1", required = true) @PathVariable String id,
-                        @RequestBody @Valid UpdateEmailRequest request) {
+        public ResponseEntity<PendingEmailChangeResponse> requestEmailChange(
+                        @Parameter(description = "ID do usuário", required = true) @PathVariable String id,
+                        @RequestBody @Valid RequestEmailChangeRequest request) {
 
-                log.info("Recebida requisicao de atualizacao de email: userId={}", id);
+                log.info("Recebido pedido de troca de email: userId={}", id);
 
-                User updatedUser = userModuleFacade.updateUserEmail(id, request.email());
+                PendingEmailChange pending = emailChangeFacade.requestChange(id, request.newEmail(),
+                                request.currentPassword());
 
-                log.info("Email atualizado com sucesso: userId={}", id);
-                return ResponseEntity
-                                .status(HttpStatus.OK)
-                                .body(userMapper.toResponse(updatedUser));
+                return ResponseEntity.status(HttpStatus.ACCEPTED)
+                                .body(PendingEmailChangeResponse.from(pending));
+        }
+
+        @GetMapping("/{id}/email-change")
+        @PreAuthorize("@userAccess.isSelf(#id, authentication)")
+        @Operation(summary = "Troca de e-mail pendente", description = "Devolve a troca aguardando confirmação, ou 204 se não houver.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Há troca pendente", content = @Content(schema = @Schema(implementation = PendingEmailChangeResponse.class))),
+                        @ApiResponse(responseCode = "204", description = "Nenhuma troca pendente")
+        })
+        public ResponseEntity<PendingEmailChangeResponse> pendingEmailChange(
+                        @Parameter(description = "ID do usuário", required = true) @PathVariable String id) {
+
+                return emailChangeFacade.findPending(id)
+                                .map(pending -> ResponseEntity
+                                                .ok(PendingEmailChangeResponse.from(pending)))
+                                .orElseGet(() -> ResponseEntity.noContent().build());
+        }
+
+        @DeleteMapping("/{id}/email-change")
+        @PreAuthorize("@userAccess.isSelf(#id, authentication)")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        @Operation(summary = "Cancelar troca de e-mail pendente", description = "Descarta a troca pendente e invalida os links enviados.")
+        @ApiResponse(responseCode = "204", description = "Troca cancelada (ou não havia nenhuma)")
+        public ResponseEntity<Void> cancelEmailChange(
+                        @Parameter(description = "ID do usuário", required = true) @PathVariable String id) {
+
+                emailChangeFacade.cancelOwnChange(id);
+                return ResponseEntity.noContent().build();
+        }
+
+        @PostMapping("/email-change/confirm")
+        @Operation(summary = "Confirmar a troca de e-mail", description = "Público: a prova é o token do link enviado ao endereço novo ou ao atual (uso único, 1 hora). O primeiro link só marca aquele endereço (WAITING_OTHER_ADDRESS); o segundo, em qualquer ordem, troca o e-mail no Keycloak e no banco e encerra as sessões da conta (COMPLETED).")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Link aceito", content = @Content(schema = @Schema(implementation = EmailChangeConfirmationResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Link inválido, vencido ou já usado (code EMAIL_CHANGE_TOKEN_INVALID)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "409", description = "O endereço passou a ser de outra conta", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<EmailChangeConfirmationResponse> confirmEmailChange(
+                        @RequestBody @Valid EmailChangeTokenRequest request) {
+                EmailChangeConfirmationResult result = emailChangeFacade.confirmChange(request.token());
+                return ResponseEntity.ok(new EmailChangeConfirmationResponse(
+                                result.completed() ? "COMPLETED" : "WAITING_OTHER_ADDRESS", result.sessionsEnded()));
+        }
+
+        @PostMapping("/email-change/cancel")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        @Operation(summary = "Cancelar troca de e-mail pelo \"não fui eu\"", description = "Público: a prova é o token do link \"não fui eu\" enviado ao endereço atual (uso único, 1 hora). Vale até a troca ser concluída.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "204", description = "Troca cancelada"),
+                        @ApiResponse(responseCode = "400", description = "Link inválido, vencido ou já usado (code EMAIL_CHANGE_TOKEN_INVALID)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<Void> cancelEmailChangeByToken(@RequestBody @Valid EmailChangeTokenRequest request) {
+                emailChangeFacade.cancelChangeByToken(request.token());
+                return ResponseEntity.noContent().build();
         }
 
         @PutMapping("/{id}/set-password")

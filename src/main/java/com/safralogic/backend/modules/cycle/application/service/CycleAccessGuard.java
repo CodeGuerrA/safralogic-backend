@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.cycle.application.service;
 
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
@@ -39,6 +40,24 @@ public class CycleAccessGuard {
             throw new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND, "Ciclo não encontrado: id=" + cycleId,
                     cycleId);
         }
+    }
+
+    /**
+     * Safra encerrada é só leitura: 422 (CYCLE_READ_ONLY), o mesmo status de OPERATION_CYCLE_COMPLETED. É a única
+     * fábrica desse erro. A posse se confere antes (requireOwnedWritable), para a recusa não revelar a safra de
+     * outro dono.
+     */
+    public Cycle requireWritable(Cycle cycle) {
+        if (cycle.isCompleted()) {
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_ONLY,
+                    "Safra encerrada: só leitura. cycleId=" + cycle.getId());
+        }
+        return cycle;
+    }
+
+    /** Dono primeiro (404 para a safra de outro usuário), depois a situação da safra (422 se encerrada). */
+    public Cycle requireOwnedWritable(Long cycleId, String userId) {
+        return requireWritable(requireOwned(cycleId, userId));
     }
 
     public Field requireOwnedField(Long fieldId, String userId) {

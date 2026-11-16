@@ -25,7 +25,7 @@ import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.application.facade.CycleQueryFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisNotFoundException;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
@@ -41,7 +41,7 @@ import reactor.core.publisher.Flux;
 class SoilAnalysisToolsOwnershipTest {
 
     @Mock private FieldNameResolver fieldNameResolver;
-    @Mock private CycleFindPort cycleFindPort;
+    @Mock private CycleQueryFacade cycleFacade;
     @Mock private SoilAnalysisModuleFacade soilAnalysisFacade;
     @Mock private OcrWorker ocrWorker;
     @Mock private ToolCallEventBus toolCallEventBus;
@@ -80,7 +80,7 @@ class SoilAnalysisToolsOwnershipTest {
         Field field = Field.builder().id(7L).identification("Talhão 1").build();
         when(fieldNameResolver.resolve("kc-dono", "Talhão 1"))
                 .thenReturn(new FieldNameResolver.Resolution(field, null));
-        when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.of(Cycle.builder().id(9L).name("Safra").build()));
+        when(cycleFacade.findActiveCycle(7L, "kc-dono")).thenReturn(Optional.of(Cycle.builder().id(9L).name("Safra").build()));
         when(soilAnalysisFacade.listByCycle(any(), any(Pageable.class), anyString())).thenReturn(new PageImpl<>(List.of()));
 
         String result = tools.listSoilAnalysesByField("Talhão 1", contextOf("kc-dono"));

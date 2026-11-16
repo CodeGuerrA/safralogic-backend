@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -98,7 +99,7 @@ class CycleSeasonRoutesHttpTest {
         Cycle saved = Cycle.builder().id(5L).build();
         when(cycleSeasonService.recordHarvest(any(), any())).thenReturn(saved);
         when(cycleApiMapper.toResponse(saved)).thenReturn(new CycleResponse(5L, 7L, "Safra", "Soja",
-                LocalDate.of(2025, 10, 1), null, CycleStatus.ACTIVE, null, null, null, null, null));
+                LocalDate.of(2025, 10, 1), null, CycleStatus.ACTIVE, null, null, null, null, null, null));
 
         mockMvc.perform(put("/api/v1/cycles/5/harvest").with(csrf()).with(as("dono"))
                 .contentType(MediaType.APPLICATION_JSON).content(HARVEST)).andExpect(status().isOk());
@@ -133,6 +134,33 @@ class CycleSeasonRoutesHttpTest {
     }
 
     @Test
+    void harvest_inACompletedCycle_is422_andNothingIsWritten() throws Exception {
+        theCycleBelongsTo("dono");
+        when(findCycleByIdService.execute(5L)).thenReturn(
+                Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.COMPLETED).build());
+
+        mockMvc.perform(put("/api/v1/cycles/5/harvest").with(csrf()).with(as("dono"))
+                .contentType(MediaType.APPLICATION_JSON).content(HARVEST))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error").value("Safra encerrada: só leitura"));
+
+        verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
+    void harvest_inAnotherUsersCompletedCycle_is404_notTheReadOnlyRefusal() throws Exception {
+        theCycleBelongsTo("dono");
+        when(findCycleByIdService.execute(5L)).thenReturn(
+                Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.COMPLETED).build());
+
+        mockMvc.perform(put("/api/v1/cycles/5/harvest").with(csrf()).with(as("intruso"))
+                .contentType(MediaType.APPLICATION_JSON).content(HARVEST))
+                .andExpect(status().isNotFound());
+
+        verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
     void harvest_withNegativeBags_is400_andNothingIsWritten() throws Exception {
         theCycleBelongsTo("dono");
 
@@ -154,6 +182,123 @@ class CycleSeasonRoutesHttpTest {
                 .contentType(MediaType.APPLICATION_JSON).content(HARVEST))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("A safra foi alterada por outra requisição"));
+    }
+
+    // ---- PATCH /cycles/{id}/expected-price ----
+
+    private static final String EXPECTED_PRICE = "{\"expectedSalePricePerBag\": 120.00}";
+
+    private org.springframework.test.web.servlet.ResultActions patchPrice(String user, long cycleId, String body)
+            throws Exception {
+        return mockMvc.perform(patch("/api/v1/cycles/" + cycleId + "/expected-price").with(csrf()).with(as(user))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void expectedPrice_ofTheOwner_isRecordedAndTheCycleReturned() throws Exception {
+        theCycleBelongsTo("dono");
+        Cycle saved = Cycle.builder().id(5L).build();
+        when(cycleSeasonService.changeExpectedSalePrice(any(), eq(new BigDecimal("120.00")))).thenReturn(saved);
+        when(cycleApiMapper.toResponse(saved)).thenReturn(new CycleResponse(5L, 7L, "Safra", "Soja",
+                LocalDate.of(2025, 10, 1), null, CycleStatus.ACTIVE, null, null, null, null, null,
+                new BigDecimal("120.00")));
+
+        patchPrice("dono", 5, EXPECTED_PRICE).andExpect(status().isOk())
+                .andExpect(jsonPath("$.expectedSalePricePerBag").value(120.00));
+    }
+
+    @Test
+    void expectedPrice_null_clearsIt() throws Exception {
+        theCycleBelongsTo("dono");
+        Cycle saved = Cycle.builder().id(5L).build();
+        when(cycleSeasonService.changeExpectedSalePrice(any(), eq(null))).thenReturn(saved);
+        when(cycleApiMapper.toResponse(saved)).thenReturn(new CycleResponse(5L, 7L, "Safra", "Soja",
+                LocalDate.of(2025, 10, 1), null, CycleStatus.ACTIVE, null, null, null, null, null, null));
+
+        patchPrice("dono", 5, "{\"expectedSalePricePerBag\": null}").andExpect(status().isOk());
+
+        verify(cycleSeasonService).changeExpectedSalePrice(any(), eq(null));
+    }
+
+    @Test
+    void expectedPrice_zeroOrNegative_is400_andNothingIsWritten() throws Exception {
+        theCycleBelongsTo("dono");
+
+        patchPrice("dono", 5, "{\"expectedSalePricePerBag\": 0}").andExpect(status().isBadRequest());
+        patchPrice("dono", 5, "{\"expectedSalePricePerBag\": -3.50}").andExpect(status().isBadRequest());
+
+        verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
+    void expectedPrice_withMoreThanTwoDecimals_is400() throws Exception {
+        theCycleBelongsTo("dono");
+
+        patchPrice("dono", 5, "{\"expectedSalePricePerBag\": 120.555}").andExpect(status().isBadRequest());
+
+        verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
+    void expectedPrice_ofAnotherUsersCycle_is404_andNothingIsWritten() throws Exception {
+        theCycleBelongsTo("dono");
+
+        patchPrice("intruso", 5, EXPECTED_PRICE).andExpect(status().isNotFound());
+
+        verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
+    void expectedPrice_ofAnotherUsersCycle_answersExactlyLikeACycleThatDoesNotExist() throws Exception {
+        theCycleBelongsTo("dono");
+        nothingExists();
+
+        String otherOwner = patchPrice("intruso", 5, EXPECTED_PRICE).andExpect(status().isNotFound()).andReturn()
+                .getResponse().getContentAsString();
+        String unknown = patchPrice("intruso", 99, EXPECTED_PRICE).andExpect(status().isNotFound()).andReturn()
+                .getResponse().getContentAsString();
+
+        org.assertj.core.api.Assertions.assertThat(withoutVolatileFields(otherOwner, "5").replace("expected-price", "X"))
+                .isEqualTo(withoutVolatileFields(unknown, "99").replace("expected-price", "X"));
+    }
+
+    @Test
+    void expectedPrice_inACompletedCycle_is422_andNothingIsWritten() throws Exception {
+        theCycleBelongsTo("dono");
+        when(findCycleByIdService.execute(5L)).thenReturn(
+                Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.COMPLETED).build());
+
+        patchPrice("dono", 5, EXPECTED_PRICE).andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error").value("Safra encerrada: só leitura"));
+
+        verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
+    void expectedPrice_inAnotherUsersCompletedCycle_is404_notTheReadOnlyRefusal() throws Exception {
+        theCycleBelongsTo("dono");
+        when(findCycleByIdService.execute(5L)).thenReturn(
+                Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.COMPLETED).build());
+
+        patchPrice("intruso", 5, EXPECTED_PRICE).andExpect(status().isNotFound());
+
+        verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
+    void expectedPrice_whenAnotherRequestChangedTheCycle_is409() throws Exception {
+        theCycleBelongsTo("dono");
+        when(cycleSeasonService.changeExpectedSalePrice(any(), any())).thenThrow(new CycleBusinessException(
+                CycleErrorCode.CYCLE_CONCURRENT_MODIFICATION, "Safra alterada por outra requisição: id=5"));
+
+        patchPrice("dono", 5, EXPECTED_PRICE).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("A safra foi alterada por outra requisição"));
+    }
+
+    @Test
+    void expectedPrice_requiresAToken() throws Exception {
+        mockMvc.perform(patch("/api/v1/cycles/5/expected-price").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(EXPECTED_PRICE)).andExpect(status().isUnauthorized());
     }
 
     @Test

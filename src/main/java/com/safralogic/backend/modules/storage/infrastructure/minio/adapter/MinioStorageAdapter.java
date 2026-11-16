@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.storage.domain.exception.StorageException;
 import com.safralogic.backend.modules.storage.infrastructure.minio.exception.StorageObjectNotFoundException;
 import com.safralogic.backend.modules.storage.domain.port.StorageDeletePort;
+import com.safralogic.backend.modules.storage.domain.port.StorageMetadataPort;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.storage.infrastructure.minio.config.MinioProperties;
@@ -16,6 +17,7 @@ import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
+import io.minio.StatObjectArgs;
 import io.minio.errors.ErrorResponseException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class MinioStorageAdapter implements StorageUploadPort, StorageReadPort, StorageDeletePort {
+public class MinioStorageAdapter implements StorageUploadPort, StorageReadPort, StorageDeletePort, StorageMetadataPort {
 
     private final MinioClient minioClient;
     private final MinioProperties minioProperties;
@@ -54,6 +56,25 @@ public class MinioStorageAdapter implements StorageUploadPort, StorageReadPort, 
         } catch (Exception e) {
             log.error("Erro ao buscar objeto do MinIO: {}", objectKey, e);
             throw new StorageException("Falha ao buscar arquivo do MinIO: " + objectKey, e);
+        }
+    }
+
+    @Override
+    public long sizeOf(String objectKey) {
+        try {
+            return minioClient.statObject(
+                    StatObjectArgs.builder()
+                            .bucket(minioProperties.bucketName())
+                            .object(objectKey)
+                            .build())
+                    .size();
+        } catch (ErrorResponseException e) {
+            if (isMissingObject(e)) {
+                throw new StorageObjectNotFoundException(objectKey, e);
+            }
+            throw new StorageException("Falha ao consultar arquivo no MinIO: " + objectKey, e);
+        } catch (Exception e) {
+            throw new StorageException("Falha ao consultar arquivo no MinIO: " + objectKey, e);
         }
     }
 

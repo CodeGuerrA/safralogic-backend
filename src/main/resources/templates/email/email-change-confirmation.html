@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirme seu novo e-mail - SafraLogic</title>
+    <style>
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table { border-collapse: collapse !important; }
+        body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        @media screen and (max-width: 600px) {
+            .email-container { width: 100% !important; }
+            .padding-box { padding: 20px !important; }
+        }
+    </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f4f4;">
+    <table role="presentation" style="border: 0; border-collapse: collapse; width: 100%;">
+        <tr>
+            <td style="padding: 20px 0; text-align: center;">
+                <table role="presentation" class="email-container" style="border: 0; border-collapse: collapse; width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; margin: 0 auto;">
+                    <tr>
+                        <td style="background-color: #1E40AF; padding: 30px 35px; color: #ffffff; text-align: left;">
+                            <h1 style="margin: 0; font-size: 24px; font-weight: bold; color: #ffffff;">Confirme seu novo e-mail</h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="padding-box" style="padding: 35px; color: #1F2937; font-size: 16px; line-height: 1.6; text-align: left;">
+                            <p style="margin-top: 0;">Olá, <strong th:text="${username}">Usuário</strong>.</p>
+                            <p>Recebemos o pedido para usar este endereço de e-mail na sua conta do <strong>SafraLogic</strong>. O e-mail da conta só muda depois que os dois endereços confirmarem: este e o atual.</p>
+                            <p style="margin: 28px 0;">
+                                <a th:href="${link}" href="#" style="background-color: #1E40AF; color: #ffffff; text-decoration: none; padding: 14px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">Confirmar novo e-mail</a>
+                            </p>
+                            <p>O link vale por <strong th:text="${validityMinutes}">60</strong> minutos e só funciona uma vez.</p>
+                            <p style="color: #4B5563; font-size: 14px;">Se não foi você, ignore este e-mail: nada será alterado.</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 20px 35px; background-color: #f9fafb; color: #4B5563; font-size: 13px; text-align: left;">
+                            &copy; <span th:text="${currentYear}">2026</span> SafraLogic
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

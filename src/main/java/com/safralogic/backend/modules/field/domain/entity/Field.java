@@ -29,6 +29,10 @@ public class Field {
     private String currentCrop; // Opcional
     private String soilType;
 
+    /** Ponto do talhão (WGS 84), marcado pelo técnico no mapa; nulo nos talhões ainda não localizados. */
+    private Double latitude;
+    private Double longitude;
+
     @Builder.Default
     private boolean active = true;
 
@@ -55,6 +59,29 @@ public class Field {
         this.currentCrop = currentCrop;
         this.soilType = soilType;
         this.updatedAt = nowDateTime();
+    }
+
+    /**
+     * Grava o ponto do talhão. O invariante vale em qualquer caminho de entrada: as duas coordenadas
+     * juntas e dentro da faixa do WGS 84.
+     */
+    public void updateLocation(Double latitude, Double longitude) {
+        if (latitude == null || longitude == null) {
+            throw new IllegalArgumentException("Latitude e longitude devem ser informadas juntas.");
+        }
+        if (!(latitude >= -90 && latitude <= 90)) {
+            throw new IllegalArgumentException("Latitude deve estar entre -90 e 90 graus.");
+        }
+        if (!(longitude >= -180 && longitude <= 180)) {
+            throw new IllegalArgumentException("Longitude deve estar entre -180 e 180 graus.");
+        }
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.updatedAt = nowDateTime();
+    }
+
+    public boolean hasLocation() {
+        return latitude != null && longitude != null;
     }
 
     public void deactivate() {

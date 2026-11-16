@@ -1,7 +1,9 @@
 package com.safralogic.backend.modules.operation.application.facade;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -14,6 +16,7 @@ import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperati
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
+import com.safralogic.backend.modules.operation.domain.dto.response.PendingOperationSummary;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 import lombok.RequiredArgsConstructor;
@@ -28,6 +31,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     private final FindOperationService findService;
     private final ListOperationService listService;
     private final UpdateOperationService updateService;
+    private final UpdateOperationCostService updateCostService;
     private final FinalizeOperationService finalizeService;
     private final ReopenOperationService reopenService;
     private final DeleteOperationService deleteService;
@@ -36,6 +40,7 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     private final FindOperationsByFieldNameService findByFieldNameService;
     private final FindPendingOperationsByFieldNameService findPendingByFieldNameService;
     private final ListScheduledOperationsService listScheduledService;
+    private final ListPendingOperationSummariesService listPendingSummariesService;
 
     @Override
     public CreateOperationResult createOperation(CreateOperationDomainRequest request) {
@@ -46,6 +51,11 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     @Override
     public Operation findOperationById(Long id, String userId) {
         return findService.execute(id, userId);
+    }
+
+    @Override
+    public Operation findOperationByIdForUpdate(Long id, String userId) {
+        return findService.executeForUpdate(id, userId);
     }
 
     @Override
@@ -65,6 +75,11 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     public Operation updateOperation(UpdateOperationDomainRequest request) {
         guard.requireOwnedTarget(request.fieldId(), request.cycleId(), request.userId());
         return updateService.execute(request);
+    }
+
+    @Override
+    public Operation updateCost(Long id, BigDecimal cost, String userId) {
+        return updateCostService.execute(id, cost, userId);
     }
 
     @Override
@@ -94,6 +109,12 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     }
 
     @Override
+    public Page<Operation> listWithoutCostByCycle(Long cycleId, Pageable pageable, String userId) {
+        guard.requireOwnedCycle(cycleId, userId);
+        return listOperationsByCycleService.executeWithoutCost(cycleId, pageable);
+    }
+
+    @Override
     public List<OperationResponseDetails> listByFieldName(String fieldName, String userId) {
         return findByFieldNameService.execute(fieldName, userId);
     }
@@ -106,5 +127,20 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     @Override
     public List<OperationResponseDetails> listScheduled(String userId) {
         return listScheduledService.execute(userId);
+    }
+
+    @Override
+    public List<PendingOperationSummary> listPendingBetween(LocalDate from, LocalDate until) {
+        return listPendingSummariesService.between(from, until);
+    }
+
+    @Override
+    public List<PendingOperationSummary> listPendingBetween(String userId, LocalDate from, LocalDate until) {
+        return listPendingSummariesService.between(userId, from, until);
+    }
+
+    @Override
+    public List<PendingOperationSummary> listPendingByIds(Collection<Long> operationIds) {
+        return listPendingSummariesService.byIds(operationIds);
     }
 }

@@ -78,6 +78,17 @@ class FarmPersistenceAdapterTest {
     }
 
     @Test
+    @DisplayName("Lista as fazendas do usuário sem limite de página, como o estoque pede")
+    void should_list_all_farms_of_user_when_query_is_unpaged() {
+        Farm saved = persistenceAdapter.save(createValidFarm());
+
+        var result = queryAdapter.listAll(null, "user-test",
+                com.safralogic.backend.shared.pagination.PageQuery.unpaged(java.util.List.of()));
+
+        assertEquals(java.util.List.of(saved.getId()), result.content().stream().map(Farm::getId).toList());
+    }
+
+    @Test
     @DisplayName("Deve buscar uma fazenda por ID no H2")
     void should_find_farm_by_id() {
         // Arrange

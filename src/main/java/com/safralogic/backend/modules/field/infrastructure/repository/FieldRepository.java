@@ -28,6 +28,14 @@ import com.safralogic.backend.modules.field.infrastructure.repository.entity.Fie
 @Repository
 public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
 
+        /** Talhões do usuário com a fazenda (só ativos); o dono vem da fazenda. */
+        @Query("SELECT fi FROM FieldJpaEntity fi JOIN FETCH fi.farm fa WHERE fa.userId = :userId")
+        List<FieldJpaEntity> findWithFarmByUserId(@Param("userId") String userId);
+
+        /** Talhão com a fazenda e o dono (só ativos), para rotina do sistema. */
+        @Query("SELECT fi FROM FieldJpaEntity fi JOIN FETCH fi.farm fa WHERE fi.id IN :ids")
+        List<FieldJpaEntity> findWithFarmByIds(@Param("ids") java.util.Collection<Long> ids);
+
         /**
          * Busca um talhão pelo seu ID e pelo ID da fazenda à qual pertence.
          * Garante que não é possível acessar um talhão de outra fazenda.

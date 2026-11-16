@@ -4,6 +4,7 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa.AgrofitWorker;
 import com.safralogic.backend.modules.ai.application.worker.agronomy.embrapa.RespondeAgroWorker;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
@@ -53,7 +54,7 @@ public class SimpleAgroTools {
 
     private String extractTextOnly(Flux<String> agentStream) {
         return agentStream
-                .filter(chunk -> !chunk.trim().startsWith("{\"event\":"))
+                .filter(chunk -> !ChatEvents.isEvent(chunk.trim()))
                 .collectList()
                 .map(list -> String.join("", list))
                 .onErrorReturn(

@@ -31,4 +31,9 @@ public abstract class BusinessException extends RuntimeException {
     public String getPublicCode() {
         return null;
     }
+
+    /** Segundos até a pessoa poder tentar de novo (cabeçalho Retry-After do 429); nulo nas demais exceções. */
+    public Long getRetryAfterSeconds() {
+        return null;
+    }
 }

@@ -46,7 +46,7 @@ public class ReviewSoilAnalysisLayerService {
     public SoilAnalysisLayer execute(Long soilAnalysisId, Long layerId,
             Map<EditableLayerField, BigDecimal> edits, Map<EditableLayerField, LayerReadingUnit> units,
             String userId) {
-        SoilAnalysis analysis = guard.requireOwned(soilAnalysisId, userId);
+        SoilAnalysis analysis = guard.requireOwnedWritable(soilAnalysisId, userId);
 
         SoilAnalysisLayer layer = layerPort.findById(layerId)
                 .filter(found -> soilAnalysisId.equals(found.getSoilAnalysisId()))

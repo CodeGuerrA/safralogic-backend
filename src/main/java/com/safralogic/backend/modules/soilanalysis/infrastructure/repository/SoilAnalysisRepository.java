@@ -37,6 +37,42 @@ public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEnt
     Page<SoilAnalysisJpaEntity> findAllByCycleIdOrLinkedFieldId(@Param("cycleId") Long cycleId,
             @Param("fieldId") Long fieldId, Pageable pageable);
 
+    /** Último envio de laudo lido por talhão do próprio laudo; a coluna é a data de gravação. */
+    @Query("""
+            select a.fieldId, max(a.createdAt) from SoilAnalysisJpaEntity a
+            where a.extractionStatus in :statuses and a.createdAt is not null
+            group by a.fieldId
+            """)
+    List<Object[]> latestCreatedAtByField(@Param("statuses") Collection<ExtractionStatus> statuses);
+
+    /** Como {@link #latestCreatedAtByField}, só dos talhões dados (os do usuário). */
+    @Query("""
+            select a.fieldId, max(a.createdAt) from SoilAnalysisJpaEntity a
+            where a.extractionStatus in :statuses and a.createdAt is not null and a.fieldId in :fieldIds
+            group by a.fieldId
+            """)
+    List<Object[]> latestCreatedAtByFieldIn(@Param("statuses") Collection<ExtractionStatus> statuses,
+            @Param("fieldIds") Collection<Long> fieldIds);
+
+    /** Mesmo, para talhões ligados por amostra (EXT-09) a um laudo de outro talhão, só dos talhões dados. */
+    @Query("""
+            select l.fieldId, max(a.createdAt) from SoilAnalysisLayerJpaEntity l, SoilAnalysisJpaEntity a
+            where a.id = l.soilAnalysisId and l.fieldId in :fieldIds
+              and a.extractionStatus in :statuses and a.createdAt is not null
+            group by l.fieldId
+            """)
+    List<Object[]> latestCreatedAtByLinkedFieldIn(@Param("statuses") Collection<ExtractionStatus> statuses,
+            @Param("fieldIds") Collection<Long> fieldIds);
+
+    /** Mesmo, para talhões ligados por amostra (EXT-09) a um laudo de outro talhão. */
+    @Query("""
+            select l.fieldId, max(a.createdAt) from SoilAnalysisLayerJpaEntity l, SoilAnalysisJpaEntity a
+            where a.id = l.soilAnalysisId and l.fieldId is not null
+              and a.extractionStatus in :statuses and a.createdAt is not null
+            group by l.fieldId
+            """)
+    List<Object[]> latestCreatedAtByLinkedField(@Param("statuses") Collection<ExtractionStatus> statuses);
+
     /**
      * Para cada extração do laboratório no status pedido, da mais nova para a mais
      * antiga, se alguma camada tem um dos status de conferência dados. A página limita

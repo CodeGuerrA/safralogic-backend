@@ -25,7 +25,7 @@ public class ReextractSoilAnalysisService {
     private final ApplicationEventPublisher eventPublisher;
 
     public void execute(Long soilAnalysisId, boolean force, String userId) {
-        SoilAnalysis analysis = guard.requireOwned(soilAnalysisId, userId);
+        SoilAnalysis analysis = guard.requireOwnedWritable(soilAnalysisId, userId);
 
         if (analysis.getExtractionStatus() == ExtractionStatus.REVIEWED && !force) {
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_ALREADY_REVIEWED,

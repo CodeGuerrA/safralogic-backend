@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirme a troca do e-mail - SafraLogic</title>
+    <style>
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table { border-collapse: collapse !important; }
+        body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        @media screen and (max-width: 600px) {
+            .email-container { width: 100% !important; }
+            .padding-box { padding: 20px !important; }
+        }
+    </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f4f4;">
+    <table role="presentation" style="border: 0; border-collapse: collapse; width: 100%;">
+        <tr>
+            <td style="padding: 20px 0; text-align: center;">
+                <table role="presentation" class="email-container" style="border: 0; border-collapse: collapse; width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; margin: 0 auto;">
+                    <tr>
+                        <td style="background-color: #1E40AF; padding: 30px 35px; color: #ffffff; text-align: left;">
+                            <h1 style="margin: 0; font-size: 24px; font-weight: bold; color: #ffffff;">Confirme a troca do e-mail</h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="padding-box" style="padding: 35px; color: #1F2937; font-size: 16px; line-height: 1.6; text-align: left;">
+                            <p style="margin-top: 0;">Olá, <strong th:text="${username}">Usuário</strong>.</p>
+                            <p>Foi pedida a troca do e-mail da sua conta do <strong>SafraLogic</strong> para <strong th:text="${newEmail}">novo@exemplo.com</strong>.</p>
+                            <p>Por segurança, a troca só vale depois que <strong>os dois endereços confirmarem</strong>: este e o novo. Enquanto isso, nada muda e você continua entrando com este e-mail.</p>
+                            <p><strong>Foi você?</strong> Confirme neste endereço e, se ainda não fez, abra também o link que enviamos ao endereço novo.</p>
+                            <p style="margin: 28px 0 12px;">
+                                <a th:href="${confirmLink}" href="#" style="background-color: #1E40AF; color: #ffffff; text-decoration: none; padding: 14px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">Confirmar a troca</a>
+                            </p>
+                            <p><strong>Não foi você?</strong> Cancele o pedido agora e troque a sua senha por precaução.</p>
+                            <p style="margin: 12px 0 28px;">
+                                <a th:href="${cancelLink}" href="#" style="background-color: #B91C1C; color: #ffffff; text-decoration: none; padding: 14px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">Não fui eu</a>
+                            </p>
+                            <p style="color: #4B5563; font-size: 14px;">O pedido vence sozinho em <span th:text="${validityMinutes}">60</span> minutos. Se precisar de ajuda, fale com o suporte do SafraLogic.</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 20px 35px; background-color: #f9fafb; color: #4B5563; font-size: 13px; text-align: left;">
+                            &copy; <span th:text="${currentYear}">2026</span> SafraLogic
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

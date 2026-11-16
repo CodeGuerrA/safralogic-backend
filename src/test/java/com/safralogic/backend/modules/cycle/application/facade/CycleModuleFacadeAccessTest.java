@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.cycle.application.facade;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -13,6 +14,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.application.service.CompleteCycleService;
 import com.safralogic.backend.modules.cycle.application.service.CreateCycleService;
 import com.safralogic.backend.modules.cycle.application.service.CycleSeasonService;
@@ -23,6 +25,7 @@ import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainReques
 import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.RecordHarvestDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -119,5 +122,30 @@ class CycleModuleFacadeAccessTest {
         assertThatThrownBy(() -> facade.findResult(5L, "outro")).isInstanceOf(FarmNotFoundException.class);
         assertThatThrownBy(() -> facade.listResultsByField(7L, "outro")).isInstanceOf(FarmNotFoundException.class);
         verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
+    void recordHarvest_inACompletedCycle_isRefusedBeforeRecording() {
+        OwnedCycle owned = new OwnedCycle(Cycle.builder().id(5L).fieldId(7L).build(), Field.builder().id(7L).build());
+        when(guard.requireOwnedWithField(5L, "dono")).thenReturn(owned);
+        when(guard.requireWritable(owned.cycle())).thenThrow(
+                new CycleBusinessException(CycleErrorCode.CYCLE_READ_ONLY, "Safra encerrada"));
+
+        assertThatThrownBy(() -> facade.recordHarvest(
+                new RecordHarvestDomainRequest(5L, BigDecimal.TEN, null, null), "dono"))
+                .isInstanceOfSatisfying(CycleBusinessException.class,
+                        e -> org.assertj.core.api.Assertions.assertThat(e.getCycleErrorCode())
+                                .isEqualTo(CycleErrorCode.CYCLE_READ_ONLY));
+        verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
+    void requireWritable_delegatesToTheGuard_withTheUser() {
+        Cycle active = Cycle.builder().id(5L).build();
+        when(guard.requireOwnedWritable(5L, "dono")).thenReturn(active);
+
+        facade.requireWritable(5L, "dono");
+
+        verify(guard).requireOwnedWritable(5L, "dono");
     }
 }

@@ -79,6 +79,11 @@ public class SecurityConfig {
                                                 // (SEC-03). Criar conta NÃO é público: só DEV, no controller.
                                                 .requestMatchers(HttpMethod.PUT, "/api/v1/users/*/set-password")
                                                 .permitAll()
+                                                // Troca de e-mail: quem abre o link do e-mail pode estar sem sessão;
+                                                // a prova é o token de uso único (OWASP, Changing Registered Email)
+                                                .requestMatchers(HttpMethod.POST, "/api/v1/users/email-change/confirm",
+                                                                "/api/v1/users/email-change/cancel")
+                                                .permitAll()
                                                 .anyRequest().authenticated())
                                 .oauth2ResourceServer(oauth2 -> oauth2
                                                 .jwt(jwt -> {
@@ -115,7 +120,8 @@ public class SecurityConfig {
                 CorsConfiguration configuration = new CorsConfiguration();
                 configuration.setAllowedOriginPatterns(parseOrigins(allowedOrigins));
                 configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-                configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-CSRF-Token"));
+                configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-CSRF-Token", "Idempotency-Key"));
+                configuration.setExposedHeaders(Arrays.asList("Retry-After"));
                 configuration.setAllowCredentials(true);
                 configuration.setMaxAge(3600L);
 

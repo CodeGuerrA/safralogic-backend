@@ -75,6 +75,16 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        @Query("SELECT op FROM OperationJpaEntity op WHERE op.cycleId = :cycleId ORDER BY op.date DESC")
        Page<OperationJpaEntity> findByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
 
+       /**
+        * Só as ativas (@SQLRestriction) e sem custo, fora as cobertas pela baixa do estoque (a mesma exclusão do
+        * resumo de custo da safra). A ordem é total (data, hora, id) para a página não pular nem repetir operação.
+        */
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.cycleId = :cycleId AND op.cost IS NULL "
+                     + "AND op.id NOT IN :coveredOperationIds "
+                     + "ORDER BY op.date DESC, op.time DESC, op.id DESC")
+       Page<OperationJpaEntity> findWithoutCostByCycleId(@Param("cycleId") Long cycleId,
+                     @Param("coveredOperationIds") Collection<Long> coveredOperationIds, Pageable pageable);
+
        boolean existsByCycleIdAndStatus(Long cycleId, OperationStatus status);
 
        // JOIN FETCH em field → farm → producer evita N+1 ao usar OperationDetailsMapper e OperationAIMapper
@@ -89,6 +99,17 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
                      @Param("fieldName") String fieldName,
                      @Param("userId") String userId);
 
+       /**
+        * Resumo para o extrato do estoque: operações ativas de qualquer status, só as deste usuário (o dono
+        * entra na própria consulta, pela fazenda do talhão). Uma consulta para o lote, sem N+1.
+        */
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN f.farm fa " +
+                     "WHERE op.id IN :ids AND fa.userId = :userId")
+       List<OperationJpaEntity> findSummariesByIdsAndUserId(@Param("ids") Collection<Long> ids,
+                     @Param("userId") String userId);
+
        /** Agenda do usuário: só as pendentes, de hoje em diante. */
        @Query("SELECT op FROM OperationJpaEntity op " +
                      "JOIN FETCH op.field f " +
@@ -100,6 +121,33 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
                      "ORDER BY op.date ASC, op.time ASC")
        List<OperationJpaEntity> findAllScheduledByUserId(@Param("userId") String userId,
                      @Param("today") LocalDate today);
+
+       /** Pendentes de todos os usuários numa janela de datas; usada pelo job de alertas. */
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN FETCH f.farm fa " +
+                     "WHERE op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
+                     "AND op.date BETWEEN :from AND :until " +
+                     "ORDER BY op.date ASC, op.id ASC")
+       List<OperationJpaEntity> findPendingBetween(@Param("from") LocalDate from, @Param("until") LocalDate until);
+
+       /** Pendentes de UM usuário numa janela de datas (o dono vem da fazenda); lida na abertura do sino e da lista. */
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN FETCH f.farm fa " +
+                     "WHERE fa.userId = :userId " +
+                     "AND op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
+                     "AND op.date BETWEEN :from AND :until " +
+                     "ORDER BY op.date ASC, op.id ASC")
+       List<OperationJpaEntity> findPendingBetweenByUserId(@Param("userId") String userId,
+                     @Param("from") LocalDate from, @Param("until") LocalDate until);
+
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN FETCH f.farm fa " +
+                     "WHERE op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
+                     "AND op.id IN :ids")
+       List<OperationJpaEntity> findPendingByIds(@Param("ids") java.util.Collection<Long> ids);
 
        /**
         * Busca todas as operações no status PENDING vinculadas a um talhão específico
@@ -125,10 +173,11 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
         */
        @Query("""
                      SELECT new com.safralogic.backend.modules.operation.domain.dto.response.CycleCostSummary(
-                            op.cycleId, SUM(op.cost), COUNT(op), SUM(CASE WHEN op.cost IS NULL THEN 1L ELSE 0L END))
+                            op.cycleId, SUM(op.cost), COUNT(op), SUM(CASE WHEN op.cost IS NULL AND op.id NOT IN :coveredOperationIds THEN 1L ELSE 0L END))
                      FROM OperationJpaEntity op
                      WHERE op.cycleId IN :cycleIds
                      GROUP BY op.cycleId
                      """)
-       List<CycleCostSummary> summarizeCostsByCycle(@Param("cycleIds") Collection<Long> cycleIds);
+       List<CycleCostSummary> summarizeCostsByCycle(@Param("cycleIds") Collection<Long> cycleIds,
+                     @Param("coveredOperationIds") Collection<Long> coveredOperationIds);
 }

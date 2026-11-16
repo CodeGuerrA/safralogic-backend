@@ -10,7 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.soilanalysis.application.event.SoilAnalysisUploadedEvent;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.application.validator.SoilAnalysisPdfValidator;
@@ -39,7 +39,7 @@ public class UploadSoilAnalysisService {
     private final SoilAnalysisSavePort savePort;
     private final SoilAnalysisFindPort findPort;
     private final StorageUploadPort storageUploadPort;
-    private final CycleFindPort cycleFindPort;
+    private final ActiveCycleFindPort cycleFindPort;
     private final ApplicationEventPublisher eventPublisher;
 
     /**

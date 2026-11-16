@@ -1,5 +1,8 @@
 package com.safralogic.backend.modules.field.application.facade;
 
+import java.util.Collection;
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -7,6 +10,8 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.field.application.service.*;
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldLocationDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldOwnerSummary;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 import lombok.RequiredArgsConstructor;
@@ -28,6 +33,8 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     private final UpdateFieldService updateFieldService;
     private final DeleteFieldService deleteFieldService;
     private final RestoreFieldService restoreFieldService;
+    private final UpdateFieldLocationService updateFieldLocationService;
+    private final ListFieldOwnerSummariesService listOwnerSummariesService;
 
     @Override
     public Field createField(CreateFieldDomainRequest request) {
@@ -54,6 +61,12 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     }
 
     @Override
+    public Field updateFieldLocation(UpdateFieldLocationDomainRequest request) {
+        log.info("Facade: delegando localizacao de talhao. id={}, userId={}", request.id(), request.userId());
+        return updateFieldLocationService.execute(request);
+    }
+
+    @Override
     public Field restoreField(Long id, String userId) {
         log.info("Facade: delegando restauracao de talhao. id={}, userId={}", id, userId);
         return restoreFieldService.execute(id, userId);
@@ -63,5 +76,15 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     public void deleteField(Long id, String userId) {
         log.info("Facade: delegando soft delete de talhao. id={}, userId={}", id, userId);
         deleteFieldService.execute(id, userId);
+    }
+
+    @Override
+    public List<FieldOwnerSummary> listOwnerSummaries(Collection<Long> fieldIds) {
+        return listOwnerSummariesService.execute(fieldIds);
+    }
+
+    @Override
+    public List<FieldOwnerSummary> listOwnerSummariesByUser(String userId) {
+        return listOwnerSummariesService.byUser(userId);
     }
 }

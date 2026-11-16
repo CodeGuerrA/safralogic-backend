@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.api.dto.request.ChatRequest;
+import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.application.service.AiService;
 
 import jakarta.validation.Valid;
@@ -34,8 +35,9 @@ public class AiController {
 
     private String toJsonEvent(String chunk) {
         // Tool events already arrive as serialized JSON — pass through as-is
-        if (chunk.startsWith("{\"event\":"))
+        if (ChatEvents.isEvent(chunk)) {
             return chunk;
+        }
         try {
             return objectMapper.writeValueAsString(new DeltaEvent(chunk));
         } catch (JsonProcessingException e) {

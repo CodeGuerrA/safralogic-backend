@@ -39,4 +39,23 @@ class FieldTest {
         assertThrows(IllegalArgumentException.class,
                 () -> field.update("Gleba B", negativeArea, "Soja", "Argiloso"));
     }
+
+    @Test
+    void should_storeLocation_when_inRange() {
+        Field field = Field.builder().id(1L).build();
+
+        field.updateLocation(-13.45, -56.08);
+
+        assertThat(field.hasLocation()).isTrue();
+        assertThat(field.getLatitude()).isEqualTo(-13.45);
+    }
+
+    @Test
+    void should_rejectLocation_when_halfOrOutOfRange() {
+        Field field = Field.builder().id(1L).build();
+
+        assertThrows(IllegalArgumentException.class, () -> field.updateLocation(null, -56.08));
+        assertThrows(IllegalArgumentException.class, () -> field.updateLocation(-13.45, 181.0));
+        assertThat(field.hasLocation()).isFalse();
+    }
 }
