@@ -36,6 +36,8 @@ public class KeycloakUserUpdater {
             }
 
             user.setEmail(email);
+            // O dono do endereço novo abriu o link enviado a ele: o endereço está verificado
+            user.setEmailVerified(true);
 
             keycloakAdminClient.realm(keycloakPropertiesClient.realm())
                     .users()

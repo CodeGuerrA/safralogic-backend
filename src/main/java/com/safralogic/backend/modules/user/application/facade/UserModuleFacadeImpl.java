@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.user.application.orchestrator.DeactivateUserOrchestrator;
 import com.safralogic.backend.modules.user.application.orchestrator.ReactivateUserOrchestrator;
 import com.safralogic.backend.modules.user.application.orchestrator.SaveUserOrchestrator;
-import com.safralogic.backend.modules.user.application.orchestrator.UpdateUserOrchestrator;
 import com.safralogic.backend.modules.user.application.service.user.*;
 import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
 import com.safralogic.backend.modules.user.domain.entity.User;
@@ -33,7 +32,6 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
     private final SaveUserOrchestrator saveUserOrchestrator;
     private final DeactivateUserOrchestrator deactivateUserOrchestrator;
     private final ReactivateUserOrchestrator reactivateUserOrchestrator;
-    private final UpdateUserOrchestrator updateUserOrchestrator;
     private final UserPermanentPasswordService userPermanentPasswordService;
     private final UserRoleAssignmentService userRoleAssignmentService;
     private final UserRoleRemoverService userRoleRemoverService;
@@ -71,13 +69,6 @@ public class UserModuleFacadeImpl implements UserModuleFacade {
 
         // 2. Delega a orquestração da deleção (Keycloak + Banco)
         deactivateUserOrchestrator.execute(user);
-    }
-
-    @Override
-    public User updateUserEmail(String userId, String email) {
-        log.info("Facade: Solicitação de atualização de email recebida para userId={}", userId);
-
-        return updateUserOrchestrator.execute(userId, email);
     }
 
     /**

@@ -38,6 +38,18 @@ public class UserBusinessException extends BusinessException {
     }
 
     /**
+     * Código estável de máquina só para os erros que o cliente precisa distinguir de outros 400
+     * (a tela troca a mensagem do campo conforme o código); os demais seguem sem o campo.
+     */
+    @Override
+    public String getPublicCode() {
+        return switch (userErrorCode) {
+            case EMAIL_CHANGE_WRONG_PASSWORD, EMAIL_CHANGE_TOKEN_INVALID -> userErrorCode.name();
+            default -> null;
+        };
+    }
+
+    /**
      * Construtor para erros de negócio com identificador (ex: email, username).
      *
      * @param errorCode  Código de erro do enum

@@ -6,5 +6,6 @@ package com.safralogic.backend.modules.user.domain.port.notification;
  */
 public interface NotificationPort extends
         WelcomeNotificationPort,
-        RecoveryCodeNotificationPort {
+        RecoveryCodeNotificationPort,
+        EmailChangeNotificationPort {
 }

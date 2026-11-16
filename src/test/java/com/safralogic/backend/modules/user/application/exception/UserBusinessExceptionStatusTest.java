@@ -27,4 +27,19 @@ class UserBusinessExceptionStatusTest {
         assertThat(new UserBusinessException(UserErrorCode.EMAIL_UNCHANGED, "igual", null).getHttpStatus())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
     }
+
+    @Test
+    void emailChangeErrors_areClientErrors_withAStableCodeForTheScreen() {
+        UserBusinessException wrongPassword = new UserBusinessException(
+                UserErrorCode.EMAIL_CHANGE_WRONG_PASSWORD, "senha", null);
+        UserBusinessException badLink = new UserBusinessException(
+                UserErrorCode.EMAIL_CHANGE_TOKEN_INVALID, "link", null);
+
+        // 400, não 401: o 401 faria o portal achar que a sessão acabou
+        assertThat(wrongPassword.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(badLink.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(wrongPassword.getPublicCode()).isEqualTo("EMAIL_CHANGE_WRONG_PASSWORD");
+        assertThat(badLink.getPublicCode()).isEqualTo("EMAIL_CHANGE_TOKEN_INVALID");
+        assertThat(new UserBusinessException(UserErrorCode.EMAIL_UNCHANGED, "x", null).getPublicCode()).isNull();
+    }
 }
