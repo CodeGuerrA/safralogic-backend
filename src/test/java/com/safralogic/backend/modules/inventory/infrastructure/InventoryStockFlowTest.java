@@ -108,6 +108,7 @@ class InventoryStockFlowTest {
         cleaner.update("DELETE FROM operation_inputs");
         cleaner.update("DELETE FROM stock_movements");
         cleaner.update("DELETE FROM inventory_items");
+        when(accessGuard.activeFarmIds(anyString())).thenReturn(List.of(FARM));
         when(accessGuard.requireOwnedOperationForUpdate(anyLong(), anyString())).thenAnswer(inv -> ownedOperation(
                 inv.getArgument(0), OperationStatus.PENDING));
         when(accessGuard.requireOwnedOperation(anyLong(), anyString())).thenAnswer(inv -> ownedOperation(
@@ -419,6 +420,18 @@ class InventoryStockFlowTest {
 
         assertThatThrownBy(() -> jdbc.update("UPDATE inventory_items SET balance = -1 WHERE id = ?", item.getId()))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void anItemOfAnInactiveFarm_isNotListed() {
+        newItem("Ureia", "10", "3");
+        // a fazenda 2 deixou de ser ativa: o guarda só devolve as ativas
+        when(accessGuard.activeFarmIds(ANA)).thenReturn(List.of(99L));
+
+        Page<InventoryItem> page = listItemsService.execute(ANA, new ItemSearch(null, null, false),
+                PageRequest.of(0, 20, Sort.by("name")));
+
+        assertThat(page.getTotalElements()).isZero();
     }
 
 }

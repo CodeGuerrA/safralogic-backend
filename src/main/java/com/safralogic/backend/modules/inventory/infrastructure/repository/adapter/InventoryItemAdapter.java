@@ -78,6 +78,10 @@ public class InventoryItemAdapter implements InventoryItemFindPort, InventoryIte
             if (search.farmId() != null) {
                 predicates.add(cb.equal(root.get("farmId"), search.farmId()));
             }
+            if (search.farmIds() != null) {
+                // lista vazia: IN () não é válido em todo banco, e "nenhuma fazenda" não casa com nada
+                predicates.add(search.farmIds().isEmpty() ? cb.disjunction() : root.get("farmId").in(search.farmIds()));
+            }
             if (search.name() != null && !search.name().isBlank()) {
                 predicates.add(cb.like(cb.lower(root.get("name")), "%" + escapeLike(search.name().trim().toLowerCase()) + "%", '\\'));
             }

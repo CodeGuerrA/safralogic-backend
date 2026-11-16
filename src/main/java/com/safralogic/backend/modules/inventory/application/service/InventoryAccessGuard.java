@@ -25,6 +25,12 @@ public class InventoryAccessGuard {
         farmModuleFacade.findFarmById(farmId, userId);
     }
 
+    /** Ids das fazendas ativas do usuário: fazenda inativada some do estoque junto com o depósito dela. */
+    public java.util.List<Long> activeFarmIds(String userId) {
+        return farmModuleFacade.listFarms(null, userId, org.springframework.data.domain.Pageable.unpaged())
+                .map(farm -> farm.getId()).getContent();
+    }
+
     /** A operação do usuário, com a fazenda dela (o depósito de onde o insumo sai). */
     public OwnedOperation requireOwnedOperation(Long operationId, String userId) {
         Operation operation = operationModuleFacade.findOperationById(operationId, userId);

@@ -19,9 +19,14 @@ public class ListInventoryItemsService {
     private final InventoryItemListPort listPort;
 
     public Page<InventoryItem> execute(String userId, ItemSearch search, Pageable pageable) {
+        ItemSearch effective = search;
         if (search.farmId() != null) {
             accessGuard.requireOwnedFarm(search.farmId(), userId);
+        } else {
+            // Sem fazenda escolhida, só as ativas: insumo de fazenda inativa não aparece (nem soma na lista).
+            effective = new ItemSearch(null, search.name(), search.belowMinimumOnly(),
+                    accessGuard.activeFarmIds(userId));
         }
-        return SpringPages.toPage(listPort.search(userId, search, SpringPages.toQuery(pageable)), pageable);
+        return SpringPages.toPage(listPort.search(userId, effective, SpringPages.toQuery(pageable)), pageable);
     }
 }
