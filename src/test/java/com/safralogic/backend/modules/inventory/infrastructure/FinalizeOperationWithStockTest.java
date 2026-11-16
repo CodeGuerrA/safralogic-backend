@@ -93,6 +93,8 @@ class FinalizeOperationWithStockTest {
         hierarchy = SyncTestSupport.persistHierarchy(em, tm, ANA);
     }
 
+    private static final String NOTES = "Aplicado no talhão inteiro.";
+
     private Operation pendingOperation() {
         return persistence.save(Operation.builder().fieldId(hierarchy.fieldId()).type(OperationType.FERTILIZING)
                 .date(LocalDate.of(2026, 3, 21)).time(LocalTime.NOON).area(BigDecimal.ONE).createdBy(ANA).build());
@@ -114,9 +116,22 @@ class FinalizeOperationWithStockTest {
         inputPort.save(OperationInput.builder().operationId(operation.getId()).itemId(urea.getId())
                 .quantity(new BigDecimal("30")).build());
 
-        finalizeService.execute(operation.getId(), ANA);
+        finalizeService.execute(operation.getId(), ANA, NOTES);
 
         assertThat(statusOf(operation.getId())).isEqualTo(OperationStatus.COMPLETED);
+        assertThat(findItemService.execute(urea.getId(), ANA).getBalance()).isEqualByComparingTo("70");
+    }
+
+    @Test
+    void retryingTheSameFinalization_doesNotTakeTheStockDownTwice() {
+        Operation operation = pendingOperation();
+        InventoryItem urea = item("Ureia", "100");
+        inputPort.save(OperationInput.builder().operationId(operation.getId()).itemId(urea.getId())
+                .quantity(new BigDecimal("30")).build());
+
+        finalizeService.execute(operation.getId(), ANA, NOTES);
+        finalizeService.execute(operation.getId(), ANA, NOTES);
+
         assertThat(findItemService.execute(urea.getId(), ANA).getBalance()).isEqualByComparingTo("70");
     }
 
@@ -127,7 +142,7 @@ class FinalizeOperationWithStockTest {
         inputPort.save(OperationInput.builder().operationId(operation.getId()).itemId(urea.getId())
                 .quantity(new BigDecimal("30")).build());
 
-        assertThatThrownBy(() -> finalizeService.execute(operation.getId(), ANA)).isInstanceOfSatisfying(
+        assertThatThrownBy(() -> finalizeService.execute(operation.getId(), ANA, NOTES)).isInstanceOfSatisfying(
                 InventoryBusinessException.class,
                 e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
 
@@ -139,7 +154,7 @@ class FinalizeOperationWithStockTest {
     void anOperationWithoutInputs_finalizesAsBefore() {
         Operation operation = pendingOperation();
 
-        finalizeService.execute(operation.getId(), ANA);
+        finalizeService.execute(operation.getId(), ANA, NOTES);
 
         assertThat(statusOf(operation.getId())).isEqualTo(OperationStatus.COMPLETED);
     }
@@ -150,7 +165,7 @@ class FinalizeOperationWithStockTest {
         InventoryItem urea = item("Ureia", "100");
         inputPort.save(OperationInput.builder().operationId(operation.getId()).itemId(urea.getId())
                 .quantity(new BigDecimal("30")).build());
-        finalizeService.execute(operation.getId(), ANA);
+        finalizeService.execute(operation.getId(), ANA, NOTES);
 
         reopenService.execute(operation.getId(), ANA);
 

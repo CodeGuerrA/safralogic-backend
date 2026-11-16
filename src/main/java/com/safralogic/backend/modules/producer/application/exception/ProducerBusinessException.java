@@ -30,7 +30,7 @@ public class ProducerBusinessException extends BusinessException {
      */
     private static HttpStatus resolveStatus(ProducerErrorCode errorCode) {
         return switch (errorCode) {
-            case EMAIL_ALREADY_EXISTS, DOCUMENT_ALREADY_EXISTS -> HttpStatus.CONFLICT;
+            case EMAIL_ALREADY_EXISTS, DOCUMENT_ALREADY_EXISTS, PRODUCER_HAS_ACTIVE_CYCLE -> HttpStatus.CONFLICT;
 
             case EMAIL_UNCHANGED -> HttpStatus.BAD_REQUEST;
 

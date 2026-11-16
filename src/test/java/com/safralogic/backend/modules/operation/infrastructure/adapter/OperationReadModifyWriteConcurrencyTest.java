@@ -82,13 +82,13 @@ class OperationReadModifyWriteConcurrencyTest {
             try {
                 updateService.execute(new UpdateOperationDomainRequest(pending.getId(), ana.fieldId(), null,
                         OperationType.PLANTING, LocalDate.of(2026, 3, 22), LocalTime.NOON, BigDecimal.ONE,
-                        null, null, null, null, null, null, null, null, "ana", null));
+                        null, null, null, null, null, null, null, null, "ana", null, false));
             } catch (RuntimeException refusedBecauseAlreadyCompleted) {
                 // esperado quando a finalização chega primeiro: a regra da entidade recusa a edição
             }
         });
         Thread.sleep(100); // a edição já leu a operação e está na busca do talhão
-        finalizeService.execute(pending.getId(), "ana");
+        finalizeService.execute(pending.getId(), "ana", "Plantio concluído");
         edit.get();
 
         assertThat(query.findById(pending.getId()).orElseThrow().getStatus()).isEqualTo(OperationStatus.COMPLETED);

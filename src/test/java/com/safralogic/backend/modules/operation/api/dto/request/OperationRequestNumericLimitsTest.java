@@ -68,7 +68,7 @@ class OperationRequestNumericLimitsTest {
                 null, null, cost);
         UpdateOperationRequest update = new UpdateOperationRequest(1L, 1L, OperationType.SPRAYING, null,
                 LocalDate.now(), LocalTime.NOON, BigDecimal.ONE, null, null, null, null, null, null, null, null,
-                null, cost);
+                null, new CostValue(cost));
         Set<String> createMessages = validator.validate(create).stream().map(ConstraintViolation::getMessage)
                 .collect(Collectors.toSet());
         Set<String> updateMessages = validator.validate(update).stream().map(ConstraintViolation::getMessage)

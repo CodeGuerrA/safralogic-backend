@@ -11,12 +11,15 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * Contrato HTTP da avaliação climática.
  *
- * {@code safe} só é verdadeiro quando houve previsão de fato — a tela não deve
- * inferir segurança a partir de uma lista de riscos vazia.
+ * {@code safe} só é verdadeiro quando houve previsão de fato e uma regra foi aplicada — a tela não deve
+ * inferir segurança a partir de uma lista de riscos vazia. {@code rulesApplied} é aditivo: cliente antigo
+ * que o ignora continua lendo os mesmos campos.
  */
 public record OperationWeatherResponse(
         @Schema(description = "AVAILABLE, NO_FORECAST ou UNAVAILABLE") ForecastAvailability availability,
-        @Schema(description = "Verdadeiro apenas com previsão disponível e nenhum risco") boolean safe,
+        @Schema(description = "Verdadeiro apenas com previsão disponível, regra aplicada e nenhum risco") boolean safe,
+        @Schema(description = "Falso quando o tipo de operação não tem regra climática (adubação, calagem, outro) ou não houve avaliação; "
+                + "nesse caso risks vazio não significa condições favoráveis") boolean rulesApplied,
         @Schema(description = "Motivo, quando não há previsão") String reason,
         List<RiskItem> risks,
         ForecastSummary forecast) {
@@ -39,6 +42,7 @@ public record OperationWeatherResponse(
         return new OperationWeatherResponse(
                 assessment.availability(),
                 assessment.isSafe(),
+                assessment.rulesApplied(),
                 assessment.reason(),
                 assessment.risks().stream().map(OperationWeatherResponse::toItem).toList(),
                 toSummary(assessment));

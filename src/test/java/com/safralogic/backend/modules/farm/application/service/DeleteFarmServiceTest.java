@@ -1,6 +1,8 @@
 package com.safralogic.backend.modules.farm.application.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -15,7 +17,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.farm.application.event.FarmDeletedEvent;
+import com.safralogic.backend.modules.farm.application.exception.FarmBusinessException;
+import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import org.springframework.http.HttpStatus;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
@@ -37,6 +43,9 @@ class DeleteFarmServiceTest {
 
     @Mock
     private ProducerModuleFacade producerModuleFacade;
+
+    @Mock
+    private CycleFindPort cycleFindPort;
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
@@ -75,5 +84,30 @@ class DeleteFarmServiceTest {
         // Act & Assert
         assertThrows(FarmNotFoundException.class, () -> deleteFarmService.execute(99L, "user-test"));
         verify(savePort, never()).save(any(Farm.class));
+    }
+
+    @Test
+    void execute_fieldWithActiveCycle_lancaConflito() {
+        Farm farm = FarmFixture.validFarmWithId();
+        when(findPort.findById(1L, "user-test")).thenReturn(Optional.of(farm));
+        when(cycleFindPort.existsActiveByFarmId(1L)).thenReturn(true);
+
+        FarmBusinessException thrown = assertThrows(FarmBusinessException.class,
+                () -> deleteFarmService.execute(1L, "user-test"));
+
+        assertEquals(FarmErrorCode.FARM_HAS_ACTIVE_CYCLE, thrown.getFarmErrorCode());
+        assertEquals(HttpStatus.CONFLICT, thrown.getHttpStatus());
+        assertTrue(farm.isActive());
+        verify(savePort, never()).save(any(Farm.class));
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void execute_farmOfAnotherAccountWithActiveCycle_lancaNaoEncontrado() {
+        when(findPort.findById(1L, "user-test")).thenReturn(Optional.empty());
+
+        assertThrows(FarmNotFoundException.class, () -> deleteFarmService.execute(1L, "user-test"));
+
+        verify(cycleFindPort, never()).existsActiveByFarmId(any());
     }
 }

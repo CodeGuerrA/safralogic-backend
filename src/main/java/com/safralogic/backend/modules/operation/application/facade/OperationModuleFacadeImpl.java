@@ -73,8 +73,8 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     }
 
     @Override
-    public Operation finalizeOperation(Long id, String userId) {
-        return finalizeService.execute(id, userId);
+    public Operation finalizeOperation(Long id, String userId, String completionNotes) {
+        return finalizeService.execute(id, userId, completionNotes);
     }
 
     @Override

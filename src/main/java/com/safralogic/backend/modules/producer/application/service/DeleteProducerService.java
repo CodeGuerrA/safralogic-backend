@@ -4,7 +4,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.producer.application.event.ProducerDeletedEvent;
+import com.safralogic.backend.modules.producer.application.exception.ProducerBusinessException;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
@@ -24,6 +26,7 @@ public class DeleteProducerService {
 
     private final ProducerFindPort findPort;
     private final ProducerSavePort savePort;
+    private final CycleFindPort cycleFindPort;
     private final ApplicationEventPublisher eventPublisher;
 
     /**
@@ -43,6 +46,13 @@ public class DeleteProducerService {
         Producer producer = findPort.findById(id, userId)
                 .orElseThrow(() -> new ProducerNotFoundException(ProducerErrorCode.PRODUCER_NOT_FOUND,
                         "Produtor não encontrado", id));
+
+        // Depois da posse (quem não é dono recebe 404, nunca 409) e antes de desativar.
+        if (cycleFindPort.existsActiveByProducerId(id)) {
+            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_HAS_ACTIVE_CYCLE,
+                    "Produtor com talhão em safra em andamento não pode ser excluído", String.valueOf(id));
+        }
+
         producer.deactivate();
         savePort.save(producer);
 
