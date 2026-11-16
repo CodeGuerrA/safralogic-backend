@@ -49,6 +49,11 @@ public class OperationModuleFacadeImpl implements OperationModuleFacade {
     }
 
     @Override
+    public Operation findOperationByIdForUpdate(Long id, String userId) {
+        return findService.executeForUpdate(id, userId);
+    }
+
+    @Override
     public Page<Operation> listOperationsByField(Long fieldId, String userId, Pageable pageable) {
         if (fieldId != null) {
             guard.requireOwnedField(fieldId, userId);

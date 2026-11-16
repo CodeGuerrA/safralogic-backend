@@ -12,6 +12,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+
+import com.safralogic.backend.modules.operation.application.event.OperationReopenedEvent;
 
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -30,6 +33,9 @@ class ReopenOperationServiceTest {
     @Mock
     private OperationUpdatePort updatePort;
 
+    @Mock
+    private ApplicationEventPublisher events;
+
     @InjectMocks
     private ReopenOperationService service;
 
@@ -43,6 +49,7 @@ class ReopenOperationServiceTest {
 
         assertThat(reaberta.getStatus()).isEqualTo(OperationStatus.PENDING);
         verify(updatePort).update(operation);
+        verify(events).publishEvent(new OperationReopenedEvent(1L, DONO));
     }
 
     @Test
@@ -56,5 +63,6 @@ class ReopenOperationServiceTest {
                     assertThat(e.getOperationId()).isEqualTo(1L);
                 });
         verify(updatePort, never()).update(any());
+        verify(events, never()).publishEvent(any(Object.class));
     }
 }

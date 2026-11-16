@@ -1,8 +1,10 @@
 package com.safralogic.backend.modules.operation.application.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.operation.application.event.OperationReopenedEvent;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
 
@@ -21,6 +23,7 @@ public class ReopenOperationService {
 
     private final FindOperationService findOperationService;
     private final OperationUpdatePort updatePort;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public Operation execute(Long id, String userId) {
@@ -28,6 +31,7 @@ public class ReopenOperationService {
         Operation operation = findOperationService.executeForUpdate(id, userId);
         operation.reopen();
         Operation saved = updatePort.update(operation);
+        events.publishEvent(new OperationReopenedEvent(saved.getId(), userId));
         log.info("Operação reaberta: id={}", saved.getId());
         return saved;
     }
