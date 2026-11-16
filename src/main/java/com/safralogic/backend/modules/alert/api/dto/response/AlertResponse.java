@@ -17,6 +17,7 @@ public record AlertResponse(
         String fieldName,
         Long operationId,
         LocalDate referenceDate,
+        Integer daysLate,
         boolean read,
         boolean resolved,
         LocalDateTime readAt,

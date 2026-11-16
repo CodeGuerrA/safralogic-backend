@@ -51,12 +51,37 @@ public class Alert {
     private LocalDateTime resolvedAt;
     private LocalDateTime createdAt;
 
+    /** Dias de atraso a partir do dia de hoje; os dias NÃO ficam na mensagem, que é do dia da criação. */
+    private static final int DAYS_LATE_FOR_HIGH = 7;
+
     public static Alert overdueOperation(OperationRef op, LocalDate today) {
-        long daysLate = ChronoUnit.DAYS.between(op.date(), today);
-        String message = "A operação de %s no talhão %s estava marcada para %s e ainda não foi finalizada (%s)."
-                .formatted(op.type().getDescription().toLowerCase(Locale.forLanguageTag("pt-BR")), op.fieldName(), op.date().format(BR_DATE), lateText(daysLate));
-        return fromOperation(op, AlertType.OVERDUE_OPERATION, daysLate >= 7 ? AlertSeverity.HIGH : AlertSeverity.MEDIUM,
-                message, "OVERDUE_OPERATION:" + op.operationId());
+        String message = "A operação de %s no talhão %s estava marcada para %s e ainda não foi finalizada."
+                .formatted(op.type().getDescription().toLowerCase(Locale.forLanguageTag("pt-BR")), op.fieldName(),
+                        op.date().format(BR_DATE));
+        Alert alert = fromOperation(op, AlertType.OVERDUE_OPERATION, AlertSeverity.MEDIUM, message,
+                // A data entra na chave: reagendada e atrasada de novo é outro fato, e avisa de novo.
+                "OVERDUE_OPERATION:" + op.operationId() + ":" + op.date());
+        return alert.toBuilder().severity(alert.severityAt(today)).build();
+    }
+
+    /** Dias de atraso em {@code today}, só para operação atrasada; nulo nos outros tipos. */
+    public Integer daysLateAt(LocalDate today) {
+        if (type != AlertType.OVERDUE_OPERATION || referenceDate == null) {
+            return null;
+        }
+        return (int) Math.max(0, ChronoUnit.DAYS.between(referenceDate, today));
+    }
+
+    /**
+     * A gravidade em {@code today}: o atraso agrava com os dias, então é calculada na leitura e não fica
+     * congelada no valor do dia em que o alerta nasceu. Nos outros tipos vale a gravidade gravada.
+     */
+    public AlertSeverity severityAt(LocalDate today) {
+        Integer late = daysLateAt(today);
+        if (late == null) {
+            return severity;
+        }
+        return late >= DAYS_LATE_FOR_HIGH ? AlertSeverity.HIGH : AlertSeverity.MEDIUM;
     }
 
     public static Alert weatherRisk(OperationRef op, WeatherFinding finding) {
@@ -68,7 +93,7 @@ public class Alert {
     }
 
     public static Alert soilReportExpired(SoilReportRef report, int maxAgeMonths) {
-        String message = "O laudo de solo mais recente do talhão %s é de %s, com mais de %d meses. Programe uma nova coleta."
+        String message = "O laudo de solo mais recente do talhão %s foi enviado em %s, há mais de %d meses. Programe uma nova coleta."
                 .formatted(report.fieldName(), report.reportDate().format(BR_DATE), maxAgeMonths);
         // A data do laudo entra na chave: laudo novo e depois vencido de novo é outro fato.
         return Alert.builder()
@@ -100,10 +125,6 @@ public class Alert {
                 .referenceDate(op.date())
                 .dedupeKey(dedupeKey)
                 .build();
-    }
-
-    private static String lateText(long days) {
-        return days == 1 ? "1 dia de atraso" : days + " dias de atraso";
     }
 
     public boolean isOpen() {
