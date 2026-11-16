@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.cycle.application.service.CompleteCycleService;
 import com.safralogic.backend.modules.cycle.application.service.CreateCycleService;
+import com.safralogic.backend.modules.cycle.application.service.CycleResultService;
 import com.safralogic.backend.modules.cycle.application.service.CycleAccessGuard;
 import com.safralogic.backend.modules.cycle.application.service.ListCyclesService;
 import com.safralogic.backend.modules.cycle.application.service.OwnedCycle;
@@ -41,6 +42,7 @@ class CycleModuleFacadeAccessTest {
     @Mock private CompleteCycleService completeCycleService;
     @Mock private ListCyclesService listCyclesService;
     @Mock private RecordHarvestService recordHarvestService;
+    @Mock private CycleResultService cycleResultService;
 
     @InjectMocks private CycleModuleFacadeImpl facade;
 
@@ -109,5 +111,15 @@ class CycleModuleFacadeAccessTest {
         InOrder order = inOrder(guard, recordHarvestService);
         order.verify(guard).requireOwnedWithField(5L, "dono");
         order.verify(recordHarvestService).execute(owned, request);
+    }
+
+    @Test
+    void results_ofAnotherUser_readNothing() {
+        when(guard.requireOwnedWithField(5L, "outro")).thenThrow(notTheOwner());
+        when(guard.requireOwnedField(7L, "outro")).thenThrow(notTheOwner());
+
+        assertThatThrownBy(() -> facade.findResult(5L, "outro")).isInstanceOf(FarmNotFoundException.class);
+        assertThatThrownBy(() -> facade.listResultsByField(7L, "outro")).isInstanceOf(FarmNotFoundException.class);
+        verifyNoInteractions(cycleResultService);
     }
 }

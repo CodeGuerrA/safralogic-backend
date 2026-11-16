@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.safralogic.backend.modules.cycle.domain.service.GenerateCycleName;
+import com.safralogic.backend.modules.cycle.domain.service.SeasonEconomics;
 
 /**
  * Registra os serviços de domínio do módulo. O domínio é Java puro, sem anotação do Spring; quem monta
@@ -15,5 +16,10 @@ public class CycleDomainConfig {
     @Bean
     public GenerateCycleName generateCycleName() {
         return new GenerateCycleName();
+    }
+
+    @Bean
+    public SeasonEconomics seasonEconomics() {
+        return new SeasonEconomics();
     }
 }

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import com.safralogic.backend.modules.cycle.api.dto.request.CreateCycleRequest;
 import com.safralogic.backend.modules.cycle.api.dto.request.RecordHarvestRequest;
 import com.safralogic.backend.modules.cycle.api.dto.response.CycleResponse;
+import com.safralogic.backend.modules.cycle.api.dto.response.CycleResultResponse;
 import com.safralogic.backend.modules.cycle.api.mapper.CycleApiMapper;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
@@ -133,5 +134,30 @@ public class CycleController {
                 List<CycleResponse> response = cycles.stream().map(cycleApiMapper::toResponse).toList();
 
                 return ResponseEntity.ok(response);
+        }
+
+        @GetMapping("/cycles/{cycleId}/result")
+        @Operation(summary = "Resultado da safra", description = "Custo total e por hectare, produtividade, custo por saca, receita bruta, lucro operacional, lucratividade e ponto de equilíbrio (Embrapa Soja, Circular Técnica 102). Cada número fica ausente quando falta o dado dele; operationsWithoutCost diz quantas operações estão sem custo.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Resultado calculado", content = @Content(schema = @Schema(implementation = CycleResultResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Ciclo não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<CycleResultResponse> findCycleResult(
+                        @Parameter(description = "ID do ciclo", example = "1", required = true) @PathVariable Long cycleId,
+                        @AuthenticationPrincipal Jwt jwt) {
+                return ResponseEntity.ok(cycleApiMapper.toResultResponse(cycleModuleFacade.findResult(cycleId, jwt.getSubject())));
+        }
+
+        @GetMapping("/fields/{fieldId}/cycles/results")
+        @Operation(summary = "Comparativo entre safras", description = "O resultado de cada safra do talhão, da mais recente para a mais antiga. Sem paginação, como o histórico de ciclos: um talhão tem uma safra por estação.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Comparativo calculado"),
+                        @ApiResponse(responseCode = "404", description = "Talhão não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<List<CycleResultResponse>> listCycleResultsByField(
+                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long fieldId,
+                        @AuthenticationPrincipal Jwt jwt) {
+                return ResponseEntity.ok(cycleModuleFacade.listResultsByField(fieldId, jwt.getSubject()).stream()
+                                .map(cycleApiMapper::toResultResponse).toList());
         }
 }

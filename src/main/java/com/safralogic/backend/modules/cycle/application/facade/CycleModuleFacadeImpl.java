@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.cycle.application.service.CompleteCycleService;
 import com.safralogic.backend.modules.cycle.application.service.CreateCycleService;
 import com.safralogic.backend.modules.cycle.application.service.CycleAccessGuard;
+import com.safralogic.backend.modules.cycle.application.service.CycleResultService;
+import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
 import com.safralogic.backend.modules.cycle.application.service.ListCyclesService;
 import com.safralogic.backend.modules.cycle.application.service.RecordHarvestService;
 import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
@@ -26,6 +28,7 @@ public class CycleModuleFacadeImpl implements CycleModuleFacade {
     private final CompleteCycleService completeCycleService;
     private final ListCyclesService listCyclesService;
     private final RecordHarvestService recordHarvestService;
+    private final CycleResultService cycleResultService;
     private final CycleAccessGuard guard;
 
     @Override
@@ -60,5 +63,15 @@ public class CycleModuleFacadeImpl implements CycleModuleFacade {
         var owned = guard.requireOwnedWithField(request.cycleId(), userId);
         log.info("Facade: lançando colheita. cycleId={}", request.cycleId());
         return recordHarvestService.execute(owned, request);
+    }
+
+    @Override
+    public CycleSeasonResult findResult(Long cycleId, String userId) {
+        return cycleResultService.resultOf(guard.requireOwnedWithField(cycleId, userId));
+    }
+
+    @Override
+    public List<CycleSeasonResult> listResultsByField(Long fieldId, String userId) {
+        return cycleResultService.resultsOf(guard.requireOwnedField(fieldId, userId));
     }
 }
