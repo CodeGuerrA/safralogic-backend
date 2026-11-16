@@ -144,6 +144,7 @@ services:
       # Stack local: o perfil dev libera o http do WEB_BASE_URL acima (fora dele, só https).
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       TRUSTED_PROXIES:
+      SUPPORT_EMAIL:
       SMTP_HOST:
       SMTP_PORT:
       KEYCLOAK_CLIENT_ID:

@@ -15,10 +15,13 @@ import org.thymeleaf.templatemode.TemplateMode;
 
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.fixture.UserFixture;
+import com.safralogic.backend.modules.user.infrastructure.external.email.config.SupportProperties;
 import com.safralogic.backend.modules.user.infrastructure.external.email.config.WebLinksProperties;
+import com.safralogic.backend.modules.user.infrastructure.external.email.dto.EmailChangeCompletedContent;
 import com.safralogic.backend.modules.user.infrastructure.external.email.dto.EmailChangeConfirmationContent;
 import com.safralogic.backend.modules.user.infrastructure.external.email.dto.EmailChangeCurrentAddressContent;
 import com.safralogic.backend.modules.user.infrastructure.external.email.service.EmailStrategyExecutor;
+import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailChangeCompletedEmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailChangeConfirmationEmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailChangeCurrentAddressEmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.RecoveryCodeEmailStrategy;
@@ -34,10 +37,11 @@ class EmailChangeEmailsTest {
     private final EmailStrategyExecutor executor = mock(EmailStrategyExecutor.class);
     private final EmailTemplateProcessor templates = realTemplates();
     private final EmailChangeConfirmationEmailStrategy confirmation = new EmailChangeConfirmationEmailStrategy(templates);
+    private final EmailChangeCompletedEmailStrategy completed = new EmailChangeCompletedEmailStrategy(templates);
     private final EmailChangeCurrentAddressEmailStrategy currentAddress = new EmailChangeCurrentAddressEmailStrategy(templates);
     private final EmailNotificationAdapter adapter = new EmailNotificationAdapter(executor,
             mock(WelcomeEmailStrategy.class), mock(RecoveryCodeEmailStrategy.class), confirmation, currentAddress,
-            new WebLinksProperties("https://app.exemplo.com/"));
+            completed, new WebLinksProperties("https://app.exemplo.com/"), new SupportProperties("suporte@safralogic.exemplo"));
 
     private final User user = UserFixture.validUser();
 
@@ -87,5 +91,23 @@ class EmailChangeEmailsTest {
         // Cada endereço recebe só o seu link: o do endereço novo não vai neste e-mail
         assertThat(html).doesNotContain("tok-confirm");
         assertThat(currentAddress.getSubject()).contains("SafraLogic");
+    }
+
+    @Test
+    void completedNotice_goesToTheOldAddress_withTheSupportContact() {
+        adapter.sendEmailChangeCompleted("Maria", "velho@fazenda.com", "novo@fazenda.com");
+
+        ArgumentCaptor<EmailChangeCompletedContent> content = ArgumentCaptor.forClass(EmailChangeCompletedContent.class);
+        verify(executor).execute(eq("velho@fazenda.com"), eq(completed), content.capture());
+
+        String html = completed.buildContent(content.getValue());
+        assertThat(html).contains("novo@fazenda.com").contains("suporte@safralogic.exemplo").contains("Não foi você?");
+    }
+
+    @Test
+    void completedNotice_withoutAConfiguredSupportAddress_stillTellsWhomToCall() {
+        String html = completed.buildContent(new EmailChangeCompletedContent("Maria", "novo@fazenda.com", ""));
+
+        assertThat(html).contains("contato de suporte do SafraLogic").doesNotContain("suporte@");
     }
 }

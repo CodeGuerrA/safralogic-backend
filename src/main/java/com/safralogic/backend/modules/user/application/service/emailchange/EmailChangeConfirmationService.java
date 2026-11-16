@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.application.orchestrator.UpdateUserOrchestrator;
+import com.safralogic.backend.modules.user.application.service.user.UserFinderService;
 import com.safralogic.backend.modules.user.domain.dto.EmailChangeConfirmationResult;
 import com.safralogic.backend.modules.user.domain.dto.EmailChangeProgress;
 import com.safralogic.backend.modules.user.domain.dto.EmailChangeProgress.Outcome;
@@ -16,6 +17,7 @@ import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.port.emailchange.EmailChangePort;
 import com.safralogic.backend.modules.user.domain.port.identity.IdentityProviderPort;
+import com.safralogic.backend.modules.user.domain.port.notification.EmailChangeNotificationPort;
 import com.safralogic.backend.modules.user.domain.service.EmailChangeToken;
 import com.safralogic.backend.shared.exception.BusinessException;
 
@@ -36,6 +38,8 @@ public class EmailChangeConfirmationService {
     private final EmailChangePort emailChangePort;
     private final UpdateUserOrchestrator updateUserOrchestrator;
     private final IdentityProviderPort identityProviderPort;
+    private final UserFinderService userFinder;
+    private final EmailChangeNotificationPort notificationPort;
     private final Clock clock;
 
     public EmailChangeConfirmationResult confirm(String token) {
@@ -52,7 +56,9 @@ public class EmailChangeConfirmationService {
             return EmailChangeConfirmationResult.waitingOtherAddress();
         }
 
+        User before = userFinder.findById(pending.userId());
         User updated = changeEmail(progress);
+        notifyOldAddress(before, updated);
         boolean sessionsEnded = endSessions(updated.getKeycloakId());
         log.info("Troca de e-mail confirmada nos dois endereços: userId={}, sessionsEnded={}", pending.userId(),
                 sessionsEnded);
@@ -81,6 +87,18 @@ public class EmailChangeConfirmationService {
 
     private static boolean isTechnicalFailure(RuntimeException failure) {
         return !(failure instanceof BusinessException business && business.getHttpStatus().is4xxClientError());
+    }
+
+    /**
+     * Quem não pediu a troca ainda recebe aviso no endereço que acabou de perder: é por ele que fica sabendo e
+     * procura o suporte. O envio é assíncrono e falha sem derrubar a troca, que já valeu.
+     */
+    private void notifyOldAddress(User before, User updated) {
+        try {
+            notificationPort.sendEmailChangeCompleted(before.getUsername(), before.getEmail(), updated.getEmail());
+        } catch (RuntimeException e) {
+            log.error("Falhou ao avisar o endereço antigo da troca concluída, erro={}", e.getClass().getSimpleName());
+        }
     }
 
     /** Falhar aqui não desfaz a troca, que já valeu: a resposta avisa, e a pessoa sai nos outros aparelhos. */

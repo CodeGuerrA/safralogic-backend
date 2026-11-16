@@ -15,4 +15,7 @@ public interface EmailChangeNotificationPort {
      */
     void sendEmailChangeCurrentAddressConfirmation(User user, String newEmail, String confirmToken,
             String cancelToken, Duration validity);
+
+    /** Aviso ao endereço ANTIGO de que a troca foi concluída, com o contato do suporte para quem não a pediu. */
+    void sendEmailChangeCompleted(String username, String oldEmail, String newEmail);
 }

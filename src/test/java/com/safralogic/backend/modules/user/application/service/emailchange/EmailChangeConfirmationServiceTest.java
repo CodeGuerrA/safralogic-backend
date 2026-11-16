@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -28,10 +29,12 @@ import com.safralogic.backend.modules.user.domain.dto.EmailChangeProgress;
 import com.safralogic.backend.modules.user.domain.dto.EmailChangeProgress.Outcome;
 import com.safralogic.backend.modules.user.domain.dto.EmailChangeSide;
 import com.safralogic.backend.modules.user.domain.dto.PendingEmailChange;
+import com.safralogic.backend.modules.user.application.service.user.UserFinderService;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.port.emailchange.EmailChangePort;
 import com.safralogic.backend.modules.user.domain.port.identity.IdentityProviderPort;
+import com.safralogic.backend.modules.user.domain.port.notification.EmailChangeNotificationPort;
 import com.safralogic.backend.modules.user.domain.service.EmailChangeToken;
 
 /** OWASP, conta sem MFA: a troca só acontece quando os DOIS endereços confirmam, em qualquer ordem. */
@@ -44,8 +47,16 @@ class EmailChangeConfirmationServiceTest {
     private final EmailChangePort port = mock(EmailChangePort.class);
     private final UpdateUserOrchestrator orchestrator = mock(UpdateUserOrchestrator.class);
     private final IdentityProviderPort identity = mock(IdentityProviderPort.class);
+    private final UserFinderService finder = mock(UserFinderService.class);
+    private final EmailChangeNotificationPort notifications = mock(EmailChangeNotificationPort.class);
     private final EmailChangeConfirmationService service = new EmailChangeConfirmationService(
-            port, orchestrator, identity, Clock.fixed(NOW, ZoneOffset.UTC));
+            port, orchestrator, identity, finder, notifications, Clock.fixed(NOW, ZoneOffset.UTC));
+
+    @BeforeEach
+    void knownUser() {
+        when(finder.findById("u1")).thenReturn(
+                User.builder().keycloakId("kc-1").username("Maria").email("velho@fazenda.com").build());
+    }
 
     private PendingEmailChange pending(Instant expiresAt, boolean newDone, boolean currentDone) {
         return new PendingEmailChange("u1", "novo@fazenda.com", "hn", "hc", "hx", expiresAt, newDone, currentDone);
@@ -165,5 +176,30 @@ class EmailChangeConfirmationServiceTest {
         doThrow(new IllegalStateException("keycloak")).when(identity).endAllSessions("kc-1");
         assertThat(service.confirm(TOKEN)).isEqualTo(EmailChangeConfirmationResult.completed(false));
         verify(orchestrator, times(2)).execute("u1", "novo@fazenda.com");
+    }
+
+    /* B2: o endereço antigo recebe o aviso de troca concluída, com o contato do suporte no corpo do e-mail. */
+    @Test
+    void completion_warnsTheOldAddress_andAFailureToWarnNeverUndoesTheChange() {
+        when(port.confirm(HASH)).thenReturn(progress(Outcome.COMPLETED, EmailChangeSide.NEW,
+                pending(NOW.plusSeconds(600), true, true)));
+        when(orchestrator.execute("u1", "novo@fazenda.com"))
+                .thenReturn(User.builder().keycloakId("kc-1").email("novo@fazenda.com").build());
+        when(identity.endAllSessions("kc-1")).thenReturn(true);
+
+        service.confirm(TOKEN);
+        verify(notifications).sendEmailChangeCompleted("Maria", "velho@fazenda.com", "novo@fazenda.com");
+
+        doThrow(new IllegalStateException("fila cheia")).when(notifications)
+                .sendEmailChangeCompleted("Maria", "velho@fazenda.com", "novo@fazenda.com");
+        assertThat(service.confirm(TOKEN).completed()).isTrue();
+    }
+
+    @Test
+    void waitingLink_doesNotWarnAnyone() {
+        when(port.confirm(HASH)).thenReturn(progress(Outcome.WAITING_OTHER, EmailChangeSide.NEW,
+                pending(NOW.plusSeconds(600), true, false)));
+        service.confirm(TOKEN);
+        verifyNoInteractions(notifications);
     }
 }
