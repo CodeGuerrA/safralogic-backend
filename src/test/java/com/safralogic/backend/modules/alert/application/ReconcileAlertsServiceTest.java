@@ -6,6 +6,7 @@ import static com.safralogic.backend.modules.alert.AlertFixture.soilReport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -47,6 +48,13 @@ class ReconcileAlertsServiceTest {
         ZoneId zone = ZoneId.of("America/Sao_Paulo");
         service = new ReconcileAlertsService(find, update, pending, soil, weather,
                 Clock.fixed(TODAY.atTime(9, 0).atZone(zone).toInstant(), zone));
+    }
+
+    /** Uma página só e, depois dela, a página vazia que encerra a rotina (keyset por id). */
+    private void openAlerts(Alert... alerts) {
+        List<Alert> all = List.of(alerts);
+        when(find.findOpenAfterId(eq(0L), anyInt())).thenReturn(all);
+        when(find.findOpenAfterId(eq(all.get(all.size() - 1).getId()), anyInt())).thenReturn(List.of());
     }
 
     private Alert withId(Alert alert, long id) {
@@ -96,6 +104,19 @@ class ReconcileAlertsServiceTest {
     }
 
     @Test
+    void onRead_overdueOperationMovedFromOnePastDateToAnother_resolvesTheOldOne() {
+        var before = operation(1, OperationType.SPRAYING, TODAY.minusDays(5));
+        var after = operation(1, OperationType.SPRAYING, TODAY.minusDays(2));
+        when(find.findOpenByUserId("ana")).thenReturn(List.of(withId(Alert.overdueOperation(before, TODAY), 100)));
+        when(pending.findPendingByIds(anyCollection())).thenReturn(List.of(after));
+
+        service.reconcileOnRead("ana");
+
+        // continua atrasada, mas o aviso era da data antiga: sai, e a rotina cria o da data nova
+        assertThat(resolvedIds()).containsExactly(100L);
+    }
+
+    @Test
     void onRead_weatherAlertWhenOperationMovedToAnotherDay_resolves_withoutCallingForecast() {
         var original = operation(2, OperationType.SPRAYING, TODAY.plusDays(2));
         var moved = operation(2, OperationType.SPRAYING, TODAY.plusDays(4));
@@ -125,8 +146,7 @@ class ReconcileAlertsServiceTest {
         var clearOp = operation(3, OperationType.PLANTING, TODAY.plusDays(1));
         var unknownOp = operation(4, OperationType.HARVESTING, TODAY.plusDays(1));
         var finding = new WeatherFinding(AlertSeverity.MEDIUM, "Chuva forte.");
-        when(find.findAllOpen()).thenReturn(List.of(
-                withId(Alert.weatherRisk(clearOp, finding), 1), withId(Alert.weatherRisk(unknownOp, finding), 2)));
+        openAlerts(withId(Alert.weatherRisk(clearOp, finding), 1), withId(Alert.weatherRisk(unknownOp, finding), 2));
         when(pending.findPendingByIds(anyCollection())).thenReturn(List.of(clearOp, unknownOp));
         when(weather.check(clearOp)).thenReturn(WeatherCheck.clear());
         when(weather.check(unknownOp)).thenReturn(WeatherCheck.notAssessed());
@@ -139,7 +159,7 @@ class ReconcileAlertsServiceTest {
     @Test
     void daily_newerSoilReport_resolvesTheExpiredAlert() {
         Alert alert = withId(Alert.soilReportExpired(soilReport(10, LocalDate.of(2024, 3, 10)), 24), 5);
-        when(find.findAllOpen()).thenReturn(List.of(alert));
+        openAlerts(alert);
         when(soil.findLatestReports()).thenReturn(List.of(soilReport(10, LocalDate.of(2026, 11, 1))));
 
         service.reconcileDaily();
@@ -148,9 +168,34 @@ class ReconcileAlertsServiceTest {
     }
 
     @Test
+    void daily_pagesThroughOpenAlerts_untilTheLastPageIsEmpty() {
+        var op1 = operation(1, OperationType.SPRAYING, TODAY.minusDays(3));
+        Alert first = withId(Alert.overdueOperation(op1, TODAY), 1);
+        when(find.findOpenAfterId(eq(0L), anyInt())).thenReturn(List.of(first));
+        when(find.findOpenAfterId(eq(1L), anyInt())).thenReturn(List.of());
+        when(pending.findPendingByIds(anyCollection())).thenReturn(List.of());
+
+        int resolved = service.reconcileDaily();
+
+        verify(find).findOpenAfterId(eq(1L), anyInt());
+        assertThat(resolved).isZero(); // o mock de resolveAll devolve 0; o que importa é a leitura em páginas
+        assertThat(resolvedIds()).containsExactly(1L);
+    }
+
+    @Test
+    void daily_aPageThatFails_doesNotStopTheNextOnes() {
+        var op = operation(1, OperationType.SPRAYING, TODAY.minusDays(3));
+        when(find.findOpenAfterId(eq(0L), anyInt())).thenReturn(List.of(withId(Alert.overdueOperation(op, TODAY), 1)));
+        when(find.findOpenAfterId(eq(1L), anyInt())).thenReturn(List.of());
+        when(pending.findPendingByIds(anyCollection())).thenThrow(new IllegalStateException("banco fora"));
+
+        assertThat(service.reconcileDaily()).isZero();
+    }
+
+    @Test
     void daily_sameSoilReport_keepsTheAlert() {
         Alert alert = withId(Alert.soilReportExpired(soilReport(10, LocalDate.of(2024, 3, 10)), 24), 5);
-        when(find.findAllOpen()).thenReturn(List.of(alert));
+        openAlerts(alert);
         when(soil.findLatestReports()).thenReturn(List.of(soilReport(10, LocalDate.of(2024, 3, 10))));
 
         service.reconcileDaily();

@@ -12,6 +12,6 @@ public interface AlertFindPort {
 
     List<Alert> findOpenByUserId(String userId);
 
-    /** Todos os abertos do sistema; só a rotina diária usa. */
-    List<Alert> findAllOpen();
+    /** Abertos do sistema com id maior que {@code afterId}, por id crescente: a rotina diária anda por páginas. */
+    List<Alert> findOpenAfterId(long afterId, int limit);
 }

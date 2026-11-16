@@ -1,12 +1,16 @@
 package com.safralogic.backend.modules.alert.infrastructure.repository.adapter;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +36,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class AlertPersistenceAdapter implements AlertSavePort, AlertUpdatePort, AlertFindPort, AlertListPort {
 
+    private static final String UNIQUE_KEY = "uk_alerts_user_dedupe_key";
+    private static final int IN_BATCH = 1000;
+
     private final AlertRepository repository;
     private final AlertPersistenceMapper mapper;
 
@@ -49,6 +56,10 @@ public class AlertPersistenceAdapter implements AlertSavePort, AlertUpdatePort, 
             repository.saveAndFlush(mapper.toJpaEntity(alert));
             return true;
         } catch (DataIntegrityViolationException e) {
+            if (!isDuplicateKey(e)) {
+                // NOT NULL, tamanho de coluna, etc.: erro de verdade, não duplicata.
+                throw new AlertBusinessException(AlertErrorCode.ALERT_SAVE_FAILED, "Erro ao gravar alerta", e);
+            }
             // Outra instância gravou a mesma chave entre a conferência e a gravação: o fato já está avisado.
             log.info("context=AlertPersistenceAdapter, action=saveIfAbsent, result=duplicate, type={}", alert.getType());
             return false;
@@ -57,14 +68,27 @@ public class AlertPersistenceAdapter implements AlertSavePort, AlertUpdatePort, 
         }
     }
 
+    /** Violação de unicidade: SQLState 23505 (Postgres e H2) ou a constraint nomeada pela própria tabela. */
+    private static boolean isDuplicateKey(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            if (t instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
+                return true;
+            }
+            if (t instanceof ConstraintViolationException cve && cve.getConstraintName() != null
+                    && cve.getConstraintName().toLowerCase(Locale.ROOT).contains(UNIQUE_KEY)) {
+                return true;
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return false;
+    }
+
     @Override
     @Transactional
-    public Alert update(Alert alert) {
-        try {
-            return mapper.toDomainEntity(repository.save(mapper.toJpaEntity(alert)));
-        } catch (DataAccessException e) {
-            throw new AlertBusinessException(AlertErrorCode.ALERT_SAVE_FAILED, "Erro ao atualizar alerta", e);
-        }
+    public int markRead(Long alertId, String userId, LocalDateTime now) {
+        return repository.markRead(alertId, userId, now);
     }
 
     @Override
@@ -76,7 +100,13 @@ public class AlertPersistenceAdapter implements AlertSavePort, AlertUpdatePort, 
     @Override
     @Transactional
     public int resolveAll(Collection<Long> alertIds, LocalDateTime now) {
-        return repository.resolveAll(alertIds, now);
+        // IN em lotes: o Postgres aceita 32 mil parâmetros, mas a lista grande do dia de limpeza não precisa chegar lá.
+        int changed = 0;
+        List<Long> ids = List.copyOf(alertIds);
+        for (int from = 0; from < ids.size(); from += IN_BATCH) {
+            changed += repository.resolveAll(ids.subList(from, Math.min(from + IN_BATCH, ids.size())), now);
+        }
+        return changed;
     }
 
     @Override
@@ -97,8 +127,8 @@ public class AlertPersistenceAdapter implements AlertSavePort, AlertUpdatePort, 
 
     @Override
     @Transactional(readOnly = true)
-    public List<Alert> findAllOpen() {
-        return repository.findAllOpen().stream().map(mapper::toDomainEntity).toList();
+    public List<Alert> findOpenAfterId(long afterId, int limit) {
+        return repository.findOpenAfterId(afterId, PageRequest.of(0, limit)).stream().map(mapper::toDomainEntity).toList();
     }
 
     @Override
@@ -108,7 +138,7 @@ public class AlertPersistenceAdapter implements AlertSavePort, AlertUpdatePort, 
             // A ordem vem da consulta (não lidos primeiro); o Pageable carrega só a página e o tamanho.
             return SpringPages.toResult(repository
                     .findPageByUserId(userId, includeResolved,
-                            org.springframework.data.domain.PageRequest.of(pageQuery.page(), pageQuery.size()))
+                            PageRequest.of(pageQuery.page(), pageQuery.size()))
                     .map(mapper::toDomainEntity));
         } catch (DataAccessException e) {
             throw new AlertBusinessException(AlertErrorCode.ALERT_READ_FAILED, "Erro ao listar alertas", e);

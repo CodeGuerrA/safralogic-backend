@@ -27,7 +27,8 @@ public class MarkAlertReadService {
         if (!alert.isUnread()) {
             return alert;
         }
-        alert.markRead(LocalDateTime.now(clock));
-        return updatePort.update(alert);
+        updatePort.markRead(alertId, userId, LocalDateTime.now(clock));
+        // Relê: se outra chamada marcou no mesmo instante, a hora que vale é a da primeira.
+        return findPort.findByIdAndUserId(alertId, userId).orElseThrow(() -> new AlertNotFoundException(alertId));
     }
 }

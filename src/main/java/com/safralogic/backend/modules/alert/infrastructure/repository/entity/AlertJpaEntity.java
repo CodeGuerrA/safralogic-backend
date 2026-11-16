@@ -7,6 +7,8 @@ import jakarta.persistence.*;
 
 import com.safralogic.backend.modules.alert.domain.enums.AlertSeverity;
 import com.safralogic.backend.modules.alert.domain.enums.AlertType;
+import com.safralogic.backend.modules.alert.infrastructure.repository.converter.AlertSeverityConverter;
+import com.safralogic.backend.modules.alert.infrastructure.repository.converter.AlertTypeConverter;
 
 import lombok.*;
 
@@ -21,8 +23,7 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
  */
 @Entity
 @Table(name = "alerts", indexes = {
-        @Index(name = "idx_alerts_user_resolved_read", columnList = "user_id, resolved_at, read_at"),
-        @Index(name = "idx_alerts_operation_id", columnList = "operation_id")
+        @Index(name = "idx_alerts_user_resolved_read", columnList = "user_id, resolved_at, read_at")
 }, uniqueConstraints = {
         @UniqueConstraint(name = "uk_alerts_user_dedupe_key", columnNames = { "user_id", "dedupe_key" })
 })
@@ -41,11 +42,11 @@ public class AlertJpaEntity {
     @Column(name = "user_id", nullable = false, length = 64)
     private String userId;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = AlertTypeConverter.class)
     @Column(nullable = false, length = 30)
     private AlertType type;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = AlertSeverityConverter.class)
     @Column(nullable = false, length = 10)
     private AlertSeverity severity;
 

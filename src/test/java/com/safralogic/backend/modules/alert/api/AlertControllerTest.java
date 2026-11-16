@@ -51,7 +51,7 @@ class AlertControllerTest {
 
     private AlertResponse response() {
         return new AlertResponse(1L, AlertType.OVERDUE_OPERATION, AlertSeverity.HIGH, "Atrasada", 5L, "Fazenda", 10L,
-                "Talhão", 7L, LocalDate.of(2026, 11, 10), false, false, null, null, LocalDateTime.of(2026, 11, 16, 6, 0));
+                "Talhão", 7L, LocalDate.of(2026, 11, 10), 6, false, false, null, null, LocalDateTime.of(2026, 11, 16, 6, 0));
     }
 
     @Test

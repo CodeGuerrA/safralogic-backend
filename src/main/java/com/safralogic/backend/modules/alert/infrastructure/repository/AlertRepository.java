@@ -24,8 +24,9 @@ public interface AlertRepository extends JpaRepository<AlertJpaEntity, Long> {
     @Query("SELECT a FROM AlertJpaEntity a WHERE a.userId = :userId AND a.resolvedAt IS NULL")
     List<AlertJpaEntity> findOpenByUserId(@Param("userId") String userId);
 
-    @Query("SELECT a FROM AlertJpaEntity a WHERE a.resolvedAt IS NULL")
-    List<AlertJpaEntity> findAllOpen();
+    /** Abertos do sistema por id crescente, a partir de um id: a rotina diária anda por páginas (keyset). */
+    @Query("SELECT a FROM AlertJpaEntity a WHERE a.resolvedAt IS NULL AND a.id > :afterId ORDER BY a.id")
+    List<AlertJpaEntity> findOpenAfterId(@Param("afterId") long afterId, Pageable pageable);
 
     /** Não lidos primeiro, depois os mais recentes; sem {@code includeResolved}, só os abertos. */
     @Query(value = """
@@ -41,6 +42,11 @@ public interface AlertRepository extends JpaRepository<AlertJpaEntity, Long> {
 
     @Query("SELECT COUNT(a) FROM AlertJpaEntity a WHERE a.userId = :userId AND a.resolvedAt IS NULL AND a.readAt IS NULL")
     long countUnread(@Param("userId") String userId);
+
+    /** Só a coluna, só do dono e só se ainda não foi lido: não regrava a linha nem pisa numa resolução concorrente. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE AlertJpaEntity a SET a.readAt = :now WHERE a.id = :id AND a.userId = :userId AND a.readAt IS NULL")
+    int markRead(@Param("id") Long id, @Param("userId") String userId, @Param("now") LocalDateTime now);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE AlertJpaEntity a SET a.readAt = :now WHERE a.userId = :userId AND a.readAt IS NULL")

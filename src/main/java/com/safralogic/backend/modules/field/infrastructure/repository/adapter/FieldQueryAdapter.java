@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.UUID;
 import java.util.List;
@@ -36,6 +37,8 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
+
+    private static final int IN_BATCH = 1000;
 
     private final FieldRepository repository;
     private final FieldPersistenceMapper mapper;
@@ -143,10 +146,16 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
             return List.of();
         }
         try {
-            return repository.findWithFarmByIds(fieldIds).stream()
-                    .map(f -> new FieldOwnerSummary(f.getId(), f.getIdentification(), f.getFarm().getId(),
+            // IN em lotes de 1000: a rotina diária pode juntar muitos talhões de uma vez.
+            List<Long> ids = List.copyOf(fieldIds);
+            List<FieldOwnerSummary> result = new ArrayList<>();
+            for (int from = 0; from < ids.size(); from += IN_BATCH) {
+                repository.findWithFarmByIds(ids.subList(from, Math.min(from + IN_BATCH, ids.size()))).stream()
+                        .map(f -> new FieldOwnerSummary(f.getId(), f.getIdentification(), f.getFarm().getId(),
                             f.getFarm().getName(), f.getFarm().getUserId()))
-                    .toList();
+                        .forEach(result::add);
+            }
+            return result;
         } catch (Exception e) {
             log.error("Erro ao buscar talhoes com dono: erro={}", e.getMessage(), e);
             throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões por ids", null, e);

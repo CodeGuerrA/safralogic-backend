@@ -19,27 +19,60 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 class AlertTest {
 
     @Test
-    void overdueOperation_oneDayLate_isMediumAndSaysTheDay() {
+    void overdueOperation_keyCarriesTheOperationDate_andMessageDoesNotFreezeTheDays() {
         Alert alert = Alert.overdueOperation(operation(7, OperationType.SPRAYING, TODAY.minusDays(1)), TODAY);
 
         assertThat(alert.getType()).isEqualTo(AlertType.OVERDUE_OPERATION);
-        assertThat(alert.getSeverity()).isEqualTo(AlertSeverity.MEDIUM);
-        assertThat(alert.getMessage()).contains("pulverização", "Talhão Norte", "15/11/2026", "1 dia de atraso");
-        assertThat(alert.getDedupeKey()).isEqualTo("OVERDUE_OPERATION:7");
+        assertThat(alert.getMessage()).contains("pulverização", "Talhão Norte", "15/11/2026");
+        assertThat(alert.getMessage()).doesNotContain("dia de atraso", "dias de atraso");
+        assertThat(alert.getDedupeKey()).isEqualTo("OVERDUE_OPERATION:7:2026-11-15");
+        assertThat(alert.getReferenceDate()).isEqualTo(TODAY.minusDays(1));
         assertThat(alert.getUserId()).isEqualTo("ana");
         assertThat(alert.getOperationId()).isEqualTo(7L);
     }
 
     @Test
-    void overdueOperation_aWeekLate_isHigh_andKeyDoesNotChangeFromOneDayToTheNext() {
+    void overdueOperation_sameDateOnAnotherDay_sameKey_butRescheduledDate_newKey() {
         var op = operation(7, OperationType.PLANTING, TODAY.minusDays(8));
+        var rescheduledToAnotherPastDate = operation(7, OperationType.PLANTING, TODAY.minusDays(2));
 
-        Alert today = Alert.overdueOperation(op, TODAY);
-        Alert tomorrow = Alert.overdueOperation(op, TODAY.plusDays(1));
+        // mesma data: o atraso que cresce não vira alerta novo a cada dia
+        assertThat(Alert.overdueOperation(op, TODAY.plusDays(1)).getDedupeKey())
+                .isEqualTo(Alert.overdueOperation(op, TODAY).getDedupeKey());
+        // data nova: é outro fato (e a operação reagendada que atrasa de novo avisa de novo)
+        assertThat(Alert.overdueOperation(rescheduledToAnotherPastDate, TODAY).getDedupeKey())
+                .isNotEqualTo(Alert.overdueOperation(op, TODAY).getDedupeKey());
+    }
 
-        assertThat(today.getSeverity()).isEqualTo(AlertSeverity.HIGH);
-        // mesma chave: atraso que cresce não vira alerta novo a cada dia
-        assertThat(tomorrow.getDedupeKey()).isEqualTo(today.getDedupeKey());
+    @Test
+    void daysLateAndSeverity_areComputedAtReadTime_fromTheReferenceDate() {
+        Alert alert = Alert.overdueOperation(operation(7, OperationType.PLANTING, TODAY.minusDays(3)), TODAY);
+
+        assertThat(alert.daysLateAt(TODAY)).isEqualTo(3);
+        assertThat(alert.severityAt(TODAY)).isEqualTo(AlertSeverity.MEDIUM);
+        // quatro dias depois o mesmo alerta já está com 7 dias e sobe para HIGH, sem regravar nada
+        assertThat(alert.daysLateAt(TODAY.plusDays(4))).isEqualTo(7);
+        assertThat(alert.severityAt(TODAY.plusDays(4))).isEqualTo(AlertSeverity.HIGH);
+        assertThat(alert.severityAt(TODAY.plusDays(3))).isEqualTo(AlertSeverity.MEDIUM);
+    }
+
+    @Test
+    void overdueOperation_createdAWeekLate_isBornHigh() {
+        Alert alert = Alert.overdueOperation(operation(7, OperationType.PLANTING, TODAY.minusDays(8)), TODAY);
+
+        assertThat(alert.getSeverity()).isEqualTo(AlertSeverity.HIGH);
+        assertThat(alert.severityAt(TODAY)).isEqualTo(AlertSeverity.HIGH);
+    }
+
+    @Test
+    void daysLateAndSeverity_ofOtherTypes_areNotAffectedByTheDate() {
+        Alert weather = Alert.weatherRisk(operation(7, OperationType.SPRAYING, TODAY.plusDays(2)),
+                new WeatherFinding(AlertSeverity.HIGH, "Chuva."));
+        Alert soil = Alert.soilReportExpired(soilReport(10, LocalDate.of(2024, 3, 10)), 24);
+
+        assertThat(weather.daysLateAt(TODAY.plusDays(30))).isNull();
+        assertThat(weather.severityAt(TODAY.plusDays(30))).isEqualTo(AlertSeverity.HIGH);
+        assertThat(soil.daysLateAt(TODAY)).isNull();
     }
 
     @Test
@@ -63,7 +96,7 @@ class AlertTest {
         assertThat(alert.getOperationId()).isNull();
         assertThat(alert.getReferenceDate()).isEqualTo(LocalDate.of(2024, 3, 10));
         assertThat(alert.getDedupeKey()).isEqualTo("SOIL_REPORT_EXPIRED:10:2024-03-10");
-        assertThat(alert.getMessage()).contains("10/03/2024", "24 meses");
+        assertThat(alert.getMessage()).contains("enviado em 10/03/2024", "há mais de 24 meses");
     }
 
     @Test

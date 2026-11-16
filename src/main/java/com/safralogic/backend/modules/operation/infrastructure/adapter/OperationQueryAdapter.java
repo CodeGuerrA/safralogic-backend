@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -40,6 +41,8 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 public class OperationQueryAdapter implements OperationFindPort, OperationListPort {
+
+    private static final int IN_BATCH = 1000;
 
     private final OperationRepository repository;
     private final OperationPersistenceMapper mapper;
@@ -218,7 +221,14 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             return List.of();
         }
         try {
-            return repository.findPendingByIds(operationIds).stream().map(this::toSummary).toList();
+            // IN em lotes de 1000: a reconciliação diária confere todos os alertas de atraso abertos.
+            List<Long> ids = List.copyOf(operationIds);
+            List<PendingOperationSummary> result = new ArrayList<>();
+            for (int from = 0; from < ids.size(); from += IN_BATCH) {
+                repository.findPendingByIds(ids.subList(from, Math.min(from + IN_BATCH, ids.size()))).stream()
+                        .map(this::toSummary).forEach(result::add);
+            }
+            return result;
         } catch (DataAccessException e) {
             log.error("Erro ao conferir operacoes pendentes por id: erro={}", e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
