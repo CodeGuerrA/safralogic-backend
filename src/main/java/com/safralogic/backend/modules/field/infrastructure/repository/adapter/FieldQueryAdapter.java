@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
+import java.util.Collection;
 import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldOwnerSummary;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
@@ -131,6 +133,23 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
             throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED,
                     "Erro ao buscar talhoes por nome da fazenda",
                     null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FieldOwnerSummary> findOwnerSummariesByIds(Collection<Long> fieldIds) {
+        if (fieldIds.isEmpty()) {
+            return List.of();
+        }
+        try {
+            return repository.findWithFarmByIds(fieldIds).stream()
+                    .map(f -> new FieldOwnerSummary(f.getId(), f.getIdentification(), f.getFarm().getId(),
+                            f.getFarm().getName(), f.getFarm().getUserId()))
+                    .toList();
+        } catch (Exception e) {
+            log.error("Erro ao buscar talhoes com dono: erro={}", e.getMessage(), e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões por ids", null, e);
         }
     }
 }

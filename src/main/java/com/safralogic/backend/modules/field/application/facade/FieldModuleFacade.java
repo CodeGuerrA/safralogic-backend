@@ -1,10 +1,14 @@
 package com.safralogic.backend.modules.field.application.facade;
 
+import java.util.Collection;
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldOwnerSummary;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 /**
@@ -26,4 +30,7 @@ public interface FieldModuleFacade {
 
     /** Restaura um talhão excluído; a posse é checada antes de carregar. */
     Field restoreField(Long id, String userId);
+
+    /** Rotina do sistema (alertas): talhão, fazenda e dono dos ids dados; ignora inativos. */
+    List<FieldOwnerSummary> listOwnerSummaries(Collection<Long> fieldIds);
 }

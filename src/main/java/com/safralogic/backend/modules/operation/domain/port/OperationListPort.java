@@ -1,8 +1,11 @@
 package com.safralogic.backend.modules.operation.domain.port;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
+import com.safralogic.backend.modules.operation.domain.dto.response.PendingOperationSummary;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.shared.pagination.PageQuery;
 import com.safralogic.backend.shared.pagination.PageResult;
@@ -15,4 +18,10 @@ public interface OperationListPort {
     List<OperationResponseDetails> listDetailsByFieldNameAndUserId(String fieldName, String userId);
 
     List<OperationResponseDetails> listScheduledDetailsByUserId(String userId);
+
+    /** Pendentes de todos os usuários com data entre as duas (inclusive), da mais antiga para a mais nova. */
+    List<PendingOperationSummary> listPendingSummariesBetween(LocalDate from, LocalDate until);
+
+    /** Dentre os ids dados, só os que ainda estão pendentes (e ativos). */
+    List<PendingOperationSummary> listPendingSummariesByIds(Collection<Long> operationIds);
 }

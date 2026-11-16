@@ -1,9 +1,14 @@
 package com.safralogic.backend.modules.soilanalysis.infrastructure.repository.adapter;
 
-import java.util.UUID;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -173,5 +178,17 @@ public class SoilAnalysisPersistenceAdapter
         }
         return repository.findRecentLayerStatusMatches(labName, ExtractionStatus.EXTRACTED, SUSPECT,
                 PageRequest.of(0, limit));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, LocalDate> latestReportDateByField() {
+        List<ExtractionStatus> readable = List.of(ExtractionStatus.EXTRACTED, ExtractionStatus.REVIEWED);
+        Map<Long, LocalDate> latest = new HashMap<>();
+        Stream.concat(repository.latestCreatedAtByField(readable).stream(),
+                repository.latestCreatedAtByLinkedField(readable).stream())
+                .forEach(row -> latest.merge((Long) row[0], ((LocalDateTime) row[1]).toLocalDate(),
+                        (a, b) -> a.isAfter(b) ? a : b));
+        return latest;
     }
 }
