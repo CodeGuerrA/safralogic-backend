@@ -6,7 +6,8 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import com.safralogic.backend.modules.ndvi.domain.model.GeoPoint;
-import com.safralogic.backend.modules.ndvi.domain.model.PixelReading;
+import com.safralogic.backend.modules.ndvi.domain.model.AreaReading;
+import com.safralogic.backend.modules.ndvi.domain.model.ReadingArea;
 import com.safralogic.backend.modules.ndvi.domain.model.SatelliteScene;
 import com.safralogic.backend.modules.ndvi.domain.model.VegetationSource;
 
@@ -37,6 +38,6 @@ public interface SatelliteScenePort {
      */
     CompletableFuture<Optional<List<SatelliteScene>>> findScenes(GeoPoint point, LocalDate from, LocalDate to);
 
-    /** O pixel do ponto numa cena. */
-    CompletableFuture<Optional<PixelReading>> readPixel(GeoPoint point, SatelliteScene scene);
+    /** A média dos pixels do quadrado numa cena, com as contagens de pixels limpos e com dado. */
+    CompletableFuture<Optional<AreaReading>> readArea(ReadingArea area, SatelliteScene scene);
 }

@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Primary;
 
 import com.github.benmanes.caffeine.cache.Ticker;
 import com.safralogic.backend.modules.ndvi.domain.port.SatelliteScenePort;
+import com.safralogic.backend.modules.ndvi.domain.service.ReadingAreaCalculator;
 import com.safralogic.backend.modules.ndvi.domain.service.SpectralIndexCalculator;
 import com.safralogic.backend.modules.ndvi.infrastructure.cache.CachedSatelliteScenePort;
 import com.safralogic.backend.modules.ndvi.domain.port.UserQuotaPort;
@@ -42,6 +43,11 @@ public class NdviPortConfig {
     @Bean
     public UserQuotaPort ndviUserQuota() {
         return new NdviUserQuota(properties.requestsPerMinutePerUser(), properties.maxReadsInFlightPerUser());
+    }
+
+    @Bean
+    public ReadingAreaCalculator readingAreaCalculator() {
+        return new ReadingAreaCalculator();
     }
 
     @Bean

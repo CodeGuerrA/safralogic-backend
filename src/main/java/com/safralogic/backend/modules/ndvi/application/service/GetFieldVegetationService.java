@@ -25,12 +25,14 @@ import com.safralogic.backend.modules.ndvi.domain.enums.VegetationAvailability;
 import com.safralogic.backend.modules.ndvi.domain.model.FieldVegetation;
 import com.safralogic.backend.modules.ndvi.domain.model.GeoPoint;
 import com.safralogic.backend.modules.ndvi.domain.model.PeriodSeries;
-import com.safralogic.backend.modules.ndvi.domain.model.PixelReading;
+import com.safralogic.backend.modules.ndvi.domain.model.AreaReading;
+import com.safralogic.backend.modules.ndvi.domain.model.ReadingArea;
 import com.safralogic.backend.modules.ndvi.domain.model.SatelliteScene;
 import com.safralogic.backend.modules.ndvi.domain.model.VegetationObservation;
 import com.safralogic.backend.modules.ndvi.domain.model.VegetationSource;
 import com.safralogic.backend.modules.ndvi.domain.port.SatelliteScenePort;
 import com.safralogic.backend.modules.ndvi.domain.port.UserQuotaPort;
+import com.safralogic.backend.modules.ndvi.domain.service.ReadingAreaCalculator;
 import com.safralogic.backend.modules.ndvi.domain.service.SpectralIndexCalculator;
 import com.safralogic.backend.modules.ndvi.infrastructure.config.NdviProperties;
 import com.safralogic.backend.shared.util.BrazilDateTime;
@@ -44,7 +46,7 @@ import lombok.extern.slf4j.Slf4j;
  * <p>A posse é a do módulo field: {@code findFieldById} só devolve talhão da conta e responde 404 aos demais,
  * então um {@code fieldId} alheio nunca chega ao provedor.
  *
- * <p>Cada imagem é uma leitura no provedor, assíncrona (a porta guarda o futuro em voo no cache e roda no pool
+ * <p>O satélite lê um quadrado em volta do ponto ({@link ReadingAreaCalculator}), não um pixel só. Cada imagem é uma leitura no provedor, assíncrona (a porta guarda o futuro em voo no cache e roda no pool
  * limitado). O pedido espera só até o prazo. Cada cena termina em um de três estados:
  * <ul>
  * <li>lida: entra na série;</li>
@@ -65,6 +67,7 @@ public class GetFieldVegetationService {
     private final SatelliteScenePort scenePort;
     private final ObservationPeriodResolver periodResolver;
     private final SpectralIndexCalculator calculator;
+    private final ReadingAreaCalculator areaCalculator;
     private final UserQuotaPort quota;
     private final NdviProperties properties;
 
@@ -93,9 +96,10 @@ public class GetFieldVegetationService {
         LocalDate today = BrazilDateTime.nowDate();
         Periods periods = resolvePeriods(fieldId, userId, from, to, today);
         GeoPoint point = new GeoPoint(field.getLatitude(), field.getLongitude());
+        ReadingArea area = areaCalculator.around(point, field.getArea());
         Instant deadline = now.plus(Duration.ofSeconds(properties.requestDeadlineSeconds()));
 
-        Optional<PeriodSeries> current = readPeriod(point, periods.current(), userId, deadline);
+        Optional<PeriodSeries> current = readPeriod(point, area, periods.current(), userId, deadline);
         if (current.isEmpty()) {
             return providerFailed(source, now);
         }
@@ -107,8 +111,8 @@ public class GetFieldVegetationService {
         }
         // O período anterior só é disparado depois de o atual dar certo: não gasta chamada à toa.
         PeriodSeries previousSeries = periods.previous() == null ? null
-                : readPeriod(point, periods.previous(), userId, deadline).orElse(null);
-        return FieldVegetation.available(source, currentSeries, previousSeries, now);
+                : readPeriod(point, area, periods.previous(), userId, deadline).orElse(null);
+        return FieldVegetation.available(source, area, currentSeries, previousSeries, now);
     }
 
     private Periods resolvePeriods(Long fieldId, String userId, LocalDate from, LocalDate to, LocalDate today) {
@@ -128,7 +132,7 @@ public class GetFieldVegetationService {
     }
 
     /** Vazio quando o catálogo falhou ou não respondeu no prazo; senão a série, com o que já foi lido. */
-    private Optional<PeriodSeries> readPeriod(GeoPoint point, Period period, String userId, Instant deadline) {
+    private Optional<PeriodSeries> readPeriod(GeoPoint point, ReadingArea area, Period period, String userId, Instant deadline) {
         Optional<List<SatelliteScene>> catalog = await(scenePort.findScenes(point, period.start(), period.end()),
                 deadline).flatMap(result -> result);
         if (catalog.isEmpty()) {
@@ -137,18 +141,18 @@ public class GetFieldVegetationService {
         // O catálogo vem por meses inteiros: fica só o que cai dentro do período.
         List<SatelliteScene> scenes = catalog.get().stream()
                 .filter(s -> !s.date().isBefore(period.start()) && !s.date().isAfter(period.end())).toList();
-        List<CompletableFuture<Optional<PixelReading>>> reads = scenes.stream()
-                .map(scene -> startRead(point, scene, userId)).toList();
+        List<CompletableFuture<Optional<AreaReading>>> reads = scenes.stream()
+                .map(scene -> startRead(area, scene, userId)).toList();
 
         List<VegetationObservation> observations = new ArrayList<>();
         int read = 0;
         int failed = 0;
         for (int i = 0; i < scenes.size(); i++) {
-            CompletableFuture<Optional<PixelReading>> future = reads.get(i);
+            CompletableFuture<Optional<AreaReading>> future = reads.get(i);
             if (future == null) {
                 continue; // sem vaga para este usuário agora: fica pendente
             }
-            Optional<Optional<PixelReading>> outcome = await(future, deadline);
+            Optional<Optional<AreaReading>> outcome = await(future, deadline);
             if (outcome.isEmpty()) {
                 continue; // prazo, fila cheia ou exceção: pendente, a tela volta a perguntar
             }
@@ -165,14 +169,14 @@ public class GetFieldVegetationService {
     }
 
     /** Dispara a leitura se o usuário tem vaga; nulo quando não tem. A vaga volta quando a leitura termina. */
-    private CompletableFuture<Optional<PixelReading>> startRead(GeoPoint point, SatelliteScene scene,
+    private CompletableFuture<Optional<AreaReading>> startRead(ReadingArea area, SatelliteScene scene,
             String userId) {
         if (!quota.tryAcquireRead(userId)) {
             return null;
         }
-        CompletableFuture<Optional<PixelReading>> future;
+        CompletableFuture<Optional<AreaReading>> future;
         try {
-            future = scenePort.readPixel(point, scene);
+            future = scenePort.readArea(area, scene);
         } catch (RuntimeException e) {
             quota.releaseRead(userId);
             return CompletableFuture.failedFuture(e);

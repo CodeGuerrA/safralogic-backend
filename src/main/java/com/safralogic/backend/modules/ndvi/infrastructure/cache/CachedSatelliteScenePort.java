@@ -14,7 +14,8 @@ import com.github.benmanes.caffeine.cache.AsyncCache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Ticker;
 import com.safralogic.backend.modules.ndvi.domain.model.GeoPoint;
-import com.safralogic.backend.modules.ndvi.domain.model.PixelReading;
+import com.safralogic.backend.modules.ndvi.domain.model.AreaReading;
+import com.safralogic.backend.modules.ndvi.domain.model.ReadingArea;
 import com.safralogic.backend.modules.ndvi.domain.model.SatelliteScene;
 import com.safralogic.backend.modules.ndvi.domain.model.VegetationSource;
 import com.safralogic.backend.modules.ndvi.domain.port.SatelliteScenePort;
@@ -32,8 +33,8 @@ import com.safralogic.backend.modules.ndvi.infrastructure.external.SatelliteScen
  *
  * <p>Dois caches. A lista de cenas vale poucas horas (entra imagem nova a cada poucos dias) e é pedida por MESES
  * inteiros: a chave leva o mês inicial e o final, então "últimos 150 dias" de hoje e de amanhã são a mesma
- * consulta. O pixel de uma cena vale dias: a cena já processada não muda. A chave leva o ponto arredondado a 4
- * casas (cerca de 11 m, a largura do pixel) e não leva dono: é dado público por lugar, e a posse do talhão é
+ * consulta. A leitura de uma cena vale dias: a cena já processada não muda. A chave leva o quadrado: o centro arredondado a
+ * 4 casas (cerca de 11 m, a largura do pixel) e o lado em metros e não leva dono: é dado público por lugar, e a posse do talhão é
  * conferida antes, no serviço.
  *
  * <p>Só guarda resposta que veio: falha do provedor (vazio) não é guardada, então a próxima consulta tenta de
@@ -48,13 +49,17 @@ public class CachedSatelliteScenePort implements SatelliteScenePort {
     private record SceneListKey(GeoPoint point, YearMonth from, YearMonth to) {
     }
 
-    private record ReadingKey(GeoPoint point, String sceneId) {
+    /** O quadrado lido: centro arredondado e lado em metros inteiros. Dois lados diferentes são leituras diferentes. */
+    private record AreaKey(GeoPoint center, long sideMeters) {
+    }
+
+    private record ReadingKey(AreaKey area, String sceneId) {
     }
 
     private final SatelliteSceneProvider provider;
     private final Executor executor;
     private final AsyncCache<SceneListKey, List<SatelliteScene>> sceneLists;
-    private final AsyncCache<ReadingKey, PixelReading> readings;
+    private final AsyncCache<ReadingKey, AreaReading> readings;
 
     public CachedSatelliteScenePort(SatelliteSceneProvider provider, Executor executor, Duration sceneListTtl,
             int maxSceneLists, Duration readingTtl, int maxReadings, Ticker ticker) {
@@ -91,9 +96,10 @@ public class CachedSatelliteScenePort implements SatelliteScenePort {
     }
 
     @Override
-    public CompletableFuture<Optional<PixelReading>> readPixel(GeoPoint point, SatelliteScene scene) {
-        ReadingKey key = new ReadingKey(rounded(point), scene.id());
-        return readings.get(key, (k, ignored) -> submit(() -> provider.readPixel(k.point(), scene).orElse(null)))
+    public CompletableFuture<Optional<AreaReading>> readArea(ReadingArea area, SatelliteScene scene) {
+        ReadingKey key = new ReadingKey(new AreaKey(rounded(area.center()), Math.round(area.sideMeters())),
+                scene.id());
+        return readings.get(key, (k, ignored) -> submit(() -> provider.readArea(area, scene).orElse(null)))
                 .thenApply(Optional::ofNullable);
     }
 

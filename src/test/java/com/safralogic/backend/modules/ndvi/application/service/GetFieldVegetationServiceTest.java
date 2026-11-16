@@ -32,12 +32,15 @@ import com.safralogic.backend.modules.ndvi.domain.enums.ObservationQuality;
 import com.safralogic.backend.modules.ndvi.domain.enums.VegetationAvailability;
 import com.safralogic.backend.modules.ndvi.domain.model.FieldVegetation;
 import com.safralogic.backend.modules.ndvi.domain.model.GeoPoint;
-import com.safralogic.backend.modules.ndvi.domain.model.PixelReading;
+import com.safralogic.backend.modules.ndvi.domain.model.AreaReading;
+import com.safralogic.backend.modules.ndvi.domain.model.BandMeans;
+import com.safralogic.backend.modules.ndvi.domain.model.ReadingArea;
 import com.safralogic.backend.modules.ndvi.domain.model.SatelliteScene;
 import com.safralogic.backend.modules.ndvi.domain.model.VegetationSource;
 import com.safralogic.backend.modules.ndvi.domain.port.SatelliteScenePort;
 import com.safralogic.backend.modules.ndvi.domain.port.UserQuotaPort;
 import com.safralogic.backend.modules.ndvi.infrastructure.config.NdviProperties;
+import com.safralogic.backend.modules.ndvi.domain.service.ReadingAreaCalculator;
 import com.safralogic.backend.modules.ndvi.domain.service.SpectralIndexCalculator;
 import com.safralogic.backend.shared.util.BrazilDateTime;
 
@@ -66,7 +69,7 @@ class GetFieldVegetationServiceTest {
         NdviProperties properties = new NdviProperties(true, "https://stac.test", "https://data.test",
                 "sentinel-2-l2a", 3, 10, 6, 20, 366, 6, deadlineSeconds, 60, 300, 20, 4);
         service = new GetFieldVegetationService(fieldFacade, cycleFacade, scenePort, new ObservationPeriodResolver(),
-                new SpectralIndexCalculator(), quota, properties);
+                new SpectralIndexCalculator(), new ReadingAreaCalculator(), quota, properties);
         lenient().when(quota.tryAcquireRequest(any())).thenReturn(true);
         lenient().when(quota.tryAcquireRead(any())).thenReturn(true);
     }
@@ -81,6 +84,12 @@ class GetFieldVegetationServiceTest {
 
     private static Field located() {
         return Field.builder().id(1L).farmId(2L).latitude(-13.45).longitude(-56.08).build();
+    }
+
+    /** Médias de lavoura (1329, 1282, 6933) com a contagem de pixels limpos e com dado do quadrado. */
+    private static AreaReading reading(int clearPixels, int validPixels) {
+        BandMeans crop = new BandMeans(1329, 1282, 6933);
+        return new AreaReading(crop, crop, clearPixels, validPixels);
     }
 
     private static Cycle activeCycle() {
@@ -133,10 +142,10 @@ class GetFieldVegetationServiceTest {
         SatelliteScene recent = scene("new", 5);
         SatelliteScene older = scene("old", 20);
         when(scenePort.findScenes(any(GeoPoint.class), any(), any())).thenReturn(done(List.of(recent, older)));
-        when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(recent)))
-                .thenReturn(done(new PixelReading(1329, 1282, 6933, 9)));
-        when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(older)))
-                .thenReturn(done(new PixelReading(1329, 1282, 6933, 4)));
+        when(scenePort.readArea(any(), org.mockito.ArgumentMatchers.eq(recent)))
+                .thenReturn(done(reading(0, 25)));
+        when(scenePort.readArea(any(), org.mockito.ArgumentMatchers.eq(older)))
+                .thenReturn(done(reading(25, 25)));
 
         FieldVegetation result = service.execute(1L, "user-a", null, null);
 
@@ -156,13 +165,32 @@ class GetFieldVegetationServiceTest {
     }
 
     @Test
+    void readsASquareAroundThePoint_sizedByTheAreaOfTheField_andAnswersWithIt() {
+        Field small = Field.builder().id(1L).farmId(2L).latitude(-13.45).longitude(-56.08)
+                .area(new java.math.BigDecimal("0.5")).build();
+        SatelliteScene one = scene("one", 5);
+        stubBasics(one);
+        when(fieldFacade.findFieldById(1L, "user-a")).thenReturn(small);
+        when(scenePort.readArea(any(), any())).thenReturn(done(reading(25, 25)));
+
+        FieldVegetation result = service.execute(1L, "user-a", null, null);
+
+        org.mockito.ArgumentCaptor<ReadingArea> asked = org.mockito.ArgumentCaptor.forClass(ReadingArea.class);
+        verify(scenePort).readArea(asked.capture(), org.mockito.ArgumentMatchers.eq(one));
+        assertThat(asked.getValue().sideMeters()).isEqualTo(35.0);
+        assertThat(asked.getValue().center()).isEqualTo(new GeoPoint(-13.45, -56.08));
+        assertThat(result.readingArea()).isEqualTo(asked.getValue());
+        assertThat(result.current().observations().get(0).pixels()).isEqualTo(25);
+    }
+
+    @Test
     void sceneThatFailedToRead_countsAsFailed_notAsPartial() {
         SatelliteScene good = scene("good", 5);
         SatelliteScene bad = scene("bad", 10);
         stubBasics(good, bad);
-        when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(good)))
-                .thenReturn(done(new PixelReading(1329, 1282, 6933, 4)));
-        when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(bad))).thenReturn(failed());
+        when(scenePort.readArea(any(), org.mockito.ArgumentMatchers.eq(good)))
+                .thenReturn(done(reading(25, 25)));
+        when(scenePort.readArea(any(), org.mockito.ArgumentMatchers.eq(bad))).thenReturn(failed());
 
         FieldVegetation result = service.execute(1L, "user-a", null, null);
 
@@ -177,9 +205,9 @@ class GetFieldVegetationServiceTest {
         SatelliteScene good = scene("good", 5);
         SatelliteScene queued = scene("queued", 10);
         stubBasics(good, queued);
-        when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(good)))
-                .thenReturn(done(new PixelReading(1329, 1282, 6933, 4)));
-        when(scenePort.readPixel(any(), org.mockito.ArgumentMatchers.eq(queued)))
+        when(scenePort.readArea(any(), org.mockito.ArgumentMatchers.eq(good)))
+                .thenReturn(done(reading(25, 25)));
+        when(scenePort.readArea(any(), org.mockito.ArgumentMatchers.eq(queued)))
                 .thenReturn(CompletableFuture.failedFuture(new RejectedExecutionException("fila cheia")));
 
         FieldVegetation result = service.execute(1L, "user-a", null, null);
@@ -193,7 +221,7 @@ class GetFieldVegetationServiceTest {
     @Test
     void everyReadPending_isAvailableAndPartial_notUnavailable() {
         stubBasics(scene("a", 5), scene("b", 10));
-        when(scenePort.readPixel(any(), any()))
+        when(scenePort.readArea(any(), any()))
                 .thenReturn(CompletableFuture.failedFuture(new RejectedExecutionException("fila cheia")));
 
         FieldVegetation result = service.execute(1L, "user-a", null, null);
@@ -207,7 +235,7 @@ class GetFieldVegetationServiceTest {
     void slowExecutor_hitsTheDeadlineAndAnswersPartial() {
         buildService(0); // prazo zero: o que ainda não terminou fica pendente
         stubBasics(scene("slow", 5));
-        when(scenePort.readPixel(any(), any())).thenReturn(new CompletableFuture<>()); // nunca termina
+        when(scenePort.readArea(any(), any())).thenReturn(new CompletableFuture<>()); // nunca termina
 
         FieldVegetation result = service.execute(1L, "user-a", null, null);
 
@@ -225,13 +253,13 @@ class GetFieldVegetationServiceTest {
         FieldVegetation result = service.execute(1L, "user-a", null, null);
 
         assertThat(result.current().partial()).isTrue();
-        verify(scenePort, never()).readPixel(any(), any());
+        verify(scenePort, never()).readArea(any(), any());
     }
 
     @Test
     void readSlot_isGivenBackWhenTheReadEnds() {
         stubBasics(scene("one", 5));
-        when(scenePort.readPixel(any(), any())).thenReturn(done(new PixelReading(1329, 1282, 6933, 4)));
+        when(scenePort.readArea(any(), any())).thenReturn(done(reading(25, 25)));
 
         service.execute(1L, "user-a", null, null);
 
@@ -295,7 +323,7 @@ class GetFieldVegetationServiceTest {
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
         when(scenePort.findScenes(any(), any(), any())).thenReturn(done(List.of(scene("a", 5))));
-        when(scenePort.readPixel(any(), any())).thenReturn(failed());
+        when(scenePort.readArea(any(), any())).thenReturn(failed());
 
         assertThat(service.execute(1L, "user-a", null, null).availability())
                 .isEqualTo(VegetationAvailability.UNAVAILABLE);

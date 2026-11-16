@@ -5,7 +5,8 @@ import java.util.List;
 import java.util.Optional;
 
 import com.safralogic.backend.modules.ndvi.domain.model.GeoPoint;
-import com.safralogic.backend.modules.ndvi.domain.model.PixelReading;
+import com.safralogic.backend.modules.ndvi.domain.model.AreaReading;
+import com.safralogic.backend.modules.ndvi.domain.model.ReadingArea;
 import com.safralogic.backend.modules.ndvi.domain.model.SatelliteScene;
 import com.safralogic.backend.modules.ndvi.domain.model.VegetationSource;
 
@@ -23,5 +24,5 @@ public interface SatelliteSceneProvider {
 
     Optional<List<SatelliteScene>> findScenes(GeoPoint point, LocalDate from, LocalDate to);
 
-    Optional<PixelReading> readPixel(GeoPoint point, SatelliteScene scene);
+    Optional<AreaReading> readArea(ReadingArea area, SatelliteScene scene);
 }

@@ -8,7 +8,7 @@ import java.util.List;
  *
  * @param label         nome do período ("Safra Soja 2025/26", ou "Período atual" quando não é uma safra)
  * @param scenesTotal   imagens do período no catálogo
- * @param scenesRead    imagens lidas com sucesso (entram em {@code observations} as que têm dado no pixel)
+ * @param scenesRead    imagens lidas com sucesso (entram em {@code observations} as que têm dado no quadrado)
  * @param scenesFailed  imagens cuja leitura o provedor recusou ou que quebraram: não adianta esperar
  */
 public record PeriodSeries(String label, LocalDate start, LocalDate end, List<VegetationObservation> observations,

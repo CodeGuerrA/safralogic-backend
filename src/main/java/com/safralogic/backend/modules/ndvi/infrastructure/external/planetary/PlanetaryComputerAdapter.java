@@ -1,6 +1,8 @@
 package com.safralogic.backend.modules.ndvi.infrastructure.external.planetary;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -14,15 +16,16 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import com.safralogic.backend.modules.ndvi.domain.model.GeoPoint;
-import com.safralogic.backend.modules.ndvi.domain.model.PixelReading;
+import com.safralogic.backend.modules.ndvi.domain.model.AreaReading;
+import com.safralogic.backend.modules.ndvi.domain.model.BandMeans;
+import com.safralogic.backend.modules.ndvi.domain.model.ReadingArea;
 import com.safralogic.backend.modules.ndvi.domain.model.SatelliteScene;
 import com.safralogic.backend.modules.ndvi.domain.model.VegetationSource;
 import com.safralogic.backend.modules.ndvi.infrastructure.config.NdviProperties;
 import com.safralogic.backend.modules.ndvi.infrastructure.external.SatelliteSceneProvider;
-import com.safralogic.backend.modules.ndvi.infrastructure.external.planetary.dto.PointValuesResponse;
+import com.safralogic.backend.modules.ndvi.infrastructure.external.planetary.dto.AreaStatisticsResponse;
 import com.safralogic.backend.modules.ndvi.infrastructure.external.planetary.dto.StacSearchResponse;
 
 import lombok.RequiredArgsConstructor;
@@ -30,9 +33,9 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Sentinel-2 L2A (10 m, revisita de cerca de 5 dias) pelo Planetary Computer da Microsoft: o catálogo STAC
- * lista as cenas que cobrem o ponto e o serviço de dados (titiler) devolve o valor do pixel nas bandas B02
- * (azul), B04 (vermelho), B08 (infravermelho próximo) e SCL (classificação, nuvem incluída) numa chamada só.
- * Sem chave e sem baixar imagem.
+ * lista as cenas que cobrem o ponto e o serviço de dados (titiler, {@code /item/statistics}) devolve, numa
+ * chamada só, a soma e a contagem dos pixels do quadrado nas bandas B02 (azul), B04 (vermelho) e B08
+ * (infravermelho próximo), todas e só as sem nuvem (classificação SCL 4 a 6). Sem chave e sem baixar imagem.
  *
  * <p>Limite do provedor: HTTP 429 (por IP) ou 503 (indisponível). Ao receber um, o adapter para de consultar pelo
  * tempo do Retry-After (ou {@code cooldownSeconds}, no máximo 15 minutos) e devolve vazio, em vez de insistir e
@@ -46,6 +49,15 @@ public class PlanetaryComputerAdapter implements SatelliteSceneProvider {
     private static final VegetationSource SOURCE = new VegetationSource("Sentinel-2 L2A", 10);
     private static final int SEARCH_LIMIT = 500;
     private static final long MAX_COOLDOWN_SECONDS = 15 * 60;
+
+    /** Pixel limpo = classe SCL 4 (vegetação), 5 (solo) ou 6 (água). O nome do ativo (SCL, B04), não SCL_b1. */
+    private static final String CLEAR = "((SCL>=4)&(SCL<=6))";
+    private static final String CLEAR_BLUE = CLEAR + "*B02";
+    private static final String CLEAR_RED = CLEAR + "*B04";
+    private static final String CLEAR_NIR = CLEAR + "*B08";
+    private static final String CLEAR_COUNT = CLEAR + "*1";
+    private static final String EXPRESSION = String.join(";", CLEAR_BLUE, CLEAR_RED, CLEAR_NIR, CLEAR_COUNT,
+            "B02", "B04", "B08");
 
     private final RestClient ndviRestClient;
     private final NdviProperties properties;
@@ -90,27 +102,49 @@ public class PlanetaryComputerAdapter implements SatelliteSceneProvider {
     }
 
     @Override
-    public Optional<PixelReading> readPixel(GeoPoint point, SatelliteScene scene) {
+    public Optional<AreaReading> readArea(ReadingArea area, SatelliteScene scene) {
         if (isCoolingDown()) {
             return Optional.empty();
         }
-        // URI em vez de String: o RestClient re-codifica String tratada como template.
-        URI url = UriComponentsBuilder.fromUriString(properties.dataUrl() + "/item/point/{lon},{lat}")
-                .queryParam("collection", properties.collection())
-                .queryParam("item", scene.id())
-                .queryParam("assets", "B02")
-                .queryParam("assets", "B04")
-                .queryParam("assets", "B08")
-                .queryParam("assets", "SCL")
-                .buildAndExpand(point.longitude(), point.latitude())
-                .encode()
-                .toUri();
         try {
-            return exchange(ndviRestClient.get().uri(url), PointValuesResponse.class).flatMap(this::toPixel);
+            return exchange(ndviRestClient.post()
+                    .uri(statisticsUrl(scene))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(squareFeature(area)), AreaStatisticsResponse.class).flatMap(this::toReading);
         } catch (Exception e) {
-            log.warn("context=ndvi, action=readPixel, result=failed, error={}", e.getClass().getSimpleName());
+            log.warn("context=ndvi, action=readArea, result=failed, error={}", e.getClass().getSimpleName());
             return Optional.empty();
         }
+    }
+
+    /**
+     * URI montada à mão e já codificada: o RestClient re-codifica uma String tratada como template, e a expressão
+     * leva {@code ; * > < & =}, que precisam chegar ao serviço como percentuais. O endereço é fixo da configuração;
+     * só o id da cena (do catálogo) e a expressão (constante) entram na consulta.
+     */
+    private URI statisticsUrl(SatelliteScene scene) {
+        String query = "collection=" + encode(properties.collection())
+                + "&item=" + encode(scene.id())
+                + "&asset_as_band=true"
+                + "&expression=" + encode(EXPRESSION);
+        return URI.create(properties.dataUrl() + "/item/statistics?" + query);
+    }
+
+    private static String encode(String value) {
+        // URLEncoder deixa o * como está; o serviço aceita, mas o percentual é o que foi medido ao vivo.
+        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("*", "%2A");
+    }
+
+    /** Feature GeoJSON puro com o quadrado (anti-horário). O embrulho {"geojson": ...} que a OpenAPI descreve dá 422. */
+    private static Map<String, Object> squareFeature(ReadingArea area) {
+        List<List<Double>> ring = List.of(
+                List.of(area.west(), area.south()),
+                List.of(area.east(), area.south()),
+                List.of(area.east(), area.north()),
+                List.of(area.west(), area.north()),
+                List.of(area.west(), area.south()));
+        return Map.of("type", "Feature", "properties", Map.of(),
+                "geometry", Map.of("type", "Polygon", "coordinates", List.of(ring)));
     }
 
     private <T> Optional<T> exchange(RestClient.RequestHeadersSpec<?> request, Class<T> type) {
@@ -140,29 +174,34 @@ public class PlanetaryComputerAdapter implements SatelliteSceneProvider {
                 .toList();
     }
 
-    /** Vazio quando faltam bandas na resposta. Valor nulo (pixel mascarado) vira 0 = "sem dado". */
-    private Optional<PixelReading> toPixel(PointValuesResponse response) {
-        if (response.values() == null || response.bandNames() == null
-                || response.values().size() != response.bandNames().size()) {
+    /**
+     * Vazio quando falta alguma estatística na resposta. A média dos limpos é a soma da banda mascarada pelo
+     * quadro de limpos dividida pelo número de limpos; quadrado sem pixel com dado vira leitura de zero pixels.
+     */
+    private Optional<AreaReading> toReading(AreaStatisticsResponse response) {
+        if (response.properties() == null || response.properties().statistics() == null) {
             return Optional.empty();
         }
-        Optional<Double> blue = band(response, "B02_b1");
-        Optional<Double> red = band(response, "B04_b1");
-        Optional<Double> nir = band(response, "B08_b1");
-        Optional<Double> scl = band(response, "SCL_b1");
-        if (blue.isEmpty() || red.isEmpty() || nir.isEmpty() || scl.isEmpty()) {
-            return Optional.empty();
+        Map<String, AreaStatisticsResponse.Statistic> stats = response.properties().statistics();
+        List<String> required = List.of(CLEAR_BLUE, CLEAR_RED, CLEAR_NIR, CLEAR_COUNT, "B02", "B04", "B08");
+        for (String key : required) {
+            AreaStatisticsResponse.Statistic stat = stats.get(key);
+            if (stat == null || stat.sum() == null || stat.count() == null) {
+                return Optional.empty();
+            }
         }
-        return Optional.of(new PixelReading(blue.get(), red.get(), nir.get(), scl.get().intValue()));
-    }
-
-    private static Optional<Double> band(PointValuesResponse response, String name) {
-        int index = response.bandNames().indexOf(name);
-        if (index < 0) {
-            return Optional.empty();
+        int valid = (int) Math.round(stats.get(CLEAR_COUNT).count());
+        if (valid <= 0) {
+            BandMeans none = new BandMeans(0, 0, 0);
+            return Optional.of(new AreaReading(none, none, 0, 0));
         }
-        Double value = response.values().get(index);
-        return Optional.of(value == null ? 0.0 : value);
+        int clear = (int) Math.round(stats.get(CLEAR_COUNT).sum());
+        BandMeans clearMeans = clear <= 0 ? new BandMeans(0, 0, 0)
+                : new BandMeans(stats.get(CLEAR_BLUE).sum() / clear, stats.get(CLEAR_RED).sum() / clear,
+                        stats.get(CLEAR_NIR).sum() / clear);
+        BandMeans allMeans = new BandMeans(stats.get("B02").sum() / valid, stats.get("B04").sum() / valid,
+                stats.get("B08").sum() / valid);
+        return Optional.of(new AreaReading(clearMeans, allMeans, clear, valid));
     }
 
     private boolean isCoolingDown() {
