@@ -9,6 +9,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.cycle.api.dto.request.CreateCycleRequest;
+import com.safralogic.backend.modules.cycle.api.dto.request.ExpectedPriceRequest;
 import com.safralogic.backend.modules.cycle.api.dto.request.RecordHarvestRequest;
 import com.safralogic.backend.modules.cycle.api.dto.response.CycleResponse;
 import com.safralogic.backend.modules.cycle.api.dto.response.CycleResultResponse;
@@ -101,6 +102,24 @@ public class CycleController {
 
                 Cycle saved = cycleModuleFacade.recordHarvest(new RecordHarvestDomainRequest(id, request.harvestedBags(),
                                 request.harvestedAreaHectares(), request.salePricePerBag()), jwt.getSubject());
+                return ResponseEntity.ok(cycleApiMapper.toResponse(saved));
+        }
+
+        @PatchMapping("/cycles/{id}/expected-price")
+        @Operation(summary = "Informar o preço esperado da saca", description = "Grava, corrige ou apaga (valor nulo) o preço esperado da saca, em R$. Com ele a safra em andamento mostra o ponto de equilíbrio antes da colheita; o preço da colheita, quando lançado, vale mais que ele. Receita e lucro continuam só com a colheita. Só vale com a safra em andamento: a encerrada é só leitura.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Preço esperado gravado", content = @Content(schema = @Schema(implementation = CycleResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Preço zero, negativo ou com mais de 2 casas", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Ciclo não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "409", description = "A safra foi alterada por outra requisição", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "422", description = "Safra encerrada: só leitura", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<CycleResponse> changeExpectedSalePrice(
+                        @Parameter(description = "ID do ciclo", example = "1", required = true) @PathVariable Long id,
+                        @RequestBody @Valid ExpectedPriceRequest request,
+                        @AuthenticationPrincipal Jwt jwt) {
+
+                Cycle saved = cycleModuleFacade.changeExpectedSalePrice(id, request.expectedSalePricePerBag(), jwt.getSubject());
                 return ResponseEntity.ok(cycleApiMapper.toResponse(saved));
         }
 

@@ -80,6 +80,10 @@ public class CycleJpaEntity {
     @Column(name = "sale_price_per_bag", precision = 10, scale = 2)
     private BigDecimal salePricePerBag;
 
+    // Preço esperado: anulável e sem DEFAULT (docs/sql/2026-11-cycle-expected-price.sql).
+    @Column(name = "expected_sale_price_per_bag", precision = 10, scale = 2)
+    private BigDecimal expectedSalePricePerBag;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

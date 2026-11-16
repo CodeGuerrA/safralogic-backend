@@ -47,7 +47,7 @@ class ReportPdfBuilderSeasonResultTest {
     @Test
     void theHarvestedSeasonShowsTheResultLineByLine() throws Exception {
         SeasonResult result = SeasonResult.calculate(new BigDecimal("15339.50"), 2, BigDecimal.TEN,
-                new BigDecimal("500"), new BigDecimal("70"));
+                new BigDecimal("500"), new BigDecimal("70"), null);
 
         String text = pdfText(builder.buildReport(request, data(result)));
 
@@ -66,7 +66,7 @@ class ReportPdfBuilderSeasonResultTest {
 
     @Test
     void withoutHarvestOrCost_theEstimateStaysAndNoEconomicLineIsPrinted() throws Exception {
-        SeasonResult empty = SeasonResult.calculate(null, 0, BigDecimal.TEN, null, null);
+        SeasonResult empty = SeasonResult.calculate(null, 0, BigDecimal.TEN, null, null, null);
 
         String text = pdfText(builder.buildReport(request, data(empty)));
 

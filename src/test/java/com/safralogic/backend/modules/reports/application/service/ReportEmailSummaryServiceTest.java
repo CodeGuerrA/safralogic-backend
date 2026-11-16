@@ -110,7 +110,7 @@ class ReportEmailSummaryServiceTest {
         Cycle cycle = Cycle.builder().name("Safra 25/26").culture("Soja").startDate(LocalDate.of(2025, 10, 1))
                 .endDate(LocalDate.of(2026, 4, 30)).build();
         SeasonResult result = SeasonResult.calculate(new BigDecimal("40000"), 0, new BigDecimal("100"),
-                new BigDecimal("6000"), new BigDecimal("100"));
+                new BigDecimal("6000"), new BigDecimal("100"), null);
         when(loader.load(any(), eq(USER))).thenReturn(
                 new ReportData(null, null, cycle, List.of(), List.of(), List.of(), result));
 

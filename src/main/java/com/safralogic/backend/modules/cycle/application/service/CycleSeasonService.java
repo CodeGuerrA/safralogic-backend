@@ -53,6 +53,15 @@ public class CycleSeasonService {
         return saved;
     }
 
+    /** Informa, corrige ou apaga o preço esperado da saca; a safra em andamento é conferida antes, no guard. */
+    @Transactional
+    public Cycle changeExpectedSalePrice(Cycle cycle, BigDecimal price) {
+        cycle.changeExpectedSalePrice(price);
+        Cycle saved = savePort.save(cycle);
+        log.info("Preço esperado da saca alterado: cycleId={}", saved.getId());
+        return saved;
+    }
+
     public CycleSeasonResult resultOf(OwnedCycle owned) {
         Cycle cycle = owned.cycle();
         return calculate(cycle, owned.field(), costsOf(List.of(cycle)), inputCostsOf(List.of(cycle)));
@@ -90,7 +99,7 @@ public class CycleSeasonService {
         SeasonResult result = SeasonResult.calculate(
                 totalCost,
                 cost == null ? 0 : cost.operationsWithoutCost(),
-                area, cycle.getHarvestedBags(), cycle.getSalePricePerBag());
+                area, cycle.getHarvestedBags(), cycle.getSalePricePerBag(), cycle.getExpectedSalePricePerBag());
         return new CycleSeasonResult(cycle, result);
     }
 }

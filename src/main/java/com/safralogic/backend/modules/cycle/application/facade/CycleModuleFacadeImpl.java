@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.cycle.application.facade;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -67,6 +68,14 @@ public class CycleModuleFacadeImpl implements CycleModuleFacade {
         guard.requireWritable(owned.cycle());
         log.info("Facade: lançando colheita. cycleId={}", request.cycleId());
         return cycleSeasonService.recordHarvest(owned, request);
+    }
+
+    @Override
+    public Cycle changeExpectedSalePrice(Long cycleId, BigDecimal price, String userId) {
+        // Dono primeiro (404 igual ao de safra inexistente), depois a situação (422 se encerrada).
+        Cycle cycle = guard.requireOwnedWritable(cycleId, userId);
+        log.info("Facade: alterando o preço esperado da saca. cycleId={}", cycleId);
+        return cycleSeasonService.changeExpectedSalePrice(cycle, price);
     }
 
     @Override
