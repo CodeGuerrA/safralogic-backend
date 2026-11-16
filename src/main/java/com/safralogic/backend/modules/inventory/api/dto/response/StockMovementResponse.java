@@ -19,5 +19,7 @@ public record StockMovementResponse(
         @Schema(nullable = true) Long operationId,
         @Schema(nullable = true, description = "No estorno, a saída que ele desfez") Long reversesMovementId,
         @Schema(nullable = true) String note,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        @Schema(nullable = true, description = "Resumo da operação de onde a saída veio; ausente em compra e ajuste, "
+                + "e quando a operação foi excluída (o operationId continua)") MovementOperationResponse operation) {
 }

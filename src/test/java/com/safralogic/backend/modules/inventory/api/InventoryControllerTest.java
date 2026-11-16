@@ -133,6 +133,33 @@ class InventoryControllerTest {
     }
 
     @Test
+    void theExtract_showsWhichOperationEachOutputCameFrom_andNullWhenItWasDeleted() throws Exception {
+        StockMovement fromOperation = StockMovement.builder().id(7L).itemId(1L).type(MovementType.OUTPUT)
+                .quantity(new BigDecimal("-50")).unitCost(new BigDecimal("3.2")).totalCost(new BigDecimal("-160"))
+                .occurredOn(LocalDate.of(2026, 11, 16)).operationId(12L).build();
+        StockMovement fromDeleted = StockMovement.builder().id(6L).itemId(1L).type(MovementType.OUTPUT)
+                .quantity(new BigDecimal("-5")).unitCost(new BigDecimal("3.2")).totalCost(new BigDecimal("-16"))
+                .occurredOn(LocalDate.of(2026, 11, 10)).operationId(9L).build();
+        when(facade.listMovements(eq(1L), eq("ana"), any())).thenReturn(new PageImpl<>(List.of(
+                new com.safralogic.backend.modules.inventory.application.facade.StockMovementEntry(
+                        fromOperation, new com.safralogic.backend.modules.operation.domain.dto.response.OperationSummary(
+                                12L, com.safralogic.backend.modules.operation.domain.enums.OperationType.FERTILIZING,
+                                LocalDate.of(2026, 11, 16), 1L, "Talhão 01")),
+                new com.safralogic.backend.modules.inventory.application.facade.StockMovementEntry(
+                        fromDeleted, null))));
+
+        mockMvc.perform(get("/api/v1/inventory-items/1/movements").with(jwt().jwt(j -> j.subject("ana"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].operationId").value(12))
+                .andExpect(jsonPath("$.content[0].operation.type").value("FERTILIZING"))
+                .andExpect(jsonPath("$.content[0].operation.date").value("2026-11-16"))
+                .andExpect(jsonPath("$.content[0].operation.fieldId").value(1))
+                .andExpect(jsonPath("$.content[0].operation.fieldName").value("Talhão 01"))
+                .andExpect(jsonPath("$.content[1].operationId").value(9))
+                .andExpect(jsonPath("$.content[1].operation").doesNotExist());
+    }
+
+    @Test
     void withoutAToken_theRouteIsDenied() throws Exception {
         mockMvc.perform(get("/api/v1/inventory-items")).andExpect(status().isUnauthorized());
     }

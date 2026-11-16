@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
+import com.safralogic.backend.modules.operation.domain.dto.response.OperationSummary;
 import com.safralogic.backend.modules.operation.domain.dto.response.PendingOperationSummary;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
@@ -26,6 +27,7 @@ import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationByCycleListPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationByUserListPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationFieldDetailsListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationSummaryListPort;
 import com.safralogic.backend.modules.operation.domain.port.OperationWithoutCostListPort;
 import com.safralogic.backend.modules.operation.domain.port.PendingOperationSummaryListPort;
 import com.safralogic.backend.modules.operation.domain.port.ScheduledOperationListPort;
@@ -48,7 +50,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class OperationQueryAdapter implements OperationFindPort, OperationByUserListPort, OperationByCycleListPort,
         OperationWithoutCostListPort, OperationFieldDetailsListPort, ScheduledOperationListPort,
-        PendingOperationSummaryListPort {
+        PendingOperationSummaryListPort, OperationSummaryListPort {
 
     private static final int IN_BATCH = 1000;
 
@@ -273,6 +275,31 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
             log.error("Erro ao conferir operacoes pendentes por id: erro={}", e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
                     "Erro ao conferir operacoes pendentes", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OperationSummary> listSummariesByIdsAndUserId(Collection<Long> operationIds, String userId) {
+        if (operationIds.isEmpty()) {
+            return List.of();
+        }
+        try {
+            // IN em lotes de 1000: a página do extrato é pequena, mas a porta aceita qualquer lista.
+            List<Long> ids = List.copyOf(operationIds);
+            List<OperationSummary> result = new ArrayList<>();
+            for (int from = 0; from < ids.size(); from += IN_BATCH) {
+                repository.findSummariesByIdsAndUserId(ids.subList(from, Math.min(from + IN_BATCH, ids.size())), userId)
+                        .stream()
+                        .map(op -> new OperationSummary(op.getId(), op.getType(), op.getDate(), op.getField().getId(),
+                                op.getField().getIdentification()))
+                        .forEach(result::add);
+            }
+            return result;
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar resumos de operacoes por id: erro={}", e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao buscar resumos de operacoes", null, e);
         }
     }
 
