@@ -1,8 +1,5 @@
 package com.safralogic.backend.modules.alert.infrastructure.source;
 
-import java.util.EnumSet;
-import java.util.Set;
-
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.alert.domain.enums.AlertSeverity;
@@ -11,7 +8,7 @@ import com.safralogic.backend.modules.alert.domain.model.WeatherCheck;
 import com.safralogic.backend.modules.alert.domain.model.WeatherFinding;
 import com.safralogic.backend.modules.alert.domain.port.OperationWeatherPort;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
-import com.safralogic.backend.modules.weather.application.service.AssessOperationWeatherService;
+import com.safralogic.backend.modules.weather.application.facade.WeatherModuleFacade;
 import com.safralogic.backend.modules.weather.domain.model.ForecastAvailability;
 import com.safralogic.backend.modules.weather.domain.model.OperationWeatherAssessment;
 import com.safralogic.backend.modules.weather.domain.model.RiskLevel;
@@ -27,22 +24,18 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class WeatherAlertSourceAdapter implements OperationWeatherPort {
 
-    /**
-     * Tipos que têm regra de clima no OperationWeatherRiskAnalyzer. Local de propósito: o analisador ainda
-     * não expõe "este tipo tem regra?"; quando expuser (hasRule), troque esta lista pela chamada.
-     */
-    private static final Set<OperationType> TYPES_WITH_RULE =
-            EnumSet.of(OperationType.SPRAYING, OperationType.HARVESTING, OperationType.PLANTING);
-
-    private final AssessOperationWeatherService assessService;
+    private final WeatherModuleFacade weatherFacade;
 
     @Override
     public WeatherCheck check(OperationRef op) {
-        if (!TYPES_WITH_RULE.contains(op.type())) {
+        if (!weatherFacade.hasRule(op.type())) {
             return WeatherCheck.notAssessed();
         }
-        OperationWeatherAssessment assessment = assessService.execute(op.fieldId(), op.type(), op.date(), op.userId());
+        OperationWeatherAssessment assessment = weatherFacade.assessOperation(op.fieldId(), op.type(), op.date(), op.userId());
         if (assessment.availability() != ForecastAvailability.AVAILABLE) {
+            return WeatherCheck.notAssessed();
+        }
+        if (!assessment.rulesApplied()) {
             return WeatherCheck.notAssessed();
         }
         if (assessment.risks().isEmpty()) {
