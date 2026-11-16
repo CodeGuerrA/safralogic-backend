@@ -1,13 +1,16 @@
 package com.safralogic.backend.modules.ai.infrastructure.tools.operation;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.function.Function;
 
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.ai.infrastructure.tools.NameRefs;
+import com.safralogic.backend.modules.farm.application.facade.FarmReader;
+import com.safralogic.backend.modules.field.application.facade.FieldLister;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 import lombok.RequiredArgsConstructor;
@@ -17,47 +20,99 @@ import lombok.RequiredArgsConstructor;
  * ferramentas de fazenda: nenhum resultado, um só ou vários; com vários, vale o
  * nome exato (sem diferenciar maiúsculas) e, se ainda sobrar mais de um, quem
  * decide é o usuário (nada é gravado no talhão errado).
+ *
+ * <p>
+ * Dois talhões com o mesmo nome em fazendas diferentes aparecem como "Talhão 1, fazenda Boa Vista"; esse mesmo
+ * texto, digitado ou clicado, é aceito e escolhe o talhão da fazenda citada.
  */
 @Component
 @RequiredArgsConstructor
 public class FieldNameResolver {
 
-    private final FieldModuleFacade fieldFacade;
+    private static final String FARM_KEYWORD = "fazenda";
 
-    /** Talhão achado ({@code field}) ou o aviso para o usuário ({@code message}). */
-    public record Resolution(Field field, String message) {
+    /** Quantos talhões do usuário se oferecem como escolha quando o nome não bate com nenhum. */
+    private static final int MAX_SUGGESTIONS = 10;
+
+    private final FieldLister fieldLister;
+    private final FarmReader farmReader;
+
+    /**
+     * Talhão achado ({@code field}) ou o aviso para o usuário ({@code message}). Sem achado, {@code candidates}
+     * são os rótulos das opções para ele escolher: os que bateram com o nome ou, se nenhum bateu, alguns dos seus
+     * talhões. Cada rótulo é aceito de volta por {@link #resolve}.
+     */
+    public record Resolution(Field field, String message, List<String> candidates) {
+
+        public Resolution(Field field, String message) {
+            this(field, message, List.of());
+        }
+
         public boolean found() {
             return field != null;
         }
     }
 
     public Resolution resolve(String userId, String typedName) {
-        String typed = typedName == null ? "" : typedName.strip();
+        Map<Long, String> farmNames = new HashMap<>();
+        List<Field> all = fieldLister.listFields(userId);
+        NameRefs.Lookup<Field> lookup = NameRefs.find(typedName, needle -> partial(all, needle), Field::getIdentification,
+                Field::getId, details(userId, farmNames));
+
+        if (lookup.found() != null) {
+            return new Resolution(lookup.found(), null);
+        }
+        if (lookup.candidates().isEmpty()) {
+            return new Resolution(null, "Talhão '" + typedName.strip() + "' não encontrado para este usuário.",
+                    labels(userId, all.stream().limit(MAX_SUGGESTIONS).toList(), farmNames));
+        }
+        List<String> labels = labels(userId, lookup.candidates(), farmNames);
+        return new Resolution(null, "Múltiplos talhões encontrados para '" + typedName.strip() + "' ("
+                + String.join("; ", labels) + "). Por favor, seja mais específico (informe o nome completo ou a "
+                + "fazenda). Nada foi gravado.", labels);
+    }
+
+    /** O texto que {@link #resolve} aceita para este talhão e nenhum outro: único e nunca vazio. */
+    public String labelOf(String userId, Field field) {
+        List<Field> all = fieldLister.listFields(userId);
+        return NameRefs.labelOf(field, needle -> partial(all, needle), Field::getIdentification, Field::getId,
+                details(userId, new HashMap<>()));
+    }
+
+    private static List<Field> partial(List<Field> all, String typed) {
         String needle = typed.toLowerCase(Locale.ROOT);
-        List<Field> partial = fieldFacade.listFields(null, userId, Pageable.unpaged()).getContent().stream()
-                .filter(f -> f.getIdentification() != null
-                        && f.getIdentification().toLowerCase(Locale.ROOT).contains(needle))
-                .toList();
+        return all.stream().filter(f -> f.getIdentification() != null
+                && f.getIdentification().toLowerCase(Locale.ROOT).contains(needle)).toList();
+    }
 
-        if (partial.isEmpty()) {
-            return new Resolution(null, "Talhão '" + typed + "' não encontrado para este usuário.");
+    private List<String> labels(String userId, List<Field> fields, Map<Long, String> farmNames) {
+        return NameRefs.labelList(fields, Field::getIdentification, Field::getId, details(userId, farmNames));
+    }
+
+    /** O que diferencia dois talhões de mesmo nome: a fazenda, a área e a cultura. */
+    private List<Function<Field, String>> details(String userId, Map<Long, String> farmNames) {
+        return List.of(
+                field -> {
+                    String farm = farmName(userId, field, farmNames);
+                    return farm.isBlank() ? "" : FARM_KEYWORD + " " + farm;
+                },
+                field -> field.getArea() == null ? ""
+                        : "área " + field.getArea().stripTrailingZeros().toPlainString().replace('.', ',') + " ha",
+                field -> field.getCurrentCrop() == null ? "" : "cultura " + field.getCurrentCrop());
+    }
+
+    /** O nome da fazenda do talhão, pela fachada (confere o dono); vazio se não der para ler. */
+    private String farmName(String userId, Field field, Map<Long, String> cache) {
+        if (field.getFarmId() == null) {
+            return "";
         }
-
-        List<Field> candidates = partial;
-        if (partial.size() > 1) {
-            List<Field> exact = partial.stream()
-                    .filter(f -> f.getIdentification().strip().equalsIgnoreCase(typed))
-                    .toList();
-            if (!exact.isEmpty()) {
-                candidates = exact;
+        return cache.computeIfAbsent(field.getFarmId(), farmId -> {
+            try {
+                String name = farmReader.findFarmById(farmId, userId).getName();
+                return name == null ? "" : name;
+            } catch (RuntimeException e) {
+                return "";
             }
-        }
-
-        if (candidates.size() > 1) {
-            String names = candidates.stream().map(Field::getIdentification).collect(Collectors.joining(", "));
-            return new Resolution(null, "Múltiplos talhões encontrados para '" + typed + "' (" + names
-                    + "). Por favor, seja mais específico (informe o nome completo ou a fazenda). Nada foi gravado.");
-        }
-        return new Resolution(candidates.get(0), null);
+        });
     }
 }
