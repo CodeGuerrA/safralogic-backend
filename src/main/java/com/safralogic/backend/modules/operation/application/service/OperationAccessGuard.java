@@ -27,6 +27,16 @@ public class OperationAccessGuard {
         cycleModuleFacade.findById(cycleId, userId);
     }
 
+    /**
+     * Safra encerrada é só leitura: confere, depois da posse da operação, que a safra dela está em andamento
+     * (422 se encerrada). Operação antiga, sem safra, não tem o que conferir.
+     */
+    public void requireWritableCycle(Long cycleId, String userId) {
+        if (cycleId != null) {
+            cycleModuleFacade.requireWritable(cycleId, userId);
+        }
+    }
+
     /** cycleId é opcional na escrita: sem ele, o ciclo sai do próprio talhão, já conferido. */
     public void requireOwnedTarget(Long fieldId, Long cycleId, String userId) {
         requireOwnedField(fieldId, userId);

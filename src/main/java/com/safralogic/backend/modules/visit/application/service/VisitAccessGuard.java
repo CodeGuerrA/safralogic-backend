@@ -40,6 +40,16 @@ public class VisitAccessGuard {
     }
 
     /**
+     * Safra encerrada é só leitura: depois da posse da visita, a safra dela precisa estar em andamento (422 se
+     * encerrada). Visita antiga, sem safra, não tem o que conferir. Confere a posse da safra também (404).
+     */
+    public void requireWritableCycle(Long cycleId, String userId) {
+        if (cycleId != null) {
+            cycleModuleFacade.requireWritable(cycleId, userId);
+        }
+    }
+
+    /**
      * A foto é pedida pela chave do objeto: ela precisa estar, exatamente, na lista de uma visita do
      * usuário. A busca no banco já é restrita às visitas dele (chave curta ou inventada não percorre outras
      * contas) e é por texto, então só traz candidatas; a chave exata é conferida aqui. Foto de outra conta,

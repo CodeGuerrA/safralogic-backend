@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.operation.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,6 +19,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.operation.application.exception.OperationNotFoundException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -33,12 +36,14 @@ class RescheduleOperationServiceTest {
     private OperationFindPort findPort;
     @Mock
     private OperationUpdatePort updatePort;
+    @Mock
+    private OperationAccessGuard guard;
 
     private RescheduleOperationService service;
 
     @BeforeEach
     void setUp() {
-        service = new RescheduleOperationService(new FindOperationService(findPort), updatePort);
+        service = new RescheduleOperationService(new FindOperationService(findPort), updatePort, guard);
     }
 
     @Test
@@ -48,6 +53,19 @@ class RescheduleOperationServiceTest {
         assertThatThrownBy(() -> service.execute("user-1", 9L, LocalDate.now(), LocalTime.NOON))
                 .isInstanceOfSatisfying(OperationNotFoundException.class,
                         e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+        verify(updatePort, never()).update(any());
+    }
+
+    @Test
+    void execute_operationOfACompletedCycle_isRefusedWith422BeforeAnyChange() {
+        Operation pending = Operation.builder().id(9L).cycleId(4L).status(OperationStatus.PENDING)
+                .date(LocalDate.of(2026, 1, 1)).build();
+        when(findPort.findByIdAndUserIdForUpdate(9L, "user-1")).thenReturn(Optional.of(pending));
+        doThrow(ReadOnlyCycleFixture.refusal()).when(guard).requireWritableCycle(4L, "user-1");
+
+        assertThatThrownBy(() -> service.execute("user-1", 9L, LocalDate.now(), LocalTime.NOON))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        assertThat(pending.getDate()).isEqualTo(LocalDate.of(2026, 1, 1));
         verify(updatePort, never()).update(any());
     }
 

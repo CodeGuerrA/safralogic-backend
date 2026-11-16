@@ -133,6 +133,33 @@ class CycleSeasonRoutesHttpTest {
     }
 
     @Test
+    void harvest_inACompletedCycle_is422_andNothingIsWritten() throws Exception {
+        theCycleBelongsTo("dono");
+        when(findCycleByIdService.execute(5L)).thenReturn(
+                Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.COMPLETED).build());
+
+        mockMvc.perform(put("/api/v1/cycles/5/harvest").with(csrf()).with(as("dono"))
+                .contentType(MediaType.APPLICATION_JSON).content(HARVEST))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error").value("Safra encerrada: só leitura"));
+
+        verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
+    void harvest_inAnotherUsersCompletedCycle_is404_notTheReadOnlyRefusal() throws Exception {
+        theCycleBelongsTo("dono");
+        when(findCycleByIdService.execute(5L)).thenReturn(
+                Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.COMPLETED).build());
+
+        mockMvc.perform(put("/api/v1/cycles/5/harvest").with(csrf()).with(as("intruso"))
+                .contentType(MediaType.APPLICATION_JSON).content(HARVEST))
+                .andExpect(status().isNotFound());
+
+        verifyNoInteractions(cycleSeasonService);
+    }
+
+    @Test
     void harvest_withNegativeBags_is400_andNothingIsWritten() throws Exception {
         theCycleBelongsTo("dono");
 

@@ -18,6 +18,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
@@ -46,13 +48,15 @@ class CreateVisitServiceTest {
     private CycleFindPort cycleFindPort;
     @Mock
     private FindAgriLibraryPort agriLibraryPort;
+    @Mock
+    private VisitAccessGuard guard;
 
     private CreateVisitService service;
 
     @BeforeEach
     void setUp() {
         service = new CreateVisitService(savePort, visitFindPort, fieldFindPort, cycleFindPort,
-                new VisitDiagnosticItemsResolver(agriLibraryPort));
+                new VisitDiagnosticItemsResolver(agriLibraryPort), guard);
     }
 
     private final String userId = "user-uuid-123";
@@ -215,6 +219,19 @@ class CreateVisitServiceTest {
 
         assertThat(visit.getCycleId()).isEqualTo(5L);
         verify(cycleFindPort, never()).findActiveByFieldId(any());
+    }
+
+    @Test
+    void should_answer422ReadOnly_when_theSentCycleIsCompleted() {
+        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(field()));
+        when(cycleFindPort.findById(5L)).thenReturn(Optional.of(Cycle.builder().id(5L).fieldId(1L)
+                .startDate(LocalDate.of(2026, 1, 1)).endDate(LocalDate.of(2026, 6, 30))
+                .status(com.safralogic.backend.modules.cycle.domain.enums.CycleStatus.COMPLETED).build()));
+        doThrow(ReadOnlyCycleFixture.refusal()).when(guard).requireWritableCycle(5L, userId);
+
+        assertThatThrownBy(() -> service.execute(request(LocalDate.of(2026, 3, 3), null, 5L, null, null)))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        verify(savePort, never()).save(any());
     }
 
     @Test

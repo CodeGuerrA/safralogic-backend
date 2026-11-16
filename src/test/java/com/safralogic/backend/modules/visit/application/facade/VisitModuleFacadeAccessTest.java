@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.application.facade;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -18,6 +19,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
@@ -35,6 +38,7 @@ import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
 /**
  * SEC-02: cada entrada do módulo de visitas confere a posse antes de agir. Outro
@@ -144,5 +148,54 @@ class VisitModuleFacadeAccessTest {
         assertThatThrownBy(() -> facade.getPhoto("fotos/x.jpg", "outro"))
                 .isInstanceOf(VisitNotFoundException.class);
         verifyNoInteractions(getVisitPhotoService);
+    }
+
+    // ---- safra encerrada é só leitura: a posse vem antes (404), a recusa por safra depois (422) ----
+
+    private void theVisitBelongsToACompletedCycle(VisitStatus status) {
+        Visit visit = Visit.builder().id(1L).fieldId(7L).cycleId(5L).status(status).build();
+        when(guard.requireOwned(1L, "dono")).thenReturn(visit);
+        doThrow(ReadOnlyCycleFixture.refusal()).when(guard).requireWritableCycle(5L, "dono");
+    }
+
+    @Test
+    void changes_toAVisitOfACompletedCycle_changeNothing_with422() {
+        theVisitBelongsToACompletedCycle(VisitStatus.OPEN);
+
+        assertThatThrownBy(() -> facade.deleteVisit(1L, "dono"))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        assertThatThrownBy(() -> facade.finalizeVisit(new FinalizeVisitDomainRequest(1L), "dono"))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        assertThatThrownBy(() -> facade.updateVisit(
+                new UpdateVisitDomainRequest(1L, "t", null, null, null, null, List.of()), "dono"))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        assertThatThrownBy(() -> facade.uploadPhoto(1L, new byte[] { 1 }, null, "dono"))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        verifyNoInteractions(deleteVisitService, finalizeVisitService, updateVisitService, uploadVisitPhotoService);
+    }
+
+    /** Reenvio do app offline de uma finalização que já valeu: não grava nada, então segue respondendo. */
+    @Test
+    void finalize_ofAVisitAlreadyFinalized_inACompletedCycle_stillAnswers() {
+        Visit finalized = Visit.builder().id(1L).fieldId(7L).cycleId(5L).status(VisitStatus.FINALIZED).build();
+        when(guard.requireOwned(1L, "dono")).thenReturn(finalized);
+        FinalizeVisitDomainRequest request = new FinalizeVisitDomainRequest(1L);
+        when(finalizeVisitService.execute(request)).thenReturn(finalized);
+
+        assertThat(facade.finalizeVisit(request, "dono")).isSameAs(finalized);
+        verify(guard, org.mockito.Mockito.never()).requireWritableCycle(5L, "dono");
+    }
+
+    @Test
+    void changes_toAVisitOfAnActiveCycle_goThroughAfterTheCycleCheck() {
+        Visit visit = Visit.builder().id(1L).fieldId(7L).cycleId(5L).status(VisitStatus.OPEN).build();
+        when(guard.requireOwned(1L, "dono")).thenReturn(visit);
+
+        facade.deleteVisit(1L, "dono");
+
+        InOrder order = inOrder(guard, deleteVisitService);
+        order.verify(guard).requireOwned(1L, "dono");
+        order.verify(guard).requireWritableCycle(5L, "dono");
+        order.verify(deleteVisitService).execute(1L);
     }
 }

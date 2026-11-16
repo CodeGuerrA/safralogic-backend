@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.operation.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,6 +14,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -31,6 +34,9 @@ class FinalizeOperationServiceTest {
     @Mock
     private OperationUpdatePort updatePort;
 
+    @Mock
+    private OperationAccessGuard guard;
+
     @InjectMocks
     private FinalizeOperationService service;
 
@@ -45,6 +51,30 @@ class FinalizeOperationServiceTest {
         assertThat(finalized.getStatus()).isEqualTo(OperationStatus.COMPLETED);
         assertThat(finalized.getCompletionNotes()).isEqualTo("Aplicado 2 L/ha em todo o talhão.");
         verify(updatePort).update(operation);
+    }
+
+    @Test
+    void execute_pendingOperationOfACompletedCycle_isRefusedWith422WithoutSaving() {
+        Operation operation = Operation.builder().id(1L).cycleId(3L).status(OperationStatus.PENDING).build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+        doThrow(ReadOnlyCycleFixture.refusal()).when(guard).requireWritableCycle(3L, DONO);
+
+        assertThatThrownBy(() -> service.execute(1L, DONO, "Aplicado em todo o talhão"))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        verify(updatePort, never()).update(any());
+    }
+
+    /** Reenvio do app offline de uma finalização que já valeu: não grava nada, então segue devolvendo a operação. */
+    @Test
+    void execute_repeatedFinalizationInACompletedCycle_writesNothingAndStillAnswers() {
+        Operation operation = Operation.builder().id(1L).cycleId(3L).status(OperationStatus.COMPLETED)
+                .completionNotes("Aplicado em todo o talhão").build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+
+        Operation answered = service.execute(1L, DONO, "Aplicado em todo o talhão");
+
+        assertThat(answered).isSameAs(operation);
+        verify(updatePort, never()).update(any());
     }
 
     @Test

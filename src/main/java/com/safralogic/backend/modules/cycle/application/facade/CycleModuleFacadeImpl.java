@@ -57,8 +57,14 @@ public class CycleModuleFacadeImpl implements CycleModuleFacade {
     }
 
     @Override
+    public Cycle requireWritable(Long cycleId, String userId) {
+        return guard.requireOwnedWritable(cycleId, userId);
+    }
+
+    @Override
     public Cycle recordHarvest(RecordHarvestDomainRequest request, String userId) {
         var owned = guard.requireOwnedWithField(request.cycleId(), userId);
+        guard.requireWritable(owned.cycle());
         log.info("Facade: lançando colheita. cycleId={}", request.cycleId());
         return cycleSeasonService.recordHarvest(owned, request);
     }

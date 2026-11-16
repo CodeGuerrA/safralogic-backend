@@ -3,7 +3,9 @@ package com.safralogic.backend.modules.operation.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,6 +21,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
@@ -40,9 +44,26 @@ class UpdateOperationServiceTest {
     private OperationUpdatePort updatePort;
     @Mock
     private FieldFindPort fieldFindPort;
+    @Mock
+    private OperationAccessGuard guard;
 
     @InjectMocks
     private UpdateOperationService service;
+
+    @Test
+    void should_RefuseWith422_when_TheOperationBelongsToACompletedCycle() {
+        Operation existing = Operation.builder().id(7L).fieldId(1L).cycleId(10L).build();
+        when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(existing);
+        doThrow(ReadOnlyCycleFixture.refusal()).when(guard).requireWritableCycle(10L, "user-1");
+        UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
+                7L, 1L, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
+                BigDecimal.ONE, null, null, null, null, null, null, null, null, "user-1", null, false);
+
+        assertThatThrownBy(() -> service.execute(request))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        verifyNoInteractions(fieldFindPort);
+        verify(updatePort, never()).update(any());
+    }
 
     @Test
     void should_AnswerFieldNotFound_when_FieldWasRemovedBeforeTheUpdateArrived() {

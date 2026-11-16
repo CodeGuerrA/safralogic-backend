@@ -85,7 +85,7 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     @Override
     public void delete(Long id, String userId) {
         log.info("Facade: excluindo análise de solo. id={}", id);
-        guard.requireOwned(id, userId);
+        guard.requireOwnedWritable(id, userId);
         deleteService.execute(id);
     }
 

@@ -21,6 +21,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
@@ -72,7 +74,7 @@ class ReviewSoilAnalysisLayerServiceTest {
 
     @Test
     void validEdit_savesTheLayerAndMarksTheReportAsReviewedBy() {
-        when(guard.requireOwned(1L, OWNER)).thenReturn(analysis);
+        when(guard.requireOwnedWritable(1L, OWNER)).thenReturn(analysis);
         when(layerPort.findById(10L)).thenReturn(Optional.of(layer));
         when(layerPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -81,7 +83,7 @@ class ReviewSoilAnalysisLayerServiceTest {
 
         assertThat(saved.getAluminum()).isEqualByComparingTo("1.5");
         assertThat(saved.getEditedFields()).containsEntry(EditableLayerField.ALUMINUM, new BigDecimal("15"));
-        verify(guard).requireOwned(1L, OWNER);
+        verify(guard).requireOwnedWritable(1L, OWNER);
         ArgumentCaptor<SoilAnalysis> reviewed = ArgumentCaptor.forClass(SoilAnalysis.class);
         verify(savePort).save(reviewed.capture());
         assertThat(reviewed.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.REVIEWED);
@@ -92,7 +94,7 @@ class ReviewSoilAnalysisLayerServiceTest {
     /* Talhão de outro usuário: a mesma recusa dos demais endpoints (404, sem revelar que existe). */
     @Test
     void fieldOfAnotherUser_isRefusedBeforeTouchingTheLayer() {
-        when(guard.requireOwned(1L, "outro"))
+        when(guard.requireOwnedWritable(1L, "outro"))
                 .thenThrow(new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 3L));
 
         assertThatThrownBy(() -> service.execute(1L, 10L, Map.of(), Map.of(), "outro"))
@@ -104,7 +106,7 @@ class ReviewSoilAnalysisLayerServiceTest {
     /* A regra do domínio (negativo, casas demais) volta como 400 com o código da revisão. */
     @Test
     void valueTheFieldCannotKeep_isABadRequestAndNothingIsSaved() {
-        when(guard.requireOwned(1L, OWNER)).thenReturn(analysis);
+        when(guard.requireOwnedWritable(1L, OWNER)).thenReturn(analysis);
         when(layerPort.findById(10L)).thenReturn(Optional.of(layer));
 
         assertThatThrownBy(() -> service.execute(1L, 10L,
@@ -118,7 +120,7 @@ class ReviewSoilAnalysisLayerServiceTest {
     /* Camada de outro laudo no mesmo pedido: não se corrige laudo alheio pelo id da camada. */
     @Test
     void layerOfAnotherReport_isNotFound() {
-        when(guard.requireOwned(1L, OWNER)).thenReturn(analysis);
+        when(guard.requireOwnedWritable(1L, OWNER)).thenReturn(analysis);
         when(layerPort.findById(10L)).thenReturn(Optional.of(layer.toBuilder().soilAnalysisId(2L).build()));
 
         assertThatThrownBy(() -> service.execute(1L, 10L, Map.of(), Map.of(), OWNER))
@@ -130,7 +132,7 @@ class ReviewSoilAnalysisLayerServiceTest {
     /* K impresso em mg/dm³: digitado como no laudo, gravado em cmolc (78 / 391,0 = 0,1995). */
     @Test
     void valueTypedInTheReportUnit_isConvertedAndKeptAsPrinted() {
-        when(guard.requireOwned(1L, OWNER)).thenReturn(analysis);
+        when(guard.requireOwnedWritable(1L, OWNER)).thenReturn(analysis);
         when(layerPort.findById(10L)).thenReturn(Optional.of(layer));
         when(layerPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -145,7 +147,7 @@ class ReviewSoilAnalysisLayerServiceTest {
 
     @Test
     void unitThatTheFieldCannotHave_isABadRequest() {
-        when(guard.requireOwned(1L, OWNER)).thenReturn(analysis);
+        when(guard.requireOwnedWritable(1L, OWNER)).thenReturn(analysis);
         when(layerPort.findById(10L)).thenReturn(Optional.of(layer));
 
         assertThatThrownBy(() -> service.execute(1L, 10L,
@@ -158,12 +160,23 @@ class ReviewSoilAnalysisLayerServiceTest {
 
     @Test
     void unitForAFieldNotSent_isABadRequest() {
-        when(guard.requireOwned(1L, OWNER)).thenReturn(analysis);
+        when(guard.requireOwnedWritable(1L, OWNER)).thenReturn(analysis);
         when(layerPort.findById(10L)).thenReturn(Optional.of(layer));
 
         assertThatThrownBy(() -> service.execute(1L, 10L, Map.of(),
                 Map.of(EditableLayerField.POTASSIUM, LayerReadingUnit.MG_DM3), OWNER))
                 .isInstanceOfSatisfying(SoilAnalysisBusinessException.class,
                         e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void reportOfACompletedCycle_isRefusedWith422_andNothingIsSaved() {
+        when(guard.requireOwnedWritable(1L, OWNER)).thenThrow(ReadOnlyCycleFixture.refusal());
+
+        assertThatThrownBy(() -> service.execute(1L, 10L,
+                Map.of(EditableLayerField.ALUMINUM, new BigDecimal("1.5")), Map.of(), OWNER))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        verify(layerPort, never()).save(any());
+        verify(savePort, never()).save(any());
     }
 }

@@ -23,8 +23,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Resultado econômico da safra: lança ou corrige a colheita (safra ativa ou concluída; a regra da área fica na
- * entidade) e junta o custo das operações (uma consulta para todas as safras pedidas) com a colheita na conta
+ * Resultado econômico da safra: lança ou corrige a colheita (só na safra em andamento, que o CycleAccessGuard confere
+ * antes; a regra da área fica na entidade) e junta o custo das operações (uma consulta para todas as safras pedidas) com a colheita na conta
  * da Embrapa. Antes da colheita, o custo por hectare usa a área do talhão.
  */
 @Slf4j

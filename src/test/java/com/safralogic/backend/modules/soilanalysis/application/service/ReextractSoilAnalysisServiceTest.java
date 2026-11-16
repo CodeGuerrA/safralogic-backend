@@ -17,6 +17,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 
 import com.safralogic.backend.modules.soilanalysis.application.event.SoilAnalysisUploadedEvent;
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
@@ -42,7 +44,7 @@ class ReextractSoilAnalysisServiceTest {
     }
 
     private void reportWithStatus(ExtractionStatus status) {
-        when(guard.requireOwned(1L, "agronomo-1"))
+        when(guard.requireOwnedWritable(1L, "agronomo-1"))
                 .thenReturn(SoilAnalysis.builder().id(1L).fieldId(7L).extractionStatus(status).build());
         lenient().when(savePort.claimForExtraction(1L)).thenReturn(true);
     }
@@ -79,7 +81,7 @@ class ReextractSoilAnalysisServiceTest {
 
         service.execute(1L, true, "agronomo-1");
 
-        verify(guard).requireOwned(1L, "agronomo-1");
+        verify(guard).requireOwnedWritable(1L, "agronomo-1");
         verifyQueuedAsPending();
     }
 
@@ -112,5 +114,15 @@ class ReextractSoilAnalysisServiceTest {
         verify(savePort).claimForExtraction(1L);
         verify(savePort, never()).save(any());
         verify(eventPublisher).publishEvent(new SoilAnalysisUploadedEvent(1L, "agronomo-1"));
+    }
+
+    @Test
+    void reportOfACompletedCycle_isRefusedWith422_andNothingIsRead() {
+        when(guard.requireOwnedWritable(1L, "agronomo-1")).thenThrow(ReadOnlyCycleFixture.refusal());
+
+        assertThatThrownBy(() -> service.execute(1L, true, "agronomo-1"))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
+        verify(savePort, never()).claimForExtraction(any());
     }
 }

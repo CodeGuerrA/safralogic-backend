@@ -3,6 +3,8 @@ package com.safralogic.backend.modules.visit.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -14,6 +16,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
@@ -92,5 +96,27 @@ class VisitAccessGuardTest {
 
         assertThatThrownBy(() -> guard.requireOwnedPhoto("g", "dono"))
                 .isInstanceOf(VisitNotFoundException.class);
+    }
+
+    @Test
+    void requireWritableCycle_asksTheCycleModule_withTheUser() {
+        guard.requireWritableCycle(5L, "dono");
+
+        verify(cycleModuleFacade).requireWritable(5L, "dono");
+    }
+
+    @Test
+    void requireWritableCycle_ofACompletedCycle_passesTheRefusalOn() {
+        doThrow(ReadOnlyCycleFixture.refusal()).when(cycleModuleFacade).requireWritable(5L, "dono");
+
+        assertThatThrownBy(() -> guard.requireWritableCycle(5L, "dono"))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+    }
+
+    @Test
+    void requireWritableCycle_withoutCycle_isNotChecked() {
+        guard.requireWritableCycle(null, "dono");
+
+        verifyNoInteractions(cycleModuleFacade);
     }
 }

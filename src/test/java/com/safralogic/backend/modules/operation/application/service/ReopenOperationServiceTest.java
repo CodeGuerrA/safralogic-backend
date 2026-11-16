@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.operation.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,6 +14,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
@@ -30,6 +33,9 @@ class ReopenOperationServiceTest {
     @Mock
     private OperationUpdatePort updatePort;
 
+    @Mock
+    private OperationAccessGuard guard;
+
     @InjectMocks
     private ReopenOperationService service;
 
@@ -43,6 +49,18 @@ class ReopenOperationServiceTest {
 
         assertThat(reaberta.getStatus()).isEqualTo(OperationStatus.PENDING);
         verify(updatePort).update(operation);
+    }
+
+    @Test
+    void execute_operationOfACompletedCycle_staysCompleted_andIsRefusedWith422() {
+        Operation operation = Operation.builder().id(1L).cycleId(3L).status(OperationStatus.COMPLETED).build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+        doThrow(ReadOnlyCycleFixture.refusal()).when(guard).requireWritableCycle(3L, DONO);
+
+        assertThatThrownBy(() -> service.execute(1L, DONO))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        assertThat(operation.getStatus()).isEqualTo(OperationStatus.COMPLETED);
+        verify(updatePort, never()).update(any());
     }
 
     @Test

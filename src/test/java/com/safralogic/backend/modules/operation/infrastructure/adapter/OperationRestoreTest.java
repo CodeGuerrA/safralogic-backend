@@ -81,7 +81,8 @@ class OperationRestoreTest {
 
         assertThat(persistence.restore(excluded.getId(), "bruno")).isEmpty();
         assertThat(query.findByIdAndUserId(excluded.getId(), "ana")).isEmpty(); // continua excluída
-        assertThatThrownBy(() -> new RestoreOperationService(query, persistence).execute(excluded.getId(), "bruno"))
+        assertThatThrownBy(() -> new RestoreOperationService(query, persistence, org.mockito.Mockito.mock(
+                com.safralogic.backend.modules.operation.application.service.OperationAccessGuard.class)).execute(excluded.getId(), "bruno"))
                 .isInstanceOf(OperationNotFoundException.class);
     }
 
@@ -101,7 +102,8 @@ class OperationRestoreTest {
     void restoringAnActiveOperationIsIdempotentForItsOwnerOnly() {
         Operation active = persistence.save(Operation.builder().fieldId(ana.fieldId()).type(OperationType.PLANTING)
                 .date(LocalDate.of(2026, 3, 21)).time(LocalTime.NOON).area(BigDecimal.ONE).createdBy("ana").build());
-        RestoreOperationService service = new RestoreOperationService(query, persistence);
+        RestoreOperationService service = new RestoreOperationService(query, persistence, org.mockito.Mockito.mock(
+                com.safralogic.backend.modules.operation.application.service.OperationAccessGuard.class));
 
         assertThat(service.execute(active.getId(), "ana").getId()).isEqualTo(active.getId());
         assertThatThrownBy(() -> service.execute(active.getId(), "bruno"))

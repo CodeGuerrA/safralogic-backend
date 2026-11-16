@@ -60,8 +60,9 @@ public class Cycle {
     }
 
     /**
-     * Lança ou corrige a colheita. Vale também na safra concluída, porque o romaneio costuma chegar depois do
-     * encerramento. Sem área, vale o talhão todo; área maior que o talhão é recusada, sem mudar nada.
+     * Lança ou corrige a colheita. A safra encerrada é só leitura (o CycleAccessGuard recusa antes): a colheita se
+     * lança com a safra em andamento. Sem área, vale o talhão todo; área maior que o talhão é recusada, sem mudar
+     * nada.
      */
     public void recordHarvest(BigDecimal bags, BigDecimal areaHectares, BigDecimal pricePerBag,
             BigDecimal fieldAreaHectares) {
@@ -73,6 +74,11 @@ public class Cycle {
         this.harvestedBags = bags;
         this.harvestedAreaHectares = area;
         this.salePricePerBag = pricePerBag;
+    }
+
+    /** Safra encerrada: só leitura (a regra de recusa fica no CycleAccessGuard, que responde 422). */
+    public boolean isCompleted() {
+        return this.status == CycleStatus.COMPLETED;
     }
 
     public boolean isFromField(Long fieldId) {

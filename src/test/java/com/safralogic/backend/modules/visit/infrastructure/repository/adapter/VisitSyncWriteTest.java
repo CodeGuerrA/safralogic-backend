@@ -76,7 +76,8 @@ class VisitSyncWriteTest {
         CycleFindPort cycles = mock(CycleFindPort.class);
         when(cycles.findActiveByFieldId(any())).thenReturn(Optional.of(Cycle.builder().id(5L).build()));
         return new CreateVisitService(persistence, query, fields, cycles,
-                new VisitDiagnosticItemsResolver(mock(FindAgriLibraryPort.class)));
+                new VisitDiagnosticItemsResolver(mock(FindAgriLibraryPort.class)),
+                mock(com.safralogic.backend.modules.visit.application.service.VisitAccessGuard.class));
     }
 
     @Test
