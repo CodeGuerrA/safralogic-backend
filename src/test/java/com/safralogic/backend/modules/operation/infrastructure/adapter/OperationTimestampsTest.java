@@ -127,4 +127,18 @@ class OperationTimestampsTest {
         assertThat(response.createdAt()).isNotNull();
         assertThat(response.updatedAt()).isNull();
     }
+
+    @Test
+    void completionNotes_roundTripThroughTheDatabaseAndTheResponse() {
+        Operation saved = persistence.save(newOperation());
+        saved.complete("Aplicado em todo o talhão");
+        Operation updated = persistence.update(saved);
+
+        assertThat(updated.getCompletionNotes()).isEqualTo("Aplicado em todo o talhão");
+        assertThat(apiMapper.toResponse(updated).completionNotes()).isEqualTo("Aplicado em todo o talhão");
+
+        updated.reopen();
+        Operation reopened = persistence.update(updated);
+        assertThat(reopened.getCompletionNotes()).isEqualTo("Aplicado em todo o talhão");
+    }
 }

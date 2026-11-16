@@ -1,0 +1,126 @@
+package com.safralogic.backend.modules.operation.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
+import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
+import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
+import com.safralogic.backend.modules.operation.domain.exception.OperationStateException;
+import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
+
+@ExtendWith(MockitoExtension.class)
+class FinalizeOperationServiceTest {
+
+    private static final String DONO = "dono-abc";
+
+    @Mock
+    private FindOperationService findOperationService;
+
+    @Mock
+    private OperationUpdatePort updatePort;
+
+    @InjectMocks
+    private FinalizeOperationService service;
+
+    @Test
+    void execute_withNotes_finalizesAndStoresTheTrimmedNotes() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+        when(updatePort.update(operation)).thenReturn(operation);
+
+        Operation finalized = service.execute(1L, DONO, "  Aplicado 2 L/ha em todo o talhão.  ");
+
+        assertThat(finalized.getStatus()).isEqualTo(OperationStatus.COMPLETED);
+        assertThat(finalized.getCompletionNotes()).isEqualTo("Aplicado 2 L/ha em todo o talhão.");
+        verify(updatePort).update(operation);
+    }
+
+    @Test
+    void execute_blankNotes_refusesWithoutSaving() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+
+        assertThatThrownBy(() -> service.execute(1L, DONO, "   "))
+                .isInstanceOfSatisfying(OperationStateException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(OperationErrorCode.OPERATION_COMPLETION_NOTES_REQUIRED));
+        assertThat(operation.getStatus()).isEqualTo(OperationStatus.PENDING);
+        verify(updatePort, never()).update(any());
+    }
+
+    @Test
+    void execute_refinalizingAReopenedOperation_replacesThePreviousNotes() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING)
+                .completionNotes("Relato antigo").build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+        when(updatePort.update(operation)).thenReturn(operation);
+
+        Operation finalized = service.execute(1L, DONO, "Relato corrigido");
+
+        assertThat(finalized.getCompletionNotes()).isEqualTo("Relato corrigido");
+    }
+
+    @Test
+    void execute_withoutNotes_finalizesWithoutNotes_forTheOldMobileApp() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.PENDING).build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+        when(updatePort.update(operation)).thenReturn(operation);
+
+        Operation finalized = service.execute(1L, DONO, null);
+
+        assertThat(finalized.getStatus()).isEqualTo(OperationStatus.COMPLETED);
+        assertThat(finalized.getCompletionNotes()).isNull();
+        verify(updatePort).update(operation);
+    }
+
+    @Test
+    void execute_alreadyCompletedWithoutNotes_returnsTheSameWithoutSaving() {
+        // Retentativa do app: a resposta se perdeu e ele reenvia.
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.COMPLETED)
+                .completionNotes("Relato original").build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+
+        Operation result = service.execute(1L, DONO, null);
+
+        assertThat(result.getCompletionNotes()).isEqualTo("Relato original");
+        verify(updatePort, never()).update(any());
+    }
+
+    @Test
+    void execute_alreadyCompletedWithTheSameNotes_returnsTheSameWithoutSaving() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.COMPLETED)
+                .completionNotes("Relato original").build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+
+        Operation result = service.execute(1L, DONO, "  Relato original ");
+
+        assertThat(result.getCompletionNotes()).isEqualTo("Relato original");
+        verify(updatePort, never()).update(any());
+    }
+
+    @Test
+    void execute_alreadyCompletedWithDifferentNotes_refusesWithConflictAndKeepsTheNotes() {
+        Operation operation = Operation.builder().id(1L).status(OperationStatus.COMPLETED)
+                .completionNotes("Relato original").build();
+        when(findOperationService.executeForUpdate(1L, DONO)).thenReturn(operation);
+
+        assertThatThrownBy(() -> service.execute(1L, DONO, "Outro relato"))
+                .isInstanceOfSatisfying(OperationBusinessException.class, e -> {
+                    assertThat(e.getOperationErrorCode()).isEqualTo(OperationErrorCode.OPERATION_COMPLETION_NOTES_CONFLICT);
+                    assertThat(e.getHttpStatus()).isEqualTo(org.springframework.http.HttpStatus.CONFLICT);
+                });
+        assertThat(operation.getCompletionNotes()).isEqualTo("Relato original");
+        verify(updatePort, never()).update(any());
+    }
+}
