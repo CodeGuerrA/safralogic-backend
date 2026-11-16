@@ -9,7 +9,8 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.CycleByIdFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
@@ -38,7 +39,8 @@ public class CreateVisitService {
         private final VisitSavePort savePort;
         private final VisitFindPort visitFindPort;
         private final FieldFindPort fieldFindPort;
-        private final CycleFindPort cycleFindPort;
+        private final ActiveCycleFindPort activeCycleFindPort;
+        private final CycleByIdFindPort cycleByIdFindPort;
         private final VisitDiagnosticItemsResolver diagnosticItemsResolver;
         private final VisitAccessGuard guard;
 
@@ -109,12 +111,12 @@ public class CreateVisitService {
          */
         private Cycle resolveCycle(CreateVisitDomainRequest request) {
                 if (request.cycleId() == null) {
-                        return cycleFindPort.findActiveByFieldId(request.fieldId())
+                        return activeCycleFindPort.findActiveByFieldId(request.fieldId())
                                         .orElseThrow(() -> new VisitBusinessException(
                                                         VisitErrorCode.VISIT_NO_ACTIVE_CYCLE,
                                                         "Nenhum ciclo ativo para o talhão: fieldId=" + request.fieldId()));
                 }
-                Cycle cycle = cycleFindPort.findById(request.cycleId())
+                Cycle cycle = cycleByIdFindPort.findById(request.cycleId())
                                 .filter(found -> request.fieldId().equals(found.getFieldId()))
                                 .orElseThrow(() -> new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID,
                                                 "Ciclo não encontrado neste talhão", request.cycleId()));

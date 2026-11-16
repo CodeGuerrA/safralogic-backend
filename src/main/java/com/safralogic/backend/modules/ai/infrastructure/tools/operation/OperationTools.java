@@ -17,7 +17,7 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationDetai
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOperationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
@@ -35,7 +35,7 @@ public class OperationTools {
     private final ToolCallEventBus toolCallEventBus;
     private final OperationModuleFacade operationFacade;
     private final FieldNameResolver fieldNameResolver;
-    private final CycleFindPort cycleFindPort;
+    private final ActiveCycleFindPort cycleFindPort;
 
     @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
     public List<OperationAIPendingResponse> searchPendingOperationsByField(

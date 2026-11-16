@@ -55,7 +55,7 @@ class CreateVisitServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CreateVisitService(savePort, visitFindPort, fieldFindPort, cycleFindPort,
+        service = new CreateVisitService(savePort, visitFindPort, fieldFindPort, cycleFindPort, cycleFindPort,
                 new VisitDiagnosticItemsResolver(agriLibraryPort), guard);
     }
 

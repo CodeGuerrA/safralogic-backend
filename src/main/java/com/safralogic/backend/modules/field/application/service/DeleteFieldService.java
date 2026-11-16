@@ -4,7 +4,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleOnFieldExistsPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.event.FieldDeletedEvent;
 import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
@@ -28,7 +28,7 @@ public class DeleteFieldService {
     private final FieldFindPort findPort;
     private final FieldSavePort savePort;
     private final FarmFindPort farmFindPort;
-    private final CycleFindPort cycleFindPort;
+    private final ActiveCycleOnFieldExistsPort cycleFindPort;
     private final ApplicationEventPublisher eventPublisher;
 
     /** Uma transação só: se a cascata (ouvintes do evento) falhar, a exclusão volta junto. */

@@ -4,7 +4,7 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
 
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class CloseActiveCycleByFieldIdService {
 
-    private final CycleFindPort findPort;
+    private final ActiveCycleFindPort findPort;
     private final CycleSavePort savePort;
 
     public void execute(Long fieldId) {

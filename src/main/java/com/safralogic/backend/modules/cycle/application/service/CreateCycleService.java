@@ -12,7 +12,8 @@ import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.CycleReplayFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
 import com.safralogic.backend.modules.cycle.domain.service.GenerateCycleName;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
@@ -32,7 +33,8 @@ import lombok.extern.slf4j.Slf4j;
 public class CreateCycleService {
 
     private final CycleSavePort savePort;
-    private final CycleFindPort findPort;
+    private final ActiveCycleFindPort activeCycleFindPort;
+    private final CycleReplayFindPort cycleReplayFindPort;
     private final FieldFindPort fieldFindPort;
 
     private final GenerateCycleName generateCycleName;
@@ -51,7 +53,7 @@ public class CreateCycleService {
                         "Talhão não encontrado", request.fieldId()));
 
         return IdempotentCreation.run(request.clientRequestId(),
-                () -> findPort.findByCreatorAndClientRequestId(request.userId(), request.clientRequestId()),
+                () -> cycleReplayFindPort.findByCreatorAndClientRequestId(request.userId(), request.clientRequestId()),
                 existing -> existing.isFromField(request.fieldId()),
                 () -> create(request, field)).value();
     }
@@ -63,7 +65,7 @@ public class CreateCycleService {
                     "Talhão sem cultura definida: fieldId=" + request.fieldId());
         }
 
-        findPort.findActiveByFieldId(request.fieldId()).ifPresent(active -> {
+        activeCycleFindPort.findActiveByFieldId(request.fieldId()).ifPresent(active -> {
             throw new CycleBusinessException(CycleErrorCode.CYCLE_ACTIVE_ALREADY_EXISTS,
                     "Já existe ciclo ativo para o talhão: fieldId=" + request.fieldId());
         });

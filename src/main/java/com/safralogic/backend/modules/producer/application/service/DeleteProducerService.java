@@ -4,7 +4,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleOnProducerExistsPort;
 import com.safralogic.backend.modules.producer.application.event.ProducerDeletedEvent;
 import com.safralogic.backend.modules.producer.application.exception.ProducerBusinessException;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
@@ -26,7 +26,7 @@ public class DeleteProducerService {
 
     private final ProducerFindPort findPort;
     private final ProducerSavePort savePort;
-    private final CycleFindPort cycleFindPort;
+    private final ActiveCycleOnProducerExistsPort cycleFindPort;
     private final ApplicationEventPublisher eventPublisher;
 
     /**

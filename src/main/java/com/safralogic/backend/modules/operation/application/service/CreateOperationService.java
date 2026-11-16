@@ -6,7 +6,8 @@ import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundE
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.CycleByIdFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
@@ -32,7 +33,8 @@ public class CreateOperationService {
         private final OperationSavePort savePort;
         private final OperationFindPort findPort;
         private final FieldFindPort fieldFindPort;
-        private final CycleFindPort cycleFindPort;
+        private final ActiveCycleFindPort activeCycleFindPort;
+        private final CycleByIdFindPort cycleByIdFindPort;
 
         /**
          * Cria a operação. Com clientRequestId, a criação é idempotente por usuário: o reenvio devolve a
@@ -70,7 +72,7 @@ public class CreateOperationService {
                 OperationAreaPolicy.requireWithin(request.area(), field, null);
 
                 // A safra precisa ser do talhão da operação, como na visita.
-                Cycle cycle = cycleFindPort.findById(cycleId)
+                Cycle cycle = cycleByIdFindPort.findById(cycleId)
                                 .filter(found -> found.isFromField(request.fieldId()))
                                 .orElseThrow(() -> new CycleNotFoundException(
                                                 CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID,
@@ -114,7 +116,7 @@ public class CreateOperationService {
                 if (request.cycleId() != null) {
                         return request.cycleId();
                 }
-                return cycleFindPort.findActiveByFieldId(request.fieldId())
+                return activeCycleFindPort.findActiveByFieldId(request.fieldId())
                                 .map(Cycle::getId)
                                 .orElseThrow(() -> new OperationBusinessException(
                                                 OperationErrorCode.OPERATION_NO_ACTIVE_CYCLE,

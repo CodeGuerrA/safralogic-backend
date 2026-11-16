@@ -29,7 +29,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.GypsumRequir
 import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequirementCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.application.facade.LayerWithReport;
@@ -72,7 +72,7 @@ public class SaveSoilCalculationService {
     };
 
     private final FieldModuleFacade fieldModuleFacade;
-    private final CycleFindPort cycleFindPort;
+    private final ActiveCycleFindPort cycleFindPort;
     private final SoilCalculationSavePort savePort;
     private final SoilCalculationFindPort findPort;
     private final SoilAnalysisModuleFacade soilAnalysisModuleFacade;

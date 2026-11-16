@@ -101,7 +101,7 @@ class CycleClientRequestIdTest {
                 .currentCrop("Soja").build()));
         GenerateCycleName names = mock(GenerateCycleName.class);
         when(names.generate(any(), any())).thenReturn("Safra");
-        CreateCycleService service = new CreateCycleService(persistence, query, fields, names);
+        CreateCycleService service = new CreateCycleService(persistence, query, query, fields, names);
 
         service.execute(new CreateCycleDomainRequest(ana.fieldId(), "ana", key, null));
 
@@ -115,7 +115,7 @@ class CycleClientRequestIdTest {
         when(fields.findById(any())).thenReturn(Optional.of(Field.builder().id(ana.fieldId()).currentCrop("Soja").build()));
         GenerateCycleName names = mock(GenerateCycleName.class);
         when(names.generate(any(), any())).thenReturn("Safra");
-        CreateCycleService service = new CreateCycleService(persistence, query, fields, names);
+        CreateCycleService service = new CreateCycleService(persistence, query, query, fields, names);
 
         Set<Long> ids = new HashSet<>();
         for (Cycle c : SyncTestSupport.sendConcurrently(240,

@@ -7,7 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
-import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.CycleByIdFindPort;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 public class UpdateOperationCostService {
 
     private final FindOperationService findOperationService;
-    private final CycleFindPort cycleFindPort;
+    private final CycleByIdFindPort cycleFindPort;
     private final OperationUpdatePort updatePort;
 
     @Transactional
