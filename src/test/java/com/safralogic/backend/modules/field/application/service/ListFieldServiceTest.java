@@ -69,6 +69,19 @@ class ListFieldServiceTest {
     }
 
     @Test
+    void should_listAllFields_when_unpaged() {
+        // O assistente lista todos os talhões da pessoa com Pageable.unpaged(): o serviço não pode ler o número
+        // da página, que nessa página sem limite lança UnsupportedOperationException.
+        Field field = Field.builder().id(1L).farmId(2L).build();
+        when(listPort.findAll(null, "user-test", PageQuery.unpaged(List.of())))
+                .thenReturn(new PageResult<>(List.of(field), 1));
+
+        Page<Field> result = service.execute(null, "user-test", Pageable.unpaged());
+
+        assertThat(result.getContent()).containsExactly(field);
+    }
+
+    @Test
     void should_throwFarmNotFound_when_farmInactive() {
         Pageable pageable = PageRequest.of(0, 10);
         when(farmFindPort.findById(2L, "user-test")).thenReturn(Optional.empty());
