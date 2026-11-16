@@ -35,6 +35,7 @@ import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade
 import com.safralogic.backend.modules.field.application.service.CreateFieldService;
 import com.safralogic.backend.modules.field.application.service.DeleteFieldService;
 import com.safralogic.backend.modules.field.application.service.FindFieldService;
+import com.safralogic.backend.modules.field.application.service.ListFieldOwnerSummariesService;
 import com.safralogic.backend.modules.field.application.service.ListFieldService;
 import com.safralogic.backend.modules.field.application.service.RestoreFieldService;
 import com.safralogic.backend.modules.field.application.service.UpdateFieldLocationService;
@@ -121,6 +122,9 @@ class FieldLocationRoutesTest {
     private DeleteFieldService deleteFieldService;
     @MockitoBean
     private RestoreFieldService restoreFieldService;
+    /** Usado só pela rotina dos alertas; as rotas do ponto não passam por ele. */
+    @MockitoBean
+    private ListFieldOwnerSummariesService listOwnerSummariesService;
     @MockitoBean
     private SecurityExceptionHandler securityHandler;
     @MockitoBean
