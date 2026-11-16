@@ -22,6 +22,7 @@ public enum FarmErrorCode {
 
     // erros de deleção
     FARM_DEACTIVATION_FAILED("farm.deactivation.failed"),
+    FARM_HAS_ACTIVE_CYCLE("farm.has-active-cycle"),
 
     // erros de leitura
     FARM_READ_FAILED("farm.read.failed");

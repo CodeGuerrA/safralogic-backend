@@ -4,7 +4,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.farm.application.event.FarmDeletedEvent;
+import com.safralogic.backend.modules.farm.application.exception.FarmBusinessException;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
@@ -26,6 +28,7 @@ public class DeleteFarmService {
     private final FarmFindPort findPort;
     private final FarmSavePort savePort;
     private final ProducerModuleFacade producerModuleFacade;
+    private final CycleFindPort cycleFindPort;
     private final ApplicationEventPublisher eventPublisher;
 
     /**
@@ -45,6 +48,12 @@ public class DeleteFarmService {
                         () -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", id));
 
         producerModuleFacade.findProducerById(farm.getProducerId(), userId);
+
+        // Depois da posse (quem não é dono recebe 404, nunca 409) e antes de desativar.
+        if (cycleFindPort.existsActiveByFarmId(id)) {
+            throw new FarmBusinessException(FarmErrorCode.FARM_HAS_ACTIVE_CYCLE,
+                    "Fazenda com talhão em safra em andamento não pode ser excluída", id);
+        }
 
         farm.deactivate();
         savePort.save(farm);

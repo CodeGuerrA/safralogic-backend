@@ -23,6 +23,7 @@ public enum ProducerErrorCode {
 
     // DELETE
     PRODUCER_DEACTIVATION_FAILED("producer.deactivation.failed"),
+    PRODUCER_HAS_ACTIVE_CYCLE("producer.has-active-cycle"),
 
     // VALIDATIONS
     EMAIL_ALREADY_EXISTS("producer.email.already.exists"),

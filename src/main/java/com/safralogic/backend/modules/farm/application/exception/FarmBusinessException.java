@@ -18,8 +18,9 @@ public class FarmBusinessException extends BusinessException {
     private final FarmErrorCode farmErrorCode;
     private final Long farmId;
 
-    private static HttpStatus resolveStatus() {
-        return HttpStatus.INTERNAL_SERVER_ERROR;
+    private static HttpStatus resolveStatus(FarmErrorCode errorCode) {
+        return errorCode == FarmErrorCode.FARM_HAS_ACTIVE_CYCLE ? HttpStatus.CONFLICT
+                : HttpStatus.INTERNAL_SERVER_ERROR;
     }
 
     /**
@@ -31,7 +32,7 @@ public class FarmBusinessException extends BusinessException {
      * @param identifier Identificador do recurso relacionado (ID, Email, etc.)
      */
     public FarmBusinessException(FarmErrorCode errorCode, String message, Long farmId) {
-        super(errorCode.getMessageKey(), message, resolveStatus());
+        super(errorCode.getMessageKey(), message, resolveStatus(errorCode));
         this.farmErrorCode = errorCode;
         this.farmId = farmId;
     }
@@ -46,7 +47,7 @@ public class FarmBusinessException extends BusinessException {
      * @param cause      A causa raiz da exceção
      */
     public FarmBusinessException(FarmErrorCode errorCode, String message, Long farmId, Throwable cause) {
-        super(errorCode.getMessageKey(), message, cause, resolveStatus());
+        super(errorCode.getMessageKey(), message, cause, resolveStatus(errorCode));
         this.farmErrorCode = errorCode;
         this.farmId = farmId;
     }

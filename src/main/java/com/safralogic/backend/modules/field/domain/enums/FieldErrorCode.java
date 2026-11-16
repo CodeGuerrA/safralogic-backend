@@ -21,6 +21,7 @@ public enum FieldErrorCode {
 
     // erros de deleção
     FIELD_DEACTIVATION_FAILED("field.deactivation.failed"),
+    FIELD_HAS_ACTIVE_CYCLE("field.has-active-cycle"),
 
     // erros de leitura
     FIELD_READ_FAILED("field.read.failed");

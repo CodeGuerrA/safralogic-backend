@@ -70,6 +70,42 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean existsActiveByFieldId(Long fieldId) {
+        try {
+            return repository.existsByFieldIdAndStatus(fieldId, CycleStatus.ACTIVE);
+        } catch (DataAccessException e) {
+            log.error("Erro ao conferir safra ativa do talhão: fieldId={}, erro={}", fieldId, e.getMessage(), e);
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
+                    "Erro ao conferir safra ativa do talhão", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsActiveByFarmId(Long farmId) {
+        try {
+            return repository.existsByFarmIdAndStatus(farmId, CycleStatus.ACTIVE);
+        } catch (DataAccessException e) {
+            log.error("Erro ao conferir safra ativa da fazenda: farmId={}, erro={}", farmId, e.getMessage(), e);
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
+                    "Erro ao conferir safra ativa da fazenda", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsActiveByProducerId(Long producerId) {
+        try {
+            return repository.existsByProducerIdAndStatus(producerId, CycleStatus.ACTIVE);
+        } catch (DataAccessException e) {
+            log.error("Erro ao conferir safra ativa do produtor: producerId={}, erro={}", producerId, e.getMessage(), e);
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
+                    "Erro ao conferir safra ativa do produtor", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Cycle> findAllByFieldId(Long fieldId) {
         try {
             log.debug("Listando ciclos do talhao: fieldId={}", fieldId);
