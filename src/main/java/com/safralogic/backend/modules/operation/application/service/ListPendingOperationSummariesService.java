@@ -7,7 +7,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.operation.domain.dto.response.PendingOperationSummary;
-import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+import com.safralogic.backend.modules.operation.domain.port.PendingOperationSummaryListPort;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ListPendingOperationSummariesService {
 
-    private final OperationListPort listPort;
+    private final PendingOperationSummaryListPort listPort;
 
     public List<PendingOperationSummary> between(LocalDate from, LocalDate until) {
         return listPort.listPendingSummariesBetween(from, until);

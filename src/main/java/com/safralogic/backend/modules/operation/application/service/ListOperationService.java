@@ -6,7 +6,8 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByCycleListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByUserListPort;
 import com.safralogic.backend.shared.pagination.SpringPages;
 
 import lombok.RequiredArgsConstructor;
@@ -17,14 +18,15 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ListOperationService {
 
-    private final OperationListPort listPort;
+    private final OperationByUserListPort userListPort;
+    private final OperationByCycleListPort cycleListPort;
     private final CycleFindPort cycleFindPort;
 
     public Page<Operation> execute(Long fieldId, String userId, Pageable pageable) {
         log.info("context=execute, action=listOperations, fieldId={}, userId={}", fieldId, userId);
         if (fieldId == null) {
             return SpringPages.toPage(
-                listPort.listByUserId(userId, SpringPages.toQuery(pageable)), pageable);
+                userListPort.listByUserId(userId, SpringPages.toQuery(pageable)), pageable);
         }
         var cycleOptional = cycleFindPort.findActiveByFieldId(fieldId);
         if (cycleOptional.isEmpty()) {
@@ -33,6 +35,6 @@ public class ListOperationService {
         }
 
         return SpringPages.toPage(
-                listPort.listByCycleId(cycleOptional.get().getId(), SpringPages.toQuery(pageable)), pageable);
+                cycleListPort.listByCycleId(cycleOptional.get().getId(), SpringPages.toQuery(pageable)), pageable);
     }
 }

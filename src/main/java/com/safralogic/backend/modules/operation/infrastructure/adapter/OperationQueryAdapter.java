@@ -23,7 +23,12 @@ import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
-import com.safralogic.backend.modules.operation.domain.port.OperationListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByCycleListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByUserListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationFieldDetailsListPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationWithoutCostListPort;
+import com.safralogic.backend.modules.operation.domain.port.PendingOperationSummaryListPort;
+import com.safralogic.backend.modules.operation.domain.port.ScheduledOperationListPort;
 import com.safralogic.backend.modules.operation.infrastructure.repository.OperationRepository;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationAIMapper;
 import com.safralogic.backend.modules.operation.infrastructure.repository.mapper.OperationDetailsMapper;
@@ -41,7 +46,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class OperationQueryAdapter implements OperationFindPort, OperationListPort {
+public class OperationQueryAdapter implements OperationFindPort, OperationByUserListPort, OperationByCycleListPort,
+        OperationWithoutCostListPort, OperationFieldDetailsListPort, ScheduledOperationListPort,
+        PendingOperationSummaryListPort {
 
     private static final int IN_BATCH = 1000;
 
