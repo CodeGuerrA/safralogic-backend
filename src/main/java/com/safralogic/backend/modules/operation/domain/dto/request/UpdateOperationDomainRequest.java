@@ -23,5 +23,7 @@ public record UpdateOperationDomainRequest(
                 BigDecimal grainMoisture,
                 String destination,
                 String userId,
-                BigDecimal cost) {
+                BigDecimal cost,
+                /** {@code true} quando o pedido trouxe o custo nulo de propósito: limpa o valor. Sem custo e sem isto, mantém. */
+                boolean clearCost) {
 }

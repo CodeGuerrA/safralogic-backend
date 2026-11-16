@@ -39,6 +39,11 @@ class OperationStateRefusalHttpTest {
             Operation.builder().id(1L).status(OperationStatus.PENDING).build().reopen();
         }
 
+        @PatchMapping("/complete-blank")
+        void completeBlank() {
+            Operation.builder().id(3L).status(OperationStatus.PENDING).build().complete("  ");
+        }
+
         @PatchMapping("/reschedule-completed")
         void rescheduleCompleted() {
             Operation.builder().id(9L).status(OperationStatus.COMPLETED).build().reschedule(null, null);
@@ -74,5 +79,12 @@ class OperationStateRefusalHttpTest {
         mvc.perform(patch("/probe/operations/reschedule-completed"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Operação já finalizada"));
+    }
+
+    @Test
+    void completingWithBlankNotes_is400WithItsMessage() throws Exception {
+        mvc.perform(patch("/probe/operations/complete-blank"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Informe o que foi feito"));
     }
 }
