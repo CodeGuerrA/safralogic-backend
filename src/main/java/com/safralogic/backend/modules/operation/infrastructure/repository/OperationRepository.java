@@ -101,6 +101,22 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        List<OperationJpaEntity> findAllScheduledByUserId(@Param("userId") String userId,
                      @Param("today") LocalDate today);
 
+       /** Pendentes de todos os usuários numa janela de datas; usada pelo job de alertas. */
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN FETCH f.farm fa " +
+                     "WHERE op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
+                     "AND op.date BETWEEN :from AND :until " +
+                     "ORDER BY op.date ASC, op.id ASC")
+       List<OperationJpaEntity> findPendingBetween(@Param("from") LocalDate from, @Param("until") LocalDate until);
+
+       @Query("SELECT op FROM OperationJpaEntity op " +
+                     "JOIN FETCH op.field f " +
+                     "JOIN FETCH f.farm fa " +
+                     "WHERE op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
+                     "AND op.id IN :ids")
+       List<OperationJpaEntity> findPendingByIds(@Param("ids") java.util.Collection<Long> ids);
+
        /**
         * Busca todas as operações no status PENDING vinculadas a um talhão específico
         * por nome (parcial/case-insensitive) e por ID do usuário logado.

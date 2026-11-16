@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.application.facade;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 import java.io.InputStream;
@@ -58,6 +59,12 @@ public interface SoilAnalysisModuleFacade {
 
     /** Como {@link #findLayer}, exigindo que a camada seja do laudo dado (senão, como não encontrada). */
     LayerWithReport findLayerOfReport(Long soilAnalysisId, Long layerId, String userId);
+
+    /**
+     * Rotina do sistema (alertas): o dia do laudo lido mais recente de cada talhão que tem laudo. Sem usuário,
+     * porque não é requisição de pessoa; quem chama cruza com o dono do talhão.
+     */
+    Map<Long, LocalDate> latestReportDateByField();
 
     /** Tabela de referência, sem dado de ninguém: não há posse a conferir. */
     List<ReportedRange> plausibleRanges(ReportedUnit unit);

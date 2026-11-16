@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
+import com.safralogic.backend.modules.operation.domain.dto.response.PendingOperationSummary;
+import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
@@ -194,5 +197,38 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
                     "Erro ao buscar operacoes pendentes por talhao", null, e);
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PendingOperationSummary> listPendingSummariesBetween(LocalDate from, LocalDate until) {
+        try {
+            return repository.findPendingBetween(from, until).stream().map(this::toSummary).toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao listar operacoes pendentes por janela: erro={}", e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao listar operacoes pendentes", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PendingOperationSummary> listPendingSummariesByIds(Collection<Long> operationIds) {
+        if (operationIds.isEmpty()) {
+            return List.of();
+        }
+        try {
+            return repository.findPendingByIds(operationIds).stream().map(this::toSummary).toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao conferir operacoes pendentes por id: erro={}", e.getMessage(), e);
+            throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
+                    "Erro ao conferir operacoes pendentes", null, e);
+        }
+    }
+
+    private PendingOperationSummary toSummary(OperationJpaEntity op) {
+        return new PendingOperationSummary(op.getId(), op.getField().getFarm().getUserId(), op.getField().getId(),
+                op.getField().getIdentification(), op.getField().getFarm().getId(), op.getField().getFarm().getName(),
+                op.getType(), op.getDate());
     }
 }

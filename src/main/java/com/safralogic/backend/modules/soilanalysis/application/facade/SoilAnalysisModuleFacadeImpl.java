@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.soilanalysis.application.facade;
 
 import java.io.InputStream;
+import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import com.safralogic.backend.modules.soilanalysis.application.service.DeleteSoi
 import com.safralogic.backend.modules.soilanalysis.application.service.FindSoilAnalysisLayerService;
 import com.safralogic.backend.modules.soilanalysis.application.service.GetSoilAnalysisPdfService;
 import com.safralogic.backend.modules.soilanalysis.application.service.LinkSoilSampleToFieldService;
+import com.safralogic.backend.modules.soilanalysis.application.service.LatestSoilReportDatesService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesByCycleService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysisLayersService;
@@ -56,6 +58,7 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     private final ReviewSoilAnalysisLayerService reviewLayerService;
     private final ListSoilAnalysisLayersService listLayersService;
     private final LayerRangeChecker layerRangeChecker;
+    private final LatestSoilReportDatesService latestReportDatesService;
 
     @Override
     public SoilAnalysis upload(Long fieldId, MultipartFile file, String userId) {
@@ -141,5 +144,10 @@ public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
     public SoilAnalysisLayer linkSample(Long id, Long layerId, Long fieldId, Integer depthFromCm, Integer depthToCm,
             String userId) {
         return linkSampleService.execute(id, layerId, fieldId, depthFromCm, depthToCm, userId);
+    }
+
+    @Override
+    public Map<Long, LocalDate> latestReportDateByField() {
+        return latestReportDatesService.execute();
     }
 }
