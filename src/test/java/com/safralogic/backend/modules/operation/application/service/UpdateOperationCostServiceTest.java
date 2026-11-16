@@ -187,11 +187,11 @@ class UpdateOperationCostServiceTest {
         persistence.save(Operation.builder().fieldId(ana.fieldId()).cycleId(CYCLE_ID).type(OperationType.SPRAYING)
                 .date(LocalDate.of(2026, 3, 23)).time(LocalTime.NOON).area(BigDecimal.ONE).createdBy("ana")
                 .cost(new BigDecimal("200.00")).build());
-        assertThat(costs.summarizeByCycle(List.of(CYCLE_ID)).get(0).operationsWithoutCost()).isEqualTo(1);
+        assertThat(costs.summarizeByCycle(List.of(CYCLE_ID), List.of()).get(0).operationsWithoutCost()).isEqualTo(1);
 
         service.execute(withoutCost.getId(), new BigDecimal("300.00"), "ana");
 
-        var summary = costs.summarizeByCycle(List.of(CYCLE_ID)).get(0);
+        var summary = costs.summarizeByCycle(List.of(CYCLE_ID), List.of()).get(0);
         assertThat(summary.operationsWithoutCost()).isZero();
         assertThat(summary.totalCost()).isEqualByComparingTo("500.00");
     }
