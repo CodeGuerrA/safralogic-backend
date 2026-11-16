@@ -75,6 +75,14 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        @Query("SELECT op FROM OperationJpaEntity op WHERE op.cycleId = :cycleId ORDER BY op.date DESC")
        Page<OperationJpaEntity> findByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
 
+       /**
+        * Só as ativas (@SQLRestriction) e sem custo. A ordem é total (data, hora, id) para a página não pular nem
+        * repetir operação.
+        */
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.cycleId = :cycleId AND op.cost IS NULL "
+                     + "ORDER BY op.date DESC, op.time DESC, op.id DESC")
+       Page<OperationJpaEntity> findWithoutCostByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
+
        boolean existsByCycleIdAndStatus(Long cycleId, OperationStatus status);
 
        // JOIN FETCH em field → farm → producer evita N+1 ao usar OperationDetailsMapper e OperationAIMapper

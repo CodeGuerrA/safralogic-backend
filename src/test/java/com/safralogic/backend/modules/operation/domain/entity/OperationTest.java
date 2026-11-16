@@ -285,4 +285,68 @@ class OperationTest {
                 LocalTime.of(7, 0), new BigDecimal("5"), null, null, "Fungicida", "1 L/ha", null, null, null, null,
                 "user-1", cost, clearCost);
     }
+
+    private static Operation completedWithCost(BigDecimal cost) {
+        return Operation.builder().id(5L).type(OperationType.SPRAYING).status(OperationStatus.COMPLETED)
+                .completionNotes("Aplicado").productDescription("Fungicida").cost(cost).build();
+    }
+
+    @Test
+    void changeCost_onACompletedOperation_changesOnlyTheCost() {
+        Operation operation = completedWithCost(null);
+
+        operation.changeCost(new BigDecimal("1533.95"));
+
+        assertThat(operation.getCost()).isEqualByComparingTo("1533.95");
+        assertThat(operation.getStatus()).isEqualTo(OperationStatus.COMPLETED);
+        assertThat(operation.getCompletionNotes()).isEqualTo("Aplicado");
+        assertThat(operation.getProductDescription()).isEqualTo("Fungicida");
+    }
+
+    @Test
+    void changeCost_onAPendingOperation_works() {
+        Operation operation = Operation.builder().id(6L).type(OperationType.PLANTING).build();
+
+        operation.changeCost(new BigDecimal("10.00"));
+
+        assertThat(operation.getStatus()).isEqualTo(OperationStatus.PENDING);
+        assertThat(operation.getCost()).isEqualByComparingTo("10.00");
+    }
+
+    @Test
+    void changeCost_withNull_clearsTheCost() {
+        Operation operation = completedWithCost(new BigDecimal("99.90"));
+
+        operation.changeCost(null);
+
+        assertThat(operation.getCost()).isNull();
+        assertThat(operation.getStatus()).isEqualTo(OperationStatus.COMPLETED);
+    }
+
+    @Test
+    void changeCost_acceptsTheLimitsExactly() {
+        Operation operation = completedWithCost(null);
+
+        operation.changeCost(BigDecimal.ZERO);
+        assertThat(operation.getCost()).isEqualByComparingTo("0");
+
+        operation.changeCost(new BigDecimal("9999999999.99")); // 10 inteiros e 2 casas
+        assertThat(operation.getCost()).isEqualByComparingTo("9999999999.99");
+
+        operation.changeCost(new BigDecimal("12.500")); // zero à direita não é casa a mais
+        assertThat(operation.getCost()).isEqualByComparingTo("12.5");
+    }
+
+    @Test
+    void changeCost_refusesAnInvalidValueAndKeepsTheOldOne() {
+        for (String invalid : new String[] { "-0.01", "10.001", "10000000000.00" }) {
+            Operation operation = completedWithCost(new BigDecimal("50.00"));
+
+            assertThatThrownBy(() -> operation.changeCost(new BigDecimal(invalid)))
+                    .as("custo %s", invalid)
+                    .isInstanceOfSatisfying(OperationStateException.class,
+                            e -> assertThat(e.getErrorCode()).isEqualTo(OperationErrorCode.OPERATION_INVALID_COST));
+            assertThat(operation.getCost()).isEqualByComparingTo("50.00");
+        }
+    }
 }

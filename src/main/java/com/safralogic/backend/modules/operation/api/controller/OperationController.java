@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import com.safralogic.backend.modules.operation.api.dto.request.CreateOperationRequest;
 import com.safralogic.backend.modules.operation.api.dto.request.FinalizeOperationRequest;
 import com.safralogic.backend.modules.operation.api.dto.request.RescheduleOperationRequest;
+import com.safralogic.backend.modules.operation.api.dto.request.UpdateOperationCostRequest;
 import com.safralogic.backend.modules.operation.api.dto.request.UpdateOperationRequest;
 import com.safralogic.backend.modules.operation.api.dto.response.OperationResponse;
 import com.safralogic.backend.modules.operation.api.mapper.OperationApiMapper;
@@ -90,15 +91,21 @@ public class OperationController {
 
         @GetMapping("/cycles/{cycleId}/operations")
         @ResponseStatus(HttpStatus.OK)
-        @Operation(summary = "Listar operações do ciclo", description = "Lista paginada de operações de um ciclo de cultura.")
-        @ApiResponse(responseCode = "200", description = "Lista retornada")
+        @Operation(summary = "Listar operações do ciclo", description = "Lista paginada de operações de um ciclo de cultura. Com `withoutCost=true`, só as operações ativas ainda sem custo, da mais recente à mais antiga (data, hora e id decrescentes; o `sort` do pedido é ignorado).")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Lista retornada"),
+                        @ApiResponse(responseCode = "404", description = "Ciclo não encontrado (ou de outro usuário)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
         public Page<OperationResponse> listByCycle(
                         @Parameter(description = "ID do ciclo", required = true) @PathVariable Long cycleId,
+                        @Parameter(description = "Só as operações sem custo lançado (padrão: false, todas)") @RequestParam(defaultValue = "false") boolean withoutCost,
                         @ParameterObject @PageableDefault(size = 1000, sort = "date", direction = Sort.Direction.DESC) Pageable pageable,
                         @AuthenticationPrincipal Jwt jwt) {
 
-                log.info("context=OperationController, action=listByCycle, cycleId={}", cycleId);
-                return facade.listByCycle(cycleId, pageable, jwt.getSubject()).map(mapper::toResponse);
+                log.info("context=OperationController, action=listByCycle, cycleId={}, withoutCost={}", cycleId, withoutCost);
+                return (withoutCost
+                                ? facade.listWithoutCostByCycle(cycleId, pageable, jwt.getSubject())
+                                : facade.listByCycle(cycleId, pageable, jwt.getSubject())).map(mapper::toResponse);
         }
 
         @GetMapping("/operations")
@@ -167,6 +174,28 @@ public class OperationController {
                 log.info("context=OperationController, action=reschedule, id={}, userId={}", id, userId);
                 return mapper.toResponse(
                                 facade.rescheduleOperation(id, userId, request.date(), request.time()));
+        }
+
+        /*
+         * PATCH em /cost: corrige só o custo, em operação pendente ou finalizada, sem reabrir (reabrir estorna o
+         * estoque do insumo). O dono vem do token, nunca do corpo.
+         */
+        @PatchMapping("/operations/{id}/cost")
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Corrigir o custo da operação", description = "Troca só o custo (R$, 0 ou mais, até 10 dígitos inteiros e 2 casas; null deixa sem custo), em operação pendente ou finalizada, sem reabri-la e sem mexer no estoque. Safra encerrada não aceita (422).")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Cost updated", content = @Content(schema = @Schema(implementation = OperationResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Invalid cost", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Operation not found (or from another user)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "422", description = "Cycle already completed: the cost no longer changes", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public OperationResponse updateCost(
+                        @Parameter(description = "ID da operação", required = true) @PathVariable Long id,
+                        @Valid @RequestBody UpdateOperationCostRequest request,
+                        @AuthenticationPrincipal Jwt jwt) {
+                String userId = jwt.getSubject();
+                log.info("context=OperationController, action=updateCost, id={}, userId={}", id, userId);
+                return mapper.toResponse(facade.updateCost(id, request.cost(), userId));
         }
 
         @PutMapping("/operations/{id}/finalize")

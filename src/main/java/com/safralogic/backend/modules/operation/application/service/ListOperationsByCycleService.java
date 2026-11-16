@@ -23,4 +23,11 @@ public class ListOperationsByCycleService {
         return SpringPages.toPage(
                 listPort.listByCycleId(cycleId, SpringPages.toQuery(pageable)), pageable);
     }
+
+    /** As do ciclo que ainda não têm custo lançado, da mais recente à mais antiga. */
+    public Page<Operation> executeWithoutCost(Long cycleId, Pageable pageable) {
+        log.debug("Listando operações sem custo do ciclo: cycleId={}", cycleId);
+        return SpringPages.toPage(
+                listPort.listWithoutCostByCycleId(cycleId, SpringPages.toQuery(pageable)), pageable);
+    }
 }

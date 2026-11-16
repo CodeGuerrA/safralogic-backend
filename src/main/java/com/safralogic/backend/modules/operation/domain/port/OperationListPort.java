@@ -15,6 +15,12 @@ public interface OperationListPort {
 
     PageResult<Operation> listByCycleId(Long cycleId, PageQuery pageQuery);
 
+    /**
+     * Operações ativas da safra ainda sem custo, da mais recente à mais antiga. A ordem é fixa (data, hora e id,
+     * em ordem decrescente): o {@code sort} do pedido é ignorado para a página ser estável.
+     */
+    PageResult<Operation> listWithoutCostByCycleId(Long cycleId, PageQuery pageQuery);
+
     List<OperationResponseDetails> listDetailsByFieldNameAndUserId(String fieldName, String userId);
 
     List<OperationResponseDetails> listScheduledDetailsByUserId(String userId);
