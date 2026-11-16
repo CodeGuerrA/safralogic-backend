@@ -40,6 +40,14 @@ public class OperationWeatherRiskAnalyzer {
         return String.format(PT_BR, pattern, args);
     }
 
+    /** Falso para os tipos sem regra: o resultado vazio de {@link #analyze} não pode ser lido como "sem risco". */
+    public boolean hasRule(OperationType type) {
+        return switch (type) {
+            case SPRAYING, HARVESTING, PLANTING -> true;
+            case FERTILIZING, LIMING, OTHER -> false;
+        };
+    }
+
     /**
      * Variáveis que a regra do tipo usa e que o provedor não trouxe naquele dia. Com alguma faltando, a
      * regra não deve ser aplicada: dado ausente não é "vento 0 km/h" nem "umidade 0%".

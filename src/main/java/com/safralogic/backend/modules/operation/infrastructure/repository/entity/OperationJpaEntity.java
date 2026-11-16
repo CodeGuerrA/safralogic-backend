@@ -98,6 +98,13 @@ public class OperationJpaEntity implements ChangeTracked {
     @Column(length = 255)
     private String destination;
 
+    // Anulável e sem DEFAULT: com ddl-auto=update a coluna entra sem reescrever a tabela (docs/sql).
+    @Column(name = "cost", precision = 12, scale = 2)
+    private BigDecimal cost;
+
+    @Column(name = "completion_notes", columnDefinition = "TEXT")
+    private String completionNotes;
+
     @Column(name = "visita_vinculada")
     private Long linkedVisitId;
 

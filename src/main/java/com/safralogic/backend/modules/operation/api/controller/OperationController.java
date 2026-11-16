@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.api.controller;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 import org.springdoc.core.annotations.ParameterObject;
@@ -14,6 +15,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.operation.api.dto.request.CreateOperationRequest;
+import com.safralogic.backend.modules.operation.api.dto.request.FinalizeOperationRequest;
 import com.safralogic.backend.modules.operation.api.dto.request.RescheduleOperationRequest;
 import com.safralogic.backend.modules.operation.api.dto.request.UpdateOperationRequest;
 import com.safralogic.backend.modules.operation.api.dto.response.OperationResponse;
@@ -41,6 +43,9 @@ public class OperationController {
 
         private final OperationModuleFacade facade;
         private final OperationApiMapper mapper;
+
+        /** RFC 9745: data estruturada ("@" + segundos Unix) desde quando finalizar sem corpo é obsoleto (2026-11-16). */
+        private static final String LEGACY_FINALIZE_DEPRECATION = "@1794787200";
 
         @PostMapping("/operations")
         @Operation(summary = "Criar operação", description = "Cria uma nova operação planejada ou realizada para um talhão. Com clientRequestId, o reenvio não duplica: devolve 200 com a operação já criada.")
@@ -166,17 +171,27 @@ public class OperationController {
 
         @PutMapping("/operations/{id}/finalize")
         @ResponseStatus(HttpStatus.OK)
-        @Operation(summary = "Finalizar operação", description = "Marca a operação como COMPLETED sem alterar seus demais dados.")
+        @Operation(summary = "Finalizar operação", description = "Marca a operação como COMPLETED guardando o relato obrigatório do que foi feito (completionNotes, até 2000 caracteres), sem alterar seus demais dados. Corpo presente exige o relato. Sem corpo (app do celular ainda sem o passo do relato) finaliza sem relato e a resposta traz o cabeçalho Deprecation. Operação já finalizada: a retentativa sem corpo ou com o mesmo relato devolve 200 sem mudar nada; relato diferente devolve 409 (reabra para mudar). Refinalizar uma operação reaberta substitui o relato.")
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Operation finalized", content = @Content(schema = @Schema(implementation = OperationResponse.class))),
-                        @ApiResponse(responseCode = "404", description = "Operation not found", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+                        @ApiResponse(responseCode = "400", description = "Body present with completionNotes missing, blank or over 2000 characters", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Operation not found", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "409", description = "Operation already finalized with a different completionNotes (reopen first)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public OperationResponse completeOperation(
                         @Parameter(description = "ID da operação", required = true) @PathVariable Long id,
-                        @AuthenticationPrincipal Jwt jwt) {
+                        @Valid @RequestBody(required = false) FinalizeOperationRequest request,
+                        @AuthenticationPrincipal Jwt jwt,
+                        HttpServletResponse response) {
                 String userId = jwt.getSubject();
                 log.info("context=OperationController, action=completeOperation, id={}, userId={}", id, userId);
-                return mapper.toResponse(facade.finalizeOperation(id, userId));
+                if (request == null) {
+                        // Cliente antigo (app do celular): finaliza sem relato, mas avisa que o corpo vai passar a ser exigido.
+                        log.info("context=OperationController, action=completeOperation, id={}, userId={}, deprecated=finalize-without-body", id, userId);
+                        response.setHeader("Deprecation", LEGACY_FINALIZE_DEPRECATION);
+                        return mapper.toResponse(facade.finalizeOperation(id, userId, null));
+                }
+                return mapper.toResponse(facade.finalizeOperation(id, userId, request.completionNotes()));
         }
 
         @PutMapping("/operations/{id}/reopen")

@@ -4,6 +4,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,6 +14,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -20,6 +24,7 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.cycle.domain.dto.SeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
@@ -46,6 +51,8 @@ public class ReportPdfBuilder {
     private static final float MAX_PHOTO_HEIGHT = 300f;
 
     private static final DateTimeFormatter GENERATED_AT_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+    private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
     private final StorageReadPort storageReadPort;
     private final Clock clock;
@@ -267,7 +274,59 @@ public class ReportPdfBuilder {
         pw.writeSpacing(2);
         pw.writeLine("• Visitas técnicas na safra: " + data.visits().size(), 10, regular);
         pw.writeLine("• Manejos na safra: " + data.operations().size(), 10, regular);
-        pw.writeLine("• Produtividade estimada: " + estimatedYield(data), 10, regular);
+        writeSeasonEconomics(pw, data.seasonResult(), data, regular);
+    }
+
+    /**
+     * Colheita e custo lançados, um dado por linha; só sai a linha cujo valor existe. Sem colheita, fica a
+     * produtividade estimada das operações, como antes.
+     */
+    private void writeSeasonEconomics(PdfPageWriter pw, SeasonResult result, ReportData data, PDType0Font regular)
+            throws IOException {
+        if (result == null || result.productivityBagsPerHectare() == null) {
+            pw.writeLine("• Produtividade estimada: " + estimatedYield(data), 10, regular);
+        } else {
+            pw.writeLine("• Produtividade colhida: " + decimal(result.productivityBagsPerHectare()) + " sc/ha", 10,
+                    regular);
+        }
+        if (result == null) {
+            return;
+        }
+        List<String> lines = new ArrayList<>();
+        addMoney(lines, "Custo da safra", result.totalCost());
+        addMoney(lines, "Custo por hectare", result.costPerHectare());
+        if (result.totalCost() != null && result.operationsWithoutCost() > 0) {
+            lines.add("Operações sem custo: " + result.operationsWithoutCost());
+        }
+        addMoney(lines, "Custo por saca", result.costPerBag());
+        addMoney(lines, "Receita bruta", result.grossRevenue());
+        addMoney(lines, "Lucro operacional", result.operationalProfit());
+        if (result.profitabilityPercent() != null) {
+            lines.add("Lucratividade: " + decimal(result.profitabilityPercent()) + "%");
+        }
+        if (result.breakEvenBagsPerHectare() != null) {
+            lines.add("Ponto de equilíbrio: " + decimal(result.breakEvenBagsPerHectare()) + " sc/ha");
+        }
+        for (String line : lines) {
+            pw.writeLine("• " + line, 10, regular);
+        }
+        if (!lines.isEmpty()) {
+            pw.writeSpacing(2);
+            pw.writeLine("Fórmulas: Embrapa Soja, Circular Técnica 102 (Hirakuri, 2013).", 8, regular);
+        }
+    }
+
+    private static void addMoney(List<String> lines, String label, BigDecimal value) {
+        if (value != null) {
+            lines.add(label + ": R$ " + decimal(value));
+        }
+    }
+
+    /** 15339.5 vira "15.339,50": o PDF fala português, e a fonte embutida não precisa do espaço inseparável. */
+    private static String decimal(BigDecimal value) {
+        DecimalFormat format = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(PT_BR));
+        format.setRoundingMode(RoundingMode.HALF_EVEN);
+        return format.format(value);
     }
 
     /** Visitas e manejos na mesma linha do tempo, em ordem cronológica crescente. */

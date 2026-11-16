@@ -18,6 +18,8 @@ public interface OperationApiMapper {
 
     @Mapping(target = "id", source = "id")
     @Mapping(target = "userId", source = "userId")
+    @Mapping(target = "cost", expression = "java(request.cost() == null ? null : request.cost().amount())")
+    @Mapping(target = "clearCost", expression = "java(request.cost() != null && request.cost().amount() == null)")
     UpdateOperationDomainRequest toDomainRequest(Long id, UpdateOperationRequest request, String userId);
 
     OperationResponse toResponse(Operation operation);

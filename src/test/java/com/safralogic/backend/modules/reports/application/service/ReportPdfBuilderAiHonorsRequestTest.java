@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
@@ -57,8 +58,8 @@ class ReportPdfBuilderAiHonorsRequestTest {
                 .state("MT").build());
         when(fieldFacade.listFields(eq(1L), eq(USER), any()))
                 .thenReturn(new PageImpl<>(List.of(Field.builder().id(10L).identification("T-01").build())));
-        when(cycleFacade.findById(5L, USER))
-                .thenReturn(Cycle.builder().id(5L).fieldId(10L).name("Safra 25/26").culture("Soja").build());
+        when(cycleFacade.findResult(5L, USER)).thenReturn(new CycleSeasonResult(
+                Cycle.builder().id(5L).fieldId(10L).name("Safra 25/26").culture("Soja").build(), null));
         when(visitFacade.listByCycle(eq(5L), any(), eq(USER))).thenReturn(new PageImpl<>(List.of()));
         when(operationFacade.listByCycle(eq(5L), any(), eq(USER))).thenReturn(new PageImpl<>(List.of()));
     }

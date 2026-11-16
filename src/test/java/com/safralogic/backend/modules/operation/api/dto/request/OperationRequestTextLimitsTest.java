@@ -44,7 +44,7 @@ class OperationRequestTextLimitsTest {
     void should_RefuseTextFieldsAbove255Characters_when_Creating() {
         CreateOperationRequest request = new CreateOperationRequest(1L, 1L, OperationType.HARVESTING, null,
                 LocalDate.now(), LocalTime.NOON, BigDecimal.TEN, TOO_LONG, TOO_LONG, null, TOO_LONG, TOO_LONG, null,
-                null, TOO_LONG, null, null);
+                null, TOO_LONG, null, null, null);
 
         assertThat(violations(request)).containsAllEntriesOf(EXPECTED);
     }
@@ -53,7 +53,7 @@ class OperationRequestTextLimitsTest {
     void should_RefuseTextFieldsAbove255Characters_when_Updating() {
         UpdateOperationRequest request = new UpdateOperationRequest(1L, 1L, OperationType.HARVESTING, null,
                 LocalDate.now(), LocalTime.NOON, BigDecimal.TEN, TOO_LONG, TOO_LONG, null, TOO_LONG, TOO_LONG, null,
-                null, TOO_LONG, null);
+                null, TOO_LONG, null, null);
 
         assertThat(violations(request)).containsAllEntriesOf(EXPECTED);
     }
