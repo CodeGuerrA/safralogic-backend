@@ -79,7 +79,7 @@ class OperationWithoutCostListTest {
         loaded.deactivate();
         persistence.save(loaded); // excluída: fora
 
-        PageResult<Operation> page = query.listWithoutCostByCycleId(7L, new PageQuery(0, 20, List.of()));
+        PageResult<Operation> page = query.listWithoutCostByCycleId(7L, List.of(), new PageQuery(0, 20, List.of()));
 
         assertThat(ids(page)).containsExactly(sameMomentSecond.getId(), sameMomentFirst.getId(),
                 sameDayLater.getId(), oldest.getId());
@@ -97,9 +97,9 @@ class OperationWithoutCostListTest {
                 save(7L, day, LocalTime.NOON, null).getId());
         List<SortOrder> ascendingByDate = List.of(new SortOrder("date", true, false));
 
-        PageResult<Operation> first = query.listWithoutCostByCycleId(7L, new PageQuery(0, 2, ascendingByDate));
-        PageResult<Operation> second = query.listWithoutCostByCycleId(7L, new PageQuery(1, 2, ascendingByDate));
-        PageResult<Operation> third = query.listWithoutCostByCycleId(7L, new PageQuery(2, 2, ascendingByDate));
+        PageResult<Operation> first = query.listWithoutCostByCycleId(7L, List.of(), new PageQuery(0, 2, ascendingByDate));
+        PageResult<Operation> second = query.listWithoutCostByCycleId(7L, List.of(), new PageQuery(1, 2, ascendingByDate));
+        PageResult<Operation> third = query.listWithoutCostByCycleId(7L, List.of(), new PageQuery(2, 2, ascendingByDate));
 
         assertThat(ids(first)).containsExactly(newestFirst.get(0), newestFirst.get(1));
         assertThat(ids(second)).containsExactly(newestFirst.get(2), newestFirst.get(3));
@@ -111,7 +111,7 @@ class OperationWithoutCostListTest {
     void aCycleWithEveryCostFilledGivesAnEmptyPage() {
         save(7L, LocalDate.of(2026, 3, 10), LocalTime.NOON, new BigDecimal("1.00"));
 
-        PageResult<Operation> page = query.listWithoutCostByCycleId(7L, new PageQuery(0, 20, List.of()));
+        PageResult<Operation> page = query.listWithoutCostByCycleId(7L, List.of(), new PageQuery(0, 20, List.of()));
 
         assertThat(page.content()).isEmpty();
         assertThat(page.totalElements()).isZero();

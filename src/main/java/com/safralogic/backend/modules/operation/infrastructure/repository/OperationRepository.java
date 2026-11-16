@@ -76,12 +76,14 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        Page<OperationJpaEntity> findByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
 
        /**
-        * Só as ativas (@SQLRestriction) e sem custo. A ordem é total (data, hora, id) para a página não pular nem
-        * repetir operação.
+        * Só as ativas (@SQLRestriction) e sem custo, fora as cobertas pela baixa do estoque (a mesma exclusão do
+        * resumo de custo da safra). A ordem é total (data, hora, id) para a página não pular nem repetir operação.
         */
        @Query("SELECT op FROM OperationJpaEntity op WHERE op.cycleId = :cycleId AND op.cost IS NULL "
+                     + "AND op.id NOT IN :coveredOperationIds "
                      + "ORDER BY op.date DESC, op.time DESC, op.id DESC")
-       Page<OperationJpaEntity> findWithoutCostByCycleId(@Param("cycleId") Long cycleId, Pageable pageable);
+       Page<OperationJpaEntity> findWithoutCostByCycleId(@Param("cycleId") Long cycleId,
+                     @Param("coveredOperationIds") Collection<Long> coveredOperationIds, Pageable pageable);
 
        boolean existsByCycleIdAndStatus(Long cycleId, OperationStatus status);
 

@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.inventory.infrastructure.repository.adapt
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
@@ -19,6 +20,7 @@ import com.safralogic.backend.modules.inventory.domain.port.StockMovementPort;
 import com.safralogic.backend.modules.inventory.infrastructure.repository.InventoryPersistenceMapper;
 import com.safralogic.backend.modules.inventory.infrastructure.repository.StockMovementRepository;
 import com.safralogic.backend.modules.inventory.infrastructure.repository.entity.StockMovementJpaEntity;
+import com.safralogic.backend.modules.operation.domain.port.StockCostCoveragePort;
 import com.safralogic.backend.shared.pagination.PageQuery;
 import com.safralogic.backend.shared.pagination.PageResult;
 import com.safralogic.backend.shared.pagination.SpringPages;
@@ -26,11 +28,15 @@ import com.safralogic.backend.shared.pagination.SpringPages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** Extrato e custo por safra: um adapter, duas portas (o extrato do insumo e a soma de custo da safra). */
+/**
+ * Extrato e custo por safra: um adapter, três portas (o extrato do insumo, a soma de custo da safra e a tomada da
+ * operação que pergunta quais operações já têm custo pela baixa, respondida pela mesma regra de
+ * {@link #operationIdsWithCost}).
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class StockMovementAdapter implements StockMovementPort, InputCostPort {
+public class StockMovementAdapter implements StockMovementPort, InputCostPort, StockCostCoveragePort {
 
     private static final List<MovementType> COST_TYPES = List.of(MovementType.OUTPUT, MovementType.REVERSAL);
 
@@ -78,5 +84,11 @@ public class StockMovementAdapter implements StockMovementPort, InputCostPort {
             return List.of();
         }
         return repository.findOperationIdsWithCost(cycleIds, COST_TYPES);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<Long> operationIdsWithStockCost(Long cycleId) {
+        return Set.copyOf(operationIdsWithCost(List.of(cycleId)));
     }
 }

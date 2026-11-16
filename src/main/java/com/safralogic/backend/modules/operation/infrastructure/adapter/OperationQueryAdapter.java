@@ -148,13 +148,17 @@ public class OperationQueryAdapter implements OperationFindPort, OperationListPo
 
     @Override
     @Transactional(readOnly = true)
-    public PageResult<Operation> listWithoutCostByCycleId(Long cycleId, PageQuery pageQuery) {
+    public PageResult<Operation> listWithoutCostByCycleId(Long cycleId, Collection<Long> coveredOperationIds,
+            PageQuery pageQuery) {
         // A ordem é a da consulta; o sort do pedido não entra, senão ele se somaria ao ORDER BY fixo.
         Pageable pageable = pageQuery.isUnpaged() ? Pageable.unpaged()
                 : PageRequest.of(pageQuery.page(), pageQuery.size());
         log.debug("Listando operacoes sem custo do ciclo: cycleId={}", cycleId);
         try {
-            return SpringPages.toResult(repository.findWithoutCostByCycleId(cycleId, pageable).map(mapper::toDomain));
+            return SpringPages.toResult(repository.findWithoutCostByCycleId(cycleId,
+                    // IN () vazio não é portável: o id -1 nunca existe
+                    coveredOperationIds == null || coveredOperationIds.isEmpty() ? List.of(-1L) : coveredOperationIds,
+                    pageable).map(mapper::toDomain));
         } catch (DataAccessException e) {
             log.error("Erro ao listar operacoes sem custo do ciclo: cycleId={}, erro={}", cycleId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
