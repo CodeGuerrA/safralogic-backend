@@ -35,6 +35,14 @@ import lombok.extern.slf4j.Slf4j;
 @Tag(name = "Auth", description = "Endpoints de autenticação")
 public class AuthController {
 
+        /**
+         * Pede ao navegador que apague o que guardou da origem da API ao sair (OWASP: o conteúdo
+         * protegido não pode sobrar depois do logout; MDN, exemplo "Sign out of a website").
+         * Vale só para a origem desta resposta: a memória da tela, que roda em outra origem, quem
+         * apaga é o próprio front ao sair. App nativo ignora o cabeçalho.
+         */
+        static final String CLEAR_SITE_DATA_ON_LOGOUT = "\"cache\", \"cookies\", \"storage\"";
+
         private final AuthFacade authFacade;
 
         @PostMapping("/login")
@@ -114,7 +122,7 @@ public class AuthController {
                 authFacade.logout(request.refreshToken());
 
                 log.info("Logout realizado com sucesso");
-                return ResponseEntity.ok().build();
+                return ResponseEntity.ok().header("Clear-Site-Data", CLEAR_SITE_DATA_ON_LOGOUT).build();
         }
 
         @org.springframework.web.bind.annotation.GetMapping("/check")
