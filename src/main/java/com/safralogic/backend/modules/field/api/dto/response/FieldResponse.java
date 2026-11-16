@@ -25,6 +25,10 @@ public record FieldResponse(
 
                 @Schema(description = "Tipo de solo", example = "Argiloso") String soilType,
 
+                @Schema(description = "Latitude do ponto do talhão (WGS 84); nula enquanto não localizado", nullable = true) Double latitude,
+
+                @Schema(description = "Longitude do ponto do talhão (WGS 84); nula enquanto não localizado", nullable = true) Double longitude,
+
                 @Schema(description = "Data de criação do registro") LocalDateTime createdAt,
 
                 @Schema(description = "Data da última atualização do registro") LocalDateTime updatedAt) implements Versioned {

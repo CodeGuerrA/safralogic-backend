@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.field.application.service.*;
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldLocationDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     private final UpdateFieldService updateFieldService;
     private final DeleteFieldService deleteFieldService;
     private final RestoreFieldService restoreFieldService;
+    private final UpdateFieldLocationService updateFieldLocationService;
 
     @Override
     public Field createField(CreateFieldDomainRequest request) {
@@ -51,6 +53,12 @@ public class FieldModuleFacadeImpl implements FieldModuleFacade {
     public Field updateField(UpdateFieldDomainRequest request) {
         log.info("Facade: delegando atualizacao de talhao. id={}, userId={}", request.id(), request.userId());
         return updateFieldService.execute(request);
+    }
+
+    @Override
+    public Field updateFieldLocation(UpdateFieldLocationDomainRequest request) {
+        log.info("Facade: delegando localizacao de talhao. id={}, userId={}", request.id(), request.userId());
+        return updateFieldLocationService.execute(request);
     }
 
     @Override
