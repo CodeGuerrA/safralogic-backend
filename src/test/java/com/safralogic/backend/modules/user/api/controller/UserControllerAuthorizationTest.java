@@ -186,13 +186,25 @@ class UserControllerAuthorizationTest {
         verify(emailChangeFacade, never()).requestChange(anyString(), anyString(), anyString());
     }
 
-    /* A rota antiga trocava o e-mail sem senha: não existe mais. */
+    /* A rota antiga trocava o e-mail sem senha: o app móvel ainda a chama, e recebe 410 com o motivo. */
     @Test
-    void theOldDirectEmailRoute_isGone() throws Exception {
+    void theOldDirectEmailRoute_answers410WithTheStandardErrorAndNeverTouchesTheAccount() throws Exception {
         mockMvc.perform(json(put("/api/v1/users/" + SELF + "/email"), "{\"email\": \"novo@exemplo.com\"}")
                 .with(agronomo()))
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.code").value("EMAIL_CHANGE_FLOW_CHANGED"))
+                .andExpect(jsonPath("$.messages[0]").value(
+                        "A troca de e-mail agora pede a sua senha e a confirmação nos dois e-mails. "
+                                + "Atualize o app ou troque pelo portal."));
         verifyNoInteractions(emailChangeFacade);
+        verifyNoInteractions(facade);
+    }
+
+    @Test
+    void theOldDirectEmailRoute_ofAnotherUser_isForbidden() throws Exception {
+        mockMvc.perform(json(put("/api/v1/users/" + OTHER + "/email"), "{\"email\": \"novo@exemplo.com\"}")
+                .with(agronomo()))
+                .andExpect(status().isForbidden());
     }
 
     @Test

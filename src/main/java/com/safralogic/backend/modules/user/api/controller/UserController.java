@@ -11,11 +11,13 @@ import com.safralogic.backend.modules.user.api.dto.request.*;
 import com.safralogic.backend.modules.user.api.dto.response.PendingEmailChangeResponse;
 import com.safralogic.backend.modules.user.api.dto.response.UserResponse;
 import com.safralogic.backend.modules.user.api.mapper.UserMapper;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.application.facade.EmailChangeFacade;
 import com.safralogic.backend.modules.user.application.facade.UserModuleFacade;
 import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
 import com.safralogic.backend.modules.user.domain.dto.PendingEmailChange;
 import com.safralogic.backend.modules.user.domain.entity.User;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
@@ -106,6 +108,18 @@ public class UserController {
 
                 log.info("Usuario reativado com sucesso: id={}", id);
                 return ResponseEntity.noContent().build();
+        }
+
+        @PutMapping("/{id}/email")
+        @PreAuthorize("@userAccess.isSelf(#id, authentication)")
+        @Operation(summary = "Troca direta de e-mail (aposentada)", description = "Rota antiga, que trocava o e-mail sem senha. Responde 410 Gone com o código EMAIL_CHANGE_FLOW_CHANGED; a troca agora é POST /users/{id}/email-change, com a senha atual e a confirmação nos dois e-mails.", deprecated = true)
+        @ApiResponse(responseCode = "410", description = "Fluxo aposentado (code EMAIL_CHANGE_FLOW_CHANGED)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        public ResponseEntity<Void> updateEmailRetired(
+                        @Parameter(description = "ID do usuário", required = true) @PathVariable String id) {
+
+                // Não chama serviço nenhum: o app móvel antigo só precisa saber que o fluxo mudou.
+                throw new UserBusinessException(UserErrorCode.EMAIL_CHANGE_FLOW_CHANGED,
+                                "Rota antiga de troca direta de e-mail chamada", id);
         }
 
         @PostMapping("/{id}/email-change")
