@@ -52,7 +52,7 @@ class FieldControllerTest {
 
                 Field field = Field.builder().id(2L).identification("Gleba A").build();
                 FieldResponse response = new FieldResponse(2L, 1L, "Gleba A", new BigDecimal("100.5"), "Soja",
-                                "Argiloso", null, null);
+                                "Argiloso", null, null, null, null);
 
                 when(jwt.getSubject()).thenReturn("user-test");
                 when(facade.createField(any(CreateFieldDomainRequest.class))).thenReturn(field);
@@ -69,7 +69,7 @@ class FieldControllerTest {
         void should_findField_andReturn200() {
                 Field field = Field.builder().id(1L).build();
                 FieldResponse response = new FieldResponse(1L, 2L, "Gleba A", new BigDecimal("100"), null, "Arenoso",
-                                null, null);
+                                null, null, null, null);
 
                 when(jwt.getSubject()).thenReturn("user-test");
                 when(facade.findFieldById(1L, "user-test")).thenReturn(field);
@@ -84,7 +84,7 @@ class FieldControllerTest {
         @Test
         void should_listFields_andReturn200() {
                 Page<Field> page = new PageImpl<>(List.of(Field.builder().id(1L).build()));
-                FieldResponse response = new FieldResponse(1L, 2L, "G", BigDecimal.ONE, null, "A", null, null);
+                FieldResponse response = new FieldResponse(1L, 2L, "G", BigDecimal.ONE, null, "A", null, null, null, null);
 
                 when(jwt.getSubject()).thenReturn("user-test");
                 when(facade.listFields(eq(2L), eq("user-test"), any(PageRequest.class))).thenReturn(page);
@@ -103,7 +103,7 @@ class FieldControllerTest {
                                 "Arenoso");
                 Field field = Field.builder().id(1L).identification("Gleba B").build();
                 FieldResponse response = new FieldResponse(1L, 2L, "Gleba B", new BigDecimal("150"), "Milho", "Arenoso",
-                                null, null);
+                                null, null, null, null);
 
                 when(jwt.getSubject()).thenReturn("user-test");
                 when(facade.updateField(any(UpdateFieldDomainRequest.class))).thenReturn(field);
@@ -122,5 +122,23 @@ class FieldControllerTest {
 
                 assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
                 verify(facade).deleteField(1L, "user-test");
+        }
+
+        @Test
+        void should_updateFieldLocation_andReturn200() {
+                Field field = Field.builder().id(1L).build();
+                FieldResponse response = new FieldResponse(1L, 2L, "G", BigDecimal.ONE, null, "A", -13.45, -56.08, null,
+                                null);
+                when(jwt.getSubject()).thenReturn("user-test");
+                when(facade.updateFieldLocation(any())).thenReturn(field);
+                when(mapper.toResponse(field)).thenReturn(response);
+
+                ResponseEntity<FieldResponse> result = controller.updateFieldLocation(1L,
+                                new com.safralogic.backend.modules.field.api.dto.request.UpdateFieldLocationRequest(-13.45,
+                                                -56.08),
+                                jwt);
+
+                assertEquals(HttpStatus.OK, result.getStatusCode());
+                assertEquals(-13.45, java.util.Objects.requireNonNull(result.getBody()).latitude());
         }
 }

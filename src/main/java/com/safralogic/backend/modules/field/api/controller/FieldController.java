@@ -14,12 +14,14 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.field.api.dto.request.CreateFieldRequest;
+import com.safralogic.backend.modules.field.api.dto.request.UpdateFieldLocationRequest;
 import com.safralogic.backend.modules.field.api.dto.request.UpdateFieldRequest;
 import com.safralogic.backend.modules.field.api.dto.response.FieldResponse;
 import com.safralogic.backend.modules.field.api.mapper.FieldApiMapper;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldLocationDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
@@ -139,6 +141,28 @@ public class FieldController {
                 log.debug("Talhoes listados: farmId={}, userId={}, total={}", farmId, userId,
                                 fieldsPage.getTotalElements());
                 return ResponseEntity.ok(responsePage);
+        }
+
+        @PatchMapping("/{id}/location")
+        @ResponseStatus(HttpStatus.OK)
+        @Operation(summary = "Marcar o ponto do talhão", description = "Grava a coordenada (WGS 84) do talhão. O módulo de NDVI usa esse ponto para ler o índice de vegetação por satélite.")
+        @ApiResponses({
+                        @ApiResponse(responseCode = "200", description = "Ponto gravado", content = @Content(schema = @Schema(implementation = FieldResponse.class))),
+                        @ApiResponse(responseCode = "400", description = "Coordenada inválida ou fora da faixa", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "404", description = "Talhão não encontrado (ou de outra conta)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        })
+        public ResponseEntity<FieldResponse> updateFieldLocation(
+                        @Parameter(description = "ID do talhão", example = "1", required = true) @PathVariable Long id,
+                        @RequestBody @Valid UpdateFieldLocationRequest request,
+                        @AuthenticationPrincipal Jwt jwt) {
+
+                String userId = jwt.getSubject();
+                // A coordenada não vai para o log: dado sensível de propriedade rural.
+                log.info("Recebida requisicao de localizacao de talhao: id={}, userId={}", id, userId);
+
+                Field updated = fieldModuleFacade.updateFieldLocation(
+                                new UpdateFieldLocationDomainRequest(id, request.latitude(), request.longitude(), userId));
+                return ResponseEntity.ok(fieldApiMapper.toResponse(updated));
         }
 
         @PutMapping("/{id}")

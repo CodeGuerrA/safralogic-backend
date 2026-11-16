@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
+import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldLocationDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 /**
@@ -21,6 +22,9 @@ public interface FieldModuleFacade {
     Page<Field> listFields(Long farmId, String userId, Pageable pageable);
 
     Field updateField(UpdateFieldDomainRequest request);
+
+    /** Grava o ponto do talhão no mapa; a posse é checada antes de carregar. */
+    Field updateFieldLocation(UpdateFieldLocationDomainRequest request);
 
     void deleteField(Long id, String userId);
 
