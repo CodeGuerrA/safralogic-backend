@@ -21,6 +21,7 @@ public class FinalizeOperationService {
     private final FindOperationService findOperationService;
     private final OperationUpdatePort updatePort;
     private final ApplicationEventPublisher events;
+    private final OperationAccessGuard guard;
 
     /**
      * Finaliza a operação. A regra (relato nulo é o cliente antigo, retentativa idêntica, relato diferente) é da
@@ -39,6 +40,9 @@ public class FinalizeOperationService {
                     OperationErrorCode.OPERATION_COMPLETION_NOTES_CONFLICT,
                     "Operação já finalizada com outro relato; reabra para mudar o relato.", id);
             case COMPLETED -> {
+                // Só a finalização que grava é escrita: o reenvio idêntico (UNCHANGED) segue respondendo. A recusa
+                // sai antes do update, e a operação em memória não é gravada.
+                guard.requireWritableCycle(operation.getCycleId(), userId);
                 if (completionNotes == null) {
                     log.info("Finalização sem relato (cliente antigo): id={}", id);
                 }

@@ -16,7 +16,8 @@ public class CycleBusinessException extends BusinessException {
         return switch (errorCode) {
             case CYCLE_CREATE_FAILED, CYCLE_READ_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
             case CYCLE_ACTIVE_ALREADY_EXISTS, CYCLE_ALREADY_COMPLETED, CYCLE_CONCURRENT_MODIFICATION -> HttpStatus.CONFLICT;
-            case CYCLE_FIELD_HAS_NO_CROP -> HttpStatus.UNPROCESSABLE_ENTITY;
+            // 422, como OPERATION_CYCLE_COMPLETED: o mesmo caso responde igual em todo o sistema.
+            case CYCLE_FIELD_HAS_NO_CROP, CYCLE_READ_ONLY -> HttpStatus.UNPROCESSABLE_ENTITY;
             default -> HttpStatus.BAD_REQUEST;
         };
     }

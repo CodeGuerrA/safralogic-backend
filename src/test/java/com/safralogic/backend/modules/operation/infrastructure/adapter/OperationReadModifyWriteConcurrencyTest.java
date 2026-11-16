@@ -51,6 +51,11 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 @Transactional(propagation = Propagation.NOT_SUPPORTED) // a transação é a do serviço, como em produção
 class OperationReadModifyWriteConcurrencyTest {
 
+    /** A safra é de outro módulo: aqui a trava de safra encerrada não é o assunto (ver OperationAccessGuardTest). */
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.safralogic.backend.modules.operation.application.service.OperationAccessGuard cycleGuard;
+
+
     @Autowired private FinalizeOperationService finalizeService;
     @Autowired private UpdateOperationService updateService;
     @Autowired private OperationPersistenceAdapter persistence;

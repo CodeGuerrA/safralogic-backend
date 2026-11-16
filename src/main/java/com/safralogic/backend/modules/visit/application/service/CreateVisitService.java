@@ -40,6 +40,7 @@ public class CreateVisitService {
         private final FieldFindPort fieldFindPort;
         private final CycleFindPort cycleFindPort;
         private final VisitDiagnosticItemsResolver diagnosticItemsResolver;
+        private final VisitAccessGuard guard;
 
         /**
          * Cria a visita. Com clientRequestId, a criação é idempotente por usuário: o reenvio devolve a
@@ -117,6 +118,8 @@ public class CreateVisitService {
                                 .filter(found -> request.fieldId().equals(found.getFieldId()))
                                 .orElseThrow(() -> new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID,
                                                 "Ciclo não encontrado neste talhão", request.cycleId()));
+                // Safra encerrada é só leitura: não nasce visita nela, nem com a data dentro do período.
+                guard.requireWritableCycle(cycle.getId(), request.userId());
                 boolean beforeStart = cycle.getStartDate() != null && request.date().isBefore(cycle.getStartDate());
                 boolean afterEnd = cycle.getEndDate() != null && request.date().isAfter(cycle.getEndDate());
                 if (beforeStart || afterEnd) {

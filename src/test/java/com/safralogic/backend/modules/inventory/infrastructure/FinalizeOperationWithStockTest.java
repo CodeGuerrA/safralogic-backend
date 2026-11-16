@@ -38,6 +38,7 @@ import com.safralogic.backend.modules.inventory.infrastructure.repository.adapte
 import com.safralogic.backend.modules.inventory.infrastructure.repository.adapter.StockMovementAdapter;
 import com.safralogic.backend.modules.operation.application.service.FinalizeOperationService;
 import com.safralogic.backend.modules.operation.application.service.FindOperationService;
+import com.safralogic.backend.modules.operation.application.service.OperationAccessGuard;
 import com.safralogic.backend.modules.operation.application.service.ReopenOperationService;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
@@ -80,6 +81,9 @@ class FinalizeOperationWithStockTest {
     @Autowired private PlatformTransactionManager tm;
     @Autowired private javax.sql.DataSource dataSource;
     @MockBean private InventoryAccessGuard accessGuard;
+    /** Stub da consulta "a safra aceita gravar?": sem efeito = safra em andamento. A recusa da encerrada
+     *  tem testes próprios (OperationReadOnlyCycleHttpTest); aqui o assunto é a baixa do estoque. */
+    @MockBean private OperationAccessGuard operationAccessGuard;
 
     private Hierarchy hierarchy;
 

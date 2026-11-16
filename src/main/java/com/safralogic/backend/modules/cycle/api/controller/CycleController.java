@@ -87,11 +87,12 @@ public class CycleController {
         }
 
         @PutMapping("/cycles/{id}/harvest")
-        @Operation(summary = "Lançar a colheita", description = "Grava as sacas do romaneio, a área colhida (sem ela, a do talhão) e o preço da saca (opcional). Vale na safra ativa e na concluída; repetir o pedido substitui a colheita anterior.")
+        @Operation(summary = "Lançar a colheita", description = "Grava as sacas do romaneio, a área colhida (sem ela, a do talhão) e o preço da saca (opcional). Só vale com a safra em andamento: a safra encerrada é só leitura. Repetir o pedido substitui a colheita anterior.")
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Colheita gravada", content = @Content(schema = @Schema(implementation = CycleResponse.class))),
                         @ApiResponse(responseCode = "400", description = "Valor inválido ou área colhida maior que o talhão", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
-                        @ApiResponse(responseCode = "404", description = "Ciclo não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+                        @ApiResponse(responseCode = "404", description = "Ciclo não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
+                        @ApiResponse(responseCode = "422", description = "Safra encerrada: só leitura", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
         public ResponseEntity<CycleResponse> recordHarvest(
                         @Parameter(description = "ID do ciclo", example = "1", required = true) @PathVariable Long id,

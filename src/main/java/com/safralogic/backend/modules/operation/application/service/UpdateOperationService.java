@@ -25,6 +25,7 @@ public class UpdateOperationService {
     private final FindOperationService findOperationService;
     private final OperationUpdatePort updatePort;
     private final FieldFindPort fieldFindPort;
+    private final OperationAccessGuard guard;
 
     /**
      * Atualiza os dados de uma operação existente.
@@ -37,6 +38,8 @@ public class UpdateOperationService {
         log.info("Iniciando atualizacao de operacao: id={}, userId={}", request.id(), request.userId());
 
         Operation existing = findOperationService.executeForUpdate(request.id(), request.userId());
+        // Dono confirmado pela busca acima; só então a recusa por safra encerrada (não vaza a existência).
+        guard.requireWritableCycle(existing.getCycleId(), request.userId());
 
         // Validação de Área: a edição não troca o talhão; o limite é o do talhão da própria operação
         Field field = fieldFindPort.findById(existing.getFieldId())

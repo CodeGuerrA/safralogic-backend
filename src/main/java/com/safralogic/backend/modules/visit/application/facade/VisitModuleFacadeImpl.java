@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +48,11 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
 
     @Override
     public Visit finalizeVisit(FinalizeVisitDomainRequest request, String userId) {
-        guard.requireOwned(request.visitId(), userId);
+        Visit visit = guard.requireOwned(request.visitId(), userId);
+        // Só a finalização que grava é escrita: o reenvio de uma visita já finalizada segue respondendo.
+        if (visit.getStatus() != VisitStatus.FINALIZED) {
+            guard.requireWritableCycle(visit.getCycleId(), userId);
+        }
         log.info("Facade: finalizando visita. id={}", request.visitId());
         return finalizeVisitService.execute(request);
     }
@@ -83,21 +88,24 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
 
     @Override
     public Visit updateVisit(UpdateVisitDomainRequest request, String userId) {
-        guard.requireOwned(request.id(), userId);
+        Visit visit = guard.requireOwned(request.id(), userId);
+        guard.requireWritableCycle(visit.getCycleId(), userId);
         log.info("Facade: atualizando visita. id={}", request.id());
         return updateVisitService.execute(request, userId);
     }
 
     @Override
     public void deleteVisit(Long id, String userId) {
-        guard.requireOwned(id, userId);
+        Visit visit = guard.requireOwned(id, userId);
+        guard.requireWritableCycle(visit.getCycleId(), userId);
         log.info("Facade: removendo visita. id={}", id);
         deleteVisitService.execute(id);
     }
 
     @Override
     public Visit uploadPhoto(Long visitId, byte[] content, UUID clientPhotoId, String userId) {
-        guard.requireOwned(visitId, userId);
+        Visit visit = guard.requireOwned(visitId, userId);
+        guard.requireWritableCycle(visit.getCycleId(), userId);
         log.info("Facade: upload de foto. visitId={}", visitId);
         return uploadVisitPhotoService.execute(visitId, content, clientPhotoId);
     }

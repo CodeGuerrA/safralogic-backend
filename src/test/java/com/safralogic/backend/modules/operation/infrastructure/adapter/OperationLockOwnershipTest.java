@@ -45,6 +45,11 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class OperationLockOwnershipTest {
 
+    /** A safra é de outro módulo: aqui a trava de safra encerrada não é o assunto (ver OperationAccessGuardTest). */
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.safralogic.backend.modules.operation.application.service.OperationAccessGuard cycleGuard;
+
+
     @Autowired private FinalizeOperationService finalizeService;
     @Autowired private FindOperationService findService;
     @Autowired private OperationPersistenceAdapter persistence;

@@ -19,6 +19,8 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
+import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
@@ -48,7 +50,7 @@ class LinkSoilSampleToFieldServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(guard.requireOwned(13L, USER)).thenReturn(SoilAnalysis.builder().id(13L).fieldId(1L).build());
+        when(guard.requireOwnedWritable(13L, USER)).thenReturn(SoilAnalysis.builder().id(13L).fieldId(1L).build());
         when(layerPort.findById(31L)).thenReturn(Optional.of(amostra));
         when(fieldFacade.findFieldById(1L, USER)).thenReturn(Field.builder().id(1L).farmId(3L).build());
         when(fieldFacade.findFieldById(2L, USER)).thenReturn(Field.builder().id(2L).farmId(3L).build());
@@ -120,5 +122,14 @@ class LinkSoilSampleToFieldServiceTest {
 
         assertThatThrownBy(() -> service.execute(13L, 31L, 2L, 0, 20, USER))
                 .isInstanceOf(SoilAnalysisBusinessException.class).hasMessageContaining("31");
+    }
+
+    @Test
+    void reportOfACompletedCycle_isRefusedWith422_andNothingIsLinked() {
+        when(guard.requireOwnedWritable(13L, USER)).thenThrow(ReadOnlyCycleFixture.refusal());
+
+        assertThatThrownBy(() -> service.execute(13L, 31L, 2L, 0, 20, USER))
+                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
+        verify(layerPort, never()).save(any());
     }
 }

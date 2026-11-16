@@ -16,9 +16,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
+import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
@@ -92,5 +94,48 @@ class CycleAccessGuardTest {
 
         assertThatThrownBy(() -> guard.requireOwned(99L, "dono")).isInstanceOf(CycleNotFoundException.class);
         verify(fieldModuleFacade, never()).findFieldById(anyLong(), anyString());
+    }
+
+    /**
+     * Safra encerrada é só leitura: a recusa é 422, o mesmo status de OPERATION_CYCLE_COMPLETED, para o mesmo caso
+     * responder igual no sistema todo. Fonte: CreateOperationService (molde) e testing-strategy.md.
+     */
+    @Test
+    void completedCycle_isRefusedAsReadOnly_with422() {
+        Cycle completed = Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.COMPLETED).build();
+
+        assertThatThrownBy(() -> guard.requireWritable(completed))
+                .isInstanceOfSatisfying(CycleBusinessException.class, e -> {
+                    assertThat(e.getCycleErrorCode()).isEqualTo(CycleErrorCode.CYCLE_READ_ONLY);
+                    assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                });
+    }
+
+    @Test
+    void activeCycle_isWritable() {
+        Cycle active = Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.ACTIVE).build();
+
+        assertThat(guard.requireWritable(active)).isSameAs(active);
+    }
+
+    @Test
+    void ownedWritable_checksTheOwnerBeforeTheStatus_soAnotherUsersCompletedCycleIs404() {
+        when(findCycleByIdService.execute(5L))
+                .thenReturn(Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.COMPLETED).build());
+        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(
+                new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
+
+        assertThatThrownBy(() -> guard.requireOwnedWritable(5L, "outro"))
+                .isInstanceOf(CycleNotFoundException.class);
+    }
+
+    @Test
+    void ownedWritable_ofTheOwnersCompletedCycle_is422() {
+        when(findCycleByIdService.execute(5L))
+                .thenReturn(Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.COMPLETED).build());
+
+        assertThatThrownBy(() -> guard.requireOwnedWritable(5L, "dono"))
+                .isInstanceOfSatisfying(CycleBusinessException.class,
+                        e -> assertThat(e.getCycleErrorCode()).isEqualTo(CycleErrorCode.CYCLE_READ_ONLY));
     }
 }

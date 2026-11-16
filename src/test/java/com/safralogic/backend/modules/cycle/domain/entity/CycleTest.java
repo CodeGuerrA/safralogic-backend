@@ -24,6 +24,15 @@ class CycleTest {
         assertThat(cycle.getEndDate()).isEqualTo(LocalDate.of(2026, 11, 9));
     }
 
+    @Test
+    void isCompleted_isTrueOnlyAfterTheCycleIsCompleted() {
+        Cycle cycle = Cycle.builder().id(1L).build();
+
+        assertThat(cycle.isCompleted()).isFalse();
+        cycle.complete(LocalDate.of(2026, 11, 9));
+        assertThat(cycle.isCompleted()).isTrue();
+    }
+
     private static BigDecimal bd(String value) {
         return new BigDecimal(value);
     }

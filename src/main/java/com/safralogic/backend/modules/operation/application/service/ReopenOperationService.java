@@ -24,11 +24,13 @@ public class ReopenOperationService {
     private final FindOperationService findOperationService;
     private final OperationUpdatePort updatePort;
     private final ApplicationEventPublisher events;
+    private final OperationAccessGuard guard;
 
     @Transactional
     public Operation execute(Long id, String userId) {
         log.info("Reabrindo operação: id={}, userId={}", id, userId);
         Operation operation = findOperationService.executeForUpdate(id, userId);
+        guard.requireWritableCycle(operation.getCycleId(), userId);
         operation.reopen();
         Operation saved = updatePort.update(operation);
         events.publishEvent(new OperationReopenedEvent(saved.getId(), userId));
