@@ -23,7 +23,7 @@ public class EmailChangeCancellationService {
     private final Clock clock;
 
     public void cancelByToken(String token) {
-        emailChangePort.consumeByCancelHash(EmailChangeToken.hash(token))
+        emailChangePort.cancel(EmailChangeToken.hash(token))
                 .filter(found -> found.expiresAt().isAfter(Instant.now(clock)))
                 .orElseThrow(() -> {
                     log.warn("Cancelamento de troca de e-mail recusado: link inválido, vencido ou já usado");

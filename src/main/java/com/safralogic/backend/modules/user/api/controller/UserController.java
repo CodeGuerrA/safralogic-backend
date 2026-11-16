@@ -8,14 +8,18 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.safralogic.backend.modules.user.api.dto.request.*;
+import com.safralogic.backend.modules.user.api.dto.response.EmailChangeConfirmationResponse;
 import com.safralogic.backend.modules.user.api.dto.response.PendingEmailChangeResponse;
 import com.safralogic.backend.modules.user.api.dto.response.UserResponse;
 import com.safralogic.backend.modules.user.api.mapper.UserMapper;
+import com.safralogic.backend.modules.user.application.exception.UserBusinessException;
 import com.safralogic.backend.modules.user.application.facade.EmailChangeFacade;
 import com.safralogic.backend.modules.user.application.facade.UserModuleFacade;
 import com.safralogic.backend.modules.user.domain.dto.CreateUserDomainRequest;
+import com.safralogic.backend.modules.user.domain.dto.EmailChangeConfirmationResult;
 import com.safralogic.backend.modules.user.domain.dto.PendingEmailChange;
 import com.safralogic.backend.modules.user.domain.entity.User;
+import com.safralogic.backend.modules.user.domain.enums.UserErrorCode;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
 import com.safralogic.backend.shared.exception.dto.AdvancedErrorResponse;
 
@@ -108,12 +112,24 @@ public class UserController {
                 return ResponseEntity.noContent().build();
         }
 
+        @PutMapping("/{id}/email")
+        @PreAuthorize("@userAccess.isSelf(#id, authentication)")
+        @Operation(summary = "Troca direta de e-mail (aposentada)", description = "Rota antiga, que trocava o e-mail sem senha. Responde 410 Gone com o código EMAIL_CHANGE_FLOW_CHANGED; a troca agora é POST /users/{id}/email-change, com a senha atual e a confirmação nos dois e-mails.", deprecated = true)
+        @ApiResponse(responseCode = "410", description = "Fluxo aposentado (code EMAIL_CHANGE_FLOW_CHANGED)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
+        public ResponseEntity<Void> updateEmailRetired(
+                        @Parameter(description = "ID do usuário", required = true) @PathVariable String id) {
+
+                // Não chama serviço nenhum: o app móvel antigo só precisa saber que o fluxo mudou.
+                throw new UserBusinessException(UserErrorCode.EMAIL_CHANGE_FLOW_CHANGED,
+                                "Rota antiga de troca direta de e-mail chamada", id);
+        }
+
         @PostMapping("/{id}/email-change")
         @PreAuthorize("@userAccess.isSelf(#id, authentication)")
         @ResponseStatus(HttpStatus.ACCEPTED)
-        @Operation(summary = "Pedir troca de e-mail", description = "Exige a senha atual. Não troca o e-mail: guarda o endereço novo como pendente, envia o link de confirmação ao endereço novo e um aviso ao antigo. O e-mail antigo continua valendo até a confirmação. Só o próprio usuário (nem DEV troca, pois não tem a senha).")
+        @Operation(summary = "Pedir troca de e-mail", description = "Exige a senha atual. Não troca o e-mail: guarda o endereço novo como pendente, envia o link de confirmação ao endereço novo e outro (com o \"não fui eu\") ao atual. O e-mail antigo continua valendo até os DOIS confirmarem. Só o próprio usuário (nem DEV troca, pois não tem a senha).")
         @ApiResponses({
-                        @ApiResponse(responseCode = "202", description = "Pedido aceito; falta confirmar pelo link", content = @Content(schema = @Schema(implementation = PendingEmailChangeResponse.class))),
+                        @ApiResponse(responseCode = "202", description = "Pedido aceito; faltam as confirmações nos dois e-mails", content = @Content(schema = @Schema(implementation = PendingEmailChangeResponse.class))),
                         @ApiResponse(responseCode = "400", description = "E-mail inválido, igual ao atual, ou senha atual incorreta (code EMAIL_CHANGE_WRONG_PASSWORD)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "409", description = "E-mail já usado por outra conta", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "429", description = "Muitas tentativas", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
@@ -128,7 +144,7 @@ public class UserController {
                                 request.currentPassword());
 
                 return ResponseEntity.status(HttpStatus.ACCEPTED)
-                                .body(new PendingEmailChangeResponse(pending.newEmail(), pending.expiresAt()));
+                                .body(PendingEmailChangeResponse.from(pending));
         }
 
         @GetMapping("/{id}/email-change")
@@ -143,7 +159,7 @@ public class UserController {
 
                 return emailChangeFacade.findPending(id)
                                 .map(pending -> ResponseEntity
-                                                .ok(new PendingEmailChangeResponse(pending.newEmail(), pending.expiresAt())))
+                                                .ok(PendingEmailChangeResponse.from(pending)))
                                 .orElseGet(() -> ResponseEntity.noContent().build());
         }
 
@@ -160,21 +176,22 @@ public class UserController {
         }
 
         @PostMapping("/email-change/confirm")
-        @ResponseStatus(HttpStatus.NO_CONTENT)
-        @Operation(summary = "Confirmar troca de e-mail", description = "Público: a prova é o token do link enviado ao endereço novo (uso único, 1 hora). Troca o e-mail no Keycloak e no banco e encerra as sessões da conta.")
+        @Operation(summary = "Confirmar a troca de e-mail", description = "Público: a prova é o token do link enviado ao endereço novo ou ao atual (uso único, 1 hora). O primeiro link só marca aquele endereço (WAITING_OTHER_ADDRESS); o segundo, em qualquer ordem, troca o e-mail no Keycloak e no banco e encerra as sessões da conta (COMPLETED).")
         @ApiResponses({
-                        @ApiResponse(responseCode = "204", description = "E-mail trocado"),
+                        @ApiResponse(responseCode = "200", description = "Link aceito", content = @Content(schema = @Schema(implementation = EmailChangeConfirmationResponse.class))),
                         @ApiResponse(responseCode = "400", description = "Link inválido, vencido ou já usado (code EMAIL_CHANGE_TOKEN_INVALID)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "409", description = "O endereço passou a ser de outra conta", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
-        public ResponseEntity<Void> confirmEmailChange(@RequestBody @Valid EmailChangeTokenRequest request) {
-                emailChangeFacade.confirmChange(request.token());
-                return ResponseEntity.noContent().build();
+        public ResponseEntity<EmailChangeConfirmationResponse> confirmEmailChange(
+                        @RequestBody @Valid EmailChangeTokenRequest request) {
+                EmailChangeConfirmationResult result = emailChangeFacade.confirmChange(request.token());
+                return ResponseEntity.ok(new EmailChangeConfirmationResponse(
+                                result.completed() ? "COMPLETED" : "WAITING_OTHER_ADDRESS", result.sessionsEnded()));
         }
 
         @PostMapping("/email-change/cancel")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        @Operation(summary = "Cancelar troca de e-mail pelo aviso", description = "Público: a prova é o token do link do aviso enviado ao e-mail antigo (uso único, 1 hora).")
+        @Operation(summary = "Cancelar troca de e-mail pelo \"não fui eu\"", description = "Público: a prova é o token do link \"não fui eu\" enviado ao endereço atual (uso único, 1 hora). Vale até a troca ser concluída.")
         @ApiResponses({
                         @ApiResponse(responseCode = "204", description = "Troca cancelada"),
                         @ApiResponse(responseCode = "400", description = "Link inválido, vencido ou já usado (code EMAIL_CHANGE_TOKEN_INVALID)", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))

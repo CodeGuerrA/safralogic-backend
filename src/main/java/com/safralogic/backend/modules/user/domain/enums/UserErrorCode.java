@@ -28,6 +28,8 @@ public enum UserErrorCode {
     EMAIL_CHANGE_WRONG_PASSWORD("user.email.change.wrong.password"), // Senha atual errada ao pedir a troca de e-mail
     EMAIL_CHANGE_TOKEN_INVALID("user.email.change.token.invalid"), // Link da troca de e-mail inválido, expirado ou já usado
 
+    EMAIL_CHANGE_FLOW_CHANGED("user.email.change.flow.changed"), // Rota antiga de troca direta de e-mail (410)
+
     // erros de validação
     MANDATORY_PASSWORD_CHANGE("user.password.change.required"), // Troca de senha obrigatória
     PASSWORD_SAME_AS_CURRENT("user.password.unchanged"), // Nova senha igual à atual

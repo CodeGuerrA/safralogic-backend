@@ -30,6 +30,7 @@ public class UserBusinessException extends BusinessException {
             case AUTHENTICATION_FAILED, TOKEN_REFRESH_FAILED -> HttpStatus.UNAUTHORIZED;
             case MANDATORY_PASSWORD_CHANGE -> HttpStatus.PRECONDITION_REQUIRED;
             case USER_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case EMAIL_CHANGE_FLOW_CHANGED -> HttpStatus.GONE;
             case USER_CREATION_FAILED, USER_UPDATE_FAILED, USER_SAVE_FAILED, USER_READ_FAILED,
                     ROLE_ASSIGNMENT_FAILED, LOGOUT_FAILED ->
                 HttpStatus.INTERNAL_SERVER_ERROR;
@@ -44,7 +45,8 @@ public class UserBusinessException extends BusinessException {
     @Override
     public String getPublicCode() {
         return switch (userErrorCode) {
-            case EMAIL_CHANGE_WRONG_PASSWORD, EMAIL_CHANGE_TOKEN_INVALID -> userErrorCode.name();
+            case EMAIL_CHANGE_WRONG_PASSWORD, EMAIL_CHANGE_TOKEN_INVALID, EMAIL_CHANGE_FLOW_CHANGED,
+                    EMAIL_UNCHANGED -> userErrorCode.name();
             default -> null;
         };
     }

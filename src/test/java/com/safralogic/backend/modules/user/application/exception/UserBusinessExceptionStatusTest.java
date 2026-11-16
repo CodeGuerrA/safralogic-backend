@@ -40,6 +40,9 @@ class UserBusinessExceptionStatusTest {
         assertThat(badLink.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(wrongPassword.getPublicCode()).isEqualTo("EMAIL_CHANGE_WRONG_PASSWORD");
         assertThat(badLink.getPublicCode()).isEqualTo("EMAIL_CHANGE_TOKEN_INVALID");
-        assertThat(new UserBusinessException(UserErrorCode.EMAIL_UNCHANGED, "x", null).getPublicCode()).isNull();
+        // A tela diz "Este já é o e-mail da conta." pelo código, não pelo texto
+        assertThat(new UserBusinessException(UserErrorCode.EMAIL_UNCHANGED, "x", null).getPublicCode())
+                .isEqualTo("EMAIL_UNCHANGED");
+        assertThat(new UserBusinessException(UserErrorCode.EMAIL_ALREADY_EXISTS, "x", null).getPublicCode()).isNull();
     }
 }

@@ -29,18 +29,18 @@ class EmailChangeCancellationServiceTest {
 
     @Test
     void validCancelLink_consumesIt() {
-        when(port.consumeByCancelHash(EmailChangeToken.hash("t")))
-                .thenReturn(Optional.of(new PendingEmailChange("u1", "n@x.com", "a", "b", NOW.plusSeconds(60))));
+        when(port.cancel(EmailChangeToken.hash("t")))
+                .thenReturn(Optional.of(PendingEmailChange.requested("u1", "n@x.com", "a", "b", "c", NOW.plusSeconds(60))));
 
         service.cancelByToken("t");
 
-        verify(port).consumeByCancelHash(EmailChangeToken.hash("t"));
+        verify(port).cancel(EmailChangeToken.hash("t"));
     }
 
     @Test
     void unknownOrExpiredCancelLink_isRefused() {
-        when(port.consumeByCancelHash(EmailChangeToken.hash("t")))
-                .thenReturn(Optional.of(new PendingEmailChange("u1", "n@x.com", "a", "b", NOW.minusSeconds(1))))
+        when(port.cancel(EmailChangeToken.hash("t")))
+                .thenReturn(Optional.of(PendingEmailChange.requested("u1", "n@x.com", "a", "b", "c", NOW.minusSeconds(1))))
                 .thenReturn(Optional.empty());
 
         for (int i = 0; i < 2; i++) {

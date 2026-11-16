@@ -41,6 +41,7 @@ import com.safralogic.backend.modules.user.api.mapper.UserMapper;
 import com.safralogic.backend.modules.user.api.security.UserAccess;
 import com.safralogic.backend.modules.user.application.facade.EmailChangeFacade;
 import com.safralogic.backend.modules.user.application.facade.UserModuleFacade;
+import com.safralogic.backend.modules.user.domain.dto.EmailChangeConfirmationResult;
 import com.safralogic.backend.modules.user.domain.dto.PendingEmailChange;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.enums.UserRole;
@@ -159,7 +160,7 @@ class UserControllerAuthorizationTest {
     @Test
     void emailChange_ofTheLoggedUser_isAcceptedWithThePassword() throws Exception {
         when(emailChangeFacade.requestChange(SELF, "novo@exemplo.com", "Atual@123"))
-                .thenReturn(new PendingEmailChange(SELF, "novo@exemplo.com", "h1", "h2",
+                .thenReturn(PendingEmailChange.requested(SELF, "novo@exemplo.com", "h1", "h2", "h3",
                         Instant.parse("2026-11-16T15:00:00Z")));
 
         mockMvc.perform(json(post("/api/v1/users/" + SELF + "/email-change"), EMAIL_BODY).with(agronomo()))
@@ -186,26 +187,49 @@ class UserControllerAuthorizationTest {
         verify(emailChangeFacade, never()).requestChange(anyString(), anyString(), anyString());
     }
 
-    /* A rota antiga trocava o e-mail sem senha: não existe mais. */
+    /* A rota antiga trocava o e-mail sem senha: o app móvel ainda a chama, e recebe 410 com o motivo. */
     @Test
-    void theOldDirectEmailRoute_isGone() throws Exception {
+    void theOldDirectEmailRoute_answers410WithTheStandardErrorAndNeverTouchesTheAccount() throws Exception {
         mockMvc.perform(json(put("/api/v1/users/" + SELF + "/email"), "{\"email\": \"novo@exemplo.com\"}")
                 .with(agronomo()))
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.code").value("EMAIL_CHANGE_FLOW_CHANGED"))
+                .andExpect(jsonPath("$.messages[0]").value(
+                        "A troca de e-mail agora pede a sua senha e a confirmação nos dois e-mails. "
+                                + "Atualize o app ou troque pelo portal."));
         verifyNoInteractions(emailChangeFacade);
+        verifyNoInteractions(facade);
+    }
+
+    @Test
+    void theOldDirectEmailRoute_ofAnotherUser_isForbidden() throws Exception {
+        mockMvc.perform(json(put("/api/v1/users/" + OTHER + "/email"), "{\"email\": \"novo@exemplo.com\"}")
+                .with(agronomo()))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void pendingEmailChange_is200WhenThereIsOne_and204WhenNot() throws Exception {
         when(emailChangeFacade.findPending(SELF)).thenReturn(Optional.of(new PendingEmailChange(SELF,
-                "novo@exemplo.com", "h1", "h2", Instant.parse("2026-11-16T15:00:00Z"))));
+                "novo@exemplo.com", "h1", "h2", "h3", Instant.parse("2026-11-16T15:00:00Z"), true, false)));
         mockMvc.perform(get("/api/v1/users/" + SELF + "/email-change").with(agronomo()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.pendingEmail").value("novo@exemplo.com"));
+                .andExpect(jsonPath("$.pendingEmail").value("novo@exemplo.com"))
+                .andExpect(jsonPath("$.newAddressConfirmed").value(true))
+                .andExpect(jsonPath("$.currentAddressConfirmed").value(false));
 
         when(emailChangeFacade.findPending(SELF)).thenReturn(Optional.empty());
         mockMvc.perform(get("/api/v1/users/" + SELF + "/email-change").with(agronomo()))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void confirmingTheSecondAddress_answersCompleted_andWarnsWhenSessionsWereNotEnded() throws Exception {
+        when(emailChangeFacade.confirmChange("abc123")).thenReturn(EmailChangeConfirmationResult.completed(false));
+        mockMvc.perform(json(post("/api/v1/users/email-change/confirm"), TOKEN_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.sessionsEnded").value(false));
     }
 
     @Test
@@ -218,8 +242,11 @@ class UserControllerAuthorizationTest {
     /* Quem abre o link do e-mail pode estar sem sessão: confirmar e cancelar são públicos (a prova é o token). */
     @Test
     void confirmAndCancelByLink_arePublic() throws Exception {
+        when(emailChangeFacade.confirmChange("abc123"))
+                .thenReturn(EmailChangeConfirmationResult.waitingOtherAddress());
         mockMvc.perform(json(post("/api/v1/users/email-change/confirm"), TOKEN_BODY))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WAITING_OTHER_ADDRESS"));
         mockMvc.perform(json(post("/api/v1/users/email-change/cancel"), TOKEN_BODY))
                 .andExpect(status().isNoContent());
 

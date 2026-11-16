@@ -8,13 +8,16 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.user.domain.entity.User;
 import com.safralogic.backend.modules.user.domain.port.notification.NotificationPort;
 import com.safralogic.backend.modules.user.infrastructure.external.email.config.WebLinksProperties;
+import com.safralogic.backend.modules.user.infrastructure.external.email.config.SupportProperties;
+import com.safralogic.backend.modules.user.infrastructure.external.email.dto.EmailChangeCompletedContent;
 import com.safralogic.backend.modules.user.infrastructure.external.email.dto.EmailChangeConfirmationContent;
-import com.safralogic.backend.modules.user.infrastructure.external.email.dto.EmailChangeNoticeContent;
+import com.safralogic.backend.modules.user.infrastructure.external.email.dto.EmailChangeCurrentAddressContent;
 import com.safralogic.backend.modules.user.infrastructure.external.email.dto.RecoveryCodeEmailContent;
 import com.safralogic.backend.modules.user.infrastructure.external.email.dto.WelcomeEmailContent;
 import com.safralogic.backend.modules.user.infrastructure.external.email.service.EmailStrategyExecutor;
+import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailChangeCompletedEmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailChangeConfirmationEmailStrategy;
-import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailChangeNoticeEmailStrategy;
+import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailChangeCurrentAddressEmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.EmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.RecoveryCodeEmailStrategy;
 import com.safralogic.backend.modules.user.infrastructure.external.email.strategy.WelcomeEmailStrategy;
@@ -53,8 +56,10 @@ public class EmailNotificationAdapter implements NotificationPort {
     private final WelcomeEmailStrategy welcomeEmailStrategy;
     private final RecoveryCodeEmailStrategy recoveryCodeEmailStrategy;
     private final EmailChangeConfirmationEmailStrategy emailChangeConfirmationEmailStrategy;
-    private final EmailChangeNoticeEmailStrategy emailChangeNoticeEmailStrategy;
+    private final EmailChangeCurrentAddressEmailStrategy emailChangeCurrentAddressEmailStrategy;
+    private final EmailChangeCompletedEmailStrategy emailChangeCompletedEmailStrategy;
     private final WebLinksProperties webLinks;
+    private final SupportProperties support;
 
     /**
      * Envia notificacao de boas-vindas com a senha temporaria do usuario.
@@ -99,20 +104,37 @@ public class EmailNotificationAdapter implements NotificationPort {
     }
 
     /**
-     * Avisa o endereco ANTIGO (o email atual do usuario) de que a troca foi pedida.
+     * Escreve ao endereco ATUAL (o email atual do usuario): link para confirmar a troca e "nao fui eu".
      *
-     * @param user        usuario dono da conta
-     * @param newEmail    endereco para o qual a troca foi pedida
-     * @param cancelToken token de uso unico do link de cancelamento
-     * @param validity    prazo do pedido
+     * @param user         usuario dono da conta
+     * @param newEmail     endereco para o qual a troca foi pedida
+     * @param confirmToken token de uso unico para confirmar neste endereco
+     * @param cancelToken  token de uso unico do link "nao fui eu"
+     * @param validity     prazo do pedido
      */
     @Async("emailTaskExecutor")
     @Override
-    public void sendEmailChangeNotice(User user, String newEmail, String cancelToken, Duration validity) {
-        EmailChangeNoticeContent dto = new EmailChangeNoticeContent(
-                user.getUsername(), newEmail, webLinks.link("/cancelar-troca-de-email", cancelToken),
-                validity.toMinutes());
-        sendNotification("aviso de troca de email", user.getEmail(), emailChangeNoticeEmailStrategy, dto);
+    public void sendEmailChangeCurrentAddressConfirmation(User user, String newEmail, String confirmToken,
+            String cancelToken, Duration validity) {
+        EmailChangeCurrentAddressContent dto = new EmailChangeCurrentAddressContent(
+                user.getUsername(), newEmail, webLinks.link("/confirmar-email", confirmToken),
+                webLinks.link("/cancelar-troca-de-email", cancelToken), validity.toMinutes());
+        sendNotification("confirmacao da troca de email no endereco atual", user.getEmail(),
+                emailChangeCurrentAddressEmailStrategy, dto);
+    }
+
+    /**
+     * Avisa o endereco ANTIGO de que a troca foi concluida; quem nao a pediu fala com o suporte.
+     *
+     * @param username nome do usuario
+     * @param oldEmail endereco que deixou de valer (destinatario)
+     * @param newEmail endereco que passou a ser o da conta
+     */
+    @Async("emailTaskExecutor")
+    @Override
+    public void sendEmailChangeCompleted(String username, String oldEmail, String newEmail) {
+        EmailChangeCompletedContent dto = new EmailChangeCompletedContent(username, newEmail, support.emailOrEmpty());
+        sendNotification("troca de email concluida", oldEmail, emailChangeCompletedEmailStrategy, dto);
     }
 
     /**
