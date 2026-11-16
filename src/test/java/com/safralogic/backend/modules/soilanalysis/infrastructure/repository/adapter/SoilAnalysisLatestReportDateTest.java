@@ -47,8 +47,12 @@ class SoilAnalysisLatestReportDateTest {
     }
 
     private Long report(Long fieldId, ExtractionStatus status) {
+        return report(fieldId, status, "ana");
+    }
+
+    private Long report(Long fieldId, ExtractionStatus status, String createdBy) {
         return adapter.save(SoilAnalysis.builder().fieldId(fieldId).fileName("laudo.pdf")
-                .objectKey("analises/" + UUID.randomUUID() + ".pdf").extractionStatus(status).createdBy("ana").build()).getId();
+                .objectKey("analises/" + UUID.randomUUID() + ".pdf").extractionStatus(status).createdBy(createdBy).build()).getId();
     }
 
     @Test
@@ -62,6 +66,17 @@ class SoilAnalysisLatestReportDateTest {
 
         assertThat(latest).containsOnlyKeys(1L, 2L);
         assertThat(latest.get(1L)).isEqualTo(LocalDate.now());
+    }
+
+    @Test
+    void twoOwners_eachFieldKeepsItsOwnReport_andOneOwnersFailedReportDoesNotHideTheOther() {
+        report(1L, ExtractionStatus.EXTRACTED, "ana");
+        report(2L, ExtractionStatus.REVIEWED, "bruno");
+        report(2L, ExtractionStatus.FAILED, "bruno");
+        report(3L, ExtractionStatus.FAILED, "carla"); // talhão só com laudo que a leitura não concluiu
+
+        // o mapa é por talhão (o dono vem do talhão, na facade do field); talhão sem laudo lido não aparece
+        assertThat(adapter.latestReportDateByField()).containsOnlyKeys(1L, 2L);
     }
 
     @Test

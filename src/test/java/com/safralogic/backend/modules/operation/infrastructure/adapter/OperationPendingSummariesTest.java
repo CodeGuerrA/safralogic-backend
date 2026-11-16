@@ -51,8 +51,12 @@ class OperationPendingSummariesTest {
     }
 
     private void save(LocalDate date, OperationStatus status) {
-        persistence.save(Operation.builder().fieldId(ana.fieldId()).type(OperationType.PLANTING).date(date)
-                .time(LocalTime.NOON).area(BigDecimal.ONE).status(status).createdBy("ana").build());
+        save(ana, "ana", date, status);
+    }
+
+    private void save(Hierarchy owner, String userId, LocalDate date, OperationStatus status) {
+        persistence.save(Operation.builder().fieldId(owner.fieldId()).type(OperationType.PLANTING).date(date)
+                .time(LocalTime.NOON).area(BigDecimal.ONE).status(status).createdBy(userId).build());
     }
 
     @Test
@@ -71,6 +75,56 @@ class OperationPendingSummariesTest {
         assertThat(found.get(0).farmId()).isEqualTo(ana.farmId());
         assertThat(found.get(0).fieldName()).isNotBlank();
         assertThat(found.get(0).farmName()).isNotBlank();
+    }
+
+    @Test
+    void pendingBetween_twoOwners_eachSummaryCarriesItsOwnOwner_andAnInactiveFieldIsLeftOut() {
+        LocalDate today = LocalDate.now();
+        Hierarchy bruno = SyncTestSupport.persistHierarchy(em, tm, "bruno");
+        Hierarchy carla = SyncTestSupport.persistHierarchy(em, tm, "carla");
+        save(ana, "ana", today.minusDays(1), OperationStatus.PENDING);
+        save(bruno, "bruno", today.minusDays(2), OperationStatus.PENDING);
+        save(carla, "carla", today.minusDays(3), OperationStatus.PENDING);
+        deactivateField(carla.fieldId()); // talhão excluído: a operação dele não gera alerta
+
+        List<PendingOperationSummary> found = query.listPendingSummariesBetween(today.minusDays(10), today.plusDays(7));
+
+        assertThat(found).extracting(PendingOperationSummary::userId, PendingOperationSummary::fieldId)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("ana", ana.fieldId()),
+                        org.assertj.core.groups.Tuple.tuple("bruno", bruno.fieldId()));
+    }
+
+    @Test
+    void pendingByIds_twoOwners_keepsEachOwner_andInactiveFieldIsLeftOut() {
+        LocalDate today = LocalDate.now();
+        Hierarchy bruno = SyncTestSupport.persistHierarchy(em, tm, "bruno");
+        Hierarchy carla = SyncTestSupport.persistHierarchy(em, tm, "carla");
+        save(ana, "ana", today, OperationStatus.PENDING);
+        save(bruno, "bruno", today, OperationStatus.PENDING);
+        save(carla, "carla", today, OperationStatus.PENDING);
+        deactivateField(carla.fieldId());
+        List<Long> ids = repository.findAll().stream().map(o -> o.getId()).toList();
+
+        assertThat(query.listPendingSummariesByIds(ids)).extracting(PendingOperationSummary::userId)
+                .containsExactlyInAnyOrder("ana", "bruno");
+    }
+
+    @Test
+    void pendingByIds_moreIdsThanOneBatch_isSplitAndStillFindsEverything() {
+        LocalDate today = LocalDate.now();
+        save(today, OperationStatus.PENDING);
+        Long real = repository.findAll().get(0).getId();
+        List<Long> ids = new java.util.ArrayList<>(java.util.stream.LongStream.rangeClosed(100_000L, 101_500L).boxed().toList());
+        ids.add(real); // o id real fica no 2º lote
+
+        assertThat(query.listPendingSummariesByIds(ids)).hasSize(1);
+    }
+
+    private void deactivateField(Long fieldId) {
+        new org.springframework.transaction.support.TransactionTemplate(tm).executeWithoutResult(status ->
+                em.getEntityManager().createNativeQuery("UPDATE fields SET active = false WHERE id = :id")
+                        .setParameter("id", fieldId).executeUpdate());
     }
 
     @Test

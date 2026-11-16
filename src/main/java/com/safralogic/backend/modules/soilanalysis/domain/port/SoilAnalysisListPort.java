@@ -14,12 +14,12 @@ public interface SoilAnalysisListPort {
 
     List<SoilAnalysis> listByCycle(Long cycleId);
 
-    /** Os laudos do ciclo mais os que têm alguma amostra ligada ao talhão (EXT-09). */
     /**
      * Para cada talhão com laudo lido, o dia do laudo mais recente (envio do PDF): o do próprio talhão ou o
      * de um laudo com amostra ligada a ele. Laudo que a leitura não concluiu não conta.
      */
     Map<Long, LocalDate> latestReportDateByField();
 
+    /** Os laudos do ciclo mais os que têm alguma amostra ligada ao talhão (EXT-09). */
     PageResult<SoilAnalysis> listByCycleOrLinkedField(Long cycleId, Long fieldId, PageQuery pageQuery);
 }
