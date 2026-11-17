@@ -109,7 +109,7 @@ public class GetFieldPlantingWindowService {
 
         List<CropWindows> cropWindows = buildCropWindows(crops, ofManagement, soilGroups, level);
         if (cropWindows.isEmpty()) {
-            return soilWithoutWindow(texture, outcome, false);
+            return soilWithoutWindow(texture, outcome, lacksFractionsForTable(texture, soilGroups, outcome));
         }
         return new FieldPlantingWindow(PlantingWindowStatus.AVAILABLE, cropText, municipality.get(), source,
                 cropWindows, outcome.soilOptions(), wanted, outcome.managementOptions());
@@ -137,11 +137,23 @@ public class GetFieldPlantingWindowService {
      * tábua para o técnico escolher; e, se o grupo existe mas a tábua não tem linha dele, NO_WINDOW.
      */
     private FieldPlantingWindow soilWithoutWindow(Optional<SoilTexture> texture, Outcome outcome,
-            boolean noGroupAtAll) {
+            boolean soilDataMissing) {
         if (texture.filter(SoilGroupClassifier::isNotZonable).isPresent()) {
             return outcome.withoutSoilOptions(PlantingWindowStatus.SOIL_NOT_ZONABLE);
         }
-        return outcome.without(noGroupAtAll ? PlantingWindowStatus.SOIL_DATA_MISSING : PlantingWindowStatus.NO_WINDOW);
+        return outcome.without(soilDataMissing ? PlantingWindowStatus.SOIL_DATA_MISSING : PlantingWindowStatus.NO_WINDOW);
+    }
+
+    /**
+     * O laudo deu só um grupo que a tábua desta cultura não usa e falta fração para calcular o outro: o tipo por argila
+     * numa cultura que só tem classes AD (soja, milho, feijão e trigo em 2026/2027), com o laudo sem areia ou silte. É
+     * falta de dado do laudo, não falta de janela; dizer NO_WINDOW afirmaria que o ZARC não indica plantio ali. Solo
+     * informado pelo técnico não tem textura e continua NO_WINDOW.
+     */
+    private static boolean lacksFractionsForTable(Optional<SoilTexture> texture, Set<SoilGroup> soilGroups,
+            Outcome outcome) {
+        return texture.filter(t -> !t.hasAllFractions()).isPresent()
+                && soilGroups.stream().noneMatch(outcome.soilOptions()::contains);
     }
 
     private Optional<ZarcMunicipality> findMunicipality(Farm farm) {

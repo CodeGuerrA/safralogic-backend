@@ -294,6 +294,35 @@ class GetFieldPlantingWindowServiceTest {
     }
 
     @Test
+    @DisplayName("Laudo só com argila (52%) e soja só com classes AD: falta areia e silte, SOIL_DATA_MISSING e não NO_WINDOW")
+    void execute_apenasClayComTableAd_informaSoilDataMissing() {
+        givenReadyTable("Soja");
+        givenMunicipality();
+        when(queryPort.findLatestWindows(3170206L, List.of(ZarcCrop.SOYBEAN))).thenReturn(
+                List.of(window(ZarcCrop.SOYBEAN, SoilGroup.AD3, 20, 20), window(ZarcCrop.SOYBEAN, SoilGroup.AD5, 20, 20)));
+        when(soilTextureResolver.resolve(7L, "user-a")).thenReturn(Optional.of(
+                new SoilTexture(new BigDecimal("52"), null, null)));
+
+        FieldPlantingWindow result = run(7L, "user-a", null);
+
+        assertEquals(PlantingWindowStatus.SOIL_DATA_MISSING, result.status());
+        assertEquals(List.of(SoilGroup.AD3, SoilGroup.AD5), result.soilOptions());
+    }
+
+    @Test
+    @DisplayName("Laudo completo cuja classe AD não tem linha na tábua: aí sim NO_WINDOW")
+    void execute_completeTextureSemRowDoGrupo_informaNoWindow() {
+        givenReadyTable("Soja");
+        givenMunicipality();
+        when(queryPort.findLatestWindows(3170206L, List.of(ZarcCrop.SOYBEAN))).thenReturn(
+                List.of(window(ZarcCrop.SOYBEAN, SoilGroup.AD3, 20, 20)));
+        when(soilTextureResolver.resolve(7L, "user-a")).thenReturn(Optional.of(
+                new SoilTexture(new BigDecimal("36"), new BigDecimal("38"), new BigDecimal("26"))));
+
+        assertEquals(PlantingWindowStatus.NO_WINDOW, run(7L, "user-a", null).status());
+    }
+
+    @Test
     @DisplayName("Solo informado pelo técnico nunca vira SOIL_NOT_ZONABLE: sem linha para o grupo é NO_WINDOW")
     void execute_informedSoilSemRows_informaNoWindow() {
         givenReadyTable("Soja");
