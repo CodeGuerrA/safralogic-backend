@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByOwnerReader;
 import com.safralogic.backend.modules.operation.domain.port.OperationRestorePort;
 
 @ExtendWith(MockitoExtension.class)
@@ -27,7 +27,7 @@ class RestoreOperationServiceTest {
 
     private static final String DONO = "dono-abc";
 
-    @Mock private OperationFindPort findPort;
+    @Mock private OperationByOwnerReader findPort;
     @Mock private OperationRestorePort restorePort;
     @Mock private OperationAccessGuard guard;
 

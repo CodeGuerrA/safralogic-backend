@@ -15,7 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.operation.application.exception.OperationNotFoundException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationForUpdateReader;
 import com.safralogic.backend.modules.operation.fixture.OperationFixture;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,7 +25,7 @@ class FindOperationServiceTest {
     private static final String OUTRO_USUARIO = "intruso-xyz";
 
     @Mock
-    private OperationFindPort findPort;
+    private OperationForUpdateReader findPort;
 
     @InjectMocks
     private FindOperationService service;

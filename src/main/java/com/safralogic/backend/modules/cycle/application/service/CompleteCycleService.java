@@ -12,7 +12,7 @@ import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 import com.safralogic.backend.modules.cycle.domain.port.CycleByIdFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
-import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
+import com.safralogic.backend.modules.operation.domain.port.CyclePendingOperationsChecker;
 import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
 
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class CompleteCycleService {
     private final CycleByIdFindPort findPort;
     private final CycleSavePort savePort;
     private final VisitFindPort visitFindPort;
-    private final OperationFindPort operationFindPort;
+    private final CyclePendingOperationsChecker pendingOperationsChecker;
 
     public Cycle execute(CompleteCycleDomainRequest request) {
         log.info("Finalizando ciclo: id={}", request.cycleId());
@@ -45,7 +45,7 @@ public class CompleteCycleService {
                     "Ciclo possui visitas técnicas em aberto: id=" + request.cycleId());
         }
 
-        if (operationFindPort.existsPendingByCycleId(request.cycleId())) {
+        if (pendingOperationsChecker.existsPendingByCycleId(request.cycleId())) {
             throw new CycleBusinessException(CycleErrorCode.CYCLE_HAS_PENDING_OPERATIONS,
                     "Ciclo possui operações pendentes: id=" + request.cycleId());
         }

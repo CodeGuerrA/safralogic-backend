@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.safralogic.backend.modules.operation.application.exception.OperationNotFoundException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
-import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByOwnerReader;
 import com.safralogic.backend.modules.operation.domain.port.OperationRestorePort;
 
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class RestoreOperationService {
 
-    private final OperationFindPort findPort;
+    private final OperationByOwnerReader ownerReader;
     private final OperationRestorePort restorePort;
     private final OperationAccessGuard guard;
 
@@ -32,7 +32,7 @@ public class RestoreOperationService {
     @Transactional
     public Operation execute(Long id, String userId) {
         log.info("context=execute, action=restoreOperation, id={}, userId={}", id, userId);
-        Optional<Operation> active = findPort.findByIdAndUserId(id, userId);
+        Optional<Operation> active = ownerReader.findByIdAndUserId(id, userId);
         if (active.isPresent()) {
             return active.get(); // já ativa: nada a gravar, então nada a conferir
         }
