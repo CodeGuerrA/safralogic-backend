@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
@@ -136,7 +137,7 @@ class OperationCostPersistenceTest {
         Operation deleted = persistence.save(operation(7L, new BigDecimal("900.00")));
         Operation loaded = new OperationPersistenceMapperImpl()
                 .toDomain(repository.findById(deleted.getId()).orElseThrow());
-        loaded.deactivate();
+        loaded.deactivate(LocalDateTime.now());
         persistence.save(loaded);
 
         assertThat(summariesOf(List.of(7L)).get(7L).totalCost()).isEqualByComparingTo("100.00");

@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.operation.application.service;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -28,6 +30,7 @@ public class DeactivateOperationsByFieldIdService {
 
     private final OperationFindPort findPort;
     private final OperationSavePort savePort;
+    private final Clock clock;
 
     /**
      * Inativa logicamente todas as operações associadas ao fieldId.
@@ -49,7 +52,8 @@ public class DeactivateOperationsByFieldIdService {
 
         // Aplica o soft delete em memória em todas as operações antes de persistir em
         // batch
-        operations.forEach(Operation::deactivate);
+        LocalDateTime now = LocalDateTime.now(clock);
+        operations.forEach(operation -> operation.deactivate(now));
         savePort.saveAll(operations);
 
         log.info("Inativadas {} operacoes do talhao em batch: fieldId={}", operations.size(), fieldId);

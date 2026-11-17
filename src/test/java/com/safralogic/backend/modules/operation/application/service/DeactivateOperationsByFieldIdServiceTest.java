@@ -3,6 +3,9 @@ package com.safralogic.backend.modules.operation.application.service;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 
@@ -10,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
@@ -36,6 +40,10 @@ class DeactivateOperationsByFieldIdServiceTest {
 
     @Mock
     private OperationSavePort savePort;
+
+    @Spy
+    private Clock clock = Clock.fixed(Instant.parse("2026-11-17T15:00:00Z"),
+            ZoneId.of("America/Sao_Paulo"));
 
     @InjectMocks
     private DeactivateOperationsByFieldIdService service;

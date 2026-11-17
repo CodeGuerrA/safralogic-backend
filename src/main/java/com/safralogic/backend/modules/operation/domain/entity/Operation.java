@@ -1,7 +1,5 @@
 package com.safralogic.backend.modules.operation.domain.entity;
 
-import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -241,8 +239,9 @@ public class Operation {
         }
     }
 
-    public void deactivate() {
+    /** O instante vem de quem chama (a aplicação, com o relógio injetado): a regra não lê o relógio. */
+    public void deactivate(LocalDateTime at) {
         this.active = false;
-        this.deactivatedAt = nowDateTime();
+        this.deactivatedAt = at;
     }
 }

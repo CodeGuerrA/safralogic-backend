@@ -8,10 +8,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
@@ -27,6 +32,7 @@ class DeleteOperationServiceTest {
     @Mock private FindOperationService findOperationService;
     @Mock private OperationSavePort savePort;
     @Mock private OperationAccessGuard guard;
+    @Spy private Clock clock = Clock.fixed(Instant.parse("2026-11-17T15:00:00Z"), ZoneId.of("America/Sao_Paulo"));
 
     @InjectMocks private DeleteOperationService service;
 

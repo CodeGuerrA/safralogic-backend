@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -76,7 +77,7 @@ class OperationWithoutCostListTest {
         save(8L, day.plusDays(6), LocalTime.NOON, null); // outra safra: fora
         Operation deleted = save(7L, day.plusDays(7), LocalTime.NOON, null);
         Operation loaded = query.findById(deleted.getId()).orElseThrow();
-        loaded.deactivate();
+        loaded.deactivate(LocalDateTime.now());
         persistence.save(loaded); // excluída: fora
 
         PageResult<Operation> page = query.listWithoutCostByCycleId(7L, List.of(), new PageQuery(0, 20, List.of()));

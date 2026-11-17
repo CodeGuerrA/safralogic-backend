@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -135,7 +136,7 @@ class EditAgainstDeleteTest {
                 .date(LocalDate.of(2026, 3, 21)).time(LocalTime.NOON).area(BigDecimal.ONE).createdBy("ana").build());
         Operation mine = operationQuery.findByIdAndUserId(saved.getId(), "ana").orElseThrow();
         Operation theOther = operationQuery.findByIdAndUserId(saved.getId(), "ana").orElseThrow();
-        theOther.deactivate();
+        theOther.deactivate(LocalDateTime.now());
         operations.save(theOther);
         mine.reschedule(LocalDate.of(2026, 4, 1), LocalTime.NOON);
 
