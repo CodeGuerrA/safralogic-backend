@@ -152,6 +152,9 @@ services:
       JPA_SHOW_SQL:
       JPA_DDL_AUTO:
       AI_CHAT_CLIENT_LOG_LEVEL:
+      # ZARC: carga da Tábua de Risco do MAPA (~250 MB por safra), desligada se não vier do ambiente.
+      ZARC_IMPORT_ENABLED:
+      ZARC_IMPORT_ON_STARTUP:
       SMTP_USERNAME: ${SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?defina KEYCLOAK_CLIENT_SECRET no .env (veja .env.example)}
