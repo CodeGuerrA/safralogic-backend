@@ -18,6 +18,7 @@ import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDet
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldIdSearchPort;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
@@ -26,6 +27,7 @@ import com.safralogic.backend.modules.field.infrastructure.repository.mapper.Fie
 import com.safralogic.backend.shared.pagination.PageQuery;
 import com.safralogic.backend.shared.pagination.PageResult;
 import com.safralogic.backend.shared.pagination.SpringPages;
+import com.safralogic.backend.shared.search.LikeSearchPattern;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +38,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
+public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdSearchPort {
 
     private static final int IN_BATCH = 1000;
 
@@ -173,6 +175,18 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort {
         } catch (Exception e) {
             log.error("Erro ao buscar talhoes com dono: erro={}", e.getMessage(), e);
             throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões por ids", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findIdsByOwnerAndIdentification(String userId, String term) {
+        try {
+            return repository.findIdsByUserIdAndIdentificationLike(userId, LikeSearchPattern.of(term),
+                    LikeSearchPattern.ACCENTS, LikeSearchPattern.PLAIN);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar talhoes pelo nome: erro={}", e.getMessage(), e);
+            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões pelo nome", null, e);
         }
     }
 }

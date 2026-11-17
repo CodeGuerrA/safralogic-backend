@@ -60,4 +60,30 @@ class PlatformModuleBoundariesTest {
         assertThat(filesImporting("modules/reports/application", api)).isEmpty();
         assertThat(filesImporting("modules/reports/domain", api)).isEmpty();
     }
+
+    @Test
+    void reportsModule_importOfCadastroInfrastructure_nenhum() throws IOException {
+        // A busca do histórico pergunta os ids às facades de consulta (FieldIdSearch, CycleIdSearch); entidade JPA
+        // de outro módulo no relatório traria de volta o join entre módulos.
+        String others = "com\\.safralogic\\.backend\\.modules\\.(?:field|cycle|farm|producer|operation|visit)\\.infrastructure\\.";
+        assertThat(filesImporting("modules/reports", others)).isEmpty();
+    }
+
+    @Test
+    void reportsRepositories_queryNamingForeignJpaEntity_nenhuma() throws IOException {
+        // O HQL cita a entidade pelo nome, sem import: o teste acima não pega. O texto das consultas pega.
+        Pattern foreignEntity = Pattern.compile("\\b(?:Field|Cycle|Farm|Producer|Operation|Visit)JpaEntity\\b");
+        List<String> offenders;
+        try (Stream<Path> files = Files.walk(ROOT.resolve("modules/reports/infrastructure"))) {
+            offenders = files.filter(path -> path.toString().endsWith(".java")).filter(path -> {
+                try {
+                    return foreignEntity.matcher(Files.readString(path)).find();
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                }
+            }).map(path -> ROOT.relativize(path).toString()).sorted().toList();
+        }
+
+        assertThat(offenders).isEmpty();
+    }
 }

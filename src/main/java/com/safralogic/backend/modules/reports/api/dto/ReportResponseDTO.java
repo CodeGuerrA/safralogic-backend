@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.reports.api.dto;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-import com.safralogic.backend.modules.reports.domain.entity.Report;
+import com.safralogic.backend.modules.reports.domain.dto.ReportView;
 import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
 import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
@@ -36,22 +36,22 @@ public record ReportResponseDTO(
         ReportStatus status,
         ReportFailureCode failureCode) {
 
-    public static ReportResponseDTO from(Report report) {
+    public static ReportResponseDTO from(ReportView view) {
         return new ReportResponseDTO(
-                report.getId(),
-                report.getFarmId(),
-                report.getFieldId(),
-                report.getCycleId(),
-                report.getType(),
-                report.getPeriodStart(),
-                report.getPeriodEnd(),
-                report.getObservation(),
-                report.isUseAi(),
-                report.getFileName(),
-                report.getGeneratedBy(),
-                report.getGeneratedByName(),
-                report.getCreatedAt(),
-                report.getStatus(),
-                report.getFailureCode());
+                view.id(),
+                view.farmId(),
+                view.fieldId(),
+                view.cycleId(),
+                view.type(),
+                view.periodStart(),
+                view.periodEnd(),
+                view.observation(),
+                view.useAi(),
+                view.fileName(),
+                view.generatedBy(),
+                view.generatedByName(),
+                view.createdAt(),
+                view.status(),
+                view.failureCode());
     }
 }

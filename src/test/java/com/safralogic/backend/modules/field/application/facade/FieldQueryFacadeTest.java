@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.field.domain.port.FieldIdSearchPort;
 import com.safralogic.backend.modules.field.application.service.FindFieldByFarmNameService;
 import com.safralogic.backend.modules.field.application.service.ListFieldService;
 
@@ -19,7 +20,8 @@ class FieldQueryFacadeTest {
 
     private final FindFieldByFarmNameService listPort = mock(FindFieldByFarmNameService.class);
     private final ListFieldService all = mock(ListFieldService.class);
-    private final FieldQueryFacade facade = new FieldQueryFacade(listPort, all);
+    private final FieldIdSearchPort idSearchPort = mock(FieldIdSearchPort.class);
+    private final FieldQueryFacade facade = new FieldQueryFacade(listPort, all, idSearchPort);
 
     @Test
     void listFieldDetailsByFarmName_asksTheServiceWithTheOwner() {
@@ -44,5 +46,13 @@ class FieldQueryFacadeTest {
 
         assertThat(facade.listFields("kc-dono")).containsExactly(field);
         assertThat(facade.listFields("kc-outro")).isEmpty();
+    }
+
+    @Test
+    void findOwnedIdsByIdentification_term_pedeAPortaComODono() {
+        when(idSearchPort.findIdsByOwnerAndIdentification("kc-dono", "acai")).thenReturn(List.of(7L));
+
+        assertThat(facade.findOwnedIdsByIdentification("kc-dono", "acai")).containsExactly(7L);
+        assertThat(facade.findOwnedIdsByIdentification("kc-outro", "acai")).isEmpty();
     }
 }

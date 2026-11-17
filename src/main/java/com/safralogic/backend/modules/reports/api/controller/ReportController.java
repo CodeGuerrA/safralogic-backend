@@ -23,7 +23,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import com.safralogic.backend.modules.reports.api.dto.ReportRequestDTO;
 import com.safralogic.backend.modules.reports.api.dto.ReportResponseDTO;
 import com.safralogic.backend.modules.reports.application.facade.ReportModuleFacade;
-import com.safralogic.backend.modules.reports.domain.entity.Report;
+import com.safralogic.backend.modules.reports.domain.dto.ReportView;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,12 +51,12 @@ public class ReportController {
     public ResponseEntity<ReportResponseDTO> generateReport(
             @Valid @RequestBody ReportRequestDTO request,
             @AuthenticationPrincipal Jwt jwt) {
-        Report report = reportFacade.request(request.toDomainRequest(), jwt.getSubject(), JwtDisplayName.of(jwt));
+        ReportView report = reportFacade.request(request.toDomainRequest(), jwt.getSubject(), JwtDisplayName.of(jwt));
 
         // 202 e não 201: o recurso existe, mas o PDF ainda não (RFC 9110, 15.3.3). O Location aponta para a
         // situação do pedido, que a tela consulta até ficar pronto.
         URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/api/v1/reports/{id}").buildAndExpand(report.getId()).toUri();
+                .path("/api/v1/reports/{id}").buildAndExpand(report.id()).toUri();
         return ResponseEntity.accepted().location(location).body(ReportResponseDTO.from(report));
     }
 
@@ -85,12 +85,17 @@ public class ReportController {
     }
 
     @GetMapping("/paged")
-    @Operation(summary = "Histórico de relatórios paginado", description = "Página do histórico do usuário autenticado, 20 por página, do mais recente para o mais antigo. Rota nova, feita para o app: GET /reports segue devolvendo a lista inteira para o web.")
+    @Operation(summary = "Histórico de relatórios paginado", description = "Página do histórico do usuário autenticado, 20 por página, do mais recente para o mais antigo. Rota nova, feita para o app: GET /reports segue devolvendo a lista inteira para o web. O parâmetro q (opcional, até " + ReportModuleFacade.MAX_SEARCH_LENGTH + " caracteres) filtra por nome do arquivo, identificação do talhão ou nome da safra, sem diferenciar maiúsculas nem acentos.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página do histórico"),
+            @ApiResponse(responseCode = "400", description = "Busca com mais de " + ReportModuleFacade.MAX_SEARCH_LENGTH + " caracteres (code REPORT_SEARCH_TOO_LONG)")
+    })
     public ResponseEntity<Page<ReportResponseDTO>> listReportsPaged(
             @ParameterObject @PageableDefault(size = 20, sort = { "createdAt", "id" }, direction = Sort.Direction.DESC) Pageable pageable,
+            @Parameter(description = "Texto da busca (opcional, até " + ReportModuleFacade.MAX_SEARCH_LENGTH + " caracteres)") @RequestParam(required = false) String q,
             @AuthenticationPrincipal Jwt jwt) {
-        // O dono entra na consulta (generated_by), não numa conferência depois de carregar.
-        return ResponseEntity.ok(reportFacade.listOwned(jwt.getSubject(), pageable).map(ReportResponseDTO::from));
+        // O dono entra na consulta (generated_by), não numa conferência depois de carregar; q só acrescenta condição.
+        return ResponseEntity.ok(reportFacade.listOwned(jwt.getSubject(), q, pageable).map(ReportResponseDTO::from));
     }
 
     @GetMapping("/{id}/pdf")

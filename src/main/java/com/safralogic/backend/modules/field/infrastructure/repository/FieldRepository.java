@@ -113,4 +113,18 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
         @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.userId = :userId AND LOWER(fi.farm.name) LIKE LOWER(CONCAT('%', :farmName, '%'))")
         List<FieldJpaEntity> findByFarmNameAndUserId(@Param("farmName") String farmName,
                         @Param("userId") String userId);
+
+        /**
+         * Ids dos talhões do usuário cuja identificação casa com o padrão (minúsculas, sem acento, curingas
+         * escapados com "!"). O dono é a primeira condição e o texto entra só por parâmetro; translate() tira os
+         * acentos sem depender da extensão unaccent.
+         */
+        @Query("""
+                        SELECT fi.id FROM FieldJpaEntity fi
+                        WHERE fi.farm.userId = :userId
+                          AND cast(function('translate', lower(fi.identification), :accents, :plain) as string) LIKE :pattern ESCAPE '!'
+                        """)
+        List<Long> findIdsByUserIdAndIdentificationLike(@Param("userId") String userId,
+                        @Param("pattern") String pattern, @Param("accents") String accents,
+                        @Param("plain") String plain);
 }

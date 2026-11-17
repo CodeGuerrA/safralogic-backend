@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.reports.application.exception.ReportNotAvailableException;
 import com.safralogic.backend.modules.reports.application.facade.ReportModuleFacade.ReportFile;
+import com.safralogic.backend.modules.reports.application.service.BuildReportSearchCriteriaService;
 import com.safralogic.backend.modules.reports.application.service.RequestReportService;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
@@ -28,7 +29,7 @@ class ReportModuleFacadeImplTest {
     private final ReportFindPort findPort = mock(ReportFindPort.class);
     private final StorageReadPort storage = mock(StorageReadPort.class);
     private final ReportModuleFacade facade = new ReportModuleFacadeImpl(mock(RequestReportService.class), findPort,
-            mock(ReportListPort.class), storage);
+            mock(ReportListPort.class), storage, mock(BuildReportSearchCriteriaService.class));
 
     private Report report(ReportStatus status) {
         return Report.builder().id(41L).fileName("relatorio-visit.pdf").objectKey("relatorios/41.pdf").status(status)
