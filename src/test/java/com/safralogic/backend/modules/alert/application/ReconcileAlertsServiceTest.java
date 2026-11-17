@@ -23,23 +23,25 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.safralogic.backend.modules.alert.application.service.OperationStaleAlertDetector;
 import com.safralogic.backend.modules.alert.application.service.ReconcileAlertsService;
+import com.safralogic.backend.modules.alert.application.service.SoilReportStaleAlertDetector;
 import com.safralogic.backend.modules.alert.domain.entity.Alert;
 import com.safralogic.backend.modules.alert.domain.enums.AlertSeverity;
 import com.safralogic.backend.modules.alert.domain.model.WeatherCheck;
 import com.safralogic.backend.modules.alert.domain.model.WeatherFinding;
-import com.safralogic.backend.modules.alert.domain.port.AlertFindPort;
-import com.safralogic.backend.modules.alert.domain.port.AlertUpdatePort;
+import com.safralogic.backend.modules.alert.domain.port.AlertResolver;
 import com.safralogic.backend.modules.alert.domain.port.LatestSoilReportsPort;
 import com.safralogic.backend.modules.alert.domain.port.OperationWeatherPort;
-import com.safralogic.backend.modules.alert.domain.port.PendingOperationsPort;
+import com.safralogic.backend.modules.alert.domain.port.OpenAlertsReader;
+import com.safralogic.backend.modules.alert.domain.port.PendingOperationsByIdReader;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 class ReconcileAlertsServiceTest {
 
-    private final AlertFindPort find = mock(AlertFindPort.class);
-    private final AlertUpdatePort update = mock(AlertUpdatePort.class);
-    private final PendingOperationsPort pending = mock(PendingOperationsPort.class);
+    private final OpenAlertsReader find = mock(OpenAlertsReader.class);
+    private final AlertResolver update = mock(AlertResolver.class);
+    private final PendingOperationsByIdReader pending = mock(PendingOperationsByIdReader.class);
     private final LatestSoilReportsPort soil = mock(LatestSoilReportsPort.class);
     private final OperationWeatherPort weather = mock(OperationWeatherPort.class);
     private ReconcileAlertsService service;
@@ -47,7 +49,8 @@ class ReconcileAlertsServiceTest {
     @BeforeEach
     void setUp() {
         ZoneId zone = ZoneId.of("America/Sao_Paulo");
-        service = new ReconcileAlertsService(find, update, pending, soil, weather,
+        service = new ReconcileAlertsService(find, update,
+                List.of(new OperationStaleAlertDetector(pending, weather), new SoilReportStaleAlertDetector(soil)),
                 Clock.fixed(TODAY.atTime(9, 0).atZone(zone).toInstant(), zone));
     }
 

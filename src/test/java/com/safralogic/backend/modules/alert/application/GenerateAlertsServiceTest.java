@@ -20,8 +20,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.safralogic.backend.modules.alert.application.service.AlertCandidateSource;
 import com.safralogic.backend.modules.alert.application.service.AlertSettings;
 import com.safralogic.backend.modules.alert.application.service.GenerateAlertsService;
+import com.safralogic.backend.modules.alert.application.service.OperationAlertCandidateSource;
+import com.safralogic.backend.modules.alert.application.service.SoilReportAlertCandidateSource;
 import com.safralogic.backend.modules.alert.application.service.ReconcileAlertsService;
 import com.safralogic.backend.modules.alert.domain.entity.Alert;
 import com.safralogic.backend.modules.alert.domain.enums.AlertSeverity;
@@ -31,13 +34,13 @@ import com.safralogic.backend.modules.alert.domain.model.WeatherFinding;
 import com.safralogic.backend.modules.alert.domain.port.AlertSavePort;
 import com.safralogic.backend.modules.alert.domain.port.LatestSoilReportsPort;
 import com.safralogic.backend.modules.alert.domain.port.OperationWeatherPort;
-import com.safralogic.backend.modules.alert.domain.port.PendingOperationsPort;
+import com.safralogic.backend.modules.alert.domain.port.PendingOperationsInWindowReader;
 import com.safralogic.backend.modules.alert.domain.service.SoilReportExpiryPolicy;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
 class GenerateAlertsServiceTest {
 
-    private final PendingOperationsPort operations = mock(PendingOperationsPort.class);
+    private final PendingOperationsInWindowReader operations = mock(PendingOperationsInWindowReader.class);
     private final LatestSoilReportsPort soilReports = mock(LatestSoilReportsPort.class);
     private final OperationWeatherPort weather = mock(OperationWeatherPort.class);
     private final AlertSavePort save = mock(AlertSavePort.class);
@@ -48,8 +51,10 @@ class GenerateAlertsServiceTest {
     void setUp() {
         Clock clock = Clock.fixed(TODAY.atTime(6, 0).atZone(ZoneId.of("America/Sao_Paulo")).toInstant(),
                 ZoneId.of("America/Sao_Paulo"));
-        service = new GenerateAlertsService(operations, soilReports, weather, save, reconcile,
-                new SoilReportExpiryPolicy(24), new AlertSettings(7, 60), clock);
+        service = new GenerateAlertsService(List.of(
+                new OperationAlertCandidateSource(operations, weather, new AlertSettings(7, 60)),
+                new SoilReportAlertCandidateSource(soilReports, new SoilReportExpiryPolicy(24))),
+                save, reconcile, clock);
         when(save.saveIfAbsent(any())).thenReturn(true);
         when(soilReports.findLatestReports()).thenReturn(List.of());
     }
@@ -386,5 +391,39 @@ class GenerateAlertsServiceTest {
         assertThat(second.alreadyExisting()).isEqualTo(1);
         // mesma chave nas duas rodadas: é a chave que a persistência usa para não gravar duas vezes
         assertThat(saved()).extracting(Alert::getDedupeKey).containsOnly("ZARC_PLANTING_OUT_OF_WINDOW:7:" + TODAY.plusDays(20));
+    }
+
+    // ---- as fontes são estratégias: uma nova entra sem mexer no serviço, e uma que cai não derruba as outras ----
+
+    @Test
+    void execute_sourceThatThrows_isCountedAsFailedPhase_andTheNextSourceStillRuns() {
+        AlertCandidateSource broken = mock(AlertCandidateSource.class);
+        when(broken.phase()).thenReturn("broken");
+        org.mockito.Mockito.doThrow(new IllegalStateException("fonte fora")).when(broken).forEachCandidate(any(), any());
+        when(operations.findPendingBetween(any(), any()))
+                .thenReturn(List.of(operation(1, OperationType.SPRAYING, TODAY.minusDays(2))));
+        var custom = new GenerateAlertsService(
+                List.of(broken, new OperationAlertCandidateSource(operations, weather, new AlertSettings(7, 60))),
+                save, reconcile, Clock.fixed(TODAY.atTime(6, 0).atZone(ZoneId.of("America/Sao_Paulo")).toInstant(),
+                        ZoneId.of("America/Sao_Paulo")));
+
+        var summary = custom.execute();
+
+        assertThat(summary.failed()).isEqualTo(1);
+        assertThat(summary.created()).isEqualTo(1);
+    }
+
+    @Test
+    void forUser_usesTheUserEntryOfEverySource_withoutTheSystemWideOne() {
+        AlertCandidateSource extra = mock(AlertCandidateSource.class);
+        when(extra.phase()).thenReturn("extra");
+        var custom = new GenerateAlertsService(List.of(extra), save, reconcile,
+                Clock.fixed(TODAY.atTime(6, 0).atZone(ZoneId.of("America/Sao_Paulo")).toInstant(),
+                        ZoneId.of("America/Sao_Paulo")));
+
+        custom.generateForUser("ana");
+
+        verify(extra).forEachCandidateOf(org.mockito.ArgumentMatchers.eq("ana"), org.mockito.ArgumentMatchers.eq(TODAY), any());
+        verify(extra, never()).forEachCandidate(any(), any());
     }
 }
