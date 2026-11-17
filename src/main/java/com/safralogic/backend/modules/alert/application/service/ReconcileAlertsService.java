@@ -116,6 +116,10 @@ public class ReconcileAlertsService {
             // reagendada (para hoje, depois, ou outro dia atrasado): o aviso era de outra data
             return !op.date().isBefore(today) || !op.date().equals(alert.getReferenceDate());
         }
+        if (alert.getType() == AlertType.ZARC_PLANTING_OUT_OF_WINDOW) {
+            // a data mudou, ou voltou para dentro da janela (retrato novo): o aviso era de outro fato
+            return !op.zarcOutOfWindow() || !op.date().equals(alert.getReferenceDate());
+        }
         boolean dateChangedOrPast = !op.date().equals(alert.getReferenceDate()) || op.date().isBefore(today);
         if (dateChangedOrPast) {
             return true;

@@ -9,7 +9,8 @@ import lombok.RequiredArgsConstructor;
 public enum AlertType {
     OVERDUE_OPERATION("Operação atrasada"),
     WEATHER_RISK("Risco climático"),
-    SOIL_REPORT_EXPIRED("Laudo de solo vencido");
+    SOIL_REPORT_EXPIRED("Laudo de solo vencido"),
+    ZARC_PLANTING_OUT_OF_WINDOW("Plantio fora da janela do ZARC");
 
     private final String description;
 }

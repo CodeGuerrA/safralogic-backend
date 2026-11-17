@@ -21,6 +21,8 @@ import com.safralogic.backend.modules.operation.domain.dto.response.OperationSum
 import com.safralogic.backend.modules.operation.domain.dto.response.PendingOperationSummary;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+import com.safralogic.backend.modules.operation.domain.model.ZarcPlantingProof;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
@@ -306,6 +308,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     private PendingOperationSummary toSummary(OperationJpaEntity op) {
         return new PendingOperationSummary(op.getId(), op.getField().getFarm().getUserId(), op.getField().getId(),
                 op.getField().getIdentification(), op.getField().getFarm().getId(), op.getField().getFarm().getName(),
-                op.getType(), op.getDate());
+                op.getType(), op.getDate(), op.getType() == OperationType.PLANTING && op.getZarcProof() != null
+                        && ZarcPlantingProof.isOutOfWindow(op.getZarcProof().getStatus()));
     }
 }

@@ -28,10 +28,11 @@ public class WeatherAlertSourceAdapter implements OperationWeatherPort {
 
     @Override
     public WeatherCheck check(OperationRef op) {
-        if (!weatherFacade.hasRule(op.type())) {
+        OperationType type = OperationType.valueOf(op.typeCode());
+        if (!weatherFacade.hasRule(type)) {
             return WeatherCheck.notAssessed();
         }
-        OperationWeatherAssessment assessment = weatherFacade.assessOperation(op.fieldId(), op.type(), op.date(), op.userId());
+        OperationWeatherAssessment assessment = weatherFacade.assessOperation(op.fieldId(), type, op.date(), op.userId());
         if (assessment.availability() != ForecastAvailability.AVAILABLE) {
             return WeatherCheck.notAssessed();
         }

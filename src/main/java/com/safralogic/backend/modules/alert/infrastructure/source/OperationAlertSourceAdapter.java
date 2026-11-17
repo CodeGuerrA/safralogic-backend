@@ -37,6 +37,6 @@ public class OperationAlertSourceAdapter implements PendingOperationsPort {
 
     private OperationRef toRef(PendingOperationSummary s) {
         return new OperationRef(s.operationId(), s.userId(), s.fieldId(), s.fieldName(), s.farmId(), s.farmName(),
-                s.type(), s.date());
+                s.type().name(), s.type().getDescription(), s.date(), s.zarcOutOfWindow());
     }
 }

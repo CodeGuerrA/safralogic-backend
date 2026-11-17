@@ -14,7 +14,14 @@ public final class AlertFixture {
     }
 
     public static OperationRef operation(long id, OperationType type, LocalDate date) {
-        return new OperationRef(id, "ana", 10L, "Talhão Norte", 5L, "Fazenda Boa Vista", type, date);
+        return new OperationRef(id, "ana", 10L, "Talhão Norte", 5L, "Fazenda Boa Vista", type.name(),
+                type.getDescription(), date, false);
+    }
+
+    /** Plantio pendente cujo retrato do ZARC diz que a data está fora (ou dentro) da janela. */
+    public static OperationRef planting(long id, LocalDate date, boolean zarcOutOfWindow) {
+        return new OperationRef(id, "ana", 10L, "Talhão Norte", 5L, "Fazenda Boa Vista", OperationType.PLANTING.name(),
+                OperationType.PLANTING.getDescription(), date, zarcOutOfWindow);
     }
 
     public static SoilReportRef soilReport(long fieldId, LocalDate reportDate) {

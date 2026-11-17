@@ -56,7 +56,7 @@ public class Alert {
 
     public static Alert overdueOperation(OperationRef op, LocalDate today) {
         String message = "A operação de %s no talhão %s estava marcada para %s e ainda não foi finalizada."
-                .formatted(op.type().getDescription().toLowerCase(Locale.forLanguageTag("pt-BR")), op.fieldName(),
+                .formatted(op.typeLabel().toLowerCase(Locale.forLanguageTag("pt-BR")), op.fieldName(),
                         op.date().format(BR_DATE));
         Alert alert = fromOperation(op, AlertType.OVERDUE_OPERATION, AlertSeverity.MEDIUM, message,
                 // A data entra na chave: reagendada e atrasada de novo é outro fato, e avisa de novo.
@@ -86,10 +86,19 @@ public class Alert {
 
     public static Alert weatherRisk(OperationRef op, WeatherFinding finding) {
         String message = "%s em %s no talhão %s: %s".formatted(
-                op.type().getDescription(), op.date().format(BR_DATE), op.fieldName(), finding.message());
+                op.typeLabel(), op.date().format(BR_DATE), op.fieldName(), finding.message());
         // A data entra na chave: operação reagendada para outro dia é outro fato, com outra previsão.
         return fromOperation(op, AlertType.WEATHER_RISK, finding.severity(), message,
                 "WEATHER_RISK:" + op.operationId() + ":" + op.date());
+    }
+
+    /** Plantio pendente com a data fora da janela do ZARC: atenção, não urgência (o técnico pode manter a data). */
+    public static Alert zarcPlantingOutOfWindow(OperationRef op) {
+        String message = "O plantio de %s no talhão %s está fora da janela do ZARC. Confira a data ou o grupo da cultivar."
+                .formatted(op.date().format(BR_DATE), op.fieldName());
+        // A data entra na chave: plantio remarcado para outra data fora da janela é outro fato, e avisa de novo.
+        return fromOperation(op, AlertType.ZARC_PLANTING_OUT_OF_WINDOW, AlertSeverity.MEDIUM, message,
+                "ZARC_PLANTING_OUT_OF_WINDOW:" + op.operationId() + ":" + op.date());
     }
 
     public static Alert soilReportExpired(SoilReportRef report, int maxAgeMonths) {
