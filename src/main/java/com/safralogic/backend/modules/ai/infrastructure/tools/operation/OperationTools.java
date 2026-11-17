@@ -30,7 +30,7 @@ import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.application.facade.ActiveCycleLookup;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.operation.application.facade.OperationAssistantAccess;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
@@ -48,7 +48,7 @@ public class OperationTools {
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
 
     private final ToolCallEventBus toolCallEventBus;
-    private final OperationModuleFacade operationFacade;
+    private final OperationAssistantAccess operationAssistant;
     private final FieldNameResolver fieldNameResolver;
     private final ActiveCycleLookup activeCycleLookup;
     private final OwnedFieldFinder fieldFinder;
@@ -62,7 +62,7 @@ public class OperationTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         return ToolCalls.track(toolCallEventBus, requestId, "searchPendingOperationsByField",
-                () -> operationFacade.listPendingByFieldName(fieldName, userId));
+                () -> operationAssistant.listPendingByFieldName(fieldName, userId));
     }
 
     @Tool(description = "Proposes a new date and time for an existing pending operation. Nothing is saved: the user must click Confirmar on the card shown in the chat (and can undo afterwards). Use searchPendingOperationsByField first to get the correct operation ID if not sure. Date format: YYYY-MM-DD, Time format: HH:mm.")
@@ -81,7 +81,7 @@ public class OperationTools {
                 LocalDate date = LocalDate.parse(request.newDate());
                 LocalTime time = LocalTime.parse(request.newTime());
                 // Relê pela fachada: confere o dono e traz data e hora atuais para o antes e depois.
-                Operation current = operationFacade.findOperationById(request.operationId(), userId);
+                Operation current = operationAssistant.findOperationById(request.operationId(), userId);
                 if (current.getStatus() == OperationStatus.COMPLETED) {
                     return call.fail("Operação já finalizada não pode ser reagendada.");
                 }
@@ -103,8 +103,8 @@ public class OperationTools {
                 String refused = Proposals.submit(toolCallEventBus, requestId, call,
                         () -> pendingActionService.propose(userId, ActionType.RESCHEDULE, summary, link,
                         ReversibleEdit.<Operation>of(
-                                () -> operationFacade.findOperationById(operationId, userId), current, fields,
-                                (base, values) -> operationFacade.rescheduleOperation(operationId, userId,
+                                () -> operationAssistant.findOperationById(operationId, userId), current, fields,
+                                (base, values) -> operationAssistant.rescheduleOperation(operationId, userId,
                                         values.of("date", base.getDate()), values.of("time", base.getTime())),
                                 "Operação reagendada para " + whenOf(date, time) + ".",
                                 "Voltar a operação para " + whenOf(current.getDate(), current.getTime()),
@@ -127,7 +127,7 @@ public class OperationTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         return ToolCalls.track(toolCallEventBus, requestId, "listOperationsByFieldName",
-                () -> operationFacade.listByFieldName(fieldName, userId).stream()
+                () -> operationAssistant.listByFieldName(fieldName, userId).stream()
                         .map(OperationDetailsToolResult::from).toList());
     }
 
@@ -137,7 +137,7 @@ public class OperationTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         return ToolCalls.track(toolCallEventBus, requestId, "listScheduledOperations",
-                () -> operationFacade.listScheduled(userId).stream()
+                () -> operationAssistant.listScheduled(userId).stream()
                         .map(OperationDetailsToolResult::from).toList());
     }
 
@@ -219,7 +219,7 @@ public class OperationTools {
                 String refused = Proposals.submit(toolCallEventBus, requestId, call,
                         () -> pendingActionService.propose(userId, ActionType.SCHEDULE,
                         scheduleSummary(request, field, activeCycle, when), link, () -> {
-                            operationFacade.createOperation(domainRequest);
+                            operationAssistant.createOperation(domainRequest);
                             return ActionResult.saved(String.format("Operação de %s agendada no talhão %s para %s.",
                                     request.type().getDescription(), field.getIdentification(), when), link);
                         }));

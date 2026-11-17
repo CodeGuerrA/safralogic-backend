@@ -16,7 +16,7 @@ import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.operation.application.facade.OperationsByCycleLister;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
@@ -32,7 +32,7 @@ public class ReportTools {
     private final FarmModuleFacade farmFacade;
     private final OwnedFieldFinder fieldFinder;
     private final OwnedCycleFinder cycleFinder;
-    private final OperationModuleFacade operationFacade;
+    private final OperationsByCycleLister operationsByCycle;
     private final VisitModuleFacade visitFacade;
 
     @Tool(description = "Busca detalhes básicos da fazenda, talhões e ciclo para compor o cabeçalho do relatório.")
@@ -66,7 +66,7 @@ public class ReportTools {
         // SEC-04: a posse do ciclo é conferida antes de listar (404 para ciclo alheio).
         cycleFinder.findById(cycleId, userId);
         // Busca as primeiras 50 operações para não sobrecarregar o contexto
-        return operationFacade.listByCycle(cycleId, PageRequest.of(0, 50), userId).getContent();
+        return operationsByCycle.listByCycle(cycleId, PageRequest.of(0, 50), userId).getContent();
     }
 
     @Tool(description = "Busca o histórico de visitas técnicas (diagnósticos e fotos) realizadas no ciclo atual.")

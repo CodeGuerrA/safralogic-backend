@@ -26,7 +26,7 @@ import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.application.facade.CycleQueryFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.operation.application.facade.OperationAssistantAccess;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 
@@ -41,7 +41,7 @@ class OperationToolsFieldLookupTest {
     @Mock
     private CycleQueryFacade cycleFacade;
     @Mock
-    private OperationModuleFacade operationFacade;
+    private OperationAssistantAccess operationAssistant;
     @Mock
     private OwnedFieldFinder fieldFinder;
     private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
@@ -75,7 +75,7 @@ class OperationToolsFieldLookupTest {
                 new com.safralogic.backend.modules.ai.infrastructure.event.Choice("Talhão 10", "Talhão 10"),
                 new com.safralogic.backend.modules.ai.infrastructure.event.Choice("Talhão 11", "Talhão 11")));
         verify(toolCallEventBus, org.mockito.Mockito.never()).submit(any(), any());
-        verifyNoInteractions(operationFacade, cycleFacade);
+        verifyNoInteractions(operationAssistant, cycleFacade);
     }
 
     @Test
@@ -88,11 +88,11 @@ class OperationToolsFieldLookupTest {
 
         String message = tools.createOperationByFieldName(request("talhao um"), contextOf("kc-dono"));
 
-        verifyNoInteractions(operationFacade);
+        verifyNoInteractions(operationAssistant);
         var proposed = actions.store.last();
         pendingActionService.confirm(proposed.id(), "kc-dono");
         ArgumentCaptor<CreateOperationDomainRequest> captor = ArgumentCaptor.forClass(CreateOperationDomainRequest.class);
-        verify(operationFacade).createOperation(captor.capture());
+        verify(operationAssistant).createOperation(captor.capture());
         assertThat(captor.getValue().fieldId()).isEqualTo(1L);
         assertThat(message).contains("Talhão 1").doesNotContain("talhao um");
         assertThat(proposed.summaryLines()).contains("Talhão: Talhão 1");

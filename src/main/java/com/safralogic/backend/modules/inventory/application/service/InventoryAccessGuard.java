@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.operation.application.facade.LockedOperationFinder;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ public class InventoryAccessGuard {
 
     private final FarmModuleFacade farmModuleFacade;
     private final OwnedFieldFinder fieldFinder;
-    private final OperationModuleFacade operationModuleFacade;
+    private final LockedOperationFinder operationFinder;
 
     public void requireOwnedFarm(Long farmId, String userId) {
         farmModuleFacade.findFarmById(farmId, userId);
@@ -33,14 +33,14 @@ public class InventoryAccessGuard {
 
     /** A operação do usuário, com a fazenda dela (o depósito de onde o insumo sai). */
     public OwnedOperation requireOwnedOperation(Long operationId, String userId) {
-        Operation operation = operationModuleFacade.findOperationById(operationId, userId);
+        Operation operation = operationFinder.findOperationById(operationId, userId);
         Long farmId = fieldFinder.findFieldById(operation.getFieldId(), userId).getFarmId();
         return new OwnedOperation(operation, farmId);
     }
 
     /** Como {@link #requireOwnedOperation}, travando a operação: para quem muda algo que depende do status dela. */
     public OwnedOperation requireOwnedOperationForUpdate(Long operationId, String userId) {
-        Operation operation = operationModuleFacade.findOperationByIdForUpdate(operationId, userId);
+        Operation operation = operationFinder.findOperationByIdForUpdate(operationId, userId);
         Long farmId = fieldFinder.findFieldById(operation.getFieldId(), userId).getFarmId();
         return new OwnedOperation(operation, farmId);
     }

@@ -1,32 +1,21 @@
 package com.safralogic.backend.modules.operation.application.facade;
 
+import java.math.BigDecimal;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
-import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
-import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
-import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.List;
-import java.time.LocalTime;
-
-public interface OperationModuleFacade extends PendingOperationSummaryLister, OperationPageLister {
-
-    CreateOperationResult createOperation(CreateOperationDomainRequest request);
-
-    Operation findOperationById(Long id, String userId);
-
-    /**
-     * Como {@link #findOperationById}, travando a operação até o fim da transação: quem muda algo que depende do
-     * status dela (os insumos) espera a finalização ou a reabertura em curso. Chamar dentro de uma transação.
-     */
-    Operation findOperationByIdForUpdate(Long id, String userId);
-
+/**
+ * Entrada do módulo de operações. Quem está fora do módulo recebe só o papel que usa
+ * ({@link OwnedOperationFinder}, {@link LockedOperationFinder}, {@link OperationAssistantAccess},
+ * {@link OperationsByCycleLister}, {@link OperationPageLister} ou {@link PendingOperationSummaryLister});
+ * a lista completa fica para o controlador.
+ */
+public interface OperationModuleFacade
+        extends PendingOperationSummaryLister, OperationPageLister, OperationAssistantAccess, LockedOperationFinder {
 
     /** Operações do ciclo sem custo, da mais recente à mais antiga; o ciclo tem de ser do usuário. */
     Page<Operation> listWithoutCostByCycle(Long cycleId, Pageable pageable, String userId);
@@ -48,20 +37,8 @@ public interface OperationModuleFacade extends PendingOperationSummaryLister, Op
     /** Volta uma operação finalizada para pendente, para ser corrigida. */
     Operation reopenOperation(Long id, String userId);
 
-    /** Altera apenas data e hora, preservando o resto da operação. */
-    Operation rescheduleOperation(Long id, String userId, LocalDate newDate, LocalTime newTime);
-
     void deleteOperation(Long id, String userId);
 
     /** Restaura uma operação excluída; a posse é checada na própria consulta. */
     Operation restoreOperation(Long id, String userId);
-
-    /** Operações do talhão pelo nome (busca do assistente); só do usuário. */
-    List<OperationResponseDetails> listByFieldName(String fieldName, String userId);
-
-    /** Operações pendentes do talhão pelo nome, com o id que o assistente usa para reagendar. */
-    List<OperationAIPendingResponse> listPendingByFieldName(String fieldName, String userId);
-
-    /** Agenda: todas as operações agendadas do usuário, em todos os talhões dele. */
-    List<OperationResponseDetails> listScheduled(String userId);
 }

@@ -31,7 +31,7 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationDetailsToolResult;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOperationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.operation.application.facade.OperationAssistantAccess;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 
 /**
@@ -44,7 +44,7 @@ class OperationToolsTest {
     @Spy
     private ToolCallEventBus toolCallEventBus = new ToolCallEventBus();
     @Mock
-    private OperationModuleFacade operationFacade;
+    private OperationAssistantAccess operationAssistant;
     @Mock
     private OwnedFieldFinder fieldFinder;
     @Mock
@@ -66,12 +66,12 @@ class OperationToolsTest {
     void listScheduledOperations_usesTheUserFromTheContext() {
         OperationResponseDetails details = new OperationResponseDetails("Plantio", LocalDate.of(2026, 3, 21),
                 "A1", "Fazenda Sol", "Sorriso", "MT", "Ana");
-        when(operationFacade.listScheduled("kc-dono")).thenReturn(List.of(details));
+        when(operationAssistant.listScheduled("kc-dono")).thenReturn(List.of(details));
 
         List<OperationDetailsToolResult> result = tools.listScheduledOperations(contextOf("kc-dono"));
 
         assertThat(result).containsExactly(OperationDetailsToolResult.from(details));
-        verify(operationFacade).listScheduled("kc-dono");
+        verify(operationAssistant).listScheduled("kc-dono");
     }
 
     @Test
@@ -81,7 +81,7 @@ class OperationToolsTest {
         assertThatThrownBy(() -> tools.listScheduledOperations(withoutUser))
                 .isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(operationFacade);
+        verifyNoInteractions(operationAssistant);
     }
 
     /** A operação guardada no sistema: relida a cada leitura e trocada por cada reagendamento gravado. */
@@ -93,10 +93,10 @@ class OperationToolsTest {
 
     private void operationIsScheduledFor(LocalDate date, LocalTime time) {
         stored.set(operation(date, time));
-        org.mockito.Mockito.lenient().when(operationFacade.findOperationById(7L, "kc-dono"))
+        org.mockito.Mockito.lenient().when(operationAssistant.findOperationById(7L, "kc-dono"))
                 .thenAnswer(invocation -> stored.get());
         org.mockito.Mockito.lenient()
-                .when(operationFacade.rescheduleOperation(org.mockito.ArgumentMatchers.eq(7L),
+                .when(operationAssistant.rescheduleOperation(org.mockito.ArgumentMatchers.eq(7L),
                         org.mockito.ArgumentMatchers.eq("kc-dono"), any(), any()))
                 .thenAnswer(invocation -> {
                     stored.set(operation(invocation.getArgument(2), invocation.getArgument(3)));
@@ -113,14 +113,14 @@ class OperationToolsTest {
 
         String message = tools.rescheduleOperation(request, contextOf("kc-dono"));
 
-        verify(operationFacade, never()).rescheduleOperation(any(), any(), any(), any());
+        verify(operationAssistant, never()).rescheduleOperation(any(), any(), any(), any());
         assertThat(message).contains("NADA foi gravado");
         assertThat(actions.store.last().summaryLines()).containsExactly(
                 "Operação: Pulverização no talhão Talhão Norte", "De: 20/09/2026 às 07:00", "Para: 01/10/2026 às 08:30");
 
         actions.service.confirm(actions.store.last().id(), "kc-dono");
 
-        verify(operationFacade).rescheduleOperation(7L, "kc-dono", LocalDate.of(2026, 10, 1), LocalTime.of(8, 30));
+        verify(operationAssistant).rescheduleOperation(7L, "kc-dono", LocalDate.of(2026, 10, 1), LocalTime.of(8, 30));
     }
 
     @Test
@@ -132,7 +132,7 @@ class OperationToolsTest {
         var undone = actions.service.undo(saved.undoActionId(), "kc-dono");
 
         assertThat(undone.status()).isEqualTo(com.safralogic.backend.modules.ai.domain.enums.ActionStatus.UNDONE);
-        verify(operationFacade).rescheduleOperation(7L, "kc-dono", LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
+        verify(operationAssistant).rescheduleOperation(7L, "kc-dono", LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
         assertThat(stored.get().getDate()).isEqualTo(LocalDate.of(2026, 9, 20));
     }
 
@@ -148,7 +148,7 @@ class OperationToolsTest {
 
         assertThat(undone.status()).isEqualTo(com.safralogic.backend.modules.ai.domain.enums.ActionStatus.FAILED);
         assertThat(undone.message()).isEqualTo("O registro mudou depois da alteração; o desfazer foi cancelado.");
-        verify(operationFacade, org.mockito.Mockito.times(1)).rescheduleOperation(any(), any(), any(), any());
+        verify(operationAssistant, org.mockito.Mockito.times(1)).rescheduleOperation(any(), any(), any(), any());
         assertThat(stored.get().getTime()).isEqualTo(LocalTime.of(14, 0));
     }
 
@@ -160,7 +160,7 @@ class OperationToolsTest {
 
         actions.service.undo(saved.undoActionId(), "kc-dono");
 
-        verify(operationFacade).rescheduleOperation(7L, "kc-dono", LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
+        verify(operationAssistant).rescheduleOperation(7L, "kc-dono", LocalDate.of(2026, 9, 20), LocalTime.of(7, 0));
     }
 
     @Test
@@ -197,6 +197,6 @@ class OperationToolsTest {
         assertThatThrownBy(() -> tools.rescheduleOperation(request, new ToolContext(Map.of("requestId", "req-1"))))
                 .isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(operationFacade);
+        verifyNoInteractions(operationAssistant);
     }
 }
