@@ -8,16 +8,14 @@ import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperati
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
-import com.safralogic.backend.modules.operation.domain.dto.response.PendingOperationSummary;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Collection;
 import java.util.List;
 import java.time.LocalTime;
 
-public interface OperationModuleFacade {
+public interface OperationModuleFacade extends PendingOperationSummaryLister {
 
     CreateOperationResult createOperation(CreateOperationDomainRequest request);
 
@@ -68,13 +66,4 @@ public interface OperationModuleFacade {
 
     /** Agenda: todas as operações agendadas do usuário, em todos os talhões dele. */
     List<OperationResponseDetails> listScheduled(String userId);
-
-    /** Rotina do sistema (alertas): pendentes de todos os usuários com data na janela, inclusive as pontas. */
-    List<PendingOperationSummary> listPendingBetween(LocalDate from, LocalDate until);
-
-    /** Alertas, na leitura: pendentes de um usuário com data na janela, inclusive as pontas. */
-    List<PendingOperationSummary> listPendingBetween(String userId, LocalDate from, LocalDate until);
-
-    /** Rotina do sistema (alertas): dentre os ids, os que continuam pendentes. */
-    List<PendingOperationSummary> listPendingByIds(Collection<Long> operationIds);
 }
