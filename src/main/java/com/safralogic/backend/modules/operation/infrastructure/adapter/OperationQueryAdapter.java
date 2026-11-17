@@ -119,10 +119,11 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     }
 
     /**
-     * Com o OSIV ligado a requisição inteira usa um EntityManager só, e a leitura inicial (fora da transação) deixa a
-     * operação guardada nele. O SELECT ... FOR UPDATE trava a linha, mas o Hibernate devolve a instância já guardada
-     * sem recarregar o estado (só sobe o modo de trava): a transação leria um estado velho, mesmo com a linha
-     * travada. O refresh com trava recarrega o estado atual do banco, logo depois da trava.
+     * Quando a operação já está guardada no EntityManager (era o caso com o OSIV ligado, hoje desligado em
+     * application.properties, e é o caso de qualquer leitura anterior na mesma transação), o SELECT ... FOR UPDATE
+     * trava a linha, mas o Hibernate devolve a instância guardada sem recarregar o estado (só sobe o modo de trava):
+     * a transação leria um estado velho, mesmo com a linha travada. O refresh com trava recarrega o estado atual do
+     * banco, logo depois da trava.
      */
     private OperationJpaEntity reloadLocked(OperationJpaEntity locked) {
         entityManager.refresh(locked, LockModeType.PESSIMISTIC_WRITE);
