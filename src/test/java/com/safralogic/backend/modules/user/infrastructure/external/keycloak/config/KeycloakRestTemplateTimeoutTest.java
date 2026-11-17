@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.Map;
@@ -30,8 +31,10 @@ class KeycloakRestTemplateTimeoutTest {
         RestTemplate restTemplate = new KeycloakRestTemplateConfig().restTemplate(new RestTemplateBuilder(), SHORT);
 
         // O sistema operacional completa a conexão pela fila do socket, mas ninguém responde.
+        // Preso no mesmo 127.0.0.1 do cliente: no endereço curinga, outro programa escutando em 127.0.0.1 na mesma porta
+        // recebia a conexão e respondia (um 404 no lugar do prazo esgotado, visto na suíte de 17/11/2026).
         // nosemgrep: java.lang.security.audit.crypto.unencrypted-socket.unencrypted-socket - servidor mudo em localhost só para medir o timeout; nenhum dado trafega
-        try (ServerSocket silentKeycloak = new ServerSocket(0)) {
+        try (ServerSocket silentKeycloak = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))) {
             String url = "http://127.0.0.1:" + silentKeycloak.getLocalPort() + "/realms/x/protocol/openid-connect/token";
 
             // O builder escolhe o cliente HTTP pelo classpath (hoje o Reactor Netty), e cada um lança a sua

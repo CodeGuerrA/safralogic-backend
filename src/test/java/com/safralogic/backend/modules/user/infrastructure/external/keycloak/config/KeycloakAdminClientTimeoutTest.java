@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.SocketTimeoutException;
@@ -33,8 +34,10 @@ class KeycloakAdminClientTimeoutTest {
 
     @Test
     void adminClient_keycloakThatNeverAnswers_givesUpAtTheReadTimeout() throws Exception {
+        // Preso no mesmo 127.0.0.1 do cliente: no endereço curinga, outro programa escutando em 127.0.0.1 na mesma porta
+        // recebia a conexão e respondia (um 404 no lugar do prazo esgotado, visto na suíte de 17/11/2026).
         // nosemgrep: java.lang.security.audit.crypto.unencrypted-socket.unencrypted-socket - servidor mudo em localhost só para medir o timeout; nenhum dado trafega
-        try (ServerSocket silentKeycloak = new ServerSocket(0)) {
+        try (ServerSocket silentKeycloak = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))) {
             try (Keycloak client = adminClientAt(silentKeycloak.getLocalPort())) {
                 assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertThatThrownBy(
                         () -> client.tokenManager().getAccessToken())
