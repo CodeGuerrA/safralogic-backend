@@ -26,7 +26,7 @@ import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.operation.application.facade.OperationsByCycleLister;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
+import com.safralogic.backend.modules.visit.application.facade.VisitsByCycleLister;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
 /**
@@ -45,7 +45,7 @@ class ReportToolsTest {
     @Mock
     private OperationsByCycleLister operationsByCycle;
     @Mock
-    private VisitModuleFacade visitFacade;
+    private VisitsByCycleLister visitsByCycle;
 
     @InjectMocks
     private ReportTools tools;
@@ -91,13 +91,13 @@ class ReportToolsTest {
     @Test
     void getVisitLogs_usesTheUserFromTheContext() {
         Visit visit = new Visit();
-        when(visitFacade.listByCycle(10L, PageRequest.of(0, 50), "kc-dono"))
+        when(visitsByCycle.listByCycle(10L, PageRequest.of(0, 50), "kc-dono"))
                 .thenReturn(new PageImpl<>(List.of(visit)));
 
         List<Visit> result = tools.getVisitLogs(10L, contextOf("kc-dono"));
 
         assertThat(result).containsExactly(visit);
-        verify(visitFacade).listByCycle(10L, PageRequest.of(0, 50), "kc-dono");
+        verify(visitsByCycle).listByCycle(10L, PageRequest.of(0, 50), "kc-dono");
     }
 
     @Test
@@ -105,6 +105,6 @@ class ReportToolsTest {
         assertThatThrownBy(() -> tools.getVisitLogs(10L, new ToolContext(Map.of("requestId", "req-1"))))
                 .isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(visitFacade);
+        verifyNoInteractions(visitsByCycle);
     }
 }

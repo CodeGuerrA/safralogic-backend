@@ -18,7 +18,7 @@ import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationsByCycleLister;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
+import com.safralogic.backend.modules.visit.application.facade.VisitsByCycleLister;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
 import lombok.RequiredArgsConstructor;
@@ -33,7 +33,7 @@ public class ReportTools {
     private final OwnedFieldFinder fieldFinder;
     private final OwnedCycleFinder cycleFinder;
     private final OperationsByCycleLister operationsByCycle;
-    private final VisitModuleFacade visitFacade;
+    private final VisitsByCycleLister visitsByCycle;
 
     @Tool(description = "Busca detalhes básicos da fazenda, talhões e ciclo para compor o cabeçalho do relatório.")
     public String getBaseContext(
@@ -75,6 +75,6 @@ public class ReportTools {
             ToolContext toolContext) {
         String userId = ExtractUtils.requireUserId(toolContext);
         // SEC-02: a posse do ciclo é conferida; o userId vem do contexto do servidor (SEC-04).
-        return visitFacade.listByCycle(cycleId, PageRequest.of(0, 50), userId).getContent();
+        return visitsByCycle.listByCycle(cycleId, PageRequest.of(0, 50), userId).getContent();
     }
 }

@@ -23,7 +23,7 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.dto.VisitSearchRes
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.VisitToolResult;
 import com.safralogic.backend.modules.ai.infrastructure.tools.operation.FieldNameResolver;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
+import com.safralogic.backend.modules.visit.application.facade.VisitAssistantAccess;
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
@@ -40,7 +40,7 @@ public class VisitTools {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final VisitModuleFacade visitFacade;
+    private final VisitAssistantAccess visitAssistant;
     private final FieldNameResolver fieldNameResolver;
     private final ToolCallEventBus toolCallEventBus;
     private final PendingActionService pendingActionService;
@@ -56,7 +56,7 @@ public class VisitTools {
                 return VisitSearchResult.note(Choices.offerFields(toolCallEventBus, requestId, call, fieldName,
                         resolution.candidates(), resolution.message()));
             }
-            List<VisitToolResult> visits = visitFacade
+            List<VisitToolResult> visits = visitAssistant
                     .listByField(resolution.field().getId(), PageRequest.of(0, MAX_VISITS), userId).getContent()
                     .stream().map(VisitToolResult::from).toList();
             return VisitSearchResult.of(visits);
@@ -74,7 +74,7 @@ public class VisitTools {
                 return busy;
             }
             // Pela fachada: confere o dono do talhão da visita; visita alheia responde como inexistente.
-            Visit current = visitFacade.findById(request.visitId(), userId);
+            Visit current = visitAssistant.findById(request.visitId(), userId);
             if (current.getStatus() == VisitStatus.FINALIZED) {
                 return call.fail("Visita já finalizada não pode ser editada.");
             }
@@ -101,9 +101,9 @@ public class VisitTools {
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
                     () -> pendingActionService.propose(userId, ActionType.UPDATE, summary, link,
                     ReversibleEdit.<Visit>of(
-                            () -> visitFacade.findById(id, userId), current, fields,
+                            () -> visitAssistant.findById(id, userId), current, fields,
                             // Itens diagnósticos e fotos nulos: a fachada não mexe neles.
-                            (base, values) -> visitFacade.updateVisit(new UpdateVisitDomainRequest(id,
+                            (base, values) -> visitAssistant.updateVisit(new UpdateVisitDomainRequest(id,
                                     values.of("title", base.getTitle()),
                                     values.of("diagnosis", base.getDiagnosis()),
                                     values.of("activities", base.getActivities()),
