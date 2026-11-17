@@ -17,9 +17,10 @@ final class ZarcInputs {
         return name == null ? null : requiredManagement(name);
     }
 
+    /** O texto recebido fica fora da mensagem: ela vai para o log, e um valor com quebra de linha forjaria entradas. */
     static PlantingManagement requiredManagement(String name) {
         return PlantingManagement.fromName(name).orElseThrow(() -> new ZarcBusinessException(
-                ZarcErrorCode.INVALID_MANAGEMENT, "Manejo desconhecido: " + name));
+                ZarcErrorCode.INVALID_MANAGEMENT, "Manejo desconhecido"));
     }
 
     /** Nulo é "sem solo"; código que não é de um grupo conhecido é 400. */
