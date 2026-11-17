@@ -36,7 +36,9 @@ public class ZarcPlantingFacade implements PlantingEvaluator, SeasonPlanLookup {
      * Transação própria, separada da de quem chama (a operação de plantio): uma leitura do ZARC que falha dentro de
      * uma transação que participa da externa a marcaria como "só desfazer", e a gravação da operação seria perdida
      * (UnexpectedRollbackException). Com REQUIRES_NEW a falha desfaz só esta leitura e sobe para o chamador, que a
-     * trata. Custo: uma segunda conexão do pool enquanto a primeira segue presa.
+     * trata. Quem trava a operação (editar,
+     * remarcar, finalizar) avalia ANTES de abrir a transação, então não segura duas conexões do pool; o custo da
+     * segunda conexão só existe para quem chamar de dentro de uma transação aberta.
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)

@@ -107,4 +107,85 @@ class PlantingProofRecorderTest {
 
         assertThat(operation.getZarcProof()).isNull();
     }
+
+    @Test
+    @DisplayName("prepare: plantio calcula o retrato sem tocar em operação nenhuma")
+    void prepare_planting_calculaOProof() {
+        when(evaluator.evaluate(7L, "user-a", DATE)).thenReturn(PlantingEvaluation.planMissing(DATE));
+
+        PlantingProofRecorder.PreparedProof prepared = recorder.prepare(7L, OperationType.PLANTING, DATE, "user-a");
+
+        assertThat(prepared.proof().status()).isEqualTo("PLAN_MISSING");
+        assertThat(prepared.fieldId()).isEqualTo(7L);
+        assertThat(prepared.date()).isEqualTo(DATE);
+    }
+
+    @Test
+    @DisplayName("prepare: não é plantio ou a data é nula: o ZARC nem é chamado")
+    void prepare_naoEPlantioOuSemData_semChamarOZarc() {
+        assertThat(recorder.prepare(7L, OperationType.SPRAYING, DATE, "user-a").proof()).isNull();
+        assertThat(recorder.prepare(7L, OperationType.PLANTING, null, "user-a").proof()).isNull();
+
+        verifyNoInteractions(evaluator);
+    }
+
+    @Test
+    @DisplayName("prepare: o ZARC falhou: não propaga, o retrato sai nulo")
+    void prepare_evaluatorFails_proofNulo() {
+        when(evaluator.evaluate(anyLong(), anyString(), any())).thenThrow(new IllegalStateException("fora do ar"));
+
+        assertThat(recorder.prepare(7L, OperationType.PLANTING, DATE, "user-a").proof()).isNull();
+    }
+
+    @Test
+    @DisplayName("apply: mesmo talhão, tipo e data do cálculo: grava o retrato")
+    void apply_mesmosValores_gravaOProof() {
+        when(evaluator.evaluate(7L, "user-a", DATE)).thenReturn(PlantingEvaluation.planMissing(DATE));
+        PlantingProofRecorder.PreparedProof prepared = recorder.prepare(7L, OperationType.PLANTING, DATE, "user-a");
+        Operation operation = operation(OperationType.PLANTING);
+
+        recorder.apply(operation, prepared);
+
+        assertThat(operation.getZarcProof()).isSameAs(prepared.proof());
+    }
+
+    @Test
+    @DisplayName("apply: a data mudou depois do cálculo (corrida): grava nulo, nunca o retrato de outra data")
+    void apply_dataMudou_gravaNulo() {
+        when(evaluator.evaluate(7L, "user-a", DATE)).thenReturn(PlantingEvaluation.planMissing(DATE));
+        PlantingProofRecorder.PreparedProof prepared = recorder.prepare(7L, OperationType.PLANTING, DATE, "user-a");
+        Operation operation = Operation.builder().id(3L).fieldId(7L).type(OperationType.PLANTING)
+                .date(DATE.plusDays(3)).build();
+        operation.recordZarcProof(prepared.proof());
+
+        recorder.apply(operation, prepared);
+
+        assertThat(operation.getZarcProof()).isNull();
+    }
+
+    @Test
+    @DisplayName("apply: o tipo mudou ou não há retrato calculado: grava nulo")
+    void apply_tipoMudouOuSemCalculo_gravaNulo() {
+        when(evaluator.evaluate(7L, "user-a", DATE)).thenReturn(PlantingEvaluation.planMissing(DATE));
+        PlantingProofRecorder.PreparedProof prepared = recorder.prepare(7L, OperationType.PLANTING, DATE, "user-a");
+        Operation retyped = operation(OperationType.SPRAYING);
+        Operation never = operation(OperationType.PLANTING);
+        never.recordZarcProof(prepared.proof());
+
+        recorder.apply(retyped, prepared);
+        recorder.apply(never, null);
+
+        assertThat(retyped.getZarcProof()).isNull();
+        assertThat(never.getZarcProof()).isNull();
+    }
+
+    @Test
+    @DisplayName("apply: operação que não é plantio recebe nulo, como no cálculo")
+    void apply_naoEPlantio_gravaNulo() {
+        Operation operation = operation(OperationType.SPRAYING);
+
+        recorder.apply(operation, recorder.prepare(7L, OperationType.SPRAYING, DATE, "user-a"));
+
+        assertThat(operation.getZarcProof()).isNull();
+    }
 }

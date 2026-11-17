@@ -52,6 +52,9 @@ class OperationZarcProofFlowTest {
     private final OperationFindPort findPort = mock(OperationFindPort.class);
     private final OperationUpdatePort updatePort = mock(OperationUpdatePort.class);
     private final OperationAccessGuard guard = mock(OperationAccessGuard.class);
+    private final org.springframework.transaction.support.TransactionTemplate tx =
+            new org.springframework.transaction.support.TransactionTemplate(
+                    mock(org.springframework.transaction.PlatformTransactionManager.class));
 
     @BeforeEach
     void echoUpdates() {
@@ -67,6 +70,7 @@ class OperationZarcProofFlowTest {
     private Operation pending(OperationType type, LocalDate date) {
         Operation operation = Operation.builder().id(1L).fieldId(7L).cycleId(5L).type(type).date(date)
                 .time(LocalTime.of(8, 0)).status(OperationStatus.PENDING).build();
+        when(findPort.findByIdAndUserId(1L, USER)).thenReturn(Optional.of(operation));
         when(findPort.findByIdAndUserIdForUpdate(1L, USER)).thenReturn(Optional.of(operation));
         return operation;
     }
@@ -125,7 +129,7 @@ class OperationZarcProofFlowTest {
     void reschedule_newDate_substituiOProof() {
         pending(OperationType.PLANTING, IN);
         RescheduleOperationService service = new RescheduleOperationService(new FindOperationService(findPort),
-                updatePort, guard, recorder);
+                updatePort, guard, recorder, tx);
 
         Operation first = service.execute(USER, 1L, IN, LocalTime.of(8, 0));
         assertThat(first.getZarcProof().status()).isEqualTo("IN_WINDOW");
@@ -140,7 +144,7 @@ class OperationZarcProofFlowTest {
     void reschedule_zarcFails_gravaSemProof() {
         Operation operation = pending(OperationType.PLANTING, IN);
         RescheduleOperationService service = new RescheduleOperationService(new FindOperationService(findPort),
-                updatePort, guard, recorder);
+                updatePort, guard, recorder, tx);
         service.execute(USER, 1L, IN, LocalTime.of(8, 0));
         when(evaluator.evaluate(anyLong(), anyString(), any(LocalDate.class))).thenThrow(new IllegalStateException("fora do ar"));
 
@@ -158,7 +162,7 @@ class OperationZarcProofFlowTest {
         FindOperationService find = new FindOperationService(findPort);
         FieldFindPort fieldFindPort = mock(FieldFindPort.class);
         when(fieldFindPort.findById(7L)).thenReturn(Optional.of(Field.builder().id(7L).area(new BigDecimal("100")).build()));
-        UpdateOperationService service = new UpdateOperationService(find, updatePort, fieldFindPort, guard, recorder);
+        UpdateOperationService service = new UpdateOperationService(find, updatePort, fieldFindPort, guard, recorder, tx);
 
         Operation edited = service.execute(new UpdateOperationDomainRequest(1L, 7L, 5L, OperationType.PLANTING, OUT,
                 LocalTime.of(8, 0), BigDecimal.TEN, null, null, null, null, null, null, null, null, USER, null, false));
@@ -175,7 +179,7 @@ class OperationZarcProofFlowTest {
     void finalize_planting_gravaOProofDaDate() {
         pending(OperationType.PLANTING, OUT);
         FinalizeOperationService service = new FinalizeOperationService(new FindOperationService(findPort), updatePort,
-                mock(ApplicationEventPublisher.class), guard, recorder);
+                mock(ApplicationEventPublisher.class), guard, recorder, tx);
 
         Operation finalized = service.execute(1L, USER, "Plantado em todo o talhão");
 
@@ -188,7 +192,7 @@ class OperationZarcProofFlowTest {
     void finalize_otherType_naoChamaOZarc() {
         pending(OperationType.FERTILIZING, OUT);
         FinalizeOperationService service = new FinalizeOperationService(new FindOperationService(findPort), updatePort,
-                mock(ApplicationEventPublisher.class), guard, recorder);
+                mock(ApplicationEventPublisher.class), guard, recorder, tx);
 
         service.execute(1L, USER, "Adubado");
 
