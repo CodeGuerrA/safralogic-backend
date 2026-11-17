@@ -1,11 +1,15 @@
 package com.safralogic.backend.modules.soilanalysis.application.facade;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesByCycleService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysisLayersService;
@@ -29,17 +33,18 @@ public class SoilAnalysisQueryFacade implements SoilReportReader {
     private final ListSoilAnalysesService listService;
     private final ListSoilAnalysesByCycleService listByCycleService;
     private final ListSoilAnalysisLayersService listLayersService;
+    private final ObjectMapper objectMapper;
 
     @Override
     public Page<SoilReportSummary> listByField(Long fieldId, Pageable pageable, String userId) {
         guard.requireOwnedField(fieldId, userId);
-        return listService.execute(fieldId, pageable).map(SoilAnalysisQueryFacade::toSummary);
+        return listService.execute(fieldId, pageable).map(this::toSummary);
     }
 
     @Override
     public Page<SoilReportSummary> listByCycle(Long cycleId, Pageable pageable, String userId) {
         guard.requireOwnedCycle(cycleId, userId);
-        return listByCycleService.execute(cycleId, pageable).map(SoilAnalysisQueryFacade::toSummary);
+        return listByCycleService.execute(cycleId, pageable).map(this::toSummary);
     }
 
     @Override
@@ -48,8 +53,27 @@ public class SoilAnalysisQueryFacade implements SoilReportReader {
         return listLayersService.execute(id).stream().map(SoilAnalysisQueryFacade::toSample).toList();
     }
 
-    private static SoilReportSummary toSummary(SoilAnalysis report) {
-        return new SoilReportSummary(report.getId(), report.getFieldId());
+    private SoilReportSummary toSummary(SoilAnalysis report) {
+        return new SoilReportSummary(report.getId(), report.getFieldId(), report.getFileName(),
+                printedReportDate(report.getRawExtraction()),
+                report.getCreatedAt() == null ? null : report.getCreatedAt().toLocalDate());
+    }
+
+    /**
+     * O dia que o laboratório imprimiu no laudo, como a leitura o guardou em {@code rawExtraction} (campo
+     * {@code reportDate}, AAAA-MM-DD). Nulo quando o PDF não traz a data ou a leitura não a entendeu: quem consulta
+     * cai então no dia do envio, e uma data mal lida nunca derruba a avaliação do ZARC.
+     */
+    private LocalDate printedReportDate(String rawExtraction) {
+        if (rawExtraction == null || rawExtraction.isBlank()) {
+            return null;
+        }
+        try {
+            String printed = objectMapper.readTree(rawExtraction).path("reportDate").asText(null);
+            return printed == null || printed.isBlank() ? null : LocalDate.parse(printed.trim());
+        } catch (JsonProcessingException | DateTimeParseException e) {
+            return null;
+        }
     }
 
     private static SoilLayerSample toSample(SoilAnalysisLayer layer) {

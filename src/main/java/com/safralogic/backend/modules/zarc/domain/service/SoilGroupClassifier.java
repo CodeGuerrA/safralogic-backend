@@ -27,11 +27,12 @@ public final class SoilGroupClassifier {
     }
 
     /**
-     * As frações somam 100% no laudo. Aceita-se 2 pontos de diferença por arredondamento: cada fração é
-     * arredondada sozinha, então a soma pode dar 99 ou 101. Mais que isso é erro de digitação ou de extração, e a
-     * classe AD não é calculada. A tolerância é escolha nossa; a IN não a define.
+     * As frações somam 100% no laudo. Aceita-se 3 pontos de diferença por arredondamento: cada fração é
+     * arredondada sozinha (e o laboratório pode imprimir uma casa a menos que a outra), então a soma pode dar 97 a
+     * 103. Mais que isso é erro de digitação ou de extração, e a classe AD não é calculada. A tolerância é escolha
+     * nossa (era 2 pontos até 17/11/2026); a IN não a define.
      */
-    private static final double SUM_TOLERANCE = 2.0;
+    private static final double SUM_TOLERANCE = 3.0;
     /** Menor argila com tipo (IN SPA/MAPA nº 2/2021) e menor AD com classe (IN SPA/MAPA nº 1/2022, art. 2º). */
     private static final double MINIMUM_CLAY_PERCENT = 10;
     private static final double MINIMUM_AVAILABLE_WATER = 0.34;
@@ -107,7 +108,12 @@ public final class SoilGroupClassifier {
     }
 
     private static boolean fractionsSumToHundred(SoilTexture texture) {
-        double sum = texture.sand().doubleValue() + texture.silt().doubleValue() + texture.clay().doubleValue();
+        return fractionsSumToHundred(texture.sand(), texture.silt(), texture.clay());
+    }
+
+    /** A regra única de "as três frações fecham 100%": o resolvedor usa a mesma para escolher o laudo que serve. */
+    public static boolean fractionsSumToHundred(BigDecimal sand, BigDecimal silt, BigDecimal clay) {
+        double sum = sand.doubleValue() + silt.doubleValue() + clay.doubleValue();
         return Math.abs(sum - 100.0) <= SUM_TOLERANCE;
     }
 

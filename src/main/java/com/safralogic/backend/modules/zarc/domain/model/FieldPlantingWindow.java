@@ -13,6 +13,10 @@ import com.safralogic.backend.modules.zarc.domain.enums.PlantingWindowStatus;
  * nos demais estados o {@code status} diz o que faltou e {@code soilOptions} deixa o técnico informar o solo
  * (vazio em SOIL_NOT_ZONABLE: o solo não tem grupo no ZARC, escolher outro não resolve). Em SOIL_DATA_MISSING,
  * {@code soilDataGap} diz o que falta do laudo; nos demais estados é nulo.
+ *
+ * {@code availableWaterSource} e {@code claySource} dizem de qual laudo veio cada dado do grupo de solo (a água
+ * disponível, das três frações de 0 a 40 cm, e a argila de 0 a 50 cm); só vêm quando o grupo é do laudo
+ * ({@code LAB_REPORT}), e podem ser laudos diferentes.
  */
 public record FieldPlantingWindow(
         PlantingWindowStatus status,
@@ -23,7 +27,17 @@ public record FieldPlantingWindow(
         List<SoilGroup> soilOptions,
         PlantingManagement management,
         List<PlantingManagement> managementOptions,
-        SoilDataGap soilDataGap) {
+        SoilDataGap soilDataGap,
+        ReportSource availableWaterSource,
+        ReportSource claySource) {
+
+    /** Sem a origem dos dados do laudo: o solo é informado, salvo, ou a janela nem chegou ao solo. */
+    public FieldPlantingWindow(PlantingWindowStatus status, String cropText, ZarcMunicipality municipality,
+            SoilSource soilSource, List<CropWindows> crops, List<SoilGroup> soilOptions,
+            PlantingManagement management, List<PlantingManagement> managementOptions, SoilDataGap soilDataGap) {
+        this(status, cropText, municipality, soilSource, crops, soilOptions, management, managementOptions,
+                soilDataGap, null, null);
+    }
 
     /** De onde veio o grupo de solo usado. */
     public enum SoilSource {
@@ -41,6 +55,13 @@ public record FieldPlantingWindow(
         NO_LAB_TEXTURE,
         /** O laudo traz a argila, mas não o silte e a areia que a classe AD pede (IN SPA/MAPA nº 1/2022). */
         MISSING_FRACTIONS
+    }
+
+    /**
+     * O laudo de onde veio um dado do solo: o id, o nome do arquivo e o dia impresso pelo laboratório (nulo quando o
+     * PDF não traz a data).
+     */
+    public record ReportSource(Long soilAnalysisId, String fileName, LocalDate reportDate) {
     }
 
     /**

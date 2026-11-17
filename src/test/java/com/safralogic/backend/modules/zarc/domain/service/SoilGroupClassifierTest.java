@@ -62,6 +62,16 @@ class SoilGroupClassifierTest {
         assertTrue(SoilGroupClassifier.byAvailableWater(texture("36", "38", "10")).isEmpty());
     }
 
+    @ParameterizedTest
+    @CsvSource({ "96,false", "97,true", "100,true", "103,true", "104,false" })
+    @DisplayName("As frações fecham 100% com 3 pontos de folga para cima e para baixo")
+    void fractionsSumToHundred_toleraTresPontos(int sum, boolean closes) {
+        // silte 38 e argila 36 fixos: a areia completa a soma pedida
+        BigDecimal sand = new BigDecimal(sum - 74);
+        assertEquals(closes,
+                SoilGroupClassifier.fractionsSumToHundred(sand, new BigDecimal("38"), new BigDecimal("36")));
+    }
+
     @Test
     @DisplayName("Areia muito alta (AD abaixo de 0,34 mm/cm) não tem classe AD")
     void byAvailableWater_veryHighSand_retornaVazio() {
