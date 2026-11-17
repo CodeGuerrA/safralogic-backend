@@ -47,7 +47,7 @@ class UpdateOperationServiceTest {
     @Mock
     private OperationUpdatePort updatePort;
     @Mock
-    private FieldByIdReader fieldFindPort;
+    private FieldByIdReader fieldReader;
     @Mock
     private OperationAccessGuard guard;
 
@@ -73,7 +73,7 @@ class UpdateOperationServiceTest {
 
         assertThatThrownBy(() -> service.execute(request))
                 .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
-        verifyNoInteractions(fieldFindPort);
+        verifyNoInteractions(fieldReader);
         verify(updatePort, never()).update(any());
     }
 
@@ -81,7 +81,7 @@ class UpdateOperationServiceTest {
     void should_AnswerFieldNotFound_when_FieldWasRemovedBeforeTheUpdateArrived() {
         when(findOperationService.execute(7L, "user-1")).thenReturn(Operation.builder().id(7L).fieldId(1L).build());
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(Operation.builder().id(7L).fieldId(1L).build());
-        when(fieldFindPort.findById(1L)).thenReturn(Optional.empty());
+        when(fieldReader.findById(1L)).thenReturn(Optional.empty());
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
                 7L, 1L, 10L, OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0),
                 BigDecimal.ONE, null, null, null, null, null, null, null, null, "user-1", null, false);
@@ -95,7 +95,7 @@ class UpdateOperationServiceTest {
         Operation existing = Operation.builder().id(7L).fieldId(1L).build();
         when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(existing);
-        when(fieldFindPort.findById(1L))
+        when(fieldReader.findById(1L))
                 .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
                         .area(new BigDecimal("120.5")).build()));
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
@@ -115,7 +115,7 @@ class UpdateOperationServiceTest {
         Operation existing = Operation.builder().id(7L).fieldId(1L).build();
         when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(existing);
-        when(fieldFindPort.findById(1L))
+        when(fieldReader.findById(1L))
                 .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
                         .area(new BigDecimal("120.5")).build()));
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
@@ -126,7 +126,7 @@ class UpdateOperationServiceTest {
                 .isInstanceOfSatisfying(OperationBusinessException.class,
                         e -> assertThat(e.getOperationErrorCode())
                                 .isEqualTo(OperationErrorCode.OPERATION_INVALID_AREA));
-        verify(fieldFindPort, never()).findById(2L);
+        verify(fieldReader, never()).findById(2L);
     }
 
     @Test
@@ -134,7 +134,7 @@ class UpdateOperationServiceTest {
         Operation completed = Operation.builder().id(7L).fieldId(1L).status(OperationStatus.COMPLETED).build();
         when(findOperationService.execute(7L, "user-1")).thenReturn(completed);
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(completed);
-        when(fieldFindPort.findById(1L))
+        when(fieldReader.findById(1L))
                 .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
                         .area(new BigDecimal("120.5")).build()));
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
@@ -157,7 +157,7 @@ class UpdateOperationServiceTest {
                 OperationType.PLANTING, date, null);
         when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(existing);
-        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).area(BigDecimal.TEN).build()));
+        when(fieldReader.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).area(BigDecimal.TEN).build()));
         when(proofRecorder.prepare(1L, OperationType.PLANTING, date, "user-1")).thenReturn(proof);
         when(updatePort.update(existing)).thenReturn(existing);
 
