@@ -13,9 +13,12 @@ import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
+import com.safralogic.backend.modules.cycle.domain.port.CycleIdSearchPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleListPort;
 import com.safralogic.backend.modules.cycle.infrastructure.repository.CycleRepository;
 import com.safralogic.backend.modules.cycle.infrastructure.repository.mapper.CyclePersistenceMapper;
+
+import com.safralogic.backend.shared.search.LikeSearchPattern;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class CycleQueryAdapter implements CycleFindPort, CycleListPort {
+public class CycleQueryAdapter implements CycleFindPort, CycleListPort, CycleIdSearchPort {
 
     private final CycleRepository repository;
     private final CyclePersistenceMapper mapper;
@@ -116,6 +119,19 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort {
             log.error("Erro ao listar ciclos do talhao: fieldId={}, erro={}", fieldId, e.getMessage(), e);
             throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
                     "Erro ao listar ciclos do talhão", e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findIdsByOwnerAndName(String userId, String term) {
+        try {
+            return repository.findIdsByUserIdAndNameLike(userId, LikeSearchPattern.of(term),
+                    LikeSearchPattern.ACCENTS, LikeSearchPattern.PLAIN);
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar safras pelo nome: erro={}", e.getMessage(), e);
+            throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
+                    "Erro ao buscar safras pelo nome", e);
         }
     }
 }

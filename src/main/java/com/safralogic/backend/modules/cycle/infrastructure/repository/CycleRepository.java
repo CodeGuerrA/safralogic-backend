@@ -34,4 +34,16 @@ public interface CycleRepository extends JpaRepository<CycleJpaEntity, Long> {
 
     @Query("SELECT c FROM CycleJpaEntity c WHERE c.field.id = :fieldId ORDER BY c.startDate DESC")
     List<CycleJpaEntity> findAllByFieldId(@Param("fieldId") Long fieldId);
+
+    /**
+     * Ids das safras do usuário cujo nome casa com o padrão (minúsculas, sem acento, curingas escapados com "!").
+     * O dono (o do talhão da safra) é a primeira condição e o texto entra só por parâmetro.
+     */
+    @Query("""
+            SELECT c.id FROM CycleJpaEntity c
+            WHERE c.field.farm.userId = :userId
+              AND cast(function('translate', lower(c.name), :accents, :plain) as string) LIKE :pattern ESCAPE '!'
+            """)
+    List<Long> findIdsByUserIdAndNameLike(@Param("userId") String userId, @Param("pattern") String pattern,
+            @Param("accents") String accents, @Param("plain") String plain);
 }

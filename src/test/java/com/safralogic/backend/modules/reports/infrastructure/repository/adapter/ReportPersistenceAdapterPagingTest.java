@@ -45,8 +45,8 @@ class ReportPersistenceAdapterPagingTest {
         }
         save("bruno", 99);
 
-        PageResult<Report> first = adapter.listByOwner("ana", new PageQuery(0, 20, NEWEST_FIRST));
-        PageResult<Report> second = adapter.listByOwner("ana", new PageQuery(1, 20, NEWEST_FIRST));
+        PageResult<Report> first = adapter.listByOwner("ana", null, new PageQuery(0, 20, NEWEST_FIRST));
+        PageResult<Report> second = adapter.listByOwner("ana", null, new PageQuery(1, 20, NEWEST_FIRST));
 
         assertThat(first.totalElements()).isEqualTo(25);
         assertThat(first.content()).hasSize(20);
@@ -60,6 +60,6 @@ class ReportPersistenceAdapterPagingTest {
     void ownerWithoutReports_getsAnEmptyPage() {
         save("bruno", 1);
 
-        assertThat(adapter.listByOwner("ana", new PageQuery(0, 20, NEWEST_FIRST)).totalElements()).isZero();
+        assertThat(adapter.listByOwner("ana", null, new PageQuery(0, 20, NEWEST_FIRST)).totalElements()).isZero();
     }
 }

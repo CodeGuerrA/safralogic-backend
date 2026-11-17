@@ -33,4 +33,13 @@ public class SoilAnalysisBusinessException extends BusinessException {
         super(code.getMessageKey(), message, cause, resolveStatus(code));
         this.soilAnalysisErrorCode = code;
     }
+
+    /** Código estável para a tela decidir sem ler o texto: só os dois conflitos do reprocessamento o expõem. */
+    @Override
+    public String getPublicCode() {
+        return switch (soilAnalysisErrorCode) {
+            case SOIL_ANALYSIS_ALREADY_REVIEWED, SOIL_ANALYSIS_EXTRACTION_IN_PROGRESS -> soilAnalysisErrorCode.name();
+            default -> null;
+        };
+    }
 }

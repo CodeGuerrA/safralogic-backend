@@ -28,6 +28,7 @@ import com.safralogic.backend.modules.reports.application.exception.ReportNotAva
 import com.safralogic.backend.modules.reports.application.exception.ReportsInProgressLimitException;
 import com.safralogic.backend.modules.reports.application.facade.ReportModuleFacade;
 import com.safralogic.backend.modules.reports.application.facade.ReportModuleFacade.ReportFile;
+import com.safralogic.backend.modules.reports.domain.dto.ReportView;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportFailureCode;
 import com.safralogic.backend.modules.reports.domain.enums.ReportStatus;
@@ -52,9 +53,9 @@ class ReportControllerTest {
     @Autowired private MockMvc mockMvc;
     @MockitoBean private ReportModuleFacade reportFacade;
 
-    private Report report(ReportStatus status, ReportFailureCode failure) {
-        return Report.builder().id(41L).farmId(1L).fieldId(2L).type(ReportType.VISIT).fileName("relatorio-visit.pdf")
-                .objectKey("relatorios/41.pdf").generatedBy("ana").status(status).failureCode(failure).build();
+    private ReportView report(ReportStatus status, ReportFailureCode failure) {
+        return ReportView.from(Report.builder().id(41L).farmId(1L).fieldId(2L).type(ReportType.VISIT).fileName("relatorio-visit.pdf")
+                .objectKey("relatorios/41.pdf").generatedBy("ana").status(status).failureCode(failure).build());
     }
 
     @Test

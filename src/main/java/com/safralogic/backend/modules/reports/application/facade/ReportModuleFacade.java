@@ -8,7 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
-import com.safralogic.backend.modules.reports.domain.entity.Report;
+import com.safralogic.backend.modules.reports.domain.dto.ReportView;
 
 /**
  * Entrada única do módulo de relatórios para a borda HTTP, como nos outros módulos do projeto. Toda
@@ -16,14 +16,21 @@ import com.safralogic.backend.modules.reports.domain.entity.Report;
  */
 public interface ReportModuleFacade {
 
+    /** Tamanho máximo do texto da busca do histórico; acima disso, 400. Fonte única do limite. */
+    int MAX_SEARCH_LENGTH = 100;
+
     /** Registra o pedido e responde sem esperar o PDF (RNF07). */
-    Report request(GenerateReportDomainRequest request, String userId, String userName);
+    ReportView request(GenerateReportDomainRequest request, String userId, String userName);
 
-    Optional<Report> findOwned(Long id, String userId);
+    Optional<ReportView> findOwned(Long id, String userId);
 
-    List<Report> listOwned(String userId);
+    List<ReportView> listOwned(String userId);
 
-    Page<Report> listOwned(String userId, Pageable pageable);
+    /**
+     * Página do histórico do dono. {@code search} (opcional, até {@value #MAX_SEARCH_LENGTH} caracteres) filtra por arquivo, talhão ou safra;
+     * acima disso, ReportSearchTooLongException (400).
+     */
+    Page<ReportView> listOwned(String userId, String search, Pageable pageable);
 
     /**
      * O PDF arquivado do relatório. Vazio quando o relatório não é do usuário; ReportNotAvailableException
