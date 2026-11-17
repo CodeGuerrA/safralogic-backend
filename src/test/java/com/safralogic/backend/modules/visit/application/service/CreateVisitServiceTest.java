@@ -24,7 +24,7 @@ import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
@@ -43,7 +43,7 @@ class CreateVisitServiceTest {
     @Mock
     private VisitByClientRequestReader clientRequestReader;
     @Mock
-    private FieldFindPort fieldFindPort;
+    private FieldByIdReader fieldFindPort;
     @Mock
     private CycleFindPort cycleFindPort;
     @Mock

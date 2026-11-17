@@ -6,7 +6,7 @@ import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.modules.field.domain.port.FieldRestorePort;
 
 import lombok.RequiredArgsConstructor;
@@ -22,14 +22,14 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class RestoreFieldService {
 
-    private final FieldFindPort findPort;
+    private final FieldByIdReader fieldReader;
     private final FarmFindPort farmFindPort;
     private final FieldRestorePort restorePort;
 
     public Field execute(Long id, String userId) {
         log.info("Restaurando talhao: id={}, userId={}", id, userId);
 
-        var active = findPort.findById(id);
+        var active = fieldReader.findById(id);
         if (active.isPresent()) {
             Field field = active.get();
             farmFindPort.findById(field.getFarmId(), userId)

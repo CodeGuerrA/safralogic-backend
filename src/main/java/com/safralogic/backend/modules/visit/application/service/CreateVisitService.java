@@ -13,7 +13,7 @@ import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleByIdFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.shared.sync.ClientRequestResult;
 import com.safralogic.backend.shared.sync.IdempotentCreation;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
@@ -38,7 +38,7 @@ public class CreateVisitService {
 
         private final VisitSavePort savePort;
         private final VisitByClientRequestReader clientRequestReader;
-        private final FieldFindPort fieldFindPort;
+        private final FieldByIdReader fieldReader;
         private final ActiveCycleFindPort activeCycleFindPort;
         private final CycleByIdFindPort cycleByIdFindPort;
         private final VisitDiagnosticItemsResolver diagnosticItemsResolver;
@@ -56,7 +56,7 @@ public class CreateVisitService {
         public CreateVisitResult execute(CreateVisitDomainRequest request) {
                 log.info("Criando visita: fieldId={}, usuarioId={}", request.fieldId(), request.userId());
 
-                fieldFindPort.findById(request.fieldId())
+                fieldReader.findById(request.fieldId())
                                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                                                 "Talhão não encontrado", request.fieldId()));
 

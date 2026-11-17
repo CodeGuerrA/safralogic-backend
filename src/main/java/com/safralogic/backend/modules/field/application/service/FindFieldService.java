@@ -6,7 +6,7 @@ import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,13 +21,13 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class FindFieldService {
 
-    private final FieldFindPort findPort;
+    private final FieldByIdReader fieldReader;
     private final FarmFindPort farmFindPort;
 
     public Field execute(Long id, String userId) {
         log.debug("Buscando talhao por id={}, userId={}", id, userId);
 
-        Field field = findPort.findById(id)
+        Field field = fieldReader.findById(id)
                 .orElseThrow(
                         () -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", id));
 

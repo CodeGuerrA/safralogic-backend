@@ -7,7 +7,7 @@ import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByCreatorRequestReader;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
 
 import com.safralogic.backend.shared.sync.IdempotentCreation;
@@ -26,7 +26,7 @@ public class CreateFieldService {
 
     private final FieldSavePort savePort;
     private final FarmFindPort farmFindPort;
-    private final FieldFindPort findPort;
+    private final FieldByCreatorRequestReader requestReader;
 
     public Field execute(CreateFieldDomainRequest request) {
         log.info("Iniciando criacao de talhao: farmId={}, userId={}", request.farmId(), request.userId());
@@ -39,7 +39,7 @@ public class CreateFieldService {
         // Com clientRequestId o reenvio devolve o talhão da primeira vez; em outra fazenda, 409.
         // Sem @Transactional de propósito (ver IdempotentCreation).
         Field savedField = IdempotentCreation.run(request.clientRequestId(),
-                () -> findPort.findByCreatorAndClientRequestId(request.userId(), request.clientRequestId()),
+                () -> requestReader.findByCreatorAndClientRequestId(request.userId(), request.clientRequestId()),
                 existing -> existing.isFromFarm(request.farmId()),
                 () -> savePort.save(Field.builder()
                         .farmId(request.farmId())

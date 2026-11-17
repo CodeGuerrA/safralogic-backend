@@ -7,7 +7,7 @@ import com.safralogic.backend.modules.field.application.exception.FieldNotFoundE
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldLocationDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.modules.field.domain.port.FieldUpdatePort;
 
 import lombok.RequiredArgsConstructor;
@@ -23,14 +23,14 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class UpdateFieldLocationService {
 
-    private final FieldFindPort findPort;
+    private final FieldByIdReader fieldReader;
     private final FieldUpdatePort updatePort;
     private final FarmFindPort farmFindPort;
 
     public Field execute(UpdateFieldLocationDomainRequest request) {
         log.info("Iniciando localizacao de talhao: id={}, userId={}", request.id(), request.userId());
 
-        Field field = findPort.findById(request.id())
+        Field field = fieldReader.findById(request.id())
                 .orElseThrow(() -> notFound(request.id()));
         farmFindPort.findById(field.getFarmId(), request.userId())
                 .orElseThrow(() -> notFound(request.id()));
