@@ -11,21 +11,15 @@ import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 
 /**
  * Entrada do módulo de ciclos. Toda operação recebe o usuário e confere a posse
- * do talhão (SEC-02): não há busca de ciclo sem dono.
+ * do talhão (SEC-02): não há busca de ciclo sem dono. Quem está fora do módulo recebe só o papel que usa
+ * ({@link OwnedCycleFinder}, {@link WritableCycleFinder}, {@link CycleAccessChecker}, {@link FieldCyclesFinder},
+ * {@link FieldSeasonResultReader} ou {@link CycleReader}); o controlador usa a fachada inteira.
  */
-public interface CycleModuleFacade extends CycleReader {
+public interface CycleModuleFacade extends CycleReader, CycleAccessChecker, FieldSeasonResultReader {
 
     Cycle createCycle(CreateCycleDomainRequest request, String userId);
 
     Cycle completeCycle(CompleteCycleDomainRequest request, String userId);
-
-    List<Cycle> listCyclesByField(Long fieldId, String userId);
-
-    /**
-     * Confere que a safra é do usuário (404 se não for) e que está em andamento (422 se encerrada). Para quem vai
-     * criar, alterar, excluir, finalizar ou reabrir algo que pertence à safra.
-     */
-    Cycle requireWritable(Long cycleId, String userId);
 
     /** Lança ou corrige a colheita da safra em andamento; na encerrada, 422 (safra só leitura). */
     Cycle recordHarvest(RecordHarvestDomainRequest request, String userId);

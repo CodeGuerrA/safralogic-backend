@@ -20,7 +20,7 @@ import com.safralogic.backend.modules.ai.application.worker.season.SeasonResultF
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.tools.operation.FieldNameResolver;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.FieldSeasonResultReader;
 import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
 import com.safralogic.backend.modules.cycle.domain.dto.SeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
@@ -40,7 +40,7 @@ class SeasonToolsTest {
         }
     };
     private final FieldNameResolver resolver = mock(FieldNameResolver.class);
-    private final CycleModuleFacade cycles = mock(CycleModuleFacade.class);
+    private final FieldSeasonResultReader cycles = mock(FieldSeasonResultReader.class);
     private final SeasonTools tools = new SeasonTools(resolver, cycles, new SeasonResultFormatter(), bus);
     private final ToolContext context = new ToolContext(ExtractUtils.toolContext("req-1", USER));
 

@@ -6,7 +6,7 @@ import com.safralogic.backend.modules.agrocalculator.application.exception.SoilC
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationDeletePort;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationFindPort;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.WritableCycleFinder;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteSoilCalculationService {
 
     private final OwnedFieldFinder fieldFinder;
-    private final CycleModuleFacade cycleModuleFacade;
+    private final WritableCycleFinder cycleFinder;
     private final SoilCalculationFindPort findPort;
     private final SoilCalculationDeletePort deletePort;
 
@@ -33,7 +33,7 @@ public class DeleteSoilCalculationService {
 
         fieldFinder.findFieldById(calculation.getFieldId(), userId);
         if (calculation.getCycleId() != null) {
-            cycleModuleFacade.requireWritable(calculation.getCycleId(), userId);
+            cycleFinder.requireWritable(calculation.getCycleId(), userId);
         }
 
         deletePort.delete(id);

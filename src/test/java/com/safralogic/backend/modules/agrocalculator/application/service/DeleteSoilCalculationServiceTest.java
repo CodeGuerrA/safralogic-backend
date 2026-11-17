@@ -23,7 +23,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculati
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationDeletePort;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationFindPort;
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.WritableCycleFinder;
 import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 
@@ -32,7 +32,7 @@ import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 class DeleteSoilCalculationServiceTest {
 
     @Mock private OwnedFieldFinder fieldFinder;
-    @Mock private CycleModuleFacade cycleModuleFacade;
+    @Mock private WritableCycleFinder cycleFinder;
     @Mock private SoilCalculationFindPort findPort;
     @Mock private SoilCalculationDeletePort deletePort;
 
@@ -48,16 +48,16 @@ class DeleteSoilCalculationServiceTest {
 
         service.execute(9L, "dono");
 
-        InOrder order = Mockito.inOrder(fieldFinder, cycleModuleFacade, deletePort);
+        InOrder order = Mockito.inOrder(fieldFinder, cycleFinder, deletePort);
         order.verify(fieldFinder).findFieldById(7L, "dono");
-        order.verify(cycleModuleFacade).requireWritable(5L, "dono");
+        order.verify(cycleFinder).requireWritable(5L, "dono");
         order.verify(deletePort).delete(9L);
     }
 
     @Test
     void calculationOfACompletedCycle_isKept_andRefusedWith422() {
         when(findPort.findById(9L)).thenReturn(Optional.of(calculation(5L)));
-        doThrow(ReadOnlyCycleFixture.refusal()).when(cycleModuleFacade).requireWritable(5L, "dono");
+        doThrow(ReadOnlyCycleFixture.refusal()).when(cycleFinder).requireWritable(5L, "dono");
 
         assertThatThrownBy(() -> service.execute(9L, "dono"))
                 .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
@@ -70,7 +70,7 @@ class DeleteSoilCalculationServiceTest {
 
         service.execute(9L, "dono");
 
-        verifyNoInteractions(cycleModuleFacade);
+        verifyNoInteractions(cycleFinder);
         verify(deletePort).delete(9L);
     }
 
@@ -80,7 +80,7 @@ class DeleteSoilCalculationServiceTest {
         doThrow(new SoilCalculationNotFoundException(9L)).when(fieldFinder).findFieldById(7L, "outro");
 
         assertThatThrownBy(() -> service.execute(9L, "outro")).isInstanceOf(SoilCalculationNotFoundException.class);
-        verifyNoInteractions(cycleModuleFacade);
+        verifyNoInteractions(cycleFinder);
         verify(deletePort, never()).delete(anyLong());
     }
 }

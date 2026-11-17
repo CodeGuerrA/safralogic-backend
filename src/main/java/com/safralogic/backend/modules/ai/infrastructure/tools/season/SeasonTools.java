@@ -21,7 +21,7 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.tools.operation.FieldNameResolver;
 import com.safralogic.backend.modules.ai.infrastructure.tools.operation.SoilAnalysisTools;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.FieldSeasonResultReader;
 import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
@@ -38,7 +38,7 @@ import lombok.RequiredArgsConstructor;
 public class SeasonTools {
 
     private final FieldNameResolver fieldNameResolver;
-    private final CycleModuleFacade cycleFacade;
+    private final FieldSeasonResultReader seasonReader;
     private final SeasonResultFormatter formatter;
     private final ToolCallEventBus toolCallEventBus;
 
@@ -84,7 +84,7 @@ public class SeasonTools {
         String fieldLabel = fieldNameResolver.labelOf(userId, field);
 
         // A fachada confere o dono do talhão em cada leitura.
-        List<Cycle> seasons = cycleFacade.listCyclesByField(field.getId(), userId);
+        List<Cycle> seasons = seasonReader.listCyclesByField(field.getId(), userId);
         if (seasons.isEmpty()) {
             return "O talhão " + SeasonResultFormatter.plain(field.getIdentification()) + " ainda não tem safra.";
         }
@@ -101,7 +101,7 @@ public class SeasonTools {
                     + " safras. Qual você quer ver?";
         }
 
-        CycleSeasonResult found = cycleFacade.findResult(chosen.get(0).getId(), userId);
+        CycleSeasonResult found = seasonReader.findResult(chosen.get(0).getId(), userId);
         String base = "/talhoes/" + field.getId();
         return formatter.format(field.getIdentification(), found.cycle(), found.result(),
                 base + "?aba=operacoes", base + "?aba=safras");

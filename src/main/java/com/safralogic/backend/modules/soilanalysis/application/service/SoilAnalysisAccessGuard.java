@@ -2,7 +2,7 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.CycleAccessChecker;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisNotFoundException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -24,7 +24,7 @@ public class SoilAnalysisAccessGuard {
     private final FindSoilAnalysisService findSoilAnalysisService;
     private final SoilAnalysisFindPort findPort;
     private final OwnedFieldFinder fieldFinder;
-    private final CycleModuleFacade cycleModuleFacade;
+    private final CycleAccessChecker cycleChecker;
 
     public SoilAnalysis requireOwned(Long soilAnalysisId, String userId) {
         SoilAnalysis report = findSoilAnalysisService.execute(soilAnalysisId);
@@ -39,7 +39,7 @@ public class SoilAnalysisAccessGuard {
     public SoilAnalysis requireOwnedWritable(Long soilAnalysisId, String userId) {
         SoilAnalysis report = requireOwned(soilAnalysisId, userId);
         if (report.getCycleId() != null) {
-            cycleModuleFacade.requireWritable(report.getCycleId(), userId);
+            cycleChecker.requireWritable(report.getCycleId(), userId);
         }
         return report;
     }
@@ -50,7 +50,7 @@ public class SoilAnalysisAccessGuard {
 
     /** O ciclo não guarda dono: a posse, conferida pelo módulo de ciclos, é a do talhão dele. */
     public void requireOwnedCycle(Long cycleId, String userId) {
-        cycleModuleFacade.findById(cycleId, userId);
+        cycleChecker.findById(cycleId, userId);
     }
 
     /** O PDF é pedido pela chave do objeto: ela precisa ser de um laudo do usuário. */

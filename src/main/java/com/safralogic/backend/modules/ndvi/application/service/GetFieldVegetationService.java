@@ -14,7 +14,7 @@ import java.util.concurrent.TimeoutException;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.FieldCyclesFinder;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.ndvi.application.exception.NdviBusinessException;
@@ -63,7 +63,7 @@ import lombok.extern.slf4j.Slf4j;
 public class GetFieldVegetationService {
 
     private final OwnedFieldFinder fieldFinder;
-    private final CycleModuleFacade cycleModuleFacade;
+    private final FieldCyclesFinder cyclesFinder;
     private final SatelliteScenePort scenePort;
     private final ObservationPeriodResolver periodResolver;
     private final SpectralIndexCalculator calculator;
@@ -123,7 +123,7 @@ public class GetFieldVegetationService {
             }
             return periodResolver.fromRange(from, to, today, maxDays);
         }
-        return periodResolver.fromCycles(cycleModuleFacade.listCyclesByField(fieldId, userId), today, maxDays);
+        return periodResolver.fromCycles(cyclesFinder.listCyclesByField(fieldId, userId), today, maxDays);
     }
 
     private FieldVegetation providerFailed(VegetationSource source, Instant now) {

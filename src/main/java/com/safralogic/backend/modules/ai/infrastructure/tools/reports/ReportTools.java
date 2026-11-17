@@ -10,7 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.OwnedCycleFinder;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
@@ -31,7 +31,7 @@ public class ReportTools {
 
     private final FarmModuleFacade farmFacade;
     private final OwnedFieldFinder fieldFinder;
-    private final CycleModuleFacade cycleFacade;
+    private final OwnedCycleFinder cycleFinder;
     private final OperationModuleFacade operationFacade;
     private final VisitModuleFacade visitFacade;
 
@@ -44,7 +44,7 @@ public class ReportTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         Farm farm = farmFacade.findFarmById(farmId, userId);
-        Cycle cycle = cycleFacade.findById(cycleId, userId);
+        Cycle cycle = cycleFinder.findById(cycleId, userId);
         List<Field> fields = fieldIds.stream()
                 .map(id -> fieldFinder.findFieldById(id, userId))
                 .collect(Collectors.toList());
@@ -64,7 +64,7 @@ public class ReportTools {
             ToolContext toolContext) {
         String userId = ExtractUtils.requireUserId(toolContext);
         // SEC-04: a posse do ciclo é conferida antes de listar (404 para ciclo alheio).
-        cycleFacade.findById(cycleId, userId);
+        cycleFinder.findById(cycleId, userId);
         // Busca as primeiras 50 operações para não sobrecarregar o contexto
         return operationFacade.listByCycle(cycleId, PageRequest.of(0, 50), userId).getContent();
     }

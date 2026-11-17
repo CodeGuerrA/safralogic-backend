@@ -21,7 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.FieldCyclesFinder;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
@@ -52,7 +52,7 @@ class GetFieldVegetationServiceTest {
     @Mock
     private OwnedFieldFinder fieldFinder;
     @Mock
-    private CycleModuleFacade cycleFacade;
+    private FieldCyclesFinder cyclesFinder;
     @Mock
     private SatelliteScenePort scenePort;
     @Mock
@@ -68,7 +68,7 @@ class GetFieldVegetationServiceTest {
     private void buildService(int deadlineSeconds) {
         NdviProperties properties = new NdviProperties(true, "https://stac.test", "https://data.test",
                 "sentinel-2-l2a", 3, 10, 6, 20, 366, 6, deadlineSeconds, 60, 300, 20, 4);
-        service = new GetFieldVegetationService(fieldFinder, cycleFacade, scenePort, new ObservationPeriodResolver(),
+        service = new GetFieldVegetationService(fieldFinder, cyclesFinder, scenePort, new ObservationPeriodResolver(),
                 new SpectralIndexCalculator(), new ReadingAreaCalculator(), quota, properties);
         lenient().when(quota.tryAcquireRequest(any())).thenReturn(true);
         lenient().when(quota.tryAcquireRead(any())).thenReturn(true);
@@ -136,7 +136,7 @@ class GetFieldVegetationServiceTest {
     @Test
     void returnsSeriesSortedByDateWithCloudMarked() {
         when(fieldFinder.findFieldById(1L, "user-a")).thenReturn(located());
-        when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
+        when(cyclesFinder.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
         SatelliteScene recent = scene("new", 5);
@@ -158,7 +158,7 @@ class GetFieldVegetationServiceTest {
 
     private void stubBasics(SatelliteScene... scenes) {
         when(fieldFinder.findFieldById(1L, "user-a")).thenReturn(located());
-        when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
+        when(cyclesFinder.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
         when(scenePort.findScenes(any(), any(), any())).thenReturn(done(List.of(scenes)));
@@ -292,7 +292,7 @@ class GetFieldVegetationServiceTest {
     @Test
     void previousPeriod_isOnlyQueriedAfterTheCurrentOneSucceeds() {
         when(fieldFinder.findFieldById(1L, "user-a")).thenReturn(located());
-        when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
+        when(cyclesFinder.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
         when(scenePort.findScenes(any(), any(), any())).thenReturn(failed());
@@ -305,7 +305,7 @@ class GetFieldVegetationServiceTest {
     @Test
     void providerFailureIsNeverPresentedAsNoImages() {
         when(fieldFinder.findFieldById(1L, "user-a")).thenReturn(located());
-        when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
+        when(cyclesFinder.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
         when(scenePort.findScenes(any(), any(), any())).thenReturn(failed());
@@ -319,7 +319,7 @@ class GetFieldVegetationServiceTest {
     @Test
     void allReadsFailing_isUnavailable() {
         when(fieldFinder.findFieldById(1L, "user-a")).thenReturn(located());
-        when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
+        when(cyclesFinder.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
         when(scenePort.findScenes(any(), any(), any())).thenReturn(done(List.of(scene("a", 5))));
@@ -332,7 +332,7 @@ class GetFieldVegetationServiceTest {
     @Test
     void noImagesInThePeriod_isAvailableWithAnEmptySeries() {
         when(fieldFinder.findFieldById(1L, "user-a")).thenReturn(located());
-        when(cycleFacade.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
+        when(cyclesFinder.listCyclesByField(1L, "user-a")).thenReturn(List.of(activeCycle()));
         when(scenePort.source()).thenReturn(SOURCE);
         when(scenePort.isEnabled()).thenReturn(true);
         when(scenePort.findScenes(any(), any(), any())).thenReturn(done(List.<SatelliteScene>of()));
