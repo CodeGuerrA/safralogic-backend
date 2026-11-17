@@ -30,7 +30,7 @@ import com.safralogic.backend.modules.alert.application.service.ListAlertsServic
 import com.safralogic.backend.modules.alert.application.service.MarkAlertReadService;
 import com.safralogic.backend.modules.alert.application.service.MarkAllAlertsReadService;
 import com.safralogic.backend.modules.alert.domain.port.AlertFindPort;
-import com.safralogic.backend.modules.alert.domain.port.AlertUpdatePort;
+import com.safralogic.backend.modules.alert.domain.port.AlertReadMarker;
 import com.safralogic.backend.shared.exception.handler.AdvancedGlobalExceptionHandler;
 import com.safralogic.backend.shared.exception.handler.BusinessExceptionHandler;
 import com.safralogic.backend.shared.exception.handler.ExceptionResponseBuilder;
@@ -47,7 +47,7 @@ import com.safralogic.backend.shared.exception.handler.ValidationExceptionHandle
 class AlertHttpErrorsTest {
 
     private final AlertFindPort find = mock(AlertFindPort.class);
-    private final AlertUpdatePort update = mock(AlertUpdatePort.class);
+    private final AlertReadMarker update = mock(AlertReadMarker.class);
     private MockMvc mvc;
 
     @BeforeEach

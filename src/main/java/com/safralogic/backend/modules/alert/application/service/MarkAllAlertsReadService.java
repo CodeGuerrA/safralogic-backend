@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.alert.domain.port.AlertUpdatePort;
+import com.safralogic.backend.modules.alert.domain.port.AllAlertsReadMarker;
 
 import lombok.RequiredArgsConstructor;
 
@@ -13,11 +13,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class MarkAllAlertsReadService {
 
-    private final AlertUpdatePort updatePort;
+    private final AllAlertsReadMarker allMarker;
     private final Clock clock;
 
     /** @return quantos alertas passaram a lidos */
     public int execute(String userId) {
-        return updatePort.markAllRead(userId, LocalDateTime.now(clock));
+        return allMarker.markAllRead(userId, LocalDateTime.now(clock));
     }
 }
