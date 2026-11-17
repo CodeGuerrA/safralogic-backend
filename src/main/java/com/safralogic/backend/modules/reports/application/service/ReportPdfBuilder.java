@@ -25,6 +25,9 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.cycle.domain.dto.SeasonResult;
+import com.safralogic.backend.modules.zarc.domain.dto.PlantingEvaluation;
+import com.safralogic.backend.modules.zarc.domain.dto.ZarcSeasonPlan;
+import com.safralogic.backend.modules.zarc.domain.enums.PlantingEvaluationStatus;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
@@ -275,6 +278,58 @@ public class ReportPdfBuilder {
         pw.writeLine("• Visitas técnicas na safra: " + data.visits().size(), 10, regular);
         pw.writeLine("• Manejos na safra: " + data.operations().size(), 10, regular);
         writeSeasonEconomics(pw, data.seasonResult(), data, regular);
+        writeZarcSection(pw, data, bold, regular);
+    }
+
+    /**
+     * O plano de plantio da safra contra o zoneamento, um dado por linha. O decêndio, o risco, o nível de manejo e a
+     * portaria valem para o plantio lançado quando há, e para o previsto quando não há. Sem plano nem plantio, a
+     * seção diz isso numa linha.
+     */
+    private void writeZarcSection(PdfPageWriter pw, ReportData data, PDType0Font bold, PDType0Font regular)
+            throws IOException {
+        pw.writeSpacing(8);
+        pw.writeLine("Zoneamento (ZARC)", 13, bold);
+        pw.writeSpacing(2);
+
+        ZarcSeasonPlan plan = data.zarcPlan();
+        LocalDate launched = data.launchedPlantingDate();
+        if (plan == null) {
+            if (launched == null) {
+                pw.writeLine("A safra não tem plano de plantio do ZARC.", 10, regular);
+                return;
+            }
+            writeZarcRow(pw, "Plantio lançado", formatDate(launched), regular);
+            pw.writeLine("Sem plano do ZARC, o plantio não foi conferido com a janela.", 10, regular);
+            return;
+        }
+
+        writeZarcRow(pw, "Grupo da cultivar", plan.cultivarCycleLabel(), regular);
+        writeZarcRow(pw, "Plantio previsto", formatDate(plan.plannedPlantingDate()), regular);
+        if (launched != null) {
+            writeZarcRow(pw, "Plantio lançado", formatDate(launched), regular);
+        }
+        PlantingEvaluation evaluation = plan.evaluation();
+        if (evaluation.decendio() == null) {
+            writeZarcRow(pw, "Risco", "Sem janela do ZARC para o talhão", regular);
+            return;
+        }
+        writeZarcRow(pw, "Decêndio", evaluation.decendio() + "º do ano", regular);
+        writeZarcRow(pw, "Risco",
+                evaluation.status() == PlantingEvaluationStatus.OUT_OF_WINDOW ? "Fora da janela"
+                        : evaluation.riskPercent() + "%",
+                regular);
+        if (evaluation.managementLevel() != null) {
+            writeZarcRow(pw, "Nível de manejo",
+                    "NM" + evaluation.managementLevel() + (evaluation.managementLevelAssumed() ? " (assumido)" : ""),
+                    regular);
+        }
+        writeZarcRow(pw, "Portaria", defaultText(evaluation.ordinance(), "—"), regular);
+    }
+
+    private static void writeZarcRow(PdfPageWriter pw, String label, String value, PDType0Font regular)
+            throws IOException {
+        pw.writeRow(label, value, 130f, 10, regular);
     }
 
     /**

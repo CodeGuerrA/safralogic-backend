@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
+import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
@@ -52,7 +53,7 @@ class ReportPdfBuilderAiImagesTest {
     private final OperationModuleFacade operationFacade = mock(OperationModuleFacade.class);
     private final StorageReadPort storage = mock(StorageReadPort.class);
     private final ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, cycleFacade,
-            mock(ProducerModuleFacade.class), visitFacade, operationFacade);
+            mock(ProducerModuleFacade.class), visitFacade, operationFacade, mock(SeasonPlanLookup.class));
     private final ReportPdfBuilder builder = new ReportPdfBuilder(storage, Clock.systemUTC());
 
     @BeforeEach

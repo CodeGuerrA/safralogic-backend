@@ -13,6 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
+import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
@@ -40,7 +41,7 @@ class ReportEmailSummaryCutoffTest {
     private final OperationModuleFacade operationFacade = mock(OperationModuleFacade.class);
     private final ReportEmailSummaryService service = new ReportEmailSummaryService(new ReportDataLoader(farmFacade,
             fieldFacade, mock(CycleModuleFacade.class), mock(ProducerModuleFacade.class), visitFacade,
-            operationFacade));
+            operationFacade, mock(SeasonPlanLookup.class)));
 
     @Test
     void aVisitAfterTheReportWasGenerated_isNotCounted() {

@@ -22,12 +22,16 @@ import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
+import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
+import com.safralogic.backend.modules.zarc.domain.dto.ZarcSeasonPlan;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,6 +60,7 @@ public class ReportDataLoader {
     private final ProducerModuleFacade producerFacade;
     private final VisitModuleFacade visitFacade;
     private final OperationModuleFacade operationFacade;
+    private final SeasonPlanLookup seasonPlanLookup;
 
     public ReportData load(GenerateReportDomainRequest request, String userId) {
         Farm farm = farmFacade.findFarmById(request.getFarmId(), userId);
@@ -88,8 +93,36 @@ public class ReportDataLoader {
                 .sorted(Comparator.comparing(Operation::getDate, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
 
+        LocalDate launchedPlanting = launchedPlantingDate(operations);
         return new ReportData(farm, producer, cycle, fields, visits, operations,
-                season == null ? null : season.result());
+                season == null ? null : season.result(), loadZarcPlan(cycle, userId, launchedPlanting),
+                launchedPlanting);
+    }
+
+    /** O plantio lançado é o mais antigo dos finalizados: a data em que a safra de fato começou no campo. */
+    private static LocalDate launchedPlantingDate(List<Operation> operations) {
+        return operations.stream()
+                .filter(operation -> operation.getType() == OperationType.PLANTING
+                        && operation.getStatus() == OperationStatus.COMPLETED && operation.getDate() != null)
+                .map(Operation::getDate)
+                .min(Comparator.naturalOrder())
+                .orElse(null);
+    }
+
+    /**
+     * O plano do ZARC da safra, lido pela fachada do ZARC (que confere o dono). O relatório não cai porque o ZARC
+     * falhou: sem o plano, a seção diz que não há plano, e a falha vai para o log.
+     */
+    private ZarcSeasonPlan loadZarcPlan(Cycle cycle, String userId, LocalDate launchedPlanting) {
+        if (cycle == null) {
+            return null;
+        }
+        try {
+            return seasonPlanLookup.findSeasonPlan(cycle.getId(), userId, launchedPlanting).orElse(null);
+        } catch (RuntimeException e) {
+            log.warn("context=ReportDataLoader, action=loadZarcPlan, result=failed, cycleId={}", cycle.getId(), e);
+            return null;
+        }
     }
 
     /**
