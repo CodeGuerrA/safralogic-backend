@@ -78,14 +78,21 @@ public class PlantingProofRecorder {
      * data usados no cálculo; se mudou no meio (outra requisição), fica sem retrato, nunca com o de outra data.
      */
     public void apply(Operation operation, PreparedProof prepared) {
-        boolean sameInputs = prepared != null && Objects.equals(prepared.fieldId(), operation.getFieldId())
-                && prepared.type() == operation.getType() && Objects.equals(prepared.date(), operation.getDate());
-        if (!sameInputs) {
+        if (isStale(operation, prepared)) {
             log.warn("context=PlantingProofRecorder, action=apply, result=discarded, operationId={}", operation.getId());
             operation.recordZarcProof(null);
             return;
         }
         operation.recordZarcProof(prepared.proof());
+    }
+
+    /**
+     * O retrato calculado antes não vale para a operação travada: não houve cálculo, ou o talhão, o tipo ou a data
+     * mudaram no meio (outra requisição). Quem não aceita gravar sem o retrato certo usa isto para recalcular.
+     */
+    public boolean isStale(Operation operation, PreparedProof prepared) {
+        return prepared == null || !Objects.equals(prepared.fieldId(), operation.getFieldId())
+                || prepared.type() != operation.getType() || !Objects.equals(prepared.date(), operation.getDate());
     }
 
     private static ZarcPlantingProof toProof(PlantingEvaluation evaluation, LocalDateTime evaluatedAt) {

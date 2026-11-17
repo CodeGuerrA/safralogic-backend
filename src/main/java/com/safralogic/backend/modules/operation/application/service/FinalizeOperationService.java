@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
+import com.safralogic.backend.shared.sync.PreconditionFailedException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,9 +31,27 @@ public class FinalizeOperationService {
     /**
      * Finaliza a operação. A regra (relato nulo é o cliente antigo, retentativa idêntica, relato diferente) é da
      * entidade; aqui só se traduz o resultado: grava, responde sem gravar ou recusa com 409.
+     *
+     * Se outra requisição mudou o talhão, o tipo ou a data entre o cálculo do ZARC (fora da transação) e a trava,
+     * o retrato calculado não vale: refaz o fluxo inteiro UMA vez (avalia de novo e trava de novo). Mudando de
+     * novo, falha de forma visível (412) em vez de gravar retrato nulo ou o de outra data.
      */
     public Operation execute(Long id, String userId, String completionNotes) {
         log.info("Finalizando operação: id={}, userId={}", id, userId);
+        Operation finalized = attempt(id, userId, completionNotes);
+        if (finalized == null) {
+            log.warn("Operação mudou durante a finalização, refazendo uma vez: id={}", id);
+            finalized = attempt(id, userId, completionNotes);
+        }
+        if (finalized == null) {
+            throw new PreconditionFailedException(
+                    "A operação foi alterada enquanto era finalizada. Recarregue e tente de novo.");
+        }
+        return finalized;
+    }
+
+    /** Uma passada do fluxo; {@code null} quando o retrato calculado ficou velho antes da trava (nada foi gravado). */
+    private Operation attempt(Long id, String userId, String completionNotes) {
         // Leitura sem lock, já restrita ao dono. O ZARC é avaliado antes da transação com lock (uma conexão por vez),
         // e só se a operação ainda não está finalizada: a retentativa não grava, então não gasta a avaliação.
         Operation current = findOperationService.execute(id, userId);
@@ -58,6 +77,9 @@ public class FinalizeOperationService {
                 guard.requireWritableCycle(operation.getCycleId(), userId);
                 if (completionNotes == null) {
                     log.info("Finalização sem relato (cliente antigo): id={}", id);
+                }
+                if (proofRecorder.isStale(operation, proof)) {
+                    yield null;
                 }
                 proofRecorder.apply(operation, proof);
                 Operation saved = updatePort.update(operation);

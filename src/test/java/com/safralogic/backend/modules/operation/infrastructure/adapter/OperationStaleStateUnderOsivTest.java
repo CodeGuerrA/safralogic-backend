@@ -103,11 +103,13 @@ class OperationStaleStateUnderOsivTest {
     static class WindowEvaluator implements PlantingEvaluator {
         final ConcurrentLinkedQueue<Runnable> otherRequests = new ConcurrentLinkedQueue<>();
         final AtomicInteger calls = new AtomicInteger();
+        /** Só a thread da requisição sob teste abre a janela; a "outra requisição" também avalia, sem disparar nada. */
+        volatile Thread requestThread;
 
         @Override
         public PlantingEvaluation evaluate(Long fieldId, String userId, LocalDate date) {
             calls.incrementAndGet();
-            Runnable other = otherRequests.poll();
+            Runnable other = Thread.currentThread() == requestThread ? otherRequests.poll() : null;
             if (other != null) {
                 Thread thread = new Thread(other);
                 thread.start();
@@ -170,6 +172,7 @@ class OperationStaleStateUnderOsivTest {
         completedEvents.count.set(0);
         evaluator.calls.set(0);
         evaluator.otherRequests.clear();
+        evaluator.requestThread = Thread.currentThread();
         Hierarchy ana = SyncTestSupport.persistHierarchy(em, tm, "ana");
         when(fieldFindPort.findById(anyLong())).thenReturn(
                 Optional.of(Field.builder().id(ana.fieldId()).area(BigDecimal.TEN).identification("A1").build()));
@@ -242,5 +245,37 @@ class OperationStaleStateUnderOsivTest {
         });
 
         assertThat(stored().getDate()).isEqualTo(LocalDate.of(2026, 4, 1));
+    }
+
+    @Test
+    void finalize_whenTheDateChangesBetweenEvaluationAndLock_evaluatesAgainAndKeepsTheRightProof() throws Exception {
+        evaluator.otherRequests
+                .add(() -> rescheduleService.execute("ana", plantingId, LocalDate.of(2026, 3, 28), LocalTime.NOON));
+
+        asOsivRequest(() -> finalizeService.execute(plantingId, "ana", "Plantado"));
+
+        Operation db = stored();
+        assertThat(db.getStatus()).isEqualTo(OperationStatus.COMPLETED);
+        assertThat(db.getDate()).isEqualTo(LocalDate.of(2026, 3, 28));
+        assertThat(db.getZarcProof()).as("retrato da data nova, não nulo").isNotNull();
+        // finalizar (data velha), remarcar da outra requisição, finalizar de novo (data nova)
+        assertThat(evaluator.calls.get()).isEqualTo(3);
+        assertThat(completedEvents.count.get()).isEqualTo(1);
+    }
+
+    @Test
+    void finalize_whenTheDateChangesAgainOnTheRetry_failsVisiblyAndWritesNothing() {
+        evaluator.otherRequests
+                .add(() -> rescheduleService.execute("ana", plantingId, LocalDate.of(2026, 3, 28), LocalTime.NOON));
+        evaluator.otherRequests
+                .add(() -> rescheduleService.execute("ana", plantingId, LocalDate.of(2026, 4, 4), LocalTime.NOON));
+
+        assertThatThrownBy(() -> asOsivRequest(() -> finalizeService.execute(plantingId, "ana", "Plantado")))
+                .isInstanceOf(PreconditionFailedException.class);
+
+        Operation db = stored();
+        assertThat(db.getStatus()).isEqualTo(OperationStatus.PENDING);
+        assertThat(db.getDate()).isEqualTo(LocalDate.of(2026, 4, 4));
+        assertThat(completedEvents.count.get()).isZero();
     }
 }
