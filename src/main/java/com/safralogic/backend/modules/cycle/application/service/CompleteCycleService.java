@@ -13,7 +13,7 @@ import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 import com.safralogic.backend.modules.cycle.domain.port.CycleByIdFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
 import com.safralogic.backend.modules.operation.domain.port.CyclePendingOperationsChecker;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.CycleOpenVisitsChecker;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +25,7 @@ public class CompleteCycleService {
 
     private final CycleByIdFindPort findPort;
     private final CycleSavePort savePort;
-    private final VisitFindPort visitFindPort;
+    private final CycleOpenVisitsChecker openVisitsChecker;
     private final CyclePendingOperationsChecker pendingOperationsChecker;
 
     public Cycle execute(CompleteCycleDomainRequest request) {
@@ -40,7 +40,7 @@ public class CompleteCycleService {
                     "Ciclo já encerrado: id=" + request.cycleId());
         }
 
-        if (visitFindPort.existsOpenByCycleId(request.cycleId())) {
+        if (openVisitsChecker.existsOpenByCycleId(request.cycleId())) {
             throw new CycleBusinessException(CycleErrorCode.CYCLE_HAS_OPEN_VISITS,
                     "Ciclo possui visitas técnicas em aberto: id=" + request.cycleId());
         }

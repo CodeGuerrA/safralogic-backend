@@ -23,7 +23,7 @@ import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
 import com.safralogic.backend.modules.operation.domain.port.CyclePendingOperationsChecker;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.CycleOpenVisitsChecker;
 import com.safralogic.backend.shared.util.BrazilDateTime;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,7 +31,7 @@ class CompleteCycleServiceTest {
 
     @Mock private CycleFindPort findPort;
     @Mock private CycleSavePort savePort;
-    @Mock private VisitFindPort visitFindPort;
+    @Mock private CycleOpenVisitsChecker openVisitsChecker;
     @Mock private CyclePendingOperationsChecker pendingOperationsChecker;
     @InjectMocks private CompleteCycleService service;
 
@@ -40,7 +40,7 @@ class CompleteCycleServiceTest {
         Cycle existing = Cycle.builder().id(1L).status(CycleStatus.ACTIVE)
                 .startDate(LocalDate.of(2025, 10, 1)).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(existing));
-        when(visitFindPort.existsOpenByCycleId(1L)).thenReturn(false);
+        when(openVisitsChecker.existsOpenByCycleId(1L)).thenReturn(false);
         when(pendingOperationsChecker.existsPendingByCycleId(1L)).thenReturn(false);
         when(savePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -72,7 +72,7 @@ class CompleteCycleServiceTest {
     void should_refuse_andNotSave_when_cycleHasOpenVisits() {
         Cycle existing = Cycle.builder().id(1L).status(CycleStatus.ACTIVE).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(existing));
-        when(visitFindPort.existsOpenByCycleId(1L)).thenReturn(true);
+        when(openVisitsChecker.existsOpenByCycleId(1L)).thenReturn(true);
 
         CycleBusinessException error = assertThrows(CycleBusinessException.class,
                 () -> service.execute(new CompleteCycleDomainRequest(1L)));
@@ -86,7 +86,7 @@ class CompleteCycleServiceTest {
     void should_refuse_andNotSave_when_cycleHasPendingOperations() {
         Cycle existing = Cycle.builder().id(1L).status(CycleStatus.ACTIVE).build();
         when(findPort.findById(1L)).thenReturn(Optional.of(existing));
-        when(visitFindPort.existsOpenByCycleId(1L)).thenReturn(false);
+        when(openVisitsChecker.existsOpenByCycleId(1L)).thenReturn(false);
         when(pendingOperationsChecker.existsPendingByCycleId(1L)).thenReturn(true);
 
         CycleBusinessException error = assertThrows(CycleBusinessException.class,

@@ -22,7 +22,7 @@ import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitByClientRequestReader;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 import com.safralogic.backend.shared.sync.ClientClock;
@@ -37,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CreateVisitService {
 
         private final VisitSavePort savePort;
-        private final VisitFindPort visitFindPort;
+        private final VisitByClientRequestReader clientRequestReader;
         private final FieldFindPort fieldFindPort;
         private final ActiveCycleFindPort activeCycleFindPort;
         private final CycleByIdFindPort cycleByIdFindPort;
@@ -63,7 +63,7 @@ public class CreateVisitService {
                 // Reenvio com a mesma chave devolve a visita da primeira vez; em outro talhão, 409.
                 // A regra é a de IdempotentCreation, a mesma dos demais módulos do cadastro.
                 ClientRequestResult<Visit> result = IdempotentCreation.run(request.clientRequestId(),
-                                () -> visitFindPort.findByUserIdAndClientRequestId(request.userId(),
+                                () -> clientRequestReader.findByUserIdAndClientRequestId(request.userId(),
                                                 request.clientRequestId()),
                                 existing -> existing.isFromField(request.fieldId()),
                                 () -> savePort.save(newVisit(request)),

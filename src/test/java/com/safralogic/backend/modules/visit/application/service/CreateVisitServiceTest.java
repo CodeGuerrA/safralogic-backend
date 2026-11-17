@@ -32,7 +32,7 @@ import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitByClientRequestReader;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,7 +41,7 @@ class CreateVisitServiceTest {
     @Mock
     private VisitSavePort savePort;
     @Mock
-    private VisitFindPort visitFindPort;
+    private VisitByClientRequestReader clientRequestReader;
     @Mock
     private FieldFindPort fieldFindPort;
     @Mock
@@ -55,7 +55,7 @@ class CreateVisitServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CreateVisitService(savePort, visitFindPort, fieldFindPort, cycleFindPort, cycleFindPort,
+        service = new CreateVisitService(savePort, clientRequestReader, fieldFindPort, cycleFindPort, cycleFindPort,
                 new VisitDiagnosticItemsResolver(agriLibraryPort), guard);
     }
 
@@ -121,7 +121,7 @@ class CreateVisitServiceTest {
     void should_returnExistingVisit_withoutSaving_when_sameUserRepeatsTheClientRequestId() {
         Visit existing = Visit.builder().id(77L).fieldId(1L).userId(userId).clientRequestId(clientRequestId).build();
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId))
+        when(clientRequestReader.findByUserIdAndClientRequestId(userId, clientRequestId))
                 .thenReturn(Optional.of(existing));
 
         CreateVisitResult result = service.execute(requestWithClientId(1L));
@@ -135,7 +135,7 @@ class CreateVisitServiceTest {
     @Test
     void should_createAndStoreTheClientRequestId_when_itIsNew() {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
+        when(clientRequestReader.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(savePort.save(any(Visit.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -153,14 +153,14 @@ class CreateVisitServiceTest {
 
         service.execute(new CreateVisitDomainRequest(1L, userId, "V", LocalDate.now(), null, null, null, null));
 
-        verifyNoInteractions(visitFindPort);
+        verifyNoInteractions(clientRequestReader);
     }
 
     @Test
     void should_rereadTheExistingVisit_when_aSimultaneousRequestWinsTheRace() {
         Visit winner = Visit.builder().id(78L).fieldId(1L).userId(userId).clientRequestId(clientRequestId).build();
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId))
+        when(clientRequestReader.findByUserIdAndClientRequestId(userId, clientRequestId))
                 .thenReturn(Optional.empty(), Optional.of(winner));
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(savePort.save(any(Visit.class))).thenThrow(new DuplicateClientRequestException(null));
@@ -174,7 +174,7 @@ class CreateVisitServiceTest {
     @Test
     void should_answerConflict_when_theClientRequestIdBelongsToADeactivatedVisit() {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
+        when(clientRequestReader.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(savePort.save(any(Visit.class))).thenThrow(new DuplicateClientRequestException(null));
 
@@ -189,7 +189,7 @@ class CreateVisitServiceTest {
     void should_answerConflict_when_theClientRequestIdWasUsedForAnotherField() {
         Visit other = Visit.builder().id(79L).fieldId(2L).userId(userId).clientRequestId(clientRequestId).build();
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).build()));
-        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.of(other));
+        when(clientRequestReader.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.of(other));
 
         assertThatThrownBy(() -> service.execute(requestWithClientId(1L)))
                 .isInstanceOfSatisfying(VisitBusinessException.class,
@@ -284,7 +284,7 @@ class CreateVisitServiceTest {
     @Test
     void should_answer422ForAMissingDiagnosticItem_onlyWhenTheClientRequestIdWasSent() {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(field()));
-        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
+        when(clientRequestReader.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         when(agriLibraryPort.findByNameAndUserId("Ferrugem", userId)).thenReturn(Optional.empty());
         var items = java.util.List.of(new com.safralogic.backend.modules.visit.domain.dto.DiagnosticItemDomainRequest(
@@ -315,7 +315,7 @@ class CreateVisitServiceTest {
     @Test
     void should_resolveTheItemByIdInTheUsersOwnLibrary_andNeverByAnotherUsersId() {
         when(fieldFindPort.findById(1L)).thenReturn(Optional.of(field()));
-        when(visitFindPort.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
+        when(clientRequestReader.findByUserIdAndClientRequestId(userId, clientRequestId)).thenReturn(Optional.empty());
         when(cycleFindPort.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(10L).build()));
         var library = new com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary();
         library.setId(12L);
