@@ -78,7 +78,7 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
     /** PUT/PATCH com If-Match: trava a linha e confere a versão na mesma transação da gravação. */
     private void verifyIfMatch(Operation operation) {
         if (operation.getId() != null) {
-            // Refresh com trava: com o OSIV a instância já guardada voltaria com o updatedAt velho e o If-Match
+            // Refresh com trava: instância já guardada no EntityManager voltaria com o updatedAt velho e o If-Match
             // compararia a versão errada (ver OperationQueryAdapter#reloadLocked).
             ifMatch.verify(repository.lockById(operation.getId()).map(locked -> {
                 entityManager.refresh(locked, LockModeType.PESSIMISTIC_WRITE);

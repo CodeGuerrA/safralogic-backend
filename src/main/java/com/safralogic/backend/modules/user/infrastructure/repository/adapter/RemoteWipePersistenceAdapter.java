@@ -39,8 +39,9 @@ public class RemoteWipePersistenceAdapter implements RemoteWipePort {
     }
 
     /**
-     * Leitura sem transação e sem EntityManager: o OSIV prenderia a conexão até o fim da requisição, e o refresh
-     * chama o Keycloak (até o read timeout de keycloak.http) logo depois. Com JdbcTemplate a conexão volta ao pool assim que a consulta acaba.
+     * Leitura sem transação e sem EntityManager: com o OSIV (hoje desligado) a conexão ficaria presa até o fim da
+     * requisição, e o refresh chama o Keycloak (até o read timeout de keycloak.http) logo depois. Com JdbcTemplate a
+     * conexão volta ao pool assim que a consulta acaba, ligado ou desligado.
      */
     @Override
     public Optional<Instant> latestRequest(String keycloakId) {
