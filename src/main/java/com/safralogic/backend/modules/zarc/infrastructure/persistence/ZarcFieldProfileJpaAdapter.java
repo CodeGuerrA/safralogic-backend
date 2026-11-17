@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.zarc.domain.model.PlantingManagement;
+import com.safralogic.backend.modules.zarc.domain.model.SoilGroup;
 import com.safralogic.backend.modules.zarc.domain.model.ZarcFieldProfile;
 import com.safralogic.backend.modules.zarc.domain.port.ZarcFieldProfileReader;
 import com.safralogic.backend.modules.zarc.domain.port.ZarcFieldProfileWriter;
@@ -35,6 +36,7 @@ public class ZarcFieldProfileJpaAdapter implements ZarcFieldProfileReader, ZarcF
         entity.setFieldId(fieldId);
         entity.setManagementCode((short) profile.management().code());
         entity.setManagementLevel(profile.managementLevel() == null ? null : profile.managementLevel().shortValue());
+        entity.setSoilCode(profile.soilGroup() == null ? null : (short) profile.soilGroup().code());
         entity.setUpdatedAt(BrazilDateTime.nowDateTime());
         entity.setUpdatedBy(userId);
         repository.save(entity);
@@ -45,7 +47,10 @@ public class ZarcFieldProfileJpaAdapter implements ZarcFieldProfileReader, ZarcF
         PlantingManagement management = PlantingManagement.fromCode(entity.getManagementCode())
                 .orElseThrow(() -> new IllegalStateException(
                         "Manejo desconhecido no perfil ZARC do talhão " + entity.getFieldId()));
+        SoilGroup soilGroup = entity.getSoilCode() == null ? null : SoilGroup.fromCode(entity.getSoilCode())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Grupo de solo desconhecido no perfil ZARC do talhão " + entity.getFieldId()));
         return new ZarcFieldProfile(management,
-                entity.getManagementLevel() == null ? null : entity.getManagementLevel().intValue());
+                entity.getManagementLevel() == null ? null : entity.getManagementLevel().intValue(), soilGroup);
     }
 }

@@ -34,6 +34,10 @@ public class ZarcFieldProfileJpaEntity {
     @Column(name = "management_level")
     private Short managementLevel;
 
+    /** Cod_Solo do grupo escolhido pelo técnico; nulo sem solo salvo. Código numérico, sem CHECK de enum. */
+    @Column(name = "soil_code")
+    private Short soilCode;
+
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 

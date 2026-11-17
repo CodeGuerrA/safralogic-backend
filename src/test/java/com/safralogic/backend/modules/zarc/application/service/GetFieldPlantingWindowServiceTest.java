@@ -333,6 +333,102 @@ class GetFieldPlantingWindowServiceTest {
         assertEquals(PlantingWindowStatus.NO_WINDOW, run(7L, "user-a", SoilGroup.AD1).status());
     }
 
+    // ---- grupo de solo salvo no talhão ----
+
+    private void givenSoyWithAdRows() {
+        givenReadyTable("Soja");
+        givenMunicipality();
+        when(queryPort.findLatestWindows(3170206L, List.of(ZarcCrop.SOYBEAN))).thenReturn(List.of(
+                window(ZarcCrop.SOYBEAN, SoilGroup.AD2, 20, 18), window(ZarcCrop.SOYBEAN, SoilGroup.AD3, 20, 20),
+                window(ZarcCrop.SOYBEAN, SoilGroup.AD5, 20, 22)));
+    }
+
+    private void givenSavedSoil(SoilGroup soil) {
+        when(profilePort.findByFieldId(7L)).thenReturn(
+                Optional.of(new ZarcFieldProfile(PlantingManagement.SEQUEIRO, null, soil)));
+    }
+
+    @Test
+    @DisplayName("Laudo só com argila e solo salvo AD2: a janela sai do solo salvo (SAVED)")
+    void execute_apenasClayComSavedSoil_usaOSoloSalvo() {
+        givenSoyWithAdRows();
+        givenSavedSoil(SoilGroup.AD2);
+        when(soilTextureResolver.resolve(7L, "user-a")).thenReturn(Optional.of(
+                new SoilTexture(new BigDecimal("52"), null, null)));
+
+        FieldPlantingWindow result = run(7L, "user-a", null);
+
+        assertEquals(PlantingWindowStatus.AVAILABLE, result.status());
+        assertEquals(SoilSource.SAVED, result.soilSource());
+        assertEquals(SoilGroup.AD2, result.crops().get(0).soilGroup());
+    }
+
+    @Test
+    @DisplayName("Sem laudo e com solo salvo: a janela sai do solo salvo")
+    void execute_semLaudoComSavedSoil_usaOSoloSalvo() {
+        givenSoyWithAdRows();
+        givenSavedSoil(SoilGroup.AD3);
+        when(soilTextureResolver.resolve(7L, "user-a")).thenReturn(Optional.empty());
+
+        FieldPlantingWindow result = run(7L, "user-a", null);
+
+        assertEquals(SoilSource.SAVED, result.soilSource());
+        assertEquals(SoilGroup.AD3, result.crops().get(0).soilGroup());
+    }
+
+    @Test
+    @DisplayName("Laudo completo que dá janela vence o solo salvo diferente (LAB_REPORT)")
+    void execute_labReportComJanelaESavedSoil_laudoVence() {
+        givenSoyWithAdRows();
+        givenSavedSoil(SoilGroup.AD2);
+        when(soilTextureResolver.resolve(7L, "user-a")).thenReturn(Optional.of(
+                new SoilTexture(new BigDecimal("36"), new BigDecimal("38"), new BigDecimal("26"))));
+
+        FieldPlantingWindow result = run(7L, "user-a", null);
+
+        assertEquals(SoilSource.LAB_REPORT, result.soilSource());
+        assertEquals(SoilGroup.AD5, result.crops().get(0).soilGroup());
+    }
+
+    @Test
+    @DisplayName("O solo da consulta vence o solo salvo (INFORMED)")
+    void execute_informedSoilComSavedSoil_consultaVence() {
+        givenSoyWithAdRows();
+        givenSavedSoil(SoilGroup.AD2);
+
+        FieldPlantingWindow result = run(7L, "user-a", SoilGroup.AD5);
+
+        assertEquals(SoilSource.INFORMED, result.soilSource());
+        assertEquals(SoilGroup.AD5, result.crops().get(0).soilGroup());
+    }
+
+    @Test
+    @DisplayName("Laudo arenoso continua SOIL_NOT_ZONABLE mesmo com solo salvo: escolher outro grupo não é o caminho")
+    void execute_sandySoilComSavedSoil_continuaSoilNotZonable() {
+        givenSoyWithAdRows();
+        givenSavedSoil(SoilGroup.AD2);
+        when(soilTextureResolver.resolve(7L, "user-a")).thenReturn(Optional.of(
+                new SoilTexture(new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("92"))));
+
+        FieldPlantingWindow result = run(7L, "user-a", null);
+
+        assertEquals(PlantingWindowStatus.SOIL_NOT_ZONABLE, result.status());
+        assertEquals(List.of(), result.crops());
+    }
+
+    @Test
+    @DisplayName("Solo salvo sem linha na tábua da cultura: NO_WINDOW, com as opções da tábua")
+    void execute_savedSoilSemRows_informaNoWindow() {
+        givenSoyWithAdRows();
+        givenSavedSoil(SoilGroup.AD1);
+        when(soilTextureResolver.resolve(7L, "user-a")).thenReturn(Optional.empty());
+
+        FieldPlantingWindow result = run(7L, "user-a", null);
+
+        assertEquals(PlantingWindowStatus.NO_WINDOW, result.status());
+        assertEquals(List.of(SoilGroup.AD2, SoilGroup.AD3, SoilGroup.AD5), result.soilOptions());
+    }
+
     // ---- manejo e nível de manejo (NM) ----
 
     private static PlantingWindow managed(ZarcCrop crop, SoilGroup soil, int cycle, int firstIndicated,

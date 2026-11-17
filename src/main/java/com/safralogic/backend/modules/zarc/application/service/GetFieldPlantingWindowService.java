@@ -41,7 +41,7 @@ import lombok.RequiredArgsConstructor;
  * Nada é inventado: faltou cultura, município ou solo, o estado diz qual e a tela pede ao técnico. A posse do
  * talhão é conferida pelo {@link FieldZarcContextResolver} (404 para o de outra conta) antes de qualquer consulta.
  * Manejo e nível de manejo pedidos valem; sem pedido, vale o perfil salvo do talhão; sem perfil, sequeiro e o NM
- * assumido pela tábua.
+ * assumido pela tábua. O grupo de solo vale nesta ordem: o da consulta, o do laudo que gera janela, o salvo no perfil.
  */
 @Service
 @RequiredArgsConstructor
@@ -98,21 +98,38 @@ public class GetFieldPlantingWindowService {
             return outcome.without(PlantingWindowStatus.NO_WINDOW);
         }
 
-        SoilSource source = informedSoil != null ? SoilSource.INFORMED : SoilSource.LAB_REPORT;
-        Optional<SoilTexture> texture = informedSoil != null ? Optional.empty()
-                : soilTextureResolver.resolve(fieldId, userId);
-        Set<SoilGroup> soilGroups = informedSoil != null ? Set.of(informedSoil)
-                : texture.<Set<SoilGroup>>map(SoilGroupClassifier::classify).orElse(Set.of());
-        if (soilGroups.isEmpty()) {
-            return soilWithoutWindow(texture, outcome, true);
+        if (informedSoil != null) {
+            List<CropWindows> informed = buildCropWindows(crops, ofManagement, Set.of(informedSoil), level);
+            return informed.isEmpty() ? soilWithoutWindow(Optional.empty(), outcome, false)
+                    : available(outcome, SoilSource.INFORMED, informed);
         }
 
-        List<CropWindows> cropWindows = buildCropWindows(crops, ofManagement, soilGroups, level);
-        if (cropWindows.isEmpty()) {
-            return soilWithoutWindow(texture, outcome, lacksFractionsForTable(texture, soilGroups, outcome));
+        Optional<SoilTexture> texture = soilTextureResolver.resolve(fieldId, userId);
+        Set<SoilGroup> labGroups = texture.<Set<SoilGroup>>map(SoilGroupClassifier::classify).orElse(Set.of());
+        List<CropWindows> labWindows = buildCropWindows(crops, ofManagement, labGroups, level);
+        if (!labWindows.isEmpty()) {
+            return available(outcome, SoilSource.LAB_REPORT, labWindows);
         }
-        return new FieldPlantingWindow(PlantingWindowStatus.AVAILABLE, cropText, municipality.get(), source,
-                cropWindows, outcome.soilOptions(), wanted, outcome.managementOptions());
+        // Solo arenoso demais não tem janela e escolher outro grupo não é o caminho: o salvo não passa por cima disso.
+        if (texture.filter(SoilGroupClassifier::isNotZonable).isEmpty()) {
+            Optional<SoilGroup> savedSoil = context.savedProfile().map(ZarcFieldProfile::soilGroup);
+            List<CropWindows> savedWindows = savedSoil.map(soil -> buildCropWindows(crops, ofManagement, Set.of(soil), level))
+                    .orElse(List.of());
+            if (!savedWindows.isEmpty()) {
+                return available(outcome, SoilSource.SAVED, savedWindows);
+            }
+            if (savedSoil.isPresent()) {
+                // O técnico já escolheu e a tábua desta cultura não tem linha do grupo: não é falta de dado.
+                return outcome.without(PlantingWindowStatus.NO_WINDOW);
+            }
+        }
+        boolean soilDataMissing = labGroups.isEmpty() || lacksFractionsForTable(texture, labGroups, outcome);
+        return soilWithoutWindow(texture, outcome, soilDataMissing);
+    }
+
+    private static FieldPlantingWindow available(Outcome outcome, SoilSource source, List<CropWindows> cropWindows) {
+        return new FieldPlantingWindow(PlantingWindowStatus.AVAILABLE, outcome.cropText(), outcome.municipality(),
+                source, cropWindows, outcome.soilOptions(), outcome.management(), outcome.managementOptions());
     }
 
     /** O que já se sabe da resposta quando a tábua foi lida: serve para montar qualquer estado sem janela. */

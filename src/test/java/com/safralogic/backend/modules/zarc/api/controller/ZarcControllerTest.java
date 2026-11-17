@@ -267,6 +267,45 @@ class ZarcControllerTest {
     }
 
     @Test
+    @DisplayName("PUT do perfil com soilCode: grava o grupo de solo e o devolve no corpo")
+    void saveProfile_withSoilCode_gravaEDevolveOSolo() throws Exception {
+        when(profileWriter.saveProfile(eq(7L), eq("user-a"), any()))
+                .thenReturn(new ZarcFieldProfile(PlantingManagement.SEQUEIRO, 2, SoilGroup.AD2));
+
+        mockMvc.perform(put("/api/v1/fields/7/zarc-profile").with(jwt().jwt(b -> b.subject("user-a")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"management\":\"SEQUEIRO\",\"managementLevel\":2,\"soilCode\":12}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.soilCode").value(12));
+
+        verify(profileWriter).saveProfile(7L, "user-a",
+                new ZarcFieldProfile(PlantingManagement.SEQUEIRO, 2, SoilGroup.AD2));
+    }
+
+    @Test
+    @DisplayName("PUT do perfil sem soilCode tira o solo salvo: o corpo não traz soilCode")
+    void saveProfile_withoutSoilCode_gravaSemSolo() throws Exception {
+        when(profileWriter.saveProfile(eq(7L), eq("user-a"), any()))
+                .thenReturn(new ZarcFieldProfile(PlantingManagement.SEQUEIRO, null));
+
+        mockMvc.perform(put("/api/v1/fields/7/zarc-profile").with(jwt().jwt(b -> b.subject("user-a")))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"management\":\"SEQUEIRO\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.soilCode").doesNotExist());
+
+        verify(profileWriter).saveProfile(7L, "user-a", new ZarcFieldProfile(PlantingManagement.SEQUEIRO, null));
+    }
+
+    @Test
+    @DisplayName("PUT do perfil com soilCode desconhecido é 400 e nada é gravado")
+    void saveProfile_unknownSoilCode_is400() throws Exception {
+        mockMvc.perform(put("/api/v1/fields/7/zarc-profile").with(jwt().jwt(b -> b.subject("user-a")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"management\":\"SEQUEIRO\",\"soilCode\":99}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(profileWriter);
+    }
+
+    @Test
     @DisplayName("PUT do perfil sem NM é válido: o nível fica nulo")
     void saveProfile_semLevel_aceitaEMantemLevelNulo() throws Exception {
         when(profileWriter.saveProfile(eq(7L), eq("user-a"), any()))

@@ -22,6 +22,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.safralogic.backend.modules.zarc.domain.model.PlantingManagement;
+import com.safralogic.backend.modules.zarc.domain.model.SoilGroup;
 import com.safralogic.backend.modules.zarc.domain.model.ZarcCyclePlan;
 import com.safralogic.backend.modules.zarc.domain.model.ZarcFieldProfile;
 
@@ -75,6 +76,25 @@ class ZarcPlanPersistenceTest {
         assertEquals(Optional.of(new ZarcFieldProfile(PlantingManagement.SEQUEIRO, null)), profiles.findByFieldId(9003L));
         assertEquals("user-a", jdbc.queryForObject("SELECT updated_by FROM zarc_field_profiles WHERE field_id = 9002",
                 String.class));
+    }
+
+    @Test
+    @DisplayName("O grupo de solo salvo volta igual (código numérico) e salvar sem ele o apaga")
+    void save_profileComSoilGroup_voltaIgualEApagaSemOSolo() {
+        profiles.save(9005L, new ZarcFieldProfile(PlantingManagement.SEQUEIRO, 2, SoilGroup.AD2), "user-a");
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(Optional.of(new ZarcFieldProfile(PlantingManagement.SEQUEIRO, 2, SoilGroup.AD2)),
+                profiles.findByFieldId(9005L));
+        assertEquals(12, jdbc.queryForObject("SELECT soil_code FROM zarc_field_profiles WHERE field_id = 9005",
+                Integer.class));
+
+        profiles.save(9005L, new ZarcFieldProfile(PlantingManagement.SEQUEIRO, 2), "user-a");
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(Optional.of(new ZarcFieldProfile(PlantingManagement.SEQUEIRO, 2)), profiles.findByFieldId(9005L));
     }
 
     @Test

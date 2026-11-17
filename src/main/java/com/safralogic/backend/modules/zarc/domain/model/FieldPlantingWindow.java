@@ -28,7 +28,9 @@ public record FieldPlantingWindow(
         /** Calculado do laudo de solo do talhão (camada de 0 a 40 cm para a classe AD, 0 a 50 cm para o tipo por argila). */
         LAB_REPORT,
         /** Escolhido pelo técnico na tela. */
-        INFORMED
+        INFORMED,
+        /** Escolhido pelo técnico e salvo no talhão; vale quando o laudo não resolve. */
+        SAVED
     }
 
     /**

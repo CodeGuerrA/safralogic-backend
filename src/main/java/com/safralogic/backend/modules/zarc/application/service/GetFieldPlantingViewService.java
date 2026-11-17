@@ -48,7 +48,8 @@ public class GetFieldPlantingViewService {
     private static AppliedProfile appliedProfile(FieldZarcContext context, FieldPlantingWindow window) {
         Optional<ZarcFieldProfile> saved = context.savedProfile();
         if (saved.isPresent()) {
-            return new AppliedProfile(saved.get().management(), saved.get().managementLevel(), true);
+            return new AppliedProfile(saved.get().management(), saved.get().managementLevel(),
+                    saved.get().soilGroup(), true);
         }
         return new AppliedProfile(window.management() == null ? PlantingManagement.SEQUEIRO : window.management(), null,
                 false);

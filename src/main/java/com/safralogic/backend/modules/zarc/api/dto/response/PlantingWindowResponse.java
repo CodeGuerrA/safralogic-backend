@@ -53,7 +53,8 @@ public record PlantingWindowResponse(
     public static PlantingWindowResponse from(FieldPlantingView view) {
         PlantingWindowResponse base = from(view.window());
         ZarcProfileResponse profile = new ZarcProfileResponse(view.profile().management().name(),
-                view.profile().managementLevel(), view.profile().saved());
+                view.profile().managementLevel(),
+                view.profile().soilGroup() == null ? null : view.profile().soilGroup().code(), view.profile().saved());
         PlantingPlanResponse plan = view.plan()
                 .map(seasonPlan -> PlantingPlanResponse.from(seasonPlan.cycleId(), seasonPlan.plan(),
                         seasonPlan.evaluation()))

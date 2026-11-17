@@ -18,10 +18,8 @@ import com.safralogic.backend.modules.zarc.api.dto.request.ZarcProfileRequest;
 import com.safralogic.backend.modules.zarc.api.dto.response.PlantingEvaluationResponse;
 import com.safralogic.backend.modules.zarc.api.dto.response.PlantingWindowResponse;
 import com.safralogic.backend.modules.zarc.api.dto.response.ZarcProfileResponse;
-import com.safralogic.backend.modules.zarc.application.exception.ZarcBusinessException;
 import com.safralogic.backend.modules.zarc.application.facade.FieldPlantingReader;
 import com.safralogic.backend.modules.zarc.application.facade.FieldProfileWriter;
-import com.safralogic.backend.modules.zarc.domain.enums.ZarcErrorCode;
 import com.safralogic.backend.modules.zarc.domain.model.SoilGroup;
 import com.safralogic.backend.modules.zarc.domain.model.ZarcFieldProfile;
 
@@ -67,9 +65,7 @@ public class ZarcController {
 
         log.info("context=getPlantingWindow, fieldId={}", fieldId);
 
-        SoilGroup informedSoil = soilCode == null ? null : SoilGroup.fromCode(soilCode)
-                .orElseThrow(() -> new ZarcBusinessException(ZarcErrorCode.INVALID_SOIL_CODE,
-                        "Grupo de solo desconhecido: " + soilCode));
+        SoilGroup informedSoil = ZarcInputs.optionalSoilGroup(soilCode);
 
         return ResponseEntity.ok(PlantingWindowResponse.from(plantingReader.view(fieldId,
                 jwt.getSubject(), informedSoil, ZarcInputs.optionalManagement(management),
@@ -100,7 +96,10 @@ public class ZarcController {
     @Operation(summary = "Salva o perfil ZARC do talhão (manejo e nível de manejo)", description = """
             O que o técnico decide uma vez e vale em toda janela do talhão: management (SEQUEIRO ou IRRIGADO) e
             managementLevel (NM 1 a 4, ou nulo para assumir o menor que a tábua tem). Idempotente: repetir o mesmo corpo
-            deixa o mesmo estado. Manejo desconhecido ou NM fora de 1 a 4: 400. Talhão de outra conta: 404.
+            deixa o mesmo estado. soilCode é o grupo de solo escolhido pelo técnico (nulo tira o solo salvo): o PUT substitui o
+            perfil inteiro, então quem salva só o manejo manda também o soilCode atual. Vale na janela, no plano, na
+            avaliação e no alerta quando o laudo não dá um grupo que a tábua da cultura usa. Manejo desconhecido, NM fora
+            de 1 a 4 ou soilCode desconhecido: 400. Talhão de outra conta: 404.
             """)
     public ResponseEntity<ZarcProfileResponse> saveProfile(
             @PathVariable Long fieldId,
@@ -109,7 +108,8 @@ public class ZarcController {
 
         log.info("context=saveZarcProfile, fieldId={}", fieldId);
         ZarcFieldProfile profile = new ZarcFieldProfile(
-                ZarcInputs.requiredManagement(request.management()), ZarcInputs.managementLevel(request.managementLevel()));
+                ZarcInputs.requiredManagement(request.management()), ZarcInputs.managementLevel(request.managementLevel()),
+                ZarcInputs.optionalSoilGroup(request.soilCode()));
         return ResponseEntity.ok(ZarcProfileResponse.saved(
                 profileWriter.saveProfile(fieldId, jwt.getSubject(), profile)));
     }
