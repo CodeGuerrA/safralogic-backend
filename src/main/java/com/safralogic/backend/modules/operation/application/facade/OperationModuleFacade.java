@@ -15,7 +15,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.time.LocalTime;
 
-public interface OperationModuleFacade extends PendingOperationSummaryLister {
+public interface OperationModuleFacade extends PendingOperationSummaryLister, OperationPageLister {
 
     CreateOperationResult createOperation(CreateOperationDomainRequest request);
 
@@ -27,8 +27,6 @@ public interface OperationModuleFacade extends PendingOperationSummaryLister {
      */
     Operation findOperationByIdForUpdate(Long id, String userId);
 
-    Page<Operation> listOperationsByField(Long fieldId, String userId, Pageable pageable);
-    Page<Operation> listByCycle(Long cycleId, Pageable pageable, String userId);
 
     /** Operações do ciclo sem custo, da mais recente à mais antiga; o ciclo tem de ser do usuário. */
     Page<Operation> listWithoutCostByCycle(Long cycleId, Pageable pageable, String userId);

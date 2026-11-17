@@ -20,21 +20,22 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
+import com.safralogic.backend.modules.farm.application.facade.FarmReader;
+import com.safralogic.backend.modules.field.application.facade.FarmFieldPageLister;
+import com.safralogic.backend.modules.field.application.facade.FieldIdentificationReader;
+import com.safralogic.backend.modules.producer.application.facade.ProducerReader;
+import com.safralogic.backend.modules.cycle.application.facade.CycleReader;
+import com.safralogic.backend.modules.visit.application.facade.VisitPageLister;
+import com.safralogic.backend.modules.operation.application.facade.OperationPageLister;
 import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
-import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
-import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 
 /**
  * O pedido (tipo, período, observação) vale também com a síntese da IA: o documento diz o que foi pedido e
@@ -44,13 +45,14 @@ class ReportPdfBuilderAiHonorsRequestTest {
 
     private static final String USER = "user-1";
 
-    private final FarmModuleFacade farmFacade = mock(FarmModuleFacade.class);
-    private final FieldModuleFacade fieldFacade = mock(FieldModuleFacade.class);
-    private final CycleModuleFacade cycleFacade = mock(CycleModuleFacade.class);
-    private final VisitModuleFacade visitFacade = mock(VisitModuleFacade.class);
-    private final OperationModuleFacade operationFacade = mock(OperationModuleFacade.class);
-    private final ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, cycleFacade,
-            mock(ProducerModuleFacade.class), visitFacade, operationFacade, mock(SeasonPlanLookup.class));
+    private final FarmReader farmFacade = mock(FarmReader.class);
+    private final FarmFieldPageLister fieldFacade = mock(FarmFieldPageLister.class);
+    private final FieldIdentificationReader fieldIdentification = mock(FieldIdentificationReader.class);
+    private final CycleReader cycleFacade = mock(CycleReader.class);
+    private final VisitPageLister visitFacade = mock(VisitPageLister.class);
+    private final OperationPageLister operationFacade = mock(OperationPageLister.class);
+    private final ReportDataLoader loader = ReportDataLoaders.of(farmFacade, fieldIdentification,
+            mock(ProducerReader.class), fieldFacade, cycleFacade, visitFacade, operationFacade, mock(SeasonPlanLookup.class));
     private final ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), Clock.systemUTC());
 
     @BeforeEach
@@ -95,6 +97,6 @@ class ReportPdfBuilderAiHonorsRequestTest {
         loader.load(request, USER);
 
         verify(fieldFacade, times(1)).listFields(eq(1L), eq(USER), any());
-        verify(fieldFacade, never()).findFieldById(any(), any());
+        verify(fieldIdentification, never()).findFieldIdentification(any(), any());
     }
 }

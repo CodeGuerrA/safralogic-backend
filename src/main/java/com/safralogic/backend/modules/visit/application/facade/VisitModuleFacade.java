@@ -17,14 +17,12 @@ import com.safralogic.backend.modules.visit.domain.entity.Visit;
  * Entrada do módulo de visitas. Toda operação confere a posse do talhão (SEC-02):
  * outro usuário recebe "não encontrado" e nada é lido, alterado ou excluído.
  */
-public interface VisitModuleFacade {
+public interface VisitModuleFacade extends VisitPageLister {
     CreateVisitResult createVisit(CreateVisitDomainRequest request);
     Visit finalizeVisit(FinalizeVisitDomainRequest request, String userId);
     Visit findById(Long id, String userId);
-    Page<Visit> listByField(Long fieldId, Pageable pageable, String userId);
     /** Todas as visitas do usuário; {@code fieldId}, {@code from} e {@code to} são filtros opcionais. */
     Page<Visit> listByOwner(String userId, Long fieldId, LocalDate from, LocalDate to, Pageable pageable);
-    Page<Visit> listByCycle(Long cycleId, Pageable pageable, String userId);
     Visit updateVisit(UpdateVisitDomainRequest request, String userId);
     void deleteVisit(Long id, String userId);
     /** Foto com identificador do app: reenviar o mesmo clientPhotoId não duplica a foto. */

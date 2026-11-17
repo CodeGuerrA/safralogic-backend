@@ -21,7 +21,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Component
 @RequiredArgsConstructor
-public class FieldQueryFacade implements FieldLister, FieldDetailsLister, FieldReader {
+public class FieldQueryFacade implements FieldLister, FieldDetailsLister, FieldReader, FieldIdentificationReader {
 
     private final FindFieldByFarmNameService findFieldByFarmNameService;
     private final ListFieldService listFieldService;
@@ -41,5 +41,10 @@ public class FieldQueryFacade implements FieldLister, FieldDetailsLister, FieldR
     public FieldSummary findFieldById(Long id, String userId) {
         Field field = findFieldService.execute(id, userId);
         return new FieldSummary(field.getId(), field.getFarmId(), field.getCurrentCrop());
+    }
+
+    @Override
+    public String findFieldIdentification(Long id, String userId) {
+        return findFieldService.execute(id, userId).getIdentification();
     }
 }

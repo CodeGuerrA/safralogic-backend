@@ -22,23 +22,24 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.safralogic.backend.modules.farm.application.facade.FarmReader;
+import com.safralogic.backend.modules.field.application.facade.FarmFieldPageLister;
+import com.safralogic.backend.modules.field.application.facade.FieldIdentificationReader;
+import com.safralogic.backend.modules.producer.application.facade.ProducerReader;
+import com.safralogic.backend.modules.cycle.application.facade.CycleReader;
+import com.safralogic.backend.modules.visit.application.facade.VisitPageLister;
+import com.safralogic.backend.modules.operation.application.facade.OperationPageLister;
 import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
-import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 import com.safralogic.backend.modules.reports.application.exception.ReportEmailKeyReusedException;
 import com.safralogic.backend.modules.reports.application.service.ReportDataLoader;
+import com.safralogic.backend.modules.reports.application.service.ReportDataLoaders;
 import com.safralogic.backend.modules.reports.application.service.ReportEmailComposer;
 import com.safralogic.backend.modules.reports.application.service.ReportEmailSummaryService;
 import com.safralogic.backend.modules.reports.application.service.ReportEmailTargetResolver;
 import com.safralogic.backend.shared.util.BrazilDateTime;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
-import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.producer.application.exception.ProducerNotFoundException;
-import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
 import com.safralogic.backend.modules.reports.application.exception.ProducerEmailMissingException;
@@ -75,9 +76,9 @@ class ReportEmailFacadeTest {
     private static final ReportEmailSender SENDER = new ReportEmailSender("Carlos Técnico", "carlos@safralogic.com");
 
     private final ReportFindPort findPort = mock(ReportFindPort.class);
-    private final FarmModuleFacade farmFacade = mock(FarmModuleFacade.class);
-    private final FieldModuleFacade fieldFacade = mock(FieldModuleFacade.class);
-    private final ProducerModuleFacade producerFacade = mock(ProducerModuleFacade.class);
+    private final FarmReader farmFacade = mock(FarmReader.class);
+    private final FieldIdentificationReader fieldFacade = mock(FieldIdentificationReader.class);
+    private final ProducerReader producerFacade = mock(ProducerReader.class);
     private final StorageReadPort storage = mock(StorageReadPort.class);
     private final ReportEmailPort emailPort = mock(ReportEmailPort.class);
     private final ReportEmailSummaryService summary = mock(ReportEmailSummaryService.class);
@@ -85,9 +86,9 @@ class ReportEmailFacadeTest {
     private final ReportEmailQuotaPort quota = mock(ReportEmailQuotaPort.class);
     private final ReportEmailIdempotencyPort idempotency = mock(ReportEmailIdempotencyPort.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-20T15:00:00Z"), BrazilDateTime.ZONE);
-    private final ReportDataLoader dataLoader = new ReportDataLoader(farmFacade, fieldFacade,
-            mock(CycleModuleFacade.class), producerFacade, mock(VisitModuleFacade.class),
-            mock(OperationModuleFacade.class), mock(SeasonPlanLookup.class));
+    private final ReportDataLoader dataLoader = ReportDataLoaders.of(farmFacade, fieldFacade,
+            producerFacade, mock(FarmFieldPageLister.class), mock(CycleReader.class), mock(VisitPageLister.class),
+            mock(OperationPageLister.class), mock(SeasonPlanLookup.class));
     private final ReportEmailFacade service = new ReportEmailFacade(
             new ReportEmailTargetResolver(findPort, dataLoader, storageMetadata),
             new ReportEmailComposer(summary, emailPort, clock), storage, quota, idempotency);
@@ -100,8 +101,7 @@ class ReportEmailFacadeTest {
                 .build()));
         when(farmFacade.findFarmById(1L, USER)).thenReturn(Farm.builder().id(1L).name("Fazenda Boa Vista")
                 .producerId(3L).build());
-        when(fieldFacade.findFieldById(2L, USER)).thenReturn(Field.builder().id(2L).identification("Talhão 12")
-                .build());
+        when(fieldFacade.findFieldIdentification(2L, USER)).thenReturn("Talhão 12");
         when(producerFacade.findProducerById(3L, USER)).thenReturn(Producer.builder().id(3L).name("João Batista")
                 .email("joao@fazenda.com").build());
         when(storage.getObject("relatorios/7.pdf")).thenAnswer(call -> new ByteArrayInputStream(PDF));

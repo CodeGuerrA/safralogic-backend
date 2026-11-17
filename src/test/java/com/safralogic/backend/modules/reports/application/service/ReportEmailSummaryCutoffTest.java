@@ -13,18 +13,19 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
+import com.safralogic.backend.modules.farm.application.facade.FarmReader;
+import com.safralogic.backend.modules.field.application.facade.FarmFieldPageLister;
+import com.safralogic.backend.modules.field.application.facade.FieldIdentificationReader;
+import com.safralogic.backend.modules.producer.application.facade.ProducerReader;
+import com.safralogic.backend.modules.cycle.application.facade.CycleReader;
+import com.safralogic.backend.modules.visit.application.facade.VisitPageLister;
+import com.safralogic.backend.modules.operation.application.facade.OperationPageLister;
 import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
-import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.reports.domain.dto.ReportHighlight;
 import com.safralogic.backend.modules.reports.domain.entity.Report;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
-import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
 /**
@@ -35,13 +36,13 @@ class ReportEmailSummaryCutoffTest {
 
     private static final String USER = "ana";
 
-    private final VisitModuleFacade visitFacade = mock(VisitModuleFacade.class);
-    private final FieldModuleFacade fieldFacade = mock(FieldModuleFacade.class);
-    private final FarmModuleFacade farmFacade = mock(FarmModuleFacade.class);
-    private final OperationModuleFacade operationFacade = mock(OperationModuleFacade.class);
-    private final ReportEmailSummaryService service = new ReportEmailSummaryService(new ReportDataLoader(farmFacade,
-            fieldFacade, mock(CycleModuleFacade.class), mock(ProducerModuleFacade.class), visitFacade,
-            operationFacade, mock(SeasonPlanLookup.class)));
+    private final VisitPageLister visitFacade = mock(VisitPageLister.class);
+    private final FarmFieldPageLister fieldFacade = mock(FarmFieldPageLister.class);
+    private final FarmReader farmFacade = mock(FarmReader.class);
+    private final OperationPageLister operationFacade = mock(OperationPageLister.class);
+    private final ReportEmailSummaryService service = new ReportEmailSummaryService(ReportDataLoaders.of(farmFacade,
+            mock(FieldIdentificationReader.class), mock(ProducerReader.class), fieldFacade, mock(CycleReader.class),
+            visitFacade, operationFacade, mock(SeasonPlanLookup.class)));
 
     @Test
     void aVisitAfterTheReportWasGenerated_isNotCounted() {

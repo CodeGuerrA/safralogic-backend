@@ -14,18 +14,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
+import com.safralogic.backend.modules.farm.application.facade.FarmReader;
+import com.safralogic.backend.modules.field.application.facade.FarmFieldPageLister;
+import com.safralogic.backend.modules.field.application.facade.FieldIdentificationReader;
+import com.safralogic.backend.modules.producer.application.facade.ProducerReader;
+import com.safralogic.backend.modules.cycle.application.facade.CycleReader;
+import com.safralogic.backend.modules.visit.application.facade.VisitPageLister;
+import com.safralogic.backend.modules.operation.application.facade.OperationPageLister;
 import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
-import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
-import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 
 /**
  * A conferência que o pedido faz antes de responder 202: um id alheio continua sendo recusado na hora,
@@ -36,11 +38,12 @@ class ReportAccessCheckerTest {
     private static final String USER = "user-1";
 
     private final FarmModuleFacade farmFacade = mock(FarmModuleFacade.class);
-    private final FieldModuleFacade fieldFacade = mock(FieldModuleFacade.class);
-    private final CycleModuleFacade cycleFacade = mock(CycleModuleFacade.class);
+    private final FarmFieldPageLister fieldFacade = mock(FarmFieldPageLister.class);
+    private final CycleReader cycleFacade = mock(CycleReader.class);
     private final ReportAccessChecker checker = new ReportAccessChecker(farmFacade,
-            new ReportDataLoader(farmFacade, fieldFacade, cycleFacade, mock(ProducerModuleFacade.class),
-                    mock(VisitModuleFacade.class), mock(OperationModuleFacade.class), mock(SeasonPlanLookup.class)));
+            ReportDataLoaders.of(mock(FarmReader.class), mock(FieldIdentificationReader.class),
+                    mock(ProducerReader.class), fieldFacade, cycleFacade, mock(VisitPageLister.class),
+                    mock(OperationPageLister.class), mock(SeasonPlanLookup.class)));
 
     @BeforeEach
     void ownFarmWithTwoFields() {

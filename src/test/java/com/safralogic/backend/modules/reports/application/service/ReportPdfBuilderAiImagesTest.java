@@ -19,21 +19,22 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
+import com.safralogic.backend.modules.farm.application.facade.FarmReader;
+import com.safralogic.backend.modules.field.application.facade.FarmFieldPageLister;
+import com.safralogic.backend.modules.field.application.facade.FieldIdentificationReader;
+import com.safralogic.backend.modules.producer.application.facade.ProducerReader;
+import com.safralogic.backend.modules.cycle.application.facade.CycleReader;
+import com.safralogic.backend.modules.visit.application.facade.VisitPageLister;
+import com.safralogic.backend.modules.operation.application.facade.OperationPageLister;
 import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.dto.CycleSeasonResult;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
-import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 import com.safralogic.backend.modules.storage.domain.port.StorageReadPort;
-import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
 /**
@@ -46,14 +47,14 @@ class ReportPdfBuilderAiImagesTest {
     private static final String OWN_KEY = "visitas/user-1/foto-propria.png";
     private static final String FOREIGN_KEY = "visitas/user-2/foto-alheia.png";
 
-    private final FarmModuleFacade farmFacade = mock(FarmModuleFacade.class);
-    private final FieldModuleFacade fieldFacade = mock(FieldModuleFacade.class);
-    private final CycleModuleFacade cycleFacade = mock(CycleModuleFacade.class);
-    private final VisitModuleFacade visitFacade = mock(VisitModuleFacade.class);
-    private final OperationModuleFacade operationFacade = mock(OperationModuleFacade.class);
+    private final FarmReader farmFacade = mock(FarmReader.class);
+    private final FarmFieldPageLister fieldFacade = mock(FarmFieldPageLister.class);
+    private final CycleReader cycleFacade = mock(CycleReader.class);
+    private final VisitPageLister visitFacade = mock(VisitPageLister.class);
+    private final OperationPageLister operationFacade = mock(OperationPageLister.class);
     private final StorageReadPort storage = mock(StorageReadPort.class);
-    private final ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, cycleFacade,
-            mock(ProducerModuleFacade.class), visitFacade, operationFacade, mock(SeasonPlanLookup.class));
+    private final ReportDataLoader loader = ReportDataLoaders.of(farmFacade, mock(FieldIdentificationReader.class),
+            mock(ProducerReader.class), fieldFacade, cycleFacade, visitFacade, operationFacade, mock(SeasonPlanLookup.class));
     private final ReportPdfBuilder builder = new ReportPdfBuilder(storage, Clock.systemUTC());
 
     @BeforeEach
