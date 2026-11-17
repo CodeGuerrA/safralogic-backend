@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
@@ -73,13 +74,25 @@ class SoilAnalysisQueryFacadeTest {
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = { "", "não é json", "{}", "{\"reportDate\":null}", "{\"reportDate\":\"março/2023\"}",
-            "{\"reportDate\":\"2023-13-45\"}" })
+            "{\"reportDate\":\"2023-13-45\"}", "{\"reportDate\":\"31/02/2026\"}",
+            "{\"reportDate\":\"2026/08/25\"}", "{\"reportDate\":\"25-08-2026\"}" })
     @DisplayName("Sem data legível no laudo, a data do laudo fica nula e o resumo ordena pelo dia do envio")
     void listByField_semDataLegivel_usaODiaDoEnvio(String rawExtraction) {
         SoilReportSummary summary = onlyReportOfField(rawExtraction);
 
         assertThat(summary.reportDate()).isNull();
         assertThat(summary.effectiveDate()).isEqualTo(LocalDate.of(2026, 11, 10));
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "25/08/2026, 2026-08-25", "30/08/2019, 2019-08-30", " 02/09/2019 , 2019-09-02",
+            "2019-09-02, 2019-09-02" })
+    @DisplayName("A data do laudo vale em AAAA-MM-DD e em DD/MM/AAAA, como os laudos brasileiros a imprimem")
+    void listByField_dataEmIsoOuDiaMesAno_leOsDois(String printed, LocalDate expected) {
+        SoilReportSummary summary = onlyReportOfField("{\"reportDate\":\"" + printed + "\"}");
+
+        assertThat(summary.reportDate()).isEqualTo(expected);
+        assertThat(summary.effectiveDate()).isEqualTo(expected);
     }
 
     @Test

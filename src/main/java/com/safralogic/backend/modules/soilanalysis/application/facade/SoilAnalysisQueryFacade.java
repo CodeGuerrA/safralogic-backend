@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.soilanalysis.application.facade;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -18,6 +17,8 @@ import com.safralogic.backend.modules.soilanalysis.domain.dto.SoilLayerSample;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.SoilReportSummary;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
+
+import com.safralogic.backend.shared.util.BrazilDateTime;
 
 import lombok.RequiredArgsConstructor;
 
@@ -61,7 +62,7 @@ public class SoilAnalysisQueryFacade implements SoilReportReader {
 
     /**
      * O dia que o laboratório imprimiu no laudo, como a leitura o guardou em {@code rawExtraction} (campo
-     * {@code reportDate}, AAAA-MM-DD). Nulo quando o PDF não traz a data ou a leitura não a entendeu: quem consulta
+     * {@code reportDate}, em AAAA-MM-DD ou DD/MM/AAAA, como o laudo o imprimiu). Nulo quando o PDF não traz a data ou a leitura não a entendeu: quem consulta
      * cai então no dia do envio, e uma data mal lida nunca derruba a avaliação do ZARC.
      */
     private LocalDate printedReportDate(String rawExtraction) {
@@ -69,9 +70,8 @@ public class SoilAnalysisQueryFacade implements SoilReportReader {
             return null;
         }
         try {
-            String printed = objectMapper.readTree(rawExtraction).path("reportDate").asText(null);
-            return printed == null || printed.isBlank() ? null : LocalDate.parse(printed.trim());
-        } catch (JsonProcessingException | DateTimeParseException e) {
+            return BrazilDateTime.parseDateOrNull(objectMapper.readTree(rawExtraction).path("reportDate").asText(null));
+        } catch (JsonProcessingException e) {
             return null;
         }
     }
