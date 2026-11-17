@@ -108,6 +108,36 @@ class ExtractSoilAnalysisServiceTest {
         return captor.getValue();
     }
 
+    /**
+     * Laudo de granulometria: o laboratório imprime só areia, silte e argila, sem nenhum teor químico. Tem de ser
+     * lido e gravado, porque é dele que vêm as frações da classe AD do ZARC (a química de rotina traz só a argila).
+     */
+    @Test
+    void execute_laudoSoDeGranulometria_gravaAsTresFracoesSemQuimica() {
+        ExtractedLayer rasa = new ExtractedLayer(null, 0, 20, null, null, null, null, null, null,
+                new ExtractedClay(new BigDecimal("360"), ClayReportedUnit.G_KG), null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                new ExtractedClay(new BigDecimal("260"), ClayReportedUnit.G_KG),
+                new ExtractedClay(new BigDecimal("380"), ClayReportedUnit.G_KG), 1, "0-20 cm");
+        given(extractionPort.extract(any())).willReturn(
+                new ExtractedSoilReport("Lab Granulometria", "2023-03-01", null, List.of(rasa), null, null));
+
+        service.execute(1L, "agronomo-1");
+
+        ArgumentCaptor<SoilAnalysis> salvo = ArgumentCaptor.forClass(SoilAnalysis.class);
+        verify(writer).replace(eq(1L), anyList(), salvo.capture());
+        assertThat(salvo.getValue().getExtractionStatus()).isEqualTo(ExtractionStatus.EXTRACTED);
+        assertThat(salvo.getValue().getRawExtraction()).contains("2023-03-01");
+        SoilAnalysisLayer camada = camadasGravadas().get(0);
+        assertThat(camada.getClayPercent()).isEqualByComparingTo("36");
+        assertThat(camada.getSandPercent()).isEqualByComparingTo("26");
+        assertThat(camada.getSiltPercent()).isEqualByComparingTo("38");
+        assertThat(camada.getCalcium()).isNull();
+        assertThat(camada.getPotassium()).isNull();
+        // 36 + 26 + 38 = 100 %: a textura confere, e sem teores químicos não há o que reconciliar.
+        assertThat(camada.getOutOfRangeValues()).isEmpty();
+        assertThat(camada.getConsistencyStatus()).isEqualTo(ConsistencyStatus.NOT_POSSIBLE);
+    }
+
     /* Reprocessar com force apaga as camadas revisadas: o laudo não pode continuar dizendo quem revisou. */
     @Test
     void execute_laudoRevisado_voltaAExtraidoSemAutorDaRevisao() {

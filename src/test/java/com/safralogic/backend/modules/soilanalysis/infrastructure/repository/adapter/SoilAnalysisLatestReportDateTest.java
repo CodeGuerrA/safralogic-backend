@@ -114,4 +114,45 @@ class SoilAnalysisLatestReportDateTest {
 
         assertThat(adapter.latestReportDateByField(java.util.List.of(1L))).isEmpty();
     }
+
+    /** A granulometria (areia, silte e argila, sem teor químico) não é a análise química que vence em 24 meses. */
+    private void granulometryLayer(Long reportId, Long linkedFieldId) {
+        layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(reportId).rowIndex(0)
+                .fieldId(linkedFieldId).clayPercent(new java.math.BigDecimal("36"))
+                .sandPercent(new java.math.BigDecimal("26")).siltPercent(new java.math.BigDecimal("38")).build());
+    }
+
+    @Test
+    void granulometryOnlyReport_doesNotCountAsTheChemicalAnalysis() {
+        granulometryLayer(report(1L, ExtractionStatus.EXTRACTED), null);
+
+        assertThat(adapter.latestReportDateByField()).isEmpty();
+        assertThat(adapter.latestReportDateByField(java.util.List.of(1L))).isEmpty();
+    }
+
+    @Test
+    void granulometryOnlyReport_withSampleLinkedToAnotherField_doesNotCountForThatField() {
+        granulometryLayer(report(1L, ExtractionStatus.REVIEWED), 9L);
+
+        assertThat(adapter.latestReportDateByField()).isEmpty();
+        assertThat(adapter.latestReportDateByField(java.util.List.of(1L, 9L))).isEmpty();
+    }
+
+    @Test
+    void reportWithChemistryAndGranulometry_stillCounts() {
+        Long id = report(1L, ExtractionStatus.EXTRACTED);
+        layerRepository.save(SoilAnalysisLayerJpaEntity.builder().soilAnalysisId(id).rowIndex(0)
+                .calcium(new java.math.BigDecimal("2.5")).clayPercent(new java.math.BigDecimal("36"))
+                .sandPercent(new java.math.BigDecimal("26")).siltPercent(new java.math.BigDecimal("38")).build());
+
+        assertThat(adapter.latestReportDateByField()).containsOnlyKeys(1L);
+    }
+
+    @Test
+    void granulometryOnlyReport_doesNotHideTheChemicalOneOfTheSameField() {
+        report(1L, ExtractionStatus.EXTRACTED);
+        granulometryLayer(report(1L, ExtractionStatus.EXTRACTED), null);
+
+        assertThat(adapter.latestReportDateByField()).containsOnlyKeys(1L);
+    }
 }

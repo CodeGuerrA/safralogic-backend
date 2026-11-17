@@ -89,6 +89,21 @@ class LayerReviewerTest {
 
     /* Sem correção, os mesmos índices impressos acusam o Al lido errado. */
     @Test
+    void confirmingAGranulometryOnlyLayer_keepsTheFractionsAndNeedsNoChemistry() {
+        SoilAnalysisLayer granulometry = SoilAnalysisLayer.builder().id(11L).soilAnalysisId(2L).rowIndex(0)
+                .depthFromCm(0).depthToCm(20).clayPercent(d("36")).sandPercent(d("26")).siltPercent(d("38"))
+                .consistencyStatus(ConsistencyStatus.NOT_POSSIBLE).build();
+
+        SoilAnalysisLayer confirmed = reviewer.review(granulometry, Map.of());
+
+        assertThat(confirmed.getClayPercent()).isEqualByComparingTo("36");
+        assertThat(confirmed.getSandPercent()).isEqualByComparingTo("26");
+        assertThat(confirmed.getSiltPercent()).isEqualByComparingTo("38");
+        assertThat(confirmed.getConsistencyStatus()).isEqualTo(ConsistencyStatus.NOT_POSSIBLE);
+        assertThat(confirmed.getOutOfRangeValues()).isEmpty();
+    }
+
+    @Test
     void confirmingWithoutChanges_keepsTheDivergenceOfTheMisreadAluminum() {
         SoilAnalysisLayer confirmed = reviewer.review(readWithLostComma(), Map.of());
 
