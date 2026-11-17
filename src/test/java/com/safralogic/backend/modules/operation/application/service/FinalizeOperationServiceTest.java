@@ -44,6 +44,9 @@ class FinalizeOperationServiceTest {
     @Mock
     private OperationAccessGuard guard;
 
+    @Mock
+    private PlantingProofRecorder proofRecorder;
+
     @InjectMocks
     private FinalizeOperationService service;
 

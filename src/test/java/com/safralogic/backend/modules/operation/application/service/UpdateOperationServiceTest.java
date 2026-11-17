@@ -47,6 +47,9 @@ class UpdateOperationServiceTest {
     @Mock
     private OperationAccessGuard guard;
 
+    @Mock
+    private PlantingProofRecorder proofRecorder;
+
     @InjectMocks
     private UpdateOperationService service;
 

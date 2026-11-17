@@ -26,6 +26,7 @@ public class UpdateOperationService {
     private final OperationUpdatePort updatePort;
     private final FieldFindPort fieldFindPort;
     private final OperationAccessGuard guard;
+    private final PlantingProofRecorder proofRecorder;
 
     /**
      * Atualiza os dados de uma operação existente.
@@ -50,6 +51,7 @@ public class UpdateOperationService {
 
         // Centralizado na entidade: mapeamento e limpeza de campos
         existing.update(request);
+        proofRecorder.stamp(existing, request.userId());
 
         return updatePort.update(existing);
     }

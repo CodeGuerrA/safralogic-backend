@@ -2,12 +2,6 @@ package com.safralogic.backend.modules.operation.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundException;
-import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
-import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
-import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
-import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
-import com.safralogic.backend.modules.cycle.domain.port.CycleByIdFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
@@ -33,8 +27,8 @@ public class CreateOperationService {
         private final OperationSavePort savePort;
         private final OperationFindPort findPort;
         private final FieldFindPort fieldFindPort;
-        private final ActiveCycleFindPort activeCycleFindPort;
-        private final CycleByIdFindPort cycleByIdFindPort;
+        private final OperationCycleSelector cycleSelector;
+        private final PlantingProofRecorder proofRecorder;
 
         /**
          * Cria a operação. Com clientRequestId, a criação é idempotente por usuário: o reenvio devolve a
@@ -67,22 +61,11 @@ public class CreateOperationService {
 
         /** Confere safra e área e monta a operação nova; só roda quando o envio não é um reenvio. */
         private Operation validatedNewOperation(CreateOperationDomainRequest request, Field field) {
-                Long cycleId = resolveCycleId(request);
+                Long cycleId = cycleSelector.resolveCycleId(request.fieldId(), request.cycleId());
 
                 OperationAreaPolicy.requireWithin(request.area(), field, null);
 
-                // A safra precisa ser do talhão da operação, como na visita.
-                Cycle cycle = cycleByIdFindPort.findById(cycleId)
-                                .filter(found -> found.isFromField(request.fieldId()))
-                                .orElseThrow(() -> new CycleNotFoundException(
-                                                CycleErrorCode.CYCLE_NOT_FOUND_BY_FIELD_ID,
-                                                "Ciclo não encontrado neste talhão", cycleId));
-
-                // E tem de estar em andamento: o encerramento exige zero operação pendente.
-                if (cycle.getStatus() == CycleStatus.COMPLETED) {
-                        throw new OperationBusinessException(OperationErrorCode.OPERATION_CYCLE_COMPLETED,
-                                        "Safra encerrada: não aceita operação nova. cycleId=" + cycleId, null);
-                }
+                cycleSelector.requireOpenCycle(cycleId, request.fieldId());
 
                 Operation operation = Operation.builder()
                                 .fieldId(request.fieldId())
@@ -105,22 +88,7 @@ public class CreateOperationService {
                                 .build();
 
                 operation.sanitizeFieldsByType();
+                proofRecorder.stamp(operation, request.userId());
                 return operation;
-        }
-
-        /**
-         * cycleId é opcional no contrato: sem ele vale o ciclo ativo do talhão, como na visita. O 422
-         * só sai depois de conferir, para a mensagem "sem safra ativa" nunca ser falsa.
-         */
-        private Long resolveCycleId(CreateOperationDomainRequest request) {
-                if (request.cycleId() != null) {
-                        return request.cycleId();
-                }
-                return activeCycleFindPort.findActiveByFieldId(request.fieldId())
-                                .map(Cycle::getId)
-                                .orElseThrow(() -> new OperationBusinessException(
-                                                OperationErrorCode.OPERATION_NO_ACTIVE_CYCLE,
-                                                "Operação sem ciclo: o talhão não tem safra ativa. fieldId=" + request.fieldId(),
-                                                null));
         }
 }

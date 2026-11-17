@@ -22,6 +22,7 @@ public class FinalizeOperationService {
     private final OperationUpdatePort updatePort;
     private final ApplicationEventPublisher events;
     private final OperationAccessGuard guard;
+    private final PlantingProofRecorder proofRecorder;
 
     /**
      * Finaliza a operação. A regra (relato nulo é o cliente antigo, retentativa idêntica, relato diferente) é da
@@ -46,6 +47,7 @@ public class FinalizeOperationService {
                 if (completionNotes == null) {
                     log.info("Finalização sem relato (cliente antigo): id={}", id);
                 }
+                proofRecorder.stamp(operation, userId);
                 Operation saved = updatePort.update(operation);
                 // Só no COMPLETED: a retentativa (UNCHANGED) não pode baixar o estoque de novo.
                 // Síncrono e na mesma transação: quem escuta (estoque) pode recusar e a finalização volta atrás.

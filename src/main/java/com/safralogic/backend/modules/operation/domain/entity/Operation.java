@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.domain.entity;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,6 +12,7 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.operation.domain.exception.OperationStateException;
+import com.safralogic.backend.modules.operation.domain.model.ZarcPlantingProof;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -69,6 +71,12 @@ public class Operation {
 
     /** O que foi feito, escrito ao finalizar; fica no histórico mesmo depois de reabrir. Nulo na operação ainda não finalizada. */
     private String completionNotes;
+
+    /**
+     * O retrato do ZARC no plantio (só operação do tipo PLANTING): o veredito da data na janela do talhão. Nulo nos
+     * outros tipos, no plantio antigo e quando o ZARC falhou na hora de gravar. A última avaliação vale.
+     */
+    private ZarcPlantingProof zarcProof;
 
     @Builder.Default
     private boolean active = true;
@@ -237,6 +245,11 @@ public class Operation {
             throw new OperationStateException(
                     OperationErrorCode.OPERATION_ALREADY_COMPLETED, message, this.id);
         }
+    }
+
+    /** Guarda a última avaliação do ZARC; nulo apaga o retrato (outro tipo de operação, ou o ZARC indisponível). */
+    public void recordZarcProof(ZarcPlantingProof proof) {
+        this.zarcProof = proof;
     }
 
     /** O instante vem de quem chama (a aplicação, com o relógio injetado): a regra não lê o relógio. */

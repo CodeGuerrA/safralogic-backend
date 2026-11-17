@@ -24,6 +24,7 @@ public class RescheduleOperationService {
     private final FindOperationService findOperationService;
     private final OperationUpdatePort updatePort;
     private final OperationAccessGuard guard;
+    private final PlantingProofRecorder proofRecorder;
 
     @Transactional
     public Operation execute(String userId, Long operationId, LocalDate newDate, LocalTime newTime) {
@@ -48,6 +49,7 @@ public class RescheduleOperationService {
          * silenciosamente perdido no reagendamento.
          */
         operation.reschedule(newDate, newTime);
+        proofRecorder.stamp(operation, userId);
 
         // 3. Salva no banco
         return updatePort.update(operation);

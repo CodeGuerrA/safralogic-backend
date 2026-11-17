@@ -58,6 +58,8 @@ class OperationLockOwnershipTest {
     @Autowired private TestEntityManager em;
     @Autowired private PlatformTransactionManager tm;
     @MockBean private FieldFindPort fieldFindPort;
+    // O retrato do ZARC não é o assunto destes testes de bloqueio: o recorder é simulado.
+    @MockBean private com.safralogic.backend.modules.operation.application.service.PlantingProofRecorder proofRecorder;
 
     private Long anasOperation;
 

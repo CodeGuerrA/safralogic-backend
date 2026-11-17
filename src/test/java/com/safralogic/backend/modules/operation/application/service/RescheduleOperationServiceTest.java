@@ -38,12 +38,14 @@ class RescheduleOperationServiceTest {
     private OperationUpdatePort updatePort;
     @Mock
     private OperationAccessGuard guard;
+    @Mock
+    private PlantingProofRecorder proofRecorder;
 
     private RescheduleOperationService service;
 
     @BeforeEach
     void setUp() {
-        service = new RescheduleOperationService(new FindOperationService(findPort), updatePort, guard);
+        service = new RescheduleOperationService(new FindOperationService(findPort), updatePort, guard, proofRecorder);
     }
 
     @Test

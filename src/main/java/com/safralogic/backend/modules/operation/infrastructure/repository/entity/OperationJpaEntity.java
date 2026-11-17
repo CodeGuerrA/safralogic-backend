@@ -115,6 +115,10 @@ public class OperationJpaEntity implements ChangeTracked {
     @Column(name = "client_request_id")
     private UUID clientRequestId;
 
+    // Colunas anuláveis e sem DEFAULT (retrato do ZARC no plantio): com ddl-auto=update entram sem reescrever a tabela.
+    @Embedded
+    private OperationZarcProofEmbeddable zarcProof;
+
     @Builder.Default
     @Column(name = "active", nullable = false)
     private boolean active = true;
