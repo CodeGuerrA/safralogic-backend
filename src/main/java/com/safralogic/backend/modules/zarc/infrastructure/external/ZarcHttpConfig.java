@@ -28,13 +28,14 @@ class ZarcHttpConfig {
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
         return new ZarcHttpFetcher(client, urlPolicy, Duration.ofSeconds(properties.readTimeoutSeconds()),
-                Duration.ofSeconds(properties.downloadTimeoutSeconds()));
+                Duration.ofSeconds(properties.downloadTimeoutSeconds()), properties.catalogMaxBytes(),
+                properties.downloadMaxBytes());
     }
 
     @Bean
     MapaZarcSourceAdapter mapaZarcSourceAdapter(ZarcSourceProperties properties, ZarcHttpFetcher fetcher,
             ZarcUrlPolicy urlPolicy, ObjectMapper objectMapper) {
         return new MapaZarcSourceAdapter(fetcher, urlPolicy, objectMapper, properties.portalUrl(),
-                properties.datasetId());
+                properties.datasetId(), properties.maxLineChars());
     }
 }

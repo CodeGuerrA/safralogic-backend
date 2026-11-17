@@ -194,6 +194,35 @@ class MapaZarcCsvReaderTest {
     }
 
     @Test
+    @DisplayName("Linha acima do teto de tamanho conta como ilegível e a leitura segue na linha seguinte")
+    void rows_lineAboveTheCap_countsAsDiscardedAndKeepsReading() throws IOException {
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < 200; i++) {
+            lines.add(goodRow());
+        }
+        lines.add(1, "x".repeat(200_000));
+
+        Outcome outcome = readAll(1000, lines.toArray(String[]::new));
+
+        assertEquals(200, outcome.rows().size());
+        assertEquals(1, outcome.stats().discarded());
+    }
+
+    @Test
+    @DisplayName("Quebras de linha CRLF e CR sozinho seguem separando as linhas")
+    void rows_crlfAndLoneCr_separateLines() throws IOException {
+        String csv = HEADER + "\r\n" + goodRow() + "\r\n" + goodRow() + "\r" + goodRow() + "\n";
+        try (var reader = new MapaZarcSourceAdapter.CsvReader(
+                new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), "2026/2027")) {
+            List<MunicipalityWindow> rows = new ArrayList<>();
+            reader.rows().forEachRemaining(rows::add);
+
+            assertEquals(3, rows.size());
+            assertEquals(0, reader.stats().discarded());
+        }
+    }
+
+    @Test
     @DisplayName("Passou do limite de linhas descartadas: a leitura da safra é abortada")
     void rows_tooManyDiscarded_abortaASeason() {
         assertThrows(ZarcSourceFormatException.class,

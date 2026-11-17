@@ -47,7 +47,7 @@ class MapaZarcRealCatalogIT {
         jdbc = new JdbcTemplate(dataSource);
         ZarcTestSchema.recreate(jdbc);
         ZarcSourceProperties properties = new ZarcSourceProperties("https://dados.agricultura.gov.br",
-                "tabua-de-risco-zoneamento-agricola-de-risco-climatico", 20, 900, 1800);
+                "tabua-de-risco-zoneamento-agricola-de-risco-climatico", 20, 900, 1800, 10_485_760L, 1_073_741_824L, 65_536);
         ZarcHttpConfig config = new ZarcHttpConfig();
         ZarcUrlPolicy policy = config.zarcUrlPolicy(properties);
         source = config.mapaZarcSourceAdapter(properties, config.zarcHttpFetcher(properties, policy), policy,

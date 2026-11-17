@@ -59,6 +59,15 @@ class ZarcHttpFetcherTest {
             }
             exchange.close();
         });
+        server.createContext("/big", exchange -> {
+            // Content-Length mentindo (corpo maior que o anunciado não é possível), então anuncia o real: 5000 bytes
+            byte[] body = new byte[5000];
+            java.util.Arrays.fill(body, (byte) 'x');
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
         server.createContext("/to-ok", exchange -> {
             exchange.getResponseHeaders().add("Location", "/ok.csv");
             exchange.sendResponseHeaders(302, -1);
@@ -94,8 +103,13 @@ class ZarcHttpFetcherTest {
     }
 
     private ZarcHttpFetcher fetcher(Duration total) {
+        return fetcher(total, 1 << 20, 1 << 20);
+    }
+
+    private ZarcHttpFetcher fetcher(Duration total, long catalogMaxBytes, long downloadMaxBytes) {
         HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
-        return new ZarcHttpFetcher(client, new ZarcUrlPolicy(Set.of("127.0.0.1"), false), Duration.ofSeconds(5), total);
+        return new ZarcHttpFetcher(client, new ZarcUrlPolicy(Set.of("127.0.0.1"), false), Duration.ofSeconds(5), total,
+                catalogMaxBytes, downloadMaxBytes);
     }
 
     @Test
@@ -192,5 +206,42 @@ class ZarcHttpFetcherTest {
 
         assertTrue(result instanceof IllegalStateException);
         assertEquals(cause, result.getCause());
+    }
+
+    @Test
+    @DisplayName("Arquivo acima do teto: falha com erro claro e apaga o arquivo parcial")
+    void downloadTo_acimaDoTeto_falhaEApagaOFile() {
+        Path file = tempDir.resolve("big.csv");
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> fetcher(Duration.ofSeconds(10), 1 << 20, 1000).downloadTo(URI.create(base + "/big"), file));
+
+        assertTrue(error.getMessage().contains("limite de 1000 bytes"), error.getMessage());
+        assertFalse(Files.exists(file));
+    }
+
+    @Test
+    @DisplayName("Arquivo no teto exato passa")
+    void downloadTo_noTeto_baixa() throws IOException {
+        Path file = tempDir.resolve("big.csv");
+
+        fetcher(Duration.ofSeconds(10), 1 << 20, 5000).downloadTo(URI.create(base + "/big"), file);
+
+        assertEquals(5000, Files.size(file));
+    }
+
+    @Test
+    @DisplayName("Catálogo acima do teto: falha com erro claro em vez de encher a memória")
+    void getString_acimaDoTeto_falha() {
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> fetcher(Duration.ofSeconds(10), 1000, 1 << 20).getString(URI.create(base + "/big")));
+
+        assertTrue(error.getMessage().contains("limite de 1000 bytes"), error.getMessage());
+    }
+
+    @Test
+    @DisplayName("Catálogo dentro do teto é lido inteiro")
+    void getString_dentroDoTeto_devolveOCorpo() {
+        assertEquals(5000, fetcher(Duration.ofSeconds(10), 5000, 1 << 20).getString(URI.create(base + "/big")).length());
     }
 }

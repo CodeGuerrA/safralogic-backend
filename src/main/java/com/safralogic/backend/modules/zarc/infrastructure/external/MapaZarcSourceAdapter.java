@@ -74,15 +74,17 @@ public class MapaZarcSourceAdapter implements ZarcSourcePort {
     private final ZarcHttpFetcher fetcher;
     private final String portalUrl;
     private final String datasetId;
+    private final int maxLineChars;
 
     /** Montado pela {@link ZarcHttpConfig}: recebe o buscador pronto e só os dois valores do catálogo que usa. */
     MapaZarcSourceAdapter(ZarcHttpFetcher fetcher, ZarcUrlPolicy urlPolicy, ObjectMapper objectMapper,
-            String portalUrl, String datasetId) {
+            String portalUrl, String datasetId, int maxLineChars) {
         this.fetcher = fetcher;
         this.urlPolicy = urlPolicy;
         this.objectMapper = objectMapper;
         this.portalUrl = portalUrl;
         this.datasetId = datasetId;
+        this.maxLineChars = maxLineChars;
     }
 
     @Override
@@ -132,7 +134,7 @@ public class MapaZarcSourceAdapter implements ZarcSourcePort {
             InputStream input = Files.newInputStream(file);
             try {
                 return new CsvReader(input, release.safra(), DEFAULT_MAX_DISCARDED, () -> deleteQuietly(file),
-                        fingerprint);
+                        fingerprint, maxLineChars);
             } catch (IOException | RuntimeException e) {
                 closeQuietly(input);
                 throw e;
@@ -189,6 +191,9 @@ public class MapaZarcSourceAdapter implements ZarcSourcePort {
     static final int DEFAULT_MAX_DISCARDED = 1000;
     private static final int LOGGED_BAD_LINES = 5;
 
+    /** Teto padrão de uma linha do CSV (as reais têm algumas dezenas de caracteres). */
+    static final int DEFAULT_MAX_LINE_CHARS = 1 << 16;
+
     /** Leitor linha a linha do CSV; só devolve as linhas que o sistema usa. */
     static final class CsvReader implements SourceReader, Iterator<MunicipalityWindow> {
 
@@ -198,6 +203,7 @@ public class MapaZarcSourceAdapter implements ZarcSourcePort {
         private final int maxDiscarded;
         private final Runnable onClose;
         private final String fingerprint;
+        private final int maxLineChars;
         private final AtomicBoolean closed = new AtomicBoolean(false);
         private final Map<ZarcCrop, Long> accepted = new EnumMap<>(ZarcCrop.class);
         private long linesRead;
@@ -217,12 +223,19 @@ public class MapaZarcSourceAdapter implements ZarcSourcePort {
         /** @param onClose roda uma vez ao fechar (apaga o arquivo baixado); @param fingerprint SHA-256 do arquivo */
         CsvReader(InputStream input, String expectedSafra, int maxDiscarded, Runnable onClose, String fingerprint)
                 throws IOException {
+            this(input, expectedSafra, maxDiscarded, onClose, fingerprint, DEFAULT_MAX_LINE_CHARS);
+        }
+
+        /** @param maxLineChars teto de uma linha: a que passar disso chega cortada e conta como ilegível */
+        CsvReader(InputStream input, String expectedSafra, int maxDiscarded, Runnable onClose, String fingerprint,
+                int maxLineChars) throws IOException {
+            this.maxLineChars = maxLineChars;
             this.fingerprint = fingerprint;
             this.expectedSafra = expectedSafra;
             this.maxDiscarded = maxDiscarded;
             this.onClose = onClose;
             this.reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8), 1 << 16);
-            String header = reader.readLine();
+            String header = readBoundedLine();
             if (header == null) {
                 throw new ZarcSourceFormatException("A tábua do ZARC veio vazia");
             }
@@ -260,10 +273,36 @@ public class MapaZarcSourceAdapter implements ZarcSourcePort {
             return current;
         }
 
+        /**
+         * Como readLine, mas guarda no máximo maxLineChars + 1 caracteres da linha e descarta o resto até a quebra: uma
+         * "linha" sem fim não vira uma String gigante. A linha maior que o teto sai com maxLineChars + 1 caracteres,
+         * e o parse a recusa.
+         */
+        private String readBoundedLine() throws IOException {
+            StringBuilder line = new StringBuilder();
+            int ch = reader.read();
+            if (ch == -1) {
+                return null;
+            }
+            while (ch != -1 && ch != '\n' && ch != '\r') {
+                if (line.length() <= maxLineChars) {
+                    line.append((char) ch);
+                }
+                ch = reader.read();
+            }
+            if (ch == '\r') {
+                reader.mark(1);
+                if (reader.read() != '\n') {
+                    reader.reset();
+                }
+            }
+            return line.toString();
+        }
+
         private void advance() {
             try {
                 String line;
-                while ((line = reader.readLine()) != null) {
+                while ((line = readBoundedLine()) != null) {
                     if (line.isBlank()) {
                         continue;
                     }
@@ -314,6 +353,9 @@ public class MapaZarcSourceAdapter implements ZarcSourcePort {
         }
 
         private Optional<MunicipalityWindow> parse(String line) {
+            if (line.length() > maxLineChars) {
+                throw new IllegalArgumentException("linha maior que o limite de " + maxLineChars + " caracteres");
+            }
             String[] cells = line.split(";", -1);
             if (cells.length < columns.minimumWidth()) {
                 throw new IllegalArgumentException("linha com " + cells.length + " células");

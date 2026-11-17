@@ -6,11 +6,14 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.Flow;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -22,7 +25,9 @@ import java.util.concurrent.TimeoutException;
  * - prazo TOTAL: o timeout do HttpRequest só cobre a chegada do cabeçalho; no Java 21 uma conexão que para no meio do
  *   corpo ficaria presa para sempre (JDK-8208693, JDK-8370631). Aqui o futuro tem prazo e é cancelado ao estourar;
  * - redirecionamento seguido à mão, cada salto conferido na {@link ZarcUrlPolicy}, no máximo {@value #MAX_REDIRECTS};
- * - falha não deixa arquivo parcial no disco.
+ * - falha não deixa arquivo parcial no disco;
+ * - teto de bytes: o catálogo (que vem inteiro para a memória) e o arquivo da safra (disco) são cortados ao passar do
+ *   limite, com erro claro e sem arquivo parcial.
  *
  * User-Agent: NÃO se define um. Medido em 17/11/2026, o servidor do MAPA derruba a conexão (curl, saída 56) com
  * "curl/8.7.1" e sem User-Agent, e responde 200 com o padrão do HttpClient do Java ("Java-http-client/21.0.5").
@@ -38,12 +43,17 @@ final class ZarcHttpFetcher {
     private final ZarcUrlPolicy policy;
     private final Duration headerTimeout;
     private final Duration totalTimeout;
+    private final long catalogMaxBytes;
+    private final long downloadMaxBytes;
 
-    ZarcHttpFetcher(HttpClient client, ZarcUrlPolicy policy, Duration headerTimeout, Duration totalTimeout) {
+    ZarcHttpFetcher(HttpClient client, ZarcUrlPolicy policy, Duration headerTimeout, Duration totalTimeout,
+            long catalogMaxBytes, long downloadMaxBytes) {
         this.client = client;
         this.policy = policy;
         this.headerTimeout = headerTimeout;
         this.totalTimeout = totalTimeout;
+        this.catalogMaxBytes = catalogMaxBytes;
+        this.downloadMaxBytes = downloadMaxBytes;
     }
 
     String getString(URI uri) {
@@ -51,7 +61,7 @@ final class ZarcHttpFetcher {
         URI current = uri;
         for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
             HttpResponse<String> response = await(client.sendAsync(request(current),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)), deadline);
+                    limited(HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), catalogMaxBytes)), deadline);
             if (isRedirect(response.statusCode())) {
                 current = nextHop(current, response);
                 continue;
@@ -71,8 +81,8 @@ final class ZarcHttpFetcher {
             URI current = uri;
             for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
                 HttpResponse<Path> response = await(client.sendAsync(request(current),
-                        HttpResponse.BodyHandlers.ofFile(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
-                                StandardOpenOption.TRUNCATE_EXISTING)),
+                        limited(HttpResponse.BodyHandlers.ofFile(file, StandardOpenOption.CREATE,
+                                StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING), downloadMaxBytes)),
                         deadline);
                 if (isRedirect(response.statusCode())) {
                     current = nextHop(current, response);
@@ -87,6 +97,71 @@ final class ZarcHttpFetcher {
         } catch (RuntimeException e) {
             deleteQuietly(file);
             throw e;
+        }
+    }
+
+    private static <T> HttpResponse.BodyHandler<T> limited(HttpResponse.BodyHandler<T> delegate, long maxBytes) {
+        return info -> new LimitedSubscriber<>(delegate.apply(info), maxBytes);
+    }
+
+    /**
+     * Repassa o corpo ao destino contando os bytes; ao passar do teto cancela a leitura e falha o destino (o arquivo
+     * parcial é apagado por quem chamou). O servidor pode mentir no Content-Length, por isso a contagem é do que chega.
+     */
+    private static final class LimitedSubscriber<T> implements HttpResponse.BodySubscriber<T> {
+
+        private final HttpResponse.BodySubscriber<T> delegate;
+        private final long maxBytes;
+        private Flow.Subscription subscription;
+        private long received;
+        private boolean exceeded;
+
+        LimitedSubscriber(HttpResponse.BodySubscriber<T> delegate, long maxBytes) {
+            this.delegate = delegate;
+            this.maxBytes = maxBytes;
+        }
+
+        @Override
+        public java.util.concurrent.CompletionStage<T> getBody() {
+            return delegate.getBody();
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription subscription) {
+            this.subscription = subscription;
+            delegate.onSubscribe(subscription);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> item) {
+            if (exceeded) {
+                return;
+            }
+            for (ByteBuffer buffer : item) {
+                received += buffer.remaining();
+            }
+            if (received > maxBytes) {
+                exceeded = true;
+                subscription.cancel();
+                delegate.onError(new IllegalStateException(
+                        "A fonte do ZARC passou do limite de " + maxBytes + " bytes; a carga foi abortada"));
+                return;
+            }
+            delegate.onNext(item);
+        }
+
+        @Override
+        public void onError(Throwable throwable) {
+            if (!exceeded) {
+                delegate.onError(throwable);
+            }
+        }
+
+        @Override
+        public void onComplete() {
+            if (!exceeded) {
+                delegate.onComplete();
+            }
         }
     }
 
