@@ -6,7 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.modules.operation.domain.dto.request.UpdateOperationDomainRequest;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.port.OperationUpdatePort;
@@ -24,7 +24,7 @@ public class UpdateOperationService {
 
     private final FindOperationService findOperationService;
     private final OperationUpdatePort updatePort;
-    private final FieldFindPort fieldFindPort;
+    private final FieldByIdReader fieldReader;
     private final OperationAccessGuard guard;
     private final PlantingProofRecorder proofRecorder;
 
@@ -43,7 +43,7 @@ public class UpdateOperationService {
         guard.requireWritableCycle(existing.getCycleId(), request.userId());
 
         // Validação de Área: a edição não troca o talhão; o limite é o do talhão da própria operação
-        Field field = fieldFindPort.findById(existing.getFieldId())
+        Field field = fieldReader.findById(existing.getFieldId())
                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                         "Talhão não encontrado", existing.getFieldId()));
 

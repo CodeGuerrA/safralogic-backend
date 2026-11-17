@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.shared.sync.ClientRequestResult;
 import com.safralogic.backend.shared.sync.IdempotentCreation;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
@@ -26,7 +26,7 @@ public class CreateOperationService {
 
         private final OperationSaver savePort;
         private final OperationByClientRequestReader findPort;
-        private final FieldFindPort fieldFindPort;
+        private final FieldByIdReader fieldReader;
         private final OperationCycleSelector cycleSelector;
         private final PlantingProofRecorder proofRecorder;
 
@@ -41,7 +41,7 @@ public class CreateOperationService {
                 log.info("context=execute, action=createOperation, fieldId={}, type={}, userId={}", request.fieldId(),
                                 request.type(), request.userId());
 
-                Field field = fieldFindPort.findById(request.fieldId())
+                Field field = fieldReader.findById(request.fieldId())
                                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                                                 "Talhão não encontrado", request.fieldId()));
 

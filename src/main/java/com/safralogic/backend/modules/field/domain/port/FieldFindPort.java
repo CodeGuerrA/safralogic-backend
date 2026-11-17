@@ -9,9 +9,7 @@ import com.safralogic.backend.modules.field.domain.entity.Field;
 /**
  * Port de Saída: Buscar um Field (Talhão) por ID.
  */
-public interface FieldFindPort {
-    Optional<Field> findById(Long id);
-
+public interface FieldFindPort extends FieldByIdReader {
     /** Reenvio do app: o talhão que ESTE usuário criou com este clientRequestId (nunca só pelo UUID). */
     Optional<Field> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId);
 
