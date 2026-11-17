@@ -3,6 +3,9 @@ package com.safralogic.backend.modules.operation.infrastructure.adapter;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 import org.springframework.dao.DataAccessException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
@@ -44,6 +47,7 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
     private final OperationRepository repository;
     private final OperationPersistenceMapper mapper;
     private final IfMatchPrecondition ifMatch;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional
@@ -74,7 +78,12 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
     /** PUT/PATCH com If-Match: trava a linha e confere a versão na mesma transação da gravação. */
     private void verifyIfMatch(Operation operation) {
         if (operation.getId() != null) {
-            ifMatch.verify(repository.lockById(operation.getId()));
+            // Refresh com trava: com o OSIV a instância já guardada voltaria com o updatedAt velho e o If-Match
+            // compararia a versão errada (ver OperationQueryAdapter#reloadLocked).
+            ifMatch.verify(repository.lockById(operation.getId()).map(locked -> {
+                entityManager.refresh(locked, LockModeType.PESSIMISTIC_WRITE);
+                return locked;
+            }));
         }
     }
 
