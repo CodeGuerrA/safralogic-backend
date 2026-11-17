@@ -22,6 +22,7 @@ import com.safralogic.backend.modules.zarc.domain.model.CultivarCycle;
 import com.safralogic.backend.modules.zarc.domain.model.FieldPlantingWindow;
 import com.safralogic.backend.modules.zarc.domain.model.FieldPlantingWindow.CropWindows;
 import com.safralogic.backend.modules.zarc.domain.model.FieldPlantingWindow.CycleWindow;
+import com.safralogic.backend.modules.zarc.domain.model.FieldPlantingWindow.ReportSource;
 import com.safralogic.backend.modules.zarc.domain.model.FieldPlantingWindow.SoilSource;
 import com.safralogic.backend.modules.zarc.domain.model.PlantingManagement;
 import com.safralogic.backend.modules.zarc.domain.model.PlantingWindow;
@@ -108,7 +109,8 @@ public class GetFieldPlantingWindowService {
         Set<SoilGroup> labGroups = texture.<Set<SoilGroup>>map(SoilGroupClassifier::classify).orElse(Set.of());
         List<CropWindows> labWindows = buildCropWindows(crops, ofManagement, labGroups, level);
         if (!labWindows.isEmpty()) {
-            return available(outcome, SoilSource.LAB_REPORT, labWindows);
+            return available(outcome, SoilSource.LAB_REPORT, labWindows, texture.map(SoilTexture::availableWaterSource),
+                    texture.map(SoilTexture::claySource));
         }
         // Solo arenoso demais não tem janela e escolher outro grupo não é o caminho: o salvo não passa por cima disso.
         if (texture.filter(SoilGroupClassifier::isNotZonable).isEmpty()) {
@@ -128,8 +130,15 @@ public class GetFieldPlantingWindowService {
     }
 
     private static FieldPlantingWindow available(Outcome outcome, SoilSource source, List<CropWindows> cropWindows) {
+        return available(outcome, source, cropWindows, Optional.empty(), Optional.empty());
+    }
+
+    /** O laudo de cada dado do solo só acompanha o grupo que veio do laudo; solo informado ou salvo não tem. */
+    private static FieldPlantingWindow available(Outcome outcome, SoilSource source, List<CropWindows> cropWindows,
+            Optional<ReportSource> availableWaterSource, Optional<ReportSource> claySource) {
         return new FieldPlantingWindow(PlantingWindowStatus.AVAILABLE, outcome.cropText(), outcome.municipality(),
-                source, cropWindows, outcome.soilOptions(), outcome.management(), outcome.managementOptions(), null);
+                source, cropWindows, outcome.soilOptions(), outcome.management(), outcome.managementOptions(), null,
+                availableWaterSource.orElse(null), claySource.orElse(null));
     }
 
     /** O que já se sabe da resposta quando a tábua foi lida: serve para montar qualquer estado sem janela. */

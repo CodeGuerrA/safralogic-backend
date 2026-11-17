@@ -128,6 +128,39 @@ class ZarcControllerTest {
     }
 
     @Test
+    @DisplayName("Grupo do laudo: o JSON traz de qual laudo veio a água disponível e a argila, com id, arquivo e dia")
+    void getPlantingWindow_grupoDoLaudo_devolveAsFontesDeCadaDado() throws Exception {
+        FieldPlantingWindow base = available();
+        FieldPlantingWindow withSources = new FieldPlantingWindow(base.status(), base.cropText(), base.municipality(),
+                base.soilSource(), base.crops(), base.soilOptions(), base.management(), base.managementOptions(), null,
+                new FieldPlantingWindow.ReportSource(41L, "granulometria-2023.pdf", LocalDate.of(2023, 3, 1)),
+                new FieldPlantingWindow.ReportSource(57L, "quimica-2026.pdf", null));
+        when(plantingReader.view(7L, "user-a", null, null, null)).thenReturn(view(withSources));
+
+        mockMvc.perform(get("/api/v1/fields/7/planting-window").with(jwt().jwt(b -> b.subject("user-a"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableWaterSource.soilAnalysisId").value(41))
+                .andExpect(jsonPath("$.availableWaterSource.fileName").value("granulometria-2023.pdf"))
+                .andExpect(jsonPath("$.availableWaterSource.reportDate").value("2023-03-01"))
+                .andExpect(jsonPath("$.claySource.soilAnalysisId").value(57))
+                .andExpect(jsonPath("$.claySource.fileName").value("quimica-2026.pdf"))
+                .andExpect(jsonPath("$.claySource.reportDate").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("Sem laudo de origem (solo informado, salvo ou sem laudo), as fontes saem nulas e os campos antigos não mudam")
+    void getPlantingWindow_semLaudoDeOrigem_fontesNulas() throws Exception {
+        when(plantingReader.view(7L, "user-a", null, null, null)).thenReturn(view(available()));
+
+        mockMvc.perform(get("/api/v1/fields/7/planting-window").with(jwt().jwt(b -> b.subject("user-a"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.soilSource").value("LAB_REPORT"))
+                .andExpect(jsonPath("$.availableWaterSource").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.claySource").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.soilDataGap").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
     @DisplayName("Laudo só com argila: o JSON diz SOIL_DATA_MISSING com o motivo MISSING_FRACTIONS")
     void getPlantingWindow_laudoSemFractions_devolveSoilDataGap() throws Exception {
         FieldPlantingWindow missing = FieldPlantingWindow.without(PlantingWindowStatus.SOIL_DATA_MISSING, "Soja",

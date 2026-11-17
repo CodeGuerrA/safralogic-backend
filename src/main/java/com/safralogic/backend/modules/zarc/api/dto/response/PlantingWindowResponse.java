@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.zarc.api.dto.response;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -27,7 +28,16 @@ public record PlantingWindowResponse(
         @Schema(description = "Verdadeiro quando ninguém pediu o NM e o sistema aplicou o menor existente (NM1, o padrão do programa)") boolean managementLevelAssumed,
         @Schema(description = "Perfil ZARC do talhão (manejo e NM salvos); saved falso quando ainda não foi salvo", nullable = true) ZarcProfileResponse profile,
         @Schema(description = "Plano de plantio da safra em andamento, com o veredito do ZARC; ausente sem safra ativa ou sem plano", nullable = true) PlantingPlanResponse plan,
-        @Schema(description = "Em SOIL_DATA_MISSING, o que falta do laudo: NO_LAB_TEXTURE (nenhum laudo do talhão traz a argila) ou MISSING_FRACTIONS (o laudo traz a argila, mas não o silte e a areia); nulo nos demais casos", nullable = true) String soilDataGap) {
+        @Schema(description = "Em SOIL_DATA_MISSING, o que falta do laudo: NO_LAB_TEXTURE (nenhum laudo do talhão traz a argila) ou MISSING_FRACTIONS (o laudo traz a argila, mas não o silte e a areia); nulo nos demais casos", nullable = true) String soilDataGap,
+        @Schema(description = "Laudo de onde veio a água disponível (areia, silte e argila de 0 a 40 cm), usada na classe AD; só quando o grupo é do laudo (soilSource LAB_REPORT) e o laudo é identificado. Pode ser outro laudo que o da argila: a granulometria é feita uma vez e a análise de rotina traz só a argila", nullable = true) SoilSource availableWaterSource,
+        @Schema(description = "Laudo de onde veio a argila de 0 a 50 cm, usada nos tipos 1 a 3 (o laudo mais recente com argila); só quando o grupo é do laudo (soilSource LAB_REPORT)", nullable = true) SoilSource claySource) {
+
+    @Schema(description = "O laudo de solo de onde veio um dado da janela")
+    public record SoilSource(
+            @Schema(description = "Id do laudo, o mesmo de /soil-analyses/{id}") long soilAnalysisId,
+            @Schema(description = "Nome do arquivo enviado", nullable = true) String fileName,
+            @Schema(description = "Dia impresso pelo laboratório no laudo (AAAA-MM-DD); nulo quando o PDF não traz a data", type = "string", format = "date", nullable = true) LocalDate reportDate) {
+    }
 
     public record MunicipalityResponse(long ibgeCode, String name, String uf) {
     }
@@ -62,7 +72,8 @@ public record PlantingWindowResponse(
                 .orElse(null);
         return new PlantingWindowResponse(base.status(), base.cropText(), base.municipality(), base.soilSource(),
                 base.crops(), base.soilOptions(), base.management(), base.managementOptions(), base.managementLevels(),
-                base.managementLevel(), base.managementLevelAssumed(), profile, plan, base.soilDataGap());
+                base.managementLevel(), base.managementLevelAssumed(), profile, plan, base.soilDataGap(),
+                base.availableWaterSource(), base.claySource());
     }
 
     public static PlantingWindowResponse from(FieldPlantingWindow window) {
@@ -80,7 +91,13 @@ public record PlantingWindowResponse(
                 window.crops().stream().map(FieldPlantingWindow.CropWindows::managementLevel).filter(Objects::nonNull)
                         .findFirst().orElse(null),
                 window.crops().stream().anyMatch(FieldPlantingWindow.CropWindows::managementLevelAssumed), null, null,
-                window.soilDataGap() == null ? null : window.soilDataGap().name());
+                window.soilDataGap() == null ? null : window.soilDataGap().name(),
+                toSource(window.availableWaterSource()), toSource(window.claySource()));
+    }
+
+    private static SoilSource toSource(FieldPlantingWindow.ReportSource source) {
+        return source == null ? null
+                : new SoilSource(source.soilAnalysisId(), source.fileName(), source.reportDate());
     }
 
     private static CropWindowResponse toCropWindow(FieldPlantingWindow.CropWindows crop) {

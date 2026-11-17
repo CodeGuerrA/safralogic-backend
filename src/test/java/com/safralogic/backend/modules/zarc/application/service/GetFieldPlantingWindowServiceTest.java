@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.zarc.application.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -8,6 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -193,6 +195,47 @@ class GetFieldPlantingWindowServiceTest {
         assertEquals("2026/2027", result.crops().get(0).safra());
         assertEquals(List.of(20, 21), result.crops().get(0).cycles().stream().map(c -> c.cycleCode()).toList());
         assertEquals("Grupo I", result.crops().get(0).cycles().get(0).cycleLabel());
+    }
+
+    @Test
+    @DisplayName("Grupo do laudo: a janela diz de qual laudo veio a água disponível e de qual a argila dos tipos")
+    void execute_comLabReport_trazOLaudoDeCadaDado() {
+        givenReadyTable("Soja");
+        givenMunicipality();
+        when(queryPort.findLatestWindows(3170206L, List.of(ZarcCrop.SOYBEAN))).thenReturn(
+                List.of(window(ZarcCrop.SOYBEAN, SoilGroup.AD5, 20, 21)));
+        FieldPlantingWindow.ReportSource granulometry = new FieldPlantingWindow.ReportSource(1L,
+                "granulometria-2023.pdf", LocalDate.of(2023, 3, 1));
+        FieldPlantingWindow.ReportSource chemistry = new FieldPlantingWindow.ReportSource(2L, "quimica-2026.pdf", null);
+        when(soilTextureResolver.resolve(7L, "user-a")).thenReturn(Optional.of(new SoilTexture(
+                new BigDecimal("36"), new BigDecimal("38"), new BigDecimal("26"), new BigDecimal("30"), granulometry,
+                chemistry)));
+
+        FieldPlantingWindow result = run(7L, "user-a", null);
+
+        assertEquals(SoilSource.LAB_REPORT, result.soilSource());
+        assertEquals(granulometry, result.availableWaterSource());
+        assertEquals(chemistry, result.claySource());
+    }
+
+    @Test
+    @DisplayName("Solo informado ou salvo pelo técnico não tem laudo de origem")
+    void execute_soloInformadoOuSalvo_semOrigemDeLaudo() {
+        givenSoyWithAdRows();
+        givenSavedSoil(SoilGroup.AD2);
+        FieldPlantingWindow.ReportSource source = new FieldPlantingWindow.ReportSource(2L, "quimica.pdf", null);
+        when(soilTextureResolver.resolve(7L, "user-a")).thenReturn(Optional.of(new SoilTexture(
+                new BigDecimal("52"), null, null, new BigDecimal("52"), null, source)));
+
+        FieldPlantingWindow saved = run(7L, "user-a", null);
+        FieldPlantingWindow informed = run(7L, "user-a", SoilGroup.AD3);
+
+        assertEquals(SoilSource.SAVED, saved.soilSource());
+        assertNull(saved.availableWaterSource());
+        assertNull(saved.claySource());
+        assertEquals(SoilSource.INFORMED, informed.soilSource());
+        assertNull(informed.availableWaterSource());
+        assertNull(informed.claySource());
     }
 
     @Test
