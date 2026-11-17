@@ -7,7 +7,7 @@ import com.safralogic.backend.modules.cycle.application.exception.CycleNotFoundE
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 public class CycleAccessGuard {
 
     private final FindCycleByIdService findCycleByIdService;
-    private final FieldModuleFacade fieldModuleFacade;
+    private final OwnedFieldFinder fieldFinder;
 
     public Cycle requireOwned(Long cycleId, String userId) {
         return requireOwnedWithField(cycleId, userId).cycle();
@@ -61,6 +61,6 @@ public class CycleAccessGuard {
     }
 
     public Field requireOwnedField(Long fieldId, String userId) {
-        return fieldModuleFacade.findFieldById(fieldId, userId);
+        return fieldFinder.findFieldById(fieldId, userId);
     }
 }

@@ -33,7 +33,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.CropDefaults
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -62,7 +62,7 @@ public class GenerateSoilDiagnosisService {
     private static final BigDecimal MANUAL_PRNT = new BigDecimal("100");
 
     private final SoilAnalysisModuleFacade soilAnalysisFacade;
-    private final FieldModuleFacade fieldFacade;
+    private final OwnedFieldFinder fieldFinder;
     private final FarmModuleFacade farmFacade;
     private final SaveSoilCalculationService saveService;
     private final SoilCalculationDeletePort deletePort;
@@ -151,7 +151,7 @@ public class GenerateSoilDiagnosisService {
     }
 
     private FieldContext fieldContext(Long fieldId, String userId) {
-        Field field = fieldFacade.findFieldById(fieldId, userId);
+        Field field = fieldFinder.findFieldById(fieldId, userId);
         Farm farm = farmFacade.findFarmById(field.getFarmId(), userId);
         SoilRegion region = SoilRegion.ofUf(farm.getState());
         return new FieldContext(fieldId, field.getArea(), field.getCurrentCrop(), region,

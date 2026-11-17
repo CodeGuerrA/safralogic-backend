@@ -21,12 +21,12 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.OwnedCycleFinder;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
+import com.safralogic.backend.modules.operation.application.facade.OperationsByCycleLister;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
+import com.safralogic.backend.modules.visit.application.facade.VisitsByCycleLister;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 
 /**
@@ -39,13 +39,13 @@ class ReportToolsTest {
     @Mock
     private FarmModuleFacade farmFacade;
     @Mock
-    private FieldModuleFacade fieldFacade;
+    private OwnedFieldFinder fieldFinder;
     @Mock
-    private CycleModuleFacade cycleFacade;
+    private OwnedCycleFinder cycleFinder;
     @Mock
-    private OperationModuleFacade operationFacade;
+    private OperationsByCycleLister operationsByCycle;
     @Mock
-    private VisitModuleFacade visitFacade;
+    private VisitsByCycleLister visitsByCycle;
 
     @InjectMocks
     private ReportTools tools;
@@ -57,25 +57,25 @@ class ReportToolsTest {
     @Test
     void getOperationLogs_checksCycleOwnershipBeforeListing() {
         Operation operation = new Operation();
-        when(operationFacade.listByCycle(10L, PageRequest.of(0, 50), "kc-dono"))
+        when(operationsByCycle.listByCycle(10L, PageRequest.of(0, 50), "kc-dono"))
                 .thenReturn(new PageImpl<>(List.of(operation)));
 
         List<Operation> result = tools.getOperationLogs(10L, contextOf("kc-dono"));
 
         assertThat(result).containsExactly(operation);
-        InOrder order = inOrder(cycleFacade, operationFacade);
-        order.verify(cycleFacade).findById(10L, "kc-dono");
-        order.verify(operationFacade).listByCycle(10L, PageRequest.of(0, 50), "kc-dono");
+        InOrder order = inOrder(cycleFinder, operationsByCycle);
+        order.verify(cycleFinder).findById(10L, "kc-dono");
+        order.verify(operationsByCycle).listByCycle(10L, PageRequest.of(0, 50), "kc-dono");
     }
 
     @Test
     void getOperationLogs_ofSomeoneElsesCycle_doesNotReadTheOperations() {
-        when(cycleFacade.findById(10L, "kc-dono")).thenThrow(new IllegalArgumentException("Ciclo não encontrado"));
+        when(cycleFinder.findById(10L, "kc-dono")).thenThrow(new IllegalArgumentException("Ciclo não encontrado"));
 
         assertThatThrownBy(() -> tools.getOperationLogs(10L, contextOf("kc-dono")))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        verifyNoInteractions(operationFacade);
+        verifyNoInteractions(operationsByCycle);
     }
 
     @Test
@@ -85,19 +85,19 @@ class ReportToolsTest {
         assertThatThrownBy(() -> tools.getOperationLogs(10L, withoutUser))
                 .isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(cycleFacade, operationFacade);
+        verifyNoInteractions(cycleFinder, operationsByCycle);
     }
 
     @Test
     void getVisitLogs_usesTheUserFromTheContext() {
         Visit visit = new Visit();
-        when(visitFacade.listByCycle(10L, PageRequest.of(0, 50), "kc-dono"))
+        when(visitsByCycle.listByCycle(10L, PageRequest.of(0, 50), "kc-dono"))
                 .thenReturn(new PageImpl<>(List.of(visit)));
 
         List<Visit> result = tools.getVisitLogs(10L, contextOf("kc-dono"));
 
         assertThat(result).containsExactly(visit);
-        verify(visitFacade).listByCycle(10L, PageRequest.of(0, 50), "kc-dono");
+        verify(visitsByCycle).listByCycle(10L, PageRequest.of(0, 50), "kc-dono");
     }
 
     @Test
@@ -105,6 +105,6 @@ class ReportToolsTest {
         assertThatThrownBy(() -> tools.getVisitLogs(10L, new ToolContext(Map.of("requestId", "req-1"))))
                 .isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(visitFacade);
+        verifyNoInteractions(visitsByCycle);
     }
 }

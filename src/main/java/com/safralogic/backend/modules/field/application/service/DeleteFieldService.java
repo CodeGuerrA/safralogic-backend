@@ -11,7 +11,7 @@ import com.safralogic.backend.modules.field.application.exception.FieldBusinessE
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
 
 import lombok.RequiredArgsConstructor;
@@ -25,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class DeleteFieldService {
 
-    private final FieldFindPort findPort;
+    private final FieldByIdReader fieldReader;
     private final FieldSavePort savePort;
     private final FarmFindPort farmFindPort;
     private final ActiveCycleOnFieldExistsPort cycleFindPort;
@@ -36,7 +36,7 @@ public class DeleteFieldService {
     public void execute(Long id, String userId) {
         log.info("Iniciando soft delete de talhao: id={}, userId={}", id, userId);
 
-        Field field = findPort.findById(id)
+        Field field = fieldReader.findById(id)
                 .orElseThrow(
                         () -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", id));
 

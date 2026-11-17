@@ -23,7 +23,7 @@ import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 
 /**
  * SEC-02: o ciclo não guarda dono — é de quem é dono do talhão dele, pela mesma
@@ -33,7 +33,7 @@ import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade
 class CycleAccessGuardTest {
 
     @Mock private FindCycleByIdService findCycleByIdService;
-    @Mock private FieldModuleFacade fieldModuleFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
 
     @InjectMocks private CycleAccessGuard guard;
 
@@ -43,13 +43,13 @@ class CycleAccessGuardTest {
         when(findCycleByIdService.execute(5L)).thenReturn(cycle);
 
         assertThat(guard.requireOwned(5L, "dono")).isSameAs(cycle);
-        verify(fieldModuleFacade).findFieldById(7L, "dono");
+        verify(fieldFinder).findFieldById(7L, "dono");
     }
 
     @Test
     void cycleOfAnotherUsersField_isNotFound() {
         when(findCycleByIdService.execute(5L)).thenReturn(Cycle.builder().id(5L).fieldId(7L).build());
-        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(
+        when(fieldFinder.findFieldById(7L, "outro")).thenThrow(
                 new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
         assertThatThrownBy(() -> guard.requireOwned(5L, "outro")).isInstanceOf(CycleNotFoundException.class);
@@ -63,7 +63,7 @@ class CycleAccessGuardTest {
     @Test
     void cycleOfAnotherUser_andUnknownCycle_areIndistinguishable() {
         when(findCycleByIdService.execute(5L)).thenReturn(Cycle.builder().id(5L).fieldId(7L).build());
-        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(
+        when(fieldFinder.findFieldById(7L, "outro")).thenThrow(
                 new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
         when(findCycleByIdService.execute(5L + 1)).thenThrow(new CycleNotFoundException(
                 CycleErrorCode.CYCLE_NOT_FOUND, "Ciclo não encontrado: id=6", 6L));
@@ -81,7 +81,7 @@ class CycleAccessGuardTest {
 
     @Test
     void fieldOfAnotherUser_stillAnswersFieldNotFound_whenTheCallerAsksForTheField() {
-        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(
+        when(fieldFinder.findFieldById(7L, "outro")).thenThrow(
                 new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
         assertThatThrownBy(() -> guard.requireOwnedField(7L, "outro")).isInstanceOf(FieldNotFoundException.class);
@@ -93,7 +93,7 @@ class CycleAccessGuardTest {
                 new CycleNotFoundException(CycleErrorCode.CYCLE_NOT_FOUND, "Ciclo não encontrado", 99L));
 
         assertThatThrownBy(() -> guard.requireOwned(99L, "dono")).isInstanceOf(CycleNotFoundException.class);
-        verify(fieldModuleFacade, never()).findFieldById(anyLong(), anyString());
+        verify(fieldFinder, never()).findFieldById(anyLong(), anyString());
     }
 
     /**
@@ -122,7 +122,7 @@ class CycleAccessGuardTest {
     void ownedWritable_checksTheOwnerBeforeTheStatus_soAnotherUsersCompletedCycleIs404() {
         when(findCycleByIdService.execute(5L))
                 .thenReturn(Cycle.builder().id(5L).fieldId(7L).status(CycleStatus.COMPLETED).build());
-        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(
+        when(fieldFinder.findFieldById(7L, "outro")).thenThrow(
                 new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
         assertThatThrownBy(() -> guard.requireOwnedWritable(5L, "outro"))

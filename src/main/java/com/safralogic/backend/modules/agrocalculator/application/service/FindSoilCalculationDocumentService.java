@@ -10,7 +10,7 @@ import com.safralogic.backend.modules.agrocalculator.application.exception.SoilC
 import com.safralogic.backend.modules.agrocalculator.domain.entity.SoilCalculation;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationFindPort;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationListPort;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FindSoilCalculationDocumentService {
 
-    private final FieldModuleFacade fieldModuleFacade;
+    private final OwnedFieldFinder fieldFinder;
     private final SoilCalculationFindPort findPort;
     private final SoilCalculationListPort listPort;
     private final SoilCalculationDocumentAssembler assembler;
@@ -30,12 +30,12 @@ public class FindSoilCalculationDocumentService {
     public SoilCalculationDocument findDocument(Long id, String userId) {
         SoilCalculation calculation = findPort.findById(id)
                 .orElseThrow(() -> new SoilCalculationNotFoundException(id));
-        fieldModuleFacade.findFieldById(calculation.getFieldId(), userId);
+        fieldFinder.findFieldById(calculation.getFieldId(), userId);
         return assembler.assemble(calculation);
     }
 
     public List<SoilCalculationDocument> listDocuments(Long fieldId, String userId) {
-        fieldModuleFacade.findFieldById(fieldId, userId);
+        fieldFinder.findFieldById(fieldId, userId);
         return listPort.listAllByField(fieldId).stream().map(assembler::assemble).toList();
     }
 }

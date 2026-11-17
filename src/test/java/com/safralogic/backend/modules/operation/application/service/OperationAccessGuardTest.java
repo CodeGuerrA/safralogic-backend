@@ -12,16 +12,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.CycleAccessChecker;
 import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 
 /** Safra encerrada é só leitura: a regra é a do módulo de safras; aqui só se prova que a operação a consulta. */
 @ExtendWith(MockitoExtension.class)
 class OperationAccessGuardTest {
 
-    @Mock private FieldModuleFacade fieldModuleFacade;
-    @Mock private CycleModuleFacade cycleModuleFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
+    @Mock private CycleAccessChecker cycleChecker;
 
     @InjectMocks private OperationAccessGuard guard;
 
@@ -29,12 +29,12 @@ class OperationAccessGuardTest {
     void writableCycle_asksTheCycleModule_withTheUser() {
         guard.requireWritableCycle(3L, "dono");
 
-        verify(cycleModuleFacade).requireWritable(3L, "dono");
+        verify(cycleChecker).requireWritable(3L, "dono");
     }
 
     @Test
     void writableCycle_ofACompletedCycle_passesTheRefusalOn() {
-        doThrow(ReadOnlyCycleFixture.refusal()).when(cycleModuleFacade).requireWritable(3L, "dono");
+        doThrow(ReadOnlyCycleFixture.refusal()).when(cycleChecker).requireWritable(3L, "dono");
 
         assertThatThrownBy(() -> guard.requireWritableCycle(3L, "dono"))
                 .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
@@ -45,6 +45,6 @@ class OperationAccessGuardTest {
     void writableCycle_ofAnOperationWithoutCycle_isNotChecked() {
         guard.requireWritableCycle(null, "dono");
 
-        verifyNoInteractions(cycleModuleFacade);
+        verifyNoInteractions(cycleChecker);
     }
 }

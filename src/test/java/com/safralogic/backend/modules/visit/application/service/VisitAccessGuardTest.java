@@ -18,10 +18,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.CycleAccessChecker;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitPhotoLookupPort;
@@ -35,14 +35,14 @@ class VisitAccessGuardTest {
 
     @Mock private FindVisitService findVisitService;
     @Mock private VisitPhotoLookupPort photoLookupPort;
-    @Mock private FieldModuleFacade fieldModuleFacade;
-    @Mock private CycleModuleFacade cycleModuleFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
+    @Mock private CycleAccessChecker cycleChecker;
 
     private VisitAccessGuard guard;
 
     @BeforeEach
     void setUp() {
-        guard = new VisitAccessGuard(findVisitService, photoLookupPort, fieldModuleFacade, cycleModuleFacade);
+        guard = new VisitAccessGuard(findVisitService, photoLookupPort, fieldFinder, cycleChecker);
     }
 
     private static FarmNotFoundException notTheOwner() {
@@ -64,7 +64,7 @@ class VisitAccessGuardTest {
     @Test
     void requireOwned_visitOfAnotherUsersField_throwsNotFound() {
         when(findVisitService.execute(1L)).thenReturn(visitWithPhotos(7L));
-        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
+        when(fieldFinder.findFieldById(7L, "outro")).thenThrow(notTheOwner());
 
         assertThatThrownBy(() -> guard.requireOwned(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
     }
@@ -76,7 +76,7 @@ class VisitAccessGuardTest {
                 .thenReturn(List.of(visitWithPhotos(7L, "fotos/21-03-2026-a1.jpg")));
 
         assertThatCode(() -> guard.requireOwnedPhoto("fotos/21-03-2026-a1.jpg", "dono")).doesNotThrowAnyException();
-        verifyNoInteractions(fieldModuleFacade);
+        verifyNoInteractions(fieldFinder);
     }
 
     /* A busca por texto pode trazer candidata parecida: só a chave exata conta. */
@@ -102,12 +102,12 @@ class VisitAccessGuardTest {
     void requireWritableCycle_asksTheCycleModule_withTheUser() {
         guard.requireWritableCycle(5L, "dono");
 
-        verify(cycleModuleFacade).requireWritable(5L, "dono");
+        verify(cycleChecker).requireWritable(5L, "dono");
     }
 
     @Test
     void requireWritableCycle_ofACompletedCycle_passesTheRefusalOn() {
-        doThrow(ReadOnlyCycleFixture.refusal()).when(cycleModuleFacade).requireWritable(5L, "dono");
+        doThrow(ReadOnlyCycleFixture.refusal()).when(cycleChecker).requireWritable(5L, "dono");
 
         assertThatThrownBy(() -> guard.requireWritableCycle(5L, "dono"))
                 .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
@@ -117,6 +117,6 @@ class VisitAccessGuardTest {
     void requireWritableCycle_withoutCycle_isNotChecked() {
         guard.requireWritableCycle(null, "dono");
 
-        verifyNoInteractions(cycleModuleFacade);
+        verifyNoInteractions(cycleChecker);
     }
 }

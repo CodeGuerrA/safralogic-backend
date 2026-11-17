@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.field.application.event.FieldDeletedEvent;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldsByFarmReader;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
 
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class DeactivateFieldsByFarmIdService {
 
-    private final FieldFindPort findPort;
+    private final FieldsByFarmReader farmReader;
     private final FieldSavePort savePort;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -37,7 +37,7 @@ public class DeactivateFieldsByFarmIdService {
     public void execute(Long farmId, String userId) {
         log.info("Iniciando inativacao em cascata de talhoes para a fazenda: farmId={}, userId={}", farmId, userId);
 
-        List<Field> fields = findPort.findByFarmId(farmId);
+        List<Field> fields = farmReader.findByFarmId(farmId);
 
         if (fields.isEmpty()) {
             log.info("Nenhum talhao encontrado para inativar. farmId={}", farmId);

@@ -19,7 +19,7 @@ import com.safralogic.backend.modules.cycle.domain.service.GenerateCycleName;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 
 import com.safralogic.backend.shared.sync.ClientClock;
 import com.safralogic.backend.shared.sync.IdempotentCreation;
@@ -35,7 +35,7 @@ public class CreateCycleService {
     private final CycleSavePort savePort;
     private final ActiveCycleFindPort activeCycleFindPort;
     private final CycleReplayFindPort cycleReplayFindPort;
-    private final FieldFindPort fieldFindPort;
+    private final FieldByIdReader fieldReader;
 
     private final GenerateCycleName generateCycleName;
 
@@ -48,7 +48,7 @@ public class CreateCycleService {
     public Cycle execute(CreateCycleDomainRequest request) {
         log.info("Iniciando criacao de ciclo: fieldId={}", request.fieldId());
 
-        Field field = fieldFindPort.findById(request.fieldId())
+        Field field = fieldReader.findById(request.fieldId())
                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                         "Talhão não encontrado", request.fieldId()));
 

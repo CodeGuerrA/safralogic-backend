@@ -20,7 +20,7 @@ import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.modules.field.domain.port.FieldUpdatePort;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,7 +30,7 @@ class UpdateFieldServiceTest {
     private FieldUpdatePort updatePort;
 
     @Mock
-    private FieldFindPort findPort;
+    private FieldByIdReader findPort;
 
     @Mock
     private FarmFindPort farmFindPort;

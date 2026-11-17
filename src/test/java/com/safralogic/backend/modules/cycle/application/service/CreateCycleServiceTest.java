@@ -24,7 +24,7 @@ import com.safralogic.backend.modules.cycle.domain.port.CycleSavePort;
 import com.safralogic.backend.modules.cycle.domain.service.GenerateCycleName;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 
 @ExtendWith(MockitoExtension.class)
 class CreateCycleServiceTest {
@@ -34,7 +34,7 @@ class CreateCycleServiceTest {
     @Mock
     private CycleFindPort findPort;
     @Mock
-    private FieldFindPort fieldFindPort;
+    private FieldByIdReader fieldFindPort;
     @Mock
     private GenerateCycleName generateCycleName;
 

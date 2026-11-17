@@ -2,7 +2,7 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 
 import org.springframework.stereotype.Service;
 
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -26,7 +26,7 @@ public class LinkSoilSampleToFieldService {
 
     private final SoilAnalysisAccessGuard guard;
     private final SoilAnalysisLayerReviewPort layerPort;
-    private final FieldModuleFacade fieldFacade;
+    private final OwnedFieldFinder fieldFinder;
 
     /** @param fieldId nulo desliga a amostra */
     public SoilAnalysisLayer execute(Long soilAnalysisId, Long layerId, Long fieldId, Integer depthFromCm,
@@ -48,8 +48,8 @@ public class LinkSoilSampleToFieldService {
     }
 
     private void requireSameFarm(SoilAnalysis report, Long fieldId, String userId) {
-        Field target = fieldFacade.findFieldById(fieldId, userId);
-        Field home = fieldFacade.findFieldById(report.getFieldId(), userId);
+        Field target = fieldFinder.findFieldById(fieldId, userId);
+        Field home = fieldFinder.findFieldById(report.getFieldId(), userId);
         if (!home.getFarmId().equals(target.getFarmId())) {
             throw invalid("O talhão " + fieldId + " é de outra fazenda: a amostra só vai para um talhão da fazenda "
                     + "do laudo");

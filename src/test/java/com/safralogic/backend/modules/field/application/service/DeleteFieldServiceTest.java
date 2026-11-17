@@ -25,14 +25,14 @@ import com.safralogic.backend.modules.field.application.exception.FieldNotFoundE
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import org.springframework.http.HttpStatus;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
 
 @ExtendWith(MockitoExtension.class)
 class DeleteFieldServiceTest {
 
     @Mock
-    private FieldFindPort findPort;
+    private FieldByIdReader findPort;
 
     @Mock
     private FieldSavePort savePort;

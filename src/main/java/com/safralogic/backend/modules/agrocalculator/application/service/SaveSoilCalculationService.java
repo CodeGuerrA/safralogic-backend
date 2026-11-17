@@ -30,7 +30,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.LimingRequir
 import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.application.facade.LayerWithReport;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -71,7 +71,7 @@ public class SaveSoilCalculationService {
     private static final TypeReference<Map<String, Object>> SNAPSHOT_TYPE = new TypeReference<>() {
     };
 
-    private final FieldModuleFacade fieldModuleFacade;
+    private final OwnedFieldFinder fieldFinder;
     private final ActiveCycleFindPort cycleFindPort;
     private final SoilCalculationSavePort savePort;
     private final SoilCalculationFindPort findPort;
@@ -129,7 +129,7 @@ public class SaveSoilCalculationService {
 
     private SoilCalculation persist(Long fieldId, CalculationOrigin origin, String userId, AgronomicMethod method,
             Object input, Object result) {
-        fieldModuleFacade.findFieldById(fieldId, userId);
+        fieldFinder.findFieldById(fieldId, userId);
         SoilReportOrigin reportOrigin = reportOrigin(fieldId, origin.soilAnalysisLayerId(), userId);
 
         // Sem ciclo ativo o cálculo continua válido; só perde o vínculo com a safra.

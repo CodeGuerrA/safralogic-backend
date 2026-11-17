@@ -43,7 +43,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.CropDefaults
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -64,7 +64,7 @@ class GenerateSoilDiagnosisServiceTest {
     private static final String USER = "agronomo-1";
 
     @Mock private SoilAnalysisModuleFacade soilAnalysisFacade;
-    @Mock private FieldModuleFacade fieldFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
     @Mock private FarmModuleFacade farmFacade;
     @Mock private SaveSoilCalculationService saveService;
     @Mock private SoilCalculationDeletePort deletePort;
@@ -86,7 +86,7 @@ class GenerateSoilDiagnosisServiceTest {
         when(soilAnalysisFacade.findById(14L, USER)).thenReturn(SoilAnalysis.builder().id(14L).fieldId(1L)
                 .fileName("laudo.pdf").labName("AGROLAB").build());
         when(soilAnalysisFacade.listLayers(14L, USER)).thenReturn(camadas);
-        when(fieldFacade.findFieldById(1L, USER)).thenReturn(Field.builder().id(1L).farmId(3L)
+        when(fieldFinder.findFieldById(1L, USER)).thenReturn(Field.builder().id(1L).farmId(3L)
                 .area(d("120.5")).currentCrop(cultura).build());
         when(farmFacade.findFarmById(3L, USER)).thenReturn(Farm.builder().id(3L).state(uf).build());
         when(saveService.saveFertilityIndices(any(), any(), any(), any())).thenReturn(salvo(1L));
@@ -103,7 +103,7 @@ class GenerateSoilDiagnosisServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GenerateSoilDiagnosisService(soilAnalysisFacade, fieldFacade, farmFacade, saveService,
+        service = new GenerateSoilDiagnosisService(soilAnalysisFacade, fieldFinder, farmFacade, saveService,
                 deletePort, new CropDefaultsResolver(), new SoilFertilityIndicesCalculator());
     }
 
@@ -216,7 +216,7 @@ class GenerateSoilDiagnosisServiceTest {
         SoilAnalysisLayer ligada = camada(11L, 0, 0, 20, ConsistencyStatus.OK).toBuilder().sampleLabel("122913/19")
                 .fieldId(2L).depthFromLink(true).smpIndex(d("5.7")).build();
         talhao("RS", "Soja", List.of(ligada, camada(12L, 1, null, null, ConsistencyStatus.OK)));
-        when(fieldFacade.findFieldById(2L, USER)).thenReturn(Field.builder().id(2L).farmId(3L)
+        when(fieldFinder.findFieldById(2L, USER)).thenReturn(Field.builder().id(2L).farmId(3L)
                 .area(d("30")).currentCrop("Soja").build());
 
         SoilDiagnosis diagnosis = service.generate(14L, USER);

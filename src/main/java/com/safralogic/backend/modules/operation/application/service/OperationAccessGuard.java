@@ -2,8 +2,8 @@ package com.safralogic.backend.modules.operation.application.service;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.CycleAccessChecker;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,15 +16,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OperationAccessGuard {
 
-    private final FieldModuleFacade fieldModuleFacade;
-    private final CycleModuleFacade cycleModuleFacade;
+    private final OwnedFieldFinder fieldFinder;
+    private final CycleAccessChecker cycleChecker;
 
     public void requireOwnedField(Long fieldId, String userId) {
-        fieldModuleFacade.findFieldById(fieldId, userId);
+        fieldFinder.findFieldById(fieldId, userId);
     }
 
     public void requireOwnedCycle(Long cycleId, String userId) {
-        cycleModuleFacade.findById(cycleId, userId);
+        cycleChecker.findById(cycleId, userId);
     }
 
     /**
@@ -33,7 +33,7 @@ public class OperationAccessGuard {
      */
     public void requireWritableCycle(Long cycleId, String userId) {
         if (cycleId != null) {
-            cycleModuleFacade.requireWritable(cycleId, userId);
+            cycleChecker.requireWritable(cycleId, userId);
         }
     }
 

@@ -47,7 +47,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilit
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.CycleFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
@@ -60,7 +60,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatu
 class SaveSoilCalculationServiceTest {
 
     @Mock
-    private FieldModuleFacade fieldModuleFacade;
+    private OwnedFieldFinder fieldFinder;
 
     @Mock
     private CycleFindPort cycleFindPort;
@@ -110,7 +110,7 @@ class SaveSoilCalculationServiceTest {
 
     @Test
     void saveSmpLiming_fieldOfAnotherUser_lancaFieldNotFoundENaoGrava() {
-        when(fieldModuleFacade.findFieldById(7L, "outro-user"))
+        when(fieldFinder.findFieldById(7L, "outro-user"))
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
         assertThatThrownBy(() -> service.saveSmpLiming(7L, smpRequest(), CalculationOrigin.manual(null), "outro-user"))
@@ -122,7 +122,7 @@ class SaveSoilCalculationServiceTest {
     /* O card pede o snapshot com a fita, a aplicação e os dois avisos do SMP. */
     @Test
     void saveSmpLiming_validRequest_gravaAFitaAAplicacaoEOsAvisosCalculadosNoServidor() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -150,7 +150,7 @@ class SaveSoilCalculationServiceTest {
 
     @Test
     void saveBoletim100Gypsum_fieldOfAnotherUser_lancaFieldNotFoundENaoGrava() {
-        when(fieldModuleFacade.findFieldById(7L, "outro-user"))
+        when(fieldFinder.findFieldById(7L, "outro-user"))
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
         assertThatThrownBy(() -> service.saveBoletim100Gypsum(7L, boletim100GypsumRequest(), CalculationOrigin.manual(null), "outro-user"))
@@ -161,7 +161,7 @@ class SaveSoilCalculationServiceTest {
 
     @Test
     void saveBoletim100Gypsum_validRequest_gravaComOMetodoDoBoletim100EADoseDoServidor() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -196,7 +196,7 @@ class SaveSoilCalculationServiceTest {
 
     @Test
     void saveAluminumCalciumMagnesiumLiming_fieldOfAnotherUser_lancaFieldNotFoundENaoGrava() {
-        when(fieldModuleFacade.findFieldById(7L, "outro-user"))
+        when(fieldFinder.findFieldById(7L, "outro-user"))
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
         assertThatThrownBy(() -> service.saveAluminumCalciumMagnesiumLiming(
@@ -208,7 +208,7 @@ class SaveSoilCalculationServiceTest {
 
     @Test
     void saveAluminumCalciumMagnesiumLiming_validRequest_gravaComOMetodoDoAlECaMgEOResultadoDoServidor() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.of(Cycle.builder().id(3L).build()));
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -231,7 +231,7 @@ class SaveSoilCalculationServiceTest {
 
     @Test
     void saveLiming_fieldOfAnotherUser_lancaFieldNotFoundENaoGrava() {
-        when(fieldModuleFacade.findFieldById(7L, "outro-user"))
+        when(fieldFinder.findFieldById(7L, "outro-user"))
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
         assertThatThrownBy(() -> service.saveLiming(7L, limingRequest(), CalculationOrigin.manual(null), "outro-user"))
@@ -242,7 +242,7 @@ class SaveSoilCalculationServiceTest {
 
     @Test
     void saveLiming_validRequest_gravaResultadoCalculadoNoServidor() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.of(Cycle.builder().id(3L).build()));
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -270,7 +270,7 @@ class SaveSoilCalculationServiceTest {
     @Test
     @SuppressWarnings("unchecked")
     void saveLiming_gravaAFitaEAAplicacaoSemCamposDerivados() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -290,7 +290,7 @@ class SaveSoilCalculationServiceTest {
 
     @Test
     void saveCationBalance_validRequest_gravaIndicadoresComFaixaEMotivoNoSnapshot() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -323,7 +323,7 @@ class SaveSoilCalculationServiceTest {
 
     @Test
     void saveLiming_fieldWithoutActiveCycle_gravaComCycleIdNulo() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -340,7 +340,7 @@ class SaveSoilCalculationServiceTest {
      */
     @Test
     void saveLiming_comCamadaDoLaudo_gravaAsPremissasEAOrigemDosTeores() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(soilAnalysisModuleFacade.findLayer(30L, "user-1")).thenReturn(new LayerWithReport(
@@ -365,7 +365,7 @@ class SaveSoilCalculationServiceTest {
     /* Sem camada (teores digitados), o cálculo grava as premissas e fica sem origem. */
     @Test
     void saveLiming_semCamada_gravaAsPremissasSemOrigem() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -381,7 +381,7 @@ class SaveSoilCalculationServiceTest {
     /* Camada de laudo de outro talhão não vira origem: seria atribuir o cálculo ao laudo errado. */
     @Test
     void saveLiming_camadaDeOutroTalhao_recusaENaoGrava() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(soilAnalysisModuleFacade.findLayer(30L, "user-1")).thenReturn(new LayerWithReport(
                 SoilAnalysisLayer.builder().id(30L).soilAnalysisId(3L).rowIndex(0).build(),
                 SoilAnalysis.builder().id(3L).fieldId(8L).fileName("outro.pdf").build()));
@@ -395,7 +395,7 @@ class SaveSoilCalculationServiceTest {
     /* INT-02: o diagnóstico grava marcado como automático; o agrônomo, como manual. */
     @Test
     void saveLiming_automatico_ficaMarcado() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -411,7 +411,7 @@ class SaveSoilCalculationServiceTest {
     /* INT-02: camada que o laudo não deixou conferir fica marcada no cálculo, não só na tela. */
     @Test
     void saveLiming_camadaNaoConferida_ficaDitaNaOrigem() {
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(7L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(soilAnalysisModuleFacade.findLayer(30L, "user-1")).thenReturn(new LayerWithReport(
@@ -430,8 +430,8 @@ class SaveSoilCalculationServiceTest {
     /* EXT-09: a amostra ligada a outro talhão da fazenda vale para ele, e só para ele. */
     @Test
     void saveLiming_amostraLigada_valeParaOTalhaoDela() {
-        when(fieldModuleFacade.findFieldById(8L, "user-1")).thenReturn(Field.builder().id(8L).build());
-        when(fieldModuleFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
+        when(fieldFinder.findFieldById(8L, "user-1")).thenReturn(Field.builder().id(8L).build());
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).build());
         when(cycleFindPort.findActiveByFieldId(8L)).thenReturn(Optional.empty());
         when(savePort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(soilAnalysisModuleFacade.findLayer(30L, "user-1")).thenReturn(new LayerWithReport(

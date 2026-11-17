@@ -31,14 +31,16 @@ import com.safralogic.backend.modules.alert.application.service.MarkAlertReadSer
 import com.safralogic.backend.modules.alert.application.service.MarkAllAlertsReadService;
 import com.safralogic.backend.modules.alert.domain.entity.Alert;
 import com.safralogic.backend.modules.alert.domain.port.AlertFindPort;
-import com.safralogic.backend.modules.alert.domain.port.AlertUpdatePort;
+import com.safralogic.backend.modules.alert.domain.port.AlertReadMarker;
+import com.safralogic.backend.modules.alert.domain.port.AllAlertsReadMarker;
 
 class AlertReadServicesTest {
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private final Clock clock = Clock.fixed(LocalDateTime.of(2026, 11, 16, 9, 0).atZone(ZONE).toInstant(), ZONE);
     private final AlertFindPort find = mock(AlertFindPort.class);
-    private final AlertUpdatePort update = mock(AlertUpdatePort.class);
+    private final AlertReadMarker update = mock(AlertReadMarker.class);
+    private final AllAlertsReadMarker updateAll = mock(AllAlertsReadMarker.class);
 
     @Test
     void markRead_ownAlert_updatesOnlyReadAt() {
@@ -79,9 +81,9 @@ class AlertReadServicesTest {
 
     @Test
     void markAllRead_returnsHowManyChanged_forTheTokenUserOnly() {
-        when(update.markAllRead("ana", LocalDateTime.of(2026, 11, 16, 9, 0))).thenReturn(3);
+        when(updateAll.markAllRead("ana", LocalDateTime.of(2026, 11, 16, 9, 0))).thenReturn(3);
 
-        assertThat(new MarkAllAlertsReadService(update, clock).execute("ana")).isEqualTo(3);
+        assertThat(new MarkAllAlertsReadService(updateAll, clock).execute("ana")).isEqualTo(3);
     }
 
     // ---- contagem e lista conferem na hora, antes de responder ----

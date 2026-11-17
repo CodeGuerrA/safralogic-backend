@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.shared.sync.ClientRequestResult;
 import com.safralogic.backend.shared.sync.IdempotentCreation;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
@@ -13,8 +13,8 @@ import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperati
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
-import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
-import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByClientRequestReader;
+import com.safralogic.backend.modules.operation.domain.port.OperationSaver;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,9 +24,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class CreateOperationService {
 
-        private final OperationSavePort savePort;
-        private final OperationFindPort findPort;
-        private final FieldFindPort fieldFindPort;
+        private final OperationSaver savePort;
+        private final OperationByClientRequestReader findPort;
+        private final FieldByIdReader fieldReader;
         private final OperationCycleSelector cycleSelector;
         private final PlantingProofRecorder proofRecorder;
 
@@ -41,7 +41,7 @@ public class CreateOperationService {
                 log.info("context=execute, action=createOperation, fieldId={}, type={}, userId={}", request.fieldId(),
                                 request.type(), request.userId());
 
-                Field field = fieldFindPort.findById(request.fieldId())
+                Field field = fieldReader.findById(request.fieldId())
                                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                                                 "Talhão não encontrado", request.fieldId()));
 

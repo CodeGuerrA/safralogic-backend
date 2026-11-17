@@ -21,7 +21,7 @@ import org.mockito.quality.Strictness;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
@@ -42,7 +42,7 @@ class LinkSoilSampleToFieldServiceTest {
 
     @Mock private SoilAnalysisAccessGuard guard;
     @Mock private SoilAnalysisLayerReviewPort layerPort;
-    @Mock private FieldModuleFacade fieldFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
     @InjectMocks private LinkSoilSampleToFieldService service;
 
     private final SoilAnalysisLayer amostra = SoilAnalysisLayer.builder().id(31L).soilAnalysisId(13L).rowIndex(2)
@@ -52,8 +52,8 @@ class LinkSoilSampleToFieldServiceTest {
     void setUp() {
         when(guard.requireOwnedWritable(13L, USER)).thenReturn(SoilAnalysis.builder().id(13L).fieldId(1L).build());
         when(layerPort.findById(31L)).thenReturn(Optional.of(amostra));
-        when(fieldFacade.findFieldById(1L, USER)).thenReturn(Field.builder().id(1L).farmId(3L).build());
-        when(fieldFacade.findFieldById(2L, USER)).thenReturn(Field.builder().id(2L).farmId(3L).build());
+        when(fieldFinder.findFieldById(1L, USER)).thenReturn(Field.builder().id(1L).farmId(3L).build());
+        when(fieldFinder.findFieldById(2L, USER)).thenReturn(Field.builder().id(2L).farmId(3L).build());
         when(layerPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -69,7 +69,7 @@ class LinkSoilSampleToFieldServiceTest {
 
     @Test
     void talhaoDeOutraFazenda_eRecusado() {
-        when(fieldFacade.findFieldById(9L, USER)).thenReturn(Field.builder().id(9L).farmId(4L).build());
+        when(fieldFinder.findFieldById(9L, USER)).thenReturn(Field.builder().id(9L).farmId(4L).build());
 
         assertThatThrownBy(() -> service.execute(13L, 31L, 9L, 0, 20, USER))
                 .isInstanceOf(SoilAnalysisBusinessException.class).hasMessageContaining("outra fazenda");
@@ -78,7 +78,7 @@ class LinkSoilSampleToFieldServiceTest {
 
     @Test
     void talhaoDeOutroUsuario_naoEncontrado() {
-        when(fieldFacade.findFieldById(8L, USER))
+        when(fieldFinder.findFieldById(8L, USER))
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 8L));
 
         assertThatThrownBy(() -> service.execute(13L, 31L, 8L, 0, 20, USER))

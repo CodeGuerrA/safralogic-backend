@@ -13,7 +13,7 @@ import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleByIdFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.shared.sync.ClientRequestResult;
 import com.safralogic.backend.shared.sync.IdempotentCreation;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
@@ -22,7 +22,7 @@ import com.safralogic.backend.modules.visit.domain.dto.CreateVisitResult;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
-import com.safralogic.backend.modules.visit.domain.port.VisitFindPort;
+import com.safralogic.backend.modules.visit.domain.port.VisitByClientRequestReader;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 import com.safralogic.backend.shared.sync.ClientClock;
@@ -37,8 +37,8 @@ import lombok.extern.slf4j.Slf4j;
 public class CreateVisitService {
 
         private final VisitSavePort savePort;
-        private final VisitFindPort visitFindPort;
-        private final FieldFindPort fieldFindPort;
+        private final VisitByClientRequestReader clientRequestReader;
+        private final FieldByIdReader fieldReader;
         private final ActiveCycleFindPort activeCycleFindPort;
         private final CycleByIdFindPort cycleByIdFindPort;
         private final VisitDiagnosticItemsResolver diagnosticItemsResolver;
@@ -56,14 +56,14 @@ public class CreateVisitService {
         public CreateVisitResult execute(CreateVisitDomainRequest request) {
                 log.info("Criando visita: fieldId={}, usuarioId={}", request.fieldId(), request.userId());
 
-                fieldFindPort.findById(request.fieldId())
+                fieldReader.findById(request.fieldId())
                                 .orElseThrow(() -> new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND,
                                                 "Talhão não encontrado", request.fieldId()));
 
                 // Reenvio com a mesma chave devolve a visita da primeira vez; em outro talhão, 409.
                 // A regra é a de IdempotentCreation, a mesma dos demais módulos do cadastro.
                 ClientRequestResult<Visit> result = IdempotentCreation.run(request.clientRequestId(),
-                                () -> visitFindPort.findByUserIdAndClientRequestId(request.userId(),
+                                () -> clientRequestReader.findByUserIdAndClientRequestId(request.userId(),
                                                 request.clientRequestId()),
                                 existing -> existing.isFromField(request.fieldId()),
                                 () -> savePort.save(newVisit(request)),

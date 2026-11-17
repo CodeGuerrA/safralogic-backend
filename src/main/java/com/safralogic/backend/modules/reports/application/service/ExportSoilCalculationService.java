@@ -13,7 +13,7 @@ import com.safralogic.backend.modules.agrocalculator.application.document.SoilCa
 import com.safralogic.backend.modules.agrocalculator.application.facade.SoilCalculationExportFacade;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.shared.util.BrazilDateTime;
@@ -35,7 +35,7 @@ public class ExportSoilCalculationService {
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
     private final SoilCalculationExportFacade exportFacade;
-    private final FieldModuleFacade fieldFacade;
+    private final OwnedFieldFinder fieldFinder;
     private final FarmModuleFacade farmFacade;
     private final ProducerModuleFacade producerFacade;
     private final SoilCalculationPdf pdf;
@@ -46,7 +46,7 @@ public class ExportSoilCalculationService {
 
     public ExportedFile pdf(Long calculationId, String userId, String issuedBy) {
         SoilCalculationDocument document = exportFacade.findCalculationDocument(calculationId, userId);
-        Field field = fieldFacade.findFieldById(document.fieldId(), userId);
+        Field field = fieldFinder.findFieldById(document.fieldId(), userId);
         Farm farm = farmFacade.findFarmById(field.getFarmId(), userId);
         String producer = farm.getProducerId() == null ? null
                 : producerFacade.findProducerById(farm.getProducerId(), userId).getName();

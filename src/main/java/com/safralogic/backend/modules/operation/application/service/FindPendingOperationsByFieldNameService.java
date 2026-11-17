@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
-import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
+import com.safralogic.backend.modules.operation.domain.port.PendingOperationsByFieldNameReader;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class FindPendingOperationsByFieldNameService {
 
-    private final OperationFindPort findPort;
+    private final PendingOperationsByFieldNameReader reader;
 
     /**
      * Busca operações PENDING vinculadas ao nome do talhão para o usuário
@@ -33,6 +33,6 @@ public class FindPendingOperationsByFieldNameService {
     public List<OperationAIPendingResponse> execute(String fieldName, String userId) {
         log.info("context=execute, action=findPendingOperationsByFieldName, fieldName={}, userId={}", fieldName,
                 userId);
-        return findPort.findPendingByFieldNameAndUserId(fieldName, userId);
+        return reader.findPendingByFieldNameAndUserId(fieldName, userId);
     }
 }

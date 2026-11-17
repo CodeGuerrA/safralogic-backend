@@ -2,8 +2,8 @@ package com.safralogic.backend.modules.visit.application.service;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.cycle.application.facade.CycleAccessChecker;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.port.VisitPhotoLookupPort;
@@ -21,8 +21,8 @@ public class VisitAccessGuard {
 
     private final FindVisitService findVisitService;
     private final VisitPhotoLookupPort photoLookupPort;
-    private final FieldModuleFacade fieldModuleFacade;
-    private final CycleModuleFacade cycleModuleFacade;
+    private final OwnedFieldFinder fieldFinder;
+    private final CycleAccessChecker cycleChecker;
 
     public Visit requireOwned(Long visitId, String userId) {
         Visit visit = findVisitService.execute(visitId);
@@ -31,12 +31,12 @@ public class VisitAccessGuard {
     }
 
     public void requireOwnedField(Long fieldId, String userId) {
-        fieldModuleFacade.findFieldById(fieldId, userId);
+        fieldFinder.findFieldById(fieldId, userId);
     }
 
     /** O ciclo não guarda dono: a posse, conferida pelo módulo de ciclos, é a do talhão dele. */
     public void requireOwnedCycle(Long cycleId, String userId) {
-        cycleModuleFacade.findById(cycleId, userId);
+        cycleChecker.findById(cycleId, userId);
     }
 
     /**
@@ -45,7 +45,7 @@ public class VisitAccessGuard {
      */
     public void requireWritableCycle(Long cycleId, String userId) {
         if (cycleId != null) {
-            cycleModuleFacade.requireWritable(cycleId, userId);
+            cycleChecker.requireWritable(cycleId, userId);
         }
     }
 

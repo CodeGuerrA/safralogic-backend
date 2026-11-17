@@ -18,14 +18,14 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import com.safralogic.backend.modules.field.application.event.FieldDeletedEvent;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldsByFarmReader;
 import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
 
 @ExtendWith(MockitoExtension.class)
 class DeactivateFieldsByFarmIdServiceTest {
 
     @Mock
-    private FieldFindPort findPort;
+    private FieldsByFarmReader findPort;
     @Mock
     private FieldSavePort savePort;
     @Mock

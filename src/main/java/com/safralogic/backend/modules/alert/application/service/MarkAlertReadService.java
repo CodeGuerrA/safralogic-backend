@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import com.safralogic.backend.modules.alert.application.exception.AlertNotFoundException;
 import com.safralogic.backend.modules.alert.domain.entity.Alert;
 import com.safralogic.backend.modules.alert.domain.port.AlertFindPort;
-import com.safralogic.backend.modules.alert.domain.port.AlertUpdatePort;
+import com.safralogic.backend.modules.alert.domain.port.AlertReadMarker;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 public class MarkAlertReadService {
 
     private final AlertFindPort findPort;
-    private final AlertUpdatePort updatePort;
+    private final AlertReadMarker readMarker;
     private final Clock clock;
 
     public Alert execute(Long alertId, String userId) {
@@ -27,7 +27,7 @@ public class MarkAlertReadService {
         if (!alert.isUnread()) {
             return alert;
         }
-        updatePort.markRead(alertId, userId, LocalDateTime.now(clock));
+        readMarker.markRead(alertId, userId, LocalDateTime.now(clock));
         // Relê: se outra chamada marcou no mesmo instante, a hora que vale é a da primeira.
         return findPort.findByIdAndUserId(alertId, userId).orElseThrow(() -> new AlertNotFoundException(alertId));
     }

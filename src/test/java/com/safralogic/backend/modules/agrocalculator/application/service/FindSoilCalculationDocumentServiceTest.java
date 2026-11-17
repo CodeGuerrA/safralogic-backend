@@ -24,7 +24,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMetho
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationFindPort;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationListPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 
 /**
@@ -34,7 +34,7 @@ import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 @ExtendWith(MockitoExtension.class)
 class FindSoilCalculationDocumentServiceTest {
 
-    @Mock private FieldModuleFacade fieldModuleFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
     @Mock private SoilCalculationFindPort findPort;
     @Mock private SoilCalculationListPort listPort;
 
@@ -45,7 +45,7 @@ class FindSoilCalculationDocumentServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new FindSoilCalculationDocumentService(fieldModuleFacade, findPort, listPort,
+        service = new FindSoilCalculationDocumentService(fieldFinder, findPort, listPort,
                 new SoilCalculationDocumentAssembler());
     }
 
@@ -54,13 +54,13 @@ class FindSoilCalculationDocumentServiceTest {
         when(findPort.findById(40L)).thenReturn(Optional.of(calculation));
 
         assertThat(service.findDocument(40L, "user-1").id()).isEqualTo(40L);
-        verify(fieldModuleFacade).findFieldById(7L, "user-1");
+        verify(fieldFinder).findFieldById(7L, "user-1");
     }
 
     @Test
     void anotherUser_isRefusedAsNotFound() {
         when(findPort.findById(40L)).thenReturn(Optional.of(calculation));
-        when(fieldModuleFacade.findFieldById(7L, "outro"))
+        when(fieldFinder.findFieldById(7L, "outro"))
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 7L));
 
         assertThatThrownBy(() -> service.findDocument(40L, "outro")).isInstanceOf(FieldNotFoundException.class);
@@ -76,7 +76,7 @@ class FindSoilCalculationDocumentServiceTest {
 
     @Test
     void fieldDocuments_checkTheFieldBeforeReading() {
-        when(fieldModuleFacade.findFieldById(8L, "outro"))
+        when(fieldFinder.findFieldById(8L, "outro"))
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 8L));
 
         assertThatThrownBy(() -> service.listDocuments(8L, "outro")).isInstanceOf(FieldNotFoundException.class);

@@ -26,7 +26,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilit
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilInterpretationService;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.application.facade.LayerWithReport;
@@ -48,7 +48,7 @@ class InterpretSoilLayerServiceTest {
     private static final String USER = "agronomo-1";
 
     @Mock private SoilAnalysisModuleFacade soilAnalysisFacade;
-    @Mock private FieldModuleFacade fieldFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
     @Mock private FarmModuleFacade farmFacade;
 
     private InterpretSoilLayerService service;
@@ -69,7 +69,7 @@ class InterpretSoilLayerServiceTest {
         for (SoilAnalysisLayer camada : camadas) {
             when(soilAnalysisFacade.findLayerOfReport(14L, camada.getId(), USER)).thenReturn(new LayerWithReport(camada, report));
         }
-        when(fieldFacade.findFieldById(1L, USER))
+        when(fieldFinder.findFieldById(1L, USER))
                 .thenReturn(Field.builder().id(1L).farmId(3L).currentCrop(cultura).build());
         when(farmFacade.findFarmById(3L, USER)).thenReturn(Farm.builder().id(3L).state(uf).build());
     }
@@ -80,7 +80,7 @@ class InterpretSoilLayerServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new InterpretSoilLayerService(soilAnalysisFacade, fieldFacade, farmFacade,
+        service = new InterpretSoilLayerService(soilAnalysisFacade, fieldFinder, farmFacade,
                 new SoilInterpretationService(new SoilFertilityIndicesCalculator()));
     }
 
@@ -125,7 +125,7 @@ class InterpretSoilLayerServiceTest {
                 .readings(Map.of(EditableLayerField.POTASSIUM, new LayerReading(d("60"), LayerReadingUnit.MG_DM3)))
                 .build();
         laudo("RS", "Soja", List.of(ligada, camada(12L).rowIndex(1).sampleLabel("A2").build()));
-        when(fieldFacade.findFieldById(2L, USER))
+        when(fieldFinder.findFieldById(2L, USER))
                 .thenReturn(Field.builder().id(2L).farmId(3L).currentCrop("Batata").build());
 
         AttributeInterpretation k = atributo(service.interpret(14L, 11L, USER), InterpretedAttribute.POTASSIUM);

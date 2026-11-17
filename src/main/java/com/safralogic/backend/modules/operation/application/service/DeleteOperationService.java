@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
+import com.safralogic.backend.modules.operation.domain.port.OperationSaver;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 public class DeleteOperationService {
 
     private final FindOperationService findOperationService;
-    private final OperationSavePort savePort;
+    private final OperationSaver savePort;
     private final OperationAccessGuard guard;
     private final Clock clock;
 

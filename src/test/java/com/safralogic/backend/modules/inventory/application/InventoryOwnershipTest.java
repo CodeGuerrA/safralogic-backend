@@ -19,7 +19,7 @@ import org.springframework.data.domain.PageRequest;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.inventory.application.service.CreateInventoryItemService;
 import com.safralogic.backend.modules.inventory.application.service.InventoryAccessGuard;
@@ -35,7 +35,7 @@ import com.safralogic.backend.modules.inventory.domain.port.InventoryItemSavePor
 import com.safralogic.backend.modules.inventory.domain.port.OperationInputPort;
 import com.safralogic.backend.modules.inventory.domain.port.StockMovementPort;
 import com.safralogic.backend.modules.operation.application.exception.OperationNotFoundException;
-import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
+import com.safralogic.backend.modules.operation.application.facade.LockedOperationFinder;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 
@@ -47,8 +47,8 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 class InventoryOwnershipTest {
 
     @Mock private FarmModuleFacade farmFacade;
-    @Mock private FieldModuleFacade fieldFacade;
-    @Mock private OperationModuleFacade operationFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
+    @Mock private LockedOperationFinder operationFinder;
     @Mock private InventoryItemFindPort findPort;
     @Mock private InventoryItemSavePort savePort;
     @Mock private InventoryItemListPort listPort;
@@ -56,7 +56,7 @@ class InventoryOwnershipTest {
     @Mock private OperationInputPort inputPort;
 
     private InventoryAccessGuard guard() {
-        return new InventoryAccessGuard(farmFacade, fieldFacade, operationFacade);
+        return new InventoryAccessGuard(farmFacade, fieldFinder, operationFinder);
     }
 
     private FarmNotFoundException farmNotFound() {
@@ -90,8 +90,8 @@ class InventoryOwnershipTest {
 
     @Test
     void theInputsOfAnOperationOfSomeoneElse_areNotFound_forReadAndForWrite() {
-        when(operationFacade.findOperationById(9L, "bia")).thenThrow(operationNotFound());
-        when(operationFacade.findOperationByIdForUpdate(9L, "bia")).thenThrow(operationNotFound());
+        when(operationFinder.findOperationById(9L, "bia")).thenThrow(operationNotFound());
+        when(operationFinder.findOperationByIdForUpdate(9L, "bia")).thenThrow(operationNotFound());
         ListOperationInputsService list = new ListOperationInputsService(guard(), inputPort, findPort, movementPort);
         ReplaceOperationInputsService replace = new ReplaceOperationInputsService(guard(), null, inputPort, list);
 
@@ -103,8 +103,8 @@ class InventoryOwnershipTest {
     @Test
     void theFarmOfTheOperation_comesFromItsField() {
         Operation operation = Operation.builder().id(9L).fieldId(7L).build();
-        when(operationFacade.findOperationById(9L, "ana")).thenReturn(operation);
-        when(fieldFacade.findFieldById(7L, "ana")).thenReturn(Field.builder().id(7L).farmId(2L).build());
+        when(operationFinder.findOperationById(9L, "ana")).thenReturn(operation);
+        when(fieldFinder.findFieldById(7L, "ana")).thenReturn(Field.builder().id(7L).farmId(2L).build());
 
         InventoryAccessGuard.OwnedOperation owned = guard().requireOwnedOperation(9L, "ana");
 

@@ -7,14 +7,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.alert.domain.entity.Alert;
-import com.safralogic.backend.modules.alert.domain.model.OperationRef;
-import com.safralogic.backend.modules.alert.domain.model.SoilReportRef;
-import com.safralogic.backend.modules.alert.domain.model.WeatherCheck;
 import com.safralogic.backend.modules.alert.domain.port.AlertSavePort;
-import com.safralogic.backend.modules.alert.domain.port.LatestSoilReportsPort;
-import com.safralogic.backend.modules.alert.domain.port.OperationWeatherPort;
-import com.safralogic.backend.modules.alert.domain.port.PendingOperationsPort;
-import com.safralogic.backend.modules.alert.domain.service.SoilReportExpiryPolicy;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
  * da lista os que não valem mais. Além dela, {@link #generateForUser} confere atraso e laudo de um usuário na
  * hora em que ele abre o sino ou a lista.
  *
+ * Cada causa de alerta é uma {@link AlertCandidateSource}; este serviço só percorre as fontes e grava.
  * Idempotente: cada alerta tem uma chave (tipo, objeto e, onde muda o fato, a data) e o que já existe, lido ou
  * resolvido, não é gravado de novo. Rodar duas vezes no mesmo dia, ou em duas instâncias, não duplica nada.
  * Cada alerta é gravado sozinho e cada falha é isolada: uma previsão que não veio ou um usuário com dado ruim
@@ -37,13 +31,9 @@ public class GenerateAlertsService {
     public record Summary(int created, int alreadyExisting, int failed, int resolved) {
     }
 
-    private final PendingOperationsPort pendingOperationsPort;
-    private final LatestSoilReportsPort soilReportsPort;
-    private final OperationWeatherPort weatherPort;
+    private final List<AlertCandidateSource> sources;
     private final AlertSavePort savePort;
     private final ReconcileAlertsService reconcileService;
-    private final SoilReportExpiryPolicy soilPolicy;
-    private final AlertSettings settings;
     private final Clock clock;
 
     public Summary execute() {
@@ -51,8 +41,9 @@ public class GenerateAlertsService {
         int[] counts = new int[3]; // created, existing, failed
 
         // Cada fase falha sozinha: operação fora do ar não impede o aviso de laudo nem a conferência dos abertos.
-        runPhase("operations", counts, () -> generateFromOperations(today, counts));
-        runPhase("soilReports", counts, () -> generateFromSoilReports(today, counts));
+        for (AlertCandidateSource source : sources) {
+            runPhase(source.phase(), counts, () -> source.forEachCandidate(today, alert -> save(alert, counts)));
+        }
         int[] resolved = new int[1];
         runPhase("reconcile", counts, () -> resolved[0] = reconcileService.reconcileDaily());
 
@@ -79,58 +70,14 @@ public class GenerateAlertsService {
     public Summary generateForUser(String userId) {
         LocalDate today = LocalDate.now(clock);
         int[] counts = new int[3];
-        runPhase("operationsForUser", counts, () -> generateFromOperations(pendingOperationsPort.findPendingBetween(
-                userId, today.minusDays(settings.overdueLookbackDays()), today.minusDays(1)), today, counts, false));
-        runPhase("soilReportsForUser", counts,
-                () -> generateFromSoilReports(soilReportsPort.findLatestReports(userId), today, counts));
+        for (AlertCandidateSource source : sources) {
+            runPhase(source.phase() + "ForUser", counts,
+                    () -> source.forEachCandidateOf(userId, today, alert -> save(alert, counts)));
+        }
         return new Summary(counts[0], counts[1], counts[2], 0);
     }
 
-    private void generateFromOperations(LocalDate today, int[] counts) {
-        generateFromOperations(pendingOperationsPort.findPendingBetween(
-                today.minusDays(settings.overdueLookbackDays()), today.plusDays(settings.weatherHorizonDays())),
-                today, counts, true);
-    }
-
-    private void generateFromOperations(List<OperationRef> operations, LocalDate today, int[] counts, boolean withWeather) {
-        for (OperationRef op : operations) {
-            if (op.zarcOutOfWindow()) {
-                save(Alert.zarcPlantingOutOfWindow(op), counts);
-            }
-            if (op.date().isBefore(today)) {
-                save(Alert.overdueOperation(op, today), counts);
-            } else if (withWeather) {
-                save(weatherAlertOrNull(op), counts);
-            }
-        }
-    }
-
-    private void generateFromSoilReports(LocalDate today, int[] counts) {
-        generateFromSoilReports(soilReportsPort.findLatestReports(), today, counts);
-    }
-
-    private void generateFromSoilReports(List<SoilReportRef> reports, LocalDate today, int[] counts) {
-        for (SoilReportRef report : reports) {
-            if (soilPolicy.isExpired(report.reportDate(), today)) {
-                save(Alert.soilReportExpired(report, soilPolicy.maxAgeMonths()), counts);
-            }
-        }
-    }
-
-    private Alert weatherAlertOrNull(OperationRef op) {
-        try {
-            WeatherCheck check = weatherPort.check(op);
-            return check.status() == WeatherCheck.Status.RISK ? Alert.weatherRisk(op, check.finding()) : null;
-        } catch (RuntimeException e) {
-            log.warn("context=GenerateAlertsService, action=weatherCheck, result=failed, operationId={}", op.operationId(), e);
-            return null;
-        }
-    }
-
     private void save(Alert alert, int[] counts) {
-        if (alert == null) {
-            return;
-        }
         try {
             counts[savePort.saveIfAbsent(alert) ? 0 : 1]++;
         } catch (RuntimeException e) {

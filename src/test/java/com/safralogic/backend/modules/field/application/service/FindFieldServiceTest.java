@@ -18,13 +18,13 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 
 @ExtendWith(MockitoExtension.class)
 class FindFieldServiceTest {
 
     @Mock
-    private FieldFindPort findPort;
+    private FieldByIdReader findPort;
 
     @Mock
     private FarmFindPort farmFindPort;

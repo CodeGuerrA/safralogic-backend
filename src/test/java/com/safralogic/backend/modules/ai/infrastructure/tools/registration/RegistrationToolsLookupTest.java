@@ -33,7 +33,7 @@ import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.FieldRegistrar;
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
@@ -55,7 +55,7 @@ class RegistrationToolsLookupTest {
     private final ToolContext withoutUser = new ToolContext(Map.of("requestId", "req-1"));
 
     private final FarmModuleFacade farms = mock(FarmModuleFacade.class);
-    private final FieldModuleFacade fields = mock(FieldModuleFacade.class);
+    private final FieldRegistrar fields = mock(FieldRegistrar.class);
 
     private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
     private final ProducerModuleFacade producers = mock(ProducerModuleFacade.class);

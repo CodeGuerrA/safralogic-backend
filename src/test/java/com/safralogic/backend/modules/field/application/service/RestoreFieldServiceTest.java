@@ -15,12 +15,12 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldByIdReader;
 import com.safralogic.backend.modules.field.domain.port.FieldRestorePort;
 
 class RestoreFieldServiceTest {
 
-    private final FieldFindPort fields = mock(FieldFindPort.class);
+    private final FieldByIdReader fields = mock(FieldByIdReader.class);
     private final FarmFindPort farms = mock(FarmFindPort.class);
     private final FieldRestorePort restore = mock(FieldRestorePort.class);
     private final RestoreFieldService service = new RestoreFieldService(fields, farms, restore);

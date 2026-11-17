@@ -7,8 +7,8 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
-import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
-import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
+import com.safralogic.backend.modules.operation.domain.port.OperationBatchSaver;
+import com.safralogic.backend.modules.operation.domain.port.OperationsByFieldReader;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,8 +28,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class DeactivateOperationsByFieldIdService {
 
-    private final OperationFindPort findPort;
-    private final OperationSavePort savePort;
+    private final OperationsByFieldReader findPort;
+    private final OperationBatchSaver savePort;
     private final Clock clock;
 
     /**
