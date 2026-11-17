@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.soilanalysis.application.service;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisNotFoundException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisFindPort;
@@ -23,7 +23,7 @@ public class SoilAnalysisAccessGuard {
 
     private final FindSoilAnalysisService findSoilAnalysisService;
     private final SoilAnalysisFindPort findPort;
-    private final FieldModuleFacade fieldModuleFacade;
+    private final OwnedFieldFinder fieldFinder;
     private final CycleModuleFacade cycleModuleFacade;
 
     public SoilAnalysis requireOwned(Long soilAnalysisId, String userId) {
@@ -45,7 +45,7 @@ public class SoilAnalysisAccessGuard {
     }
 
     public void requireOwnedField(Long fieldId, String userId) {
-        fieldModuleFacade.findFieldById(fieldId, userId);
+        fieldFinder.findFieldById(fieldId, userId);
     }
 
     /** O ciclo não guarda dono: a posse, conferida pelo módulo de ciclos, é a do talhão dele. */

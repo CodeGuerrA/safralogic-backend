@@ -24,7 +24,7 @@ import org.springframework.ai.chat.model.ToolContext;
 import com.safralogic.backend.modules.ai.application.service.PendingActionFixtures;
 import com.safralogic.backend.modules.ai.application.service.PendingActionService;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
@@ -46,7 +46,7 @@ class OperationToolsTest {
     @Mock
     private OperationModuleFacade operationFacade;
     @Mock
-    private FieldModuleFacade fieldFacade;
+    private OwnedFieldFinder fieldFinder;
     @Mock
     private FieldNameResolver fieldNameResolver;
     @Mock
@@ -102,7 +102,7 @@ class OperationToolsTest {
                     stored.set(operation(invocation.getArgument(2), invocation.getArgument(3)));
                     return stored.get();
                 });
-        org.mockito.Mockito.lenient().when(fieldFacade.findFieldById(3L, "kc-dono"))
+        org.mockito.Mockito.lenient().when(fieldFinder.findFieldById(3L, "kc-dono"))
                 .thenReturn(Field.builder().id(3L).identification("Talhão Norte").build());
     }
 

@@ -32,7 +32,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilit
 import com.safralogic.backend.modules.agrocalculator.parity.CalculatorHarness.Gen;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
@@ -140,7 +140,7 @@ class DiagnosisVectorsTest {
                     .build());
         }
         SoilAnalysisModuleFacade soilAnalysisFacade = mock(SoilAnalysisModuleFacade.class);
-        FieldModuleFacade fieldFacade = mock(FieldModuleFacade.class);
+        OwnedFieldFinder fieldFinder = mock(OwnedFieldFinder.class);
         FarmModuleFacade farmFacade = mock(FarmModuleFacade.class);
         SoilCalculationDeletePort deletePort = mock(SoilCalculationDeletePort.class);
         when(soilAnalysisFacade.findById(14L, USER)).thenReturn(SoilAnalysis.builder().id(14L)
@@ -148,7 +148,7 @@ class DiagnosisVectorsTest {
         when(soilAnalysisFacade.listLayers(14L, USER)).thenReturn(layers);
         fieldInputs.forEach((id, f) -> {
             long farmId = 100 + Long.parseLong(id);
-            when(fieldFacade.findFieldById(eq(Long.parseLong(id)), eq(USER))).thenReturn(Field.builder()
+            when(fieldFinder.findFieldById(eq(Long.parseLong(id)), eq(USER))).thenReturn(Field.builder()
                     .id(Long.parseLong(id)).farmId(farmId).area(dec(f.get("area"))).currentCrop((String) f.get("crop"))
                     .build());
             when(farmFacade.findFarmById(eq(farmId), eq(USER))).thenReturn(Farm.builder().id(farmId)
@@ -164,7 +164,7 @@ class DiagnosisVectorsTest {
                     "request", describe(args[1])));
             return SoilCalculation.builder().id(++sequence[0]).build();
         });
-        GenerateSoilDiagnosisService service = new GenerateSoilDiagnosisService(soilAnalysisFacade, fieldFacade,
+        GenerateSoilDiagnosisService service = new GenerateSoilDiagnosisService(soilAnalysisFacade, fieldFinder,
                 farmFacade, saveService, deletePort, new CropDefaultsResolver(), new SoilFertilityIndicesCalculator());
 
         SoilDiagnosis diagnosis = service.generate(14L, USER);

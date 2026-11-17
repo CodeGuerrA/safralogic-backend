@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.weather.domain.model.Coordinates;
@@ -32,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AssessOperationWeatherService {
 
-    private final FieldModuleFacade fieldModuleFacade;
+    private final OwnedFieldFinder fieldFinder;
     private final FarmModuleFacade farmModuleFacade;
     private final FarmCoordinatesResolver coordinatesResolver;
     private final WeatherForecastPort weatherForecastPort;
@@ -44,7 +44,7 @@ public class AssessOperationWeatherService {
         // recusaria uma operação agendada para hoje. Quem decide é o provedor — a
         // janela que ele devolve já está no fuso da própria coordenada, e data fora
         // dela simplesmente não é encontrada.
-        Field field = fieldModuleFacade.findFieldById(fieldId, userId);
+        Field field = fieldFinder.findFieldById(fieldId, userId);
         Farm farm = farmModuleFacade.findFarmById(field.getFarmId(), userId);
 
         Optional<Coordinates> coordinates = coordinatesResolver.resolve(farm);

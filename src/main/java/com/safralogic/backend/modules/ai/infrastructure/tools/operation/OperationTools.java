@@ -28,7 +28,7 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.dto.RescheduleOper
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.application.facade.ActiveCycleLookup;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperationDomainRequest;
@@ -51,7 +51,7 @@ public class OperationTools {
     private final OperationModuleFacade operationFacade;
     private final FieldNameResolver fieldNameResolver;
     private final ActiveCycleLookup activeCycleLookup;
-    private final FieldModuleFacade fieldFacade;
+    private final OwnedFieldFinder fieldFinder;
     private final PendingActionService pendingActionService;
 
     @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
@@ -88,7 +88,7 @@ public class OperationTools {
                 if (date.equals(current.getDate()) && time.equals(current.getTime())) {
                     return call.fail("Nada para alterar: a operação já está nesse dia e horário.");
                 }
-                Field field = fieldFacade.findFieldById(current.getFieldId(), userId);
+                Field field = fieldFinder.findFieldById(current.getFieldId(), userId);
 
                 Long operationId = current.getId();
                 String link = operationsLink(field.getId());

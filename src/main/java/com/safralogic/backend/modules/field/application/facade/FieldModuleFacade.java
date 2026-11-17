@@ -1,27 +1,16 @@
 package com.safralogic.backend.modules.field.application.facade;
 
-import java.util.Collection;
-import java.util.List;
-
-
-import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
-import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldLocationDomainRequest;
-import com.safralogic.backend.modules.field.domain.dto.response.FieldOwnerSummary;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 /**
  * Facade do módulo Field.
  * Centraliza a orquestração do caso de uso e simplifica os contratos com a API
- * ou outros módulos.
+ * ou outros módulos. Quem está fora do módulo recebe só o papel que usa:
+ * {@link OwnedFieldFinder}, {@link FieldRegistrar}, {@link FieldOwnerSummaryLister} ou
+ * {@link FarmFieldPageLister}; a lista completa fica para o controlador.
  */
-public interface FieldModuleFacade extends FarmFieldPageLister {
-
-    Field createField(CreateFieldDomainRequest request);
-
-    Field findFieldById(Long id, String userId);
-
-    Field updateField(UpdateFieldDomainRequest request);
+public interface FieldModuleFacade extends FarmFieldPageLister, FieldRegistrar, FieldOwnerSummaryLister {
 
     /** Grava o ponto do talhão no mapa; a posse é checada antes de carregar. */
     Field updateFieldLocation(UpdateFieldLocationDomainRequest request);
@@ -30,10 +19,4 @@ public interface FieldModuleFacade extends FarmFieldPageLister {
 
     /** Restaura um talhão excluído; a posse é checada antes de carregar. */
     Field restoreField(Long id, String userId);
-
-    /** Rotina do sistema (alertas): talhão, fazenda e dono dos ids dados; ignora inativos. */
-    List<FieldOwnerSummary> listOwnerSummaries(Collection<Long> fieldIds);
-
-    /** Alertas, na leitura: os talhões ativos de um usuário, com a fazenda. */
-    List<FieldOwnerSummary> listOwnerSummariesByUser(String userId);
 }

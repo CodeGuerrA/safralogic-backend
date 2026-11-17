@@ -22,7 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.farm.fixture.FarmFixture;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.weather.domain.model.Coordinates;
@@ -43,7 +43,7 @@ import com.safralogic.backend.modules.weather.domain.service.OperationWeatherRis
 class AssessOperationWeatherServiceTest {
 
     @Mock
-    private FieldModuleFacade fieldModuleFacade;
+    private OwnedFieldFinder fieldFinder;
 
     @Mock
     private FarmModuleFacade farmModuleFacade;
@@ -61,7 +61,7 @@ class AssessOperationWeatherServiceTest {
 
     @BeforeEach
     void buildService() {
-        service = new AssessOperationWeatherService(fieldModuleFacade, farmModuleFacade,
+        service = new AssessOperationWeatherService(fieldFinder, farmModuleFacade,
                 new FarmCoordinatesResolver(geocodingPort), weatherForecastPort, riskAnalyzer);
     }
 
@@ -74,7 +74,7 @@ class AssessOperationWeatherServiceTest {
     }
 
     private void stubFieldAndFarm(Farm farm) {
-        when(fieldModuleFacade.findFieldById(10L, "user-test")).thenReturn(fieldOnFarm1());
+        when(fieldFinder.findFieldById(10L, "user-test")).thenReturn(fieldOnFarm1());
         when(farmModuleFacade.findFarmById(1L, "user-test")).thenReturn(farm);
     }
 

@@ -21,7 +21,7 @@ import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisNotFoundException;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisFindPort;
@@ -36,7 +36,7 @@ class SoilAnalysisAccessGuardTest {
 
     @Mock private FindSoilAnalysisService findSoilAnalysisService;
     @Mock private SoilAnalysisFindPort findPort;
-    @Mock private FieldModuleFacade fieldModuleFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
     @Mock private CycleModuleFacade cycleModuleFacade;
 
     private SoilAnalysisAccessGuard guard;
@@ -49,7 +49,7 @@ class SoilAnalysisAccessGuardTest {
 
     @BeforeEach
     void setUp() {
-        guard = new SoilAnalysisAccessGuard(findSoilAnalysisService, findPort, fieldModuleFacade, cycleModuleFacade);
+        guard = new SoilAnalysisAccessGuard(findSoilAnalysisService, findPort, fieldFinder, cycleModuleFacade);
     }
 
     @Test
@@ -57,13 +57,13 @@ class SoilAnalysisAccessGuardTest {
         when(findSoilAnalysisService.execute(1L)).thenReturn(report);
 
         assertThat(guard.requireOwned(1L, "dono")).isSameAs(report);
-        verify(fieldModuleFacade).findFieldById(7L, "dono");
+        verify(fieldFinder).findFieldById(7L, "dono");
     }
 
     @Test
     void anotherUser_isRefusedAsNotFound() {
         when(findSoilAnalysisService.execute(1L)).thenReturn(report);
-        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
+        when(fieldFinder.findFieldById(7L, "outro")).thenThrow(notTheOwner());
 
         assertThatThrownBy(() -> guard.requireOwned(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
     }
@@ -72,7 +72,7 @@ class SoilAnalysisAccessGuardTest {
     @Test
     void pdfKey_ofAnotherUsersReport_isRefused() {
         when(findPort.findByObjectKey("laudos/1.pdf")).thenReturn(Optional.of(report));
-        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
+        when(fieldFinder.findFieldById(7L, "outro")).thenThrow(notTheOwner());
 
         assertThatThrownBy(() -> guard.requireOwnedByObjectKey("laudos/1.pdf", "outro"))
                 .isInstanceOf(FarmNotFoundException.class);
@@ -117,7 +117,7 @@ class SoilAnalysisAccessGuardTest {
     @Test
     void ownedWritable_ofAnotherUsersReport_is404_andTheCycleIsNeverChecked() {
         when(findSoilAnalysisService.execute(1L)).thenReturn(report.toBuilder().cycleId(5L).build());
-        when(fieldModuleFacade.findFieldById(7L, "outro")).thenThrow(notTheOwner());
+        when(fieldFinder.findFieldById(7L, "outro")).thenThrow(notTheOwner());
 
         assertThatThrownBy(() -> guard.requireOwnedWritable(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
         verifyNoInteractions(cycleModuleFacade);

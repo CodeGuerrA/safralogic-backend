@@ -14,13 +14,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 
 /** Safra encerrada é só leitura: a regra é a do módulo de safras; aqui só se prova que a operação a consulta. */
 @ExtendWith(MockitoExtension.class)
 class OperationAccessGuardTest {
 
-    @Mock private FieldModuleFacade fieldModuleFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
     @Mock private CycleModuleFacade cycleModuleFacade;
 
     @InjectMocks private OperationAccessGuard guard;

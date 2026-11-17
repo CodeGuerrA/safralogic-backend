@@ -26,7 +26,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMetho
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
@@ -41,7 +41,7 @@ import com.safralogic.backend.modules.producer.domain.entity.Producer;
 class ExportSoilCalculationServiceTest {
 
     @Mock private SoilCalculationExportFacade exportFacade;
-    @Mock private FieldModuleFacade fieldFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
     @Mock private FarmModuleFacade farmFacade;
     @Mock private ProducerModuleFacade producerFacade;
     @Mock private SoilCalculationPdf pdf;
@@ -54,14 +54,14 @@ class ExportSoilCalculationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ExportSoilCalculationService(exportFacade, fieldFacade, farmFacade, producerFacade, pdf,
+        service = new ExportSoilCalculationService(exportFacade, fieldFinder, farmFacade, producerFacade, pdf,
                 new SoilCalculationCsv());
     }
 
     @Test
     void pdf_headerComesFromTheOwnersRecords() throws Exception {
         when(exportFacade.findCalculationDocument(10L, "user-1")).thenReturn(document);
-        when(fieldFacade.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).farmId(3L)
+        when(fieldFinder.findFieldById(7L, "user-1")).thenReturn(Field.builder().id(7L).farmId(3L)
                 .identification("Talhão 01").area(new BigDecimal("120.5")).currentCrop("Soja").build());
         when(farmFacade.findFarmById(3L, "user-1")).thenReturn(Farm.builder().id(3L).name("Fazenda Boa Vista")
                 .city("Uberaba").state("MG").producerId(5L).build());
@@ -86,7 +86,7 @@ class ExportSoilCalculationServiceTest {
                 .thenThrow(new FieldNotFoundException(FieldErrorCode.FIELD_NOT_FOUND, "Talhão não encontrado", 8L));
 
         assertThatThrownBy(() -> service.csv(8L, "outro")).isInstanceOf(FieldNotFoundException.class);
-        verify(fieldFacade, never()).findFieldById(any(), any());
+        verify(fieldFinder, never()).findFieldById(any(), any());
     }
 
     @Test

@@ -25,13 +25,13 @@ import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculation
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 
 /** O histórico de cálculos de uma safra encerrada é só leitura; o dono é conferido antes da safra (404 primeiro). */
 @ExtendWith(MockitoExtension.class)
 class DeleteSoilCalculationServiceTest {
 
-    @Mock private FieldModuleFacade fieldModuleFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
     @Mock private CycleModuleFacade cycleModuleFacade;
     @Mock private SoilCalculationFindPort findPort;
     @Mock private SoilCalculationDeletePort deletePort;
@@ -48,8 +48,8 @@ class DeleteSoilCalculationServiceTest {
 
         service.execute(9L, "dono");
 
-        InOrder order = Mockito.inOrder(fieldModuleFacade, cycleModuleFacade, deletePort);
-        order.verify(fieldModuleFacade).findFieldById(7L, "dono");
+        InOrder order = Mockito.inOrder(fieldFinder, cycleModuleFacade, deletePort);
+        order.verify(fieldFinder).findFieldById(7L, "dono");
         order.verify(cycleModuleFacade).requireWritable(5L, "dono");
         order.verify(deletePort).delete(9L);
     }
@@ -77,7 +77,7 @@ class DeleteSoilCalculationServiceTest {
     @Test
     void calculationOfAnotherUser_isRefusedBeforeLookingAtTheCycle() {
         when(findPort.findById(9L)).thenReturn(Optional.of(calculation(5L)));
-        doThrow(new SoilCalculationNotFoundException(9L)).when(fieldModuleFacade).findFieldById(7L, "outro");
+        doThrow(new SoilCalculationNotFoundException(9L)).when(fieldFinder).findFieldById(7L, "outro");
 
         assertThatThrownBy(() -> service.execute(9L, "outro")).isInstanceOf(SoilCalculationNotFoundException.class);
         verifyNoInteractions(cycleModuleFacade);

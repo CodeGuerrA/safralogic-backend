@@ -20,7 +20,7 @@ import org.springframework.ai.chat.model.ToolContext;
 
 import com.safralogic.backend.modules.ai.application.service.PendingActionFixtures;
 import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.ai.infrastructure.tools.dto.OperationByFieldNameCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
@@ -43,7 +43,7 @@ class OperationToolsFieldLookupTest {
     @Mock
     private OperationModuleFacade operationFacade;
     @Mock
-    private FieldModuleFacade fieldFacade;
+    private OwnedFieldFinder fieldFinder;
     private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
     @Spy
     private com.safralogic.backend.modules.ai.application.service.PendingActionService pendingActionService = actions.service;

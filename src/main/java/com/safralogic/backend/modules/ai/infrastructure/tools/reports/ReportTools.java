@@ -14,7 +14,7 @@ import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
@@ -30,7 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ReportTools {
 
     private final FarmModuleFacade farmFacade;
-    private final FieldModuleFacade fieldFacade;
+    private final OwnedFieldFinder fieldFinder;
     private final CycleModuleFacade cycleFacade;
     private final OperationModuleFacade operationFacade;
     private final VisitModuleFacade visitFacade;
@@ -46,7 +46,7 @@ public class ReportTools {
         Farm farm = farmFacade.findFarmById(farmId, userId);
         Cycle cycle = cycleFacade.findById(cycleId, userId);
         List<Field> fields = fieldIds.stream()
-                .map(id -> fieldFacade.findFieldById(id, userId))
+                .map(id -> fieldFinder.findFieldById(id, userId))
                 .collect(Collectors.toList());
 
         StringBuilder sb = new StringBuilder();

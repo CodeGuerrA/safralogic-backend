@@ -23,7 +23,7 @@ import org.springframework.data.domain.PageRequest;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
@@ -39,7 +39,7 @@ class ReportToolsTest {
     @Mock
     private FarmModuleFacade farmFacade;
     @Mock
-    private FieldModuleFacade fieldFacade;
+    private OwnedFieldFinder fieldFinder;
     @Mock
     private CycleModuleFacade cycleFacade;
     @Mock

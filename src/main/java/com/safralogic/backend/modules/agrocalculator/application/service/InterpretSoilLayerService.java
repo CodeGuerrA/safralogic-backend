@@ -20,7 +20,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpreta
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilInterpretationService;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.soilanalysis.application.facade.LayerWithReport;
@@ -48,7 +48,7 @@ public class InterpretSoilLayerService {
             EditableLayerField.POTASSIUM, InterpretedAttribute.POTASSIUM);
 
     private final SoilAnalysisModuleFacade soilAnalysisFacade;
-    private final FieldModuleFacade fieldFacade;
+    private final OwnedFieldFinder fieldFinder;
     private final FarmModuleFacade farmFacade;
     private final SoilInterpretationService interpretationService;
 
@@ -70,11 +70,11 @@ public class InterpretSoilLayerService {
         List<SoilAnalysisLayer> layers = soilAnalysisFacade.listLayers(soilAnalysisId, userId);
         Long sampleFieldId = SampleField.of(report, layer, SampleField.isMultiSample(layers));
 
-        Field reportField = fieldFacade.findFieldById(report.getFieldId(), userId);
+        Field reportField = fieldFinder.findFieldById(report.getFieldId(), userId);
         Farm farm = farmFacade.findFarmById(reportField.getFarmId(), userId);
         String crop = sampleFieldId == null ? null
                 : sampleFieldId.equals(reportField.getId()) ? reportField.getCurrentCrop()
-                        : fieldFacade.findFieldById(sampleFieldId, userId).getCurrentCrop();
+                        : fieldFinder.findFieldById(sampleFieldId, userId).getCurrentCrop();
 
         SoilRegion region = SoilRegion.ofUf(farm.getState());
         SoilInterpretation interpretation = interpretationService.interpret(new SoilInterpretationRequest(region,

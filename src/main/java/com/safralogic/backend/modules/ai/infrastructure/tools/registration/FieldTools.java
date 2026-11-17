@@ -26,7 +26,7 @@ import com.safralogic.backend.modules.ai.infrastructure.tools.dto.FieldUpdateReq
 import com.safralogic.backend.modules.ai.infrastructure.tools.operation.FieldNameResolver;
 import com.safralogic.backend.modules.ai.infrastructure.utils.ExtractUtils;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.FieldRegistrar;
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
@@ -41,7 +41,7 @@ public class FieldTools {
     /** A coluna da área guarda 4 casas: o cartão já mostra o valor que será gravado, e o desfazer compara igual. */
     private static final int AREA_SCALE = 4;
 
-    private final FieldModuleFacade fieldFacade;
+    private final FieldRegistrar fieldRegistrar;
     private final FieldDetailsLister fieldDetailsLister;
     private final ToolCallEventBus toolCallEventBus;
     private final FlowStateService flowStateService;
@@ -81,7 +81,7 @@ public class FieldTools {
 
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
                     () -> pendingActionService.propose(userId, ActionType.CREATE, summary, null, () -> {
-                Field created = fieldFacade.createField(new CreateFieldDomainRequest(farmId,
+                Field created = fieldRegistrar.createField(new CreateFieldDomainRequest(farmId,
                         request.identification(), columnScale(request.area()), request.currentCrop(), request.soilType(), userId));
                 return ActionResult.saved("Talhão " + request.identification() + " cadastrado na fazenda "
                         + farm.getName() + ".", "/talhoes/" + created.getId());
@@ -112,7 +112,7 @@ public class FieldTools {
                         resolution.candidates(), resolution.message());
             }
             // Relê pela fachada: confere o dono e traz os dados atuais para o antes e depois.
-            Field current = fieldFacade.findFieldById(resolution.field().getId(), userId);
+            Field current = fieldRegistrar.findFieldById(resolution.field().getId(), userId);
 
             List<Edits.Field<Field>> fields = List.of(
                     Edits.text("identification", "Nome", Field::getIdentification, request.newIdentification()),
@@ -132,8 +132,8 @@ public class FieldTools {
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
                     () -> pendingActionService.propose(userId, ActionType.UPDATE, summary, link,
                     ReversibleEdit.<Field>of(
-                            () -> fieldFacade.findFieldById(id, userId), current, fields,
-                            (base, values) -> fieldFacade.updateField(new UpdateFieldDomainRequest(id,
+                            () -> fieldRegistrar.findFieldById(id, userId), current, fields,
+                            (base, values) -> fieldRegistrar.updateField(new UpdateFieldDomainRequest(id,
                                     values.of("identification", base.getIdentification()),
                                     values.of("area", base.getArea()),
                                     values.of("currentCrop", base.getCurrentCrop()),

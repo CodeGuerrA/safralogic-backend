@@ -19,7 +19,7 @@ import org.springframework.data.domain.PageRequest;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.inventory.application.service.CreateInventoryItemService;
 import com.safralogic.backend.modules.inventory.application.service.InventoryAccessGuard;
@@ -47,7 +47,7 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 class InventoryOwnershipTest {
 
     @Mock private FarmModuleFacade farmFacade;
-    @Mock private FieldModuleFacade fieldFacade;
+    @Mock private OwnedFieldFinder fieldFinder;
     @Mock private OperationModuleFacade operationFacade;
     @Mock private InventoryItemFindPort findPort;
     @Mock private InventoryItemSavePort savePort;
@@ -56,7 +56,7 @@ class InventoryOwnershipTest {
     @Mock private OperationInputPort inputPort;
 
     private InventoryAccessGuard guard() {
-        return new InventoryAccessGuard(farmFacade, fieldFacade, operationFacade);
+        return new InventoryAccessGuard(farmFacade, fieldFinder, operationFacade);
     }
 
     private FarmNotFoundException farmNotFound() {
@@ -104,7 +104,7 @@ class InventoryOwnershipTest {
     void theFarmOfTheOperation_comesFromItsField() {
         Operation operation = Operation.builder().id(9L).fieldId(7L).build();
         when(operationFacade.findOperationById(9L, "ana")).thenReturn(operation);
-        when(fieldFacade.findFieldById(7L, "ana")).thenReturn(Field.builder().id(7L).farmId(2L).build());
+        when(fieldFinder.findFieldById(7L, "ana")).thenReturn(Field.builder().id(7L).farmId(2L).build());
 
         InventoryAccessGuard.OwnedOperation owned = guard().requireOwnedOperation(9L, "ana");
 

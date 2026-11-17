@@ -15,7 +15,7 @@ import java.util.concurrent.TimeoutException;
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
-import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
+import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.ndvi.application.exception.NdviBusinessException;
 import com.safralogic.backend.modules.ndvi.application.service.ObservationPeriodResolver.Period;
@@ -62,7 +62,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class GetFieldVegetationService {
 
-    private final FieldModuleFacade fieldModuleFacade;
+    private final OwnedFieldFinder fieldFinder;
     private final CycleModuleFacade cycleModuleFacade;
     private final SatelliteScenePort scenePort;
     private final ObservationPeriodResolver periodResolver;
@@ -73,7 +73,7 @@ public class GetFieldVegetationService {
 
     /** @param from início da janela pedida, ou nulo para a safra atual; vem junto com {@code to} */
     public FieldVegetation execute(Long fieldId, String userId, LocalDate from, LocalDate to) {
-        Field field = fieldModuleFacade.findFieldById(fieldId, userId);
+        Field field = fieldFinder.findFieldById(fieldId, userId);
         Instant now = Instant.now();
         VegetationSource source = scenePort.source();
 
