@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -324,7 +326,26 @@ public class ReportPdfBuilder {
                     "NM" + evaluation.managementLevel() + (evaluation.managementLevelAssumed() ? " (assumido)" : ""),
                     regular);
         }
-        writeZarcRow(pw, "Portaria", defaultText(evaluation.ordinance(), "—"), regular);
+        writeZarcRow(pw, "Portaria", ordinanceLabel(evaluation.ordinance()), regular);
+    }
+
+    /** Código da tábua do MAPA ("Port.398_de_11-11-2026"), legível no PDF como na tela. */
+    private static final Pattern MAPA_ORDINANCE = Pattern.compile("^Port\\.(\\d+)_de_(\\d{2})-(\\d{2})-(\\d{4})$");
+
+    /**
+     * "Port.398_de_11-11-2026" vira "Portaria 398, de 11/11/2026", a mesma escrita da janela na tela
+     * (front: src/features/zarc/janela.ts, portariaEscrita). Outro formato sai como veio.
+     */
+    static String ordinanceLabel(String ordinance) {
+        if (ordinance == null || ordinance.isBlank()) {
+            return "—";
+        }
+        Matcher matcher = MAPA_ORDINANCE.matcher(ordinance);
+        if (!matcher.matches()) {
+            return ordinance;
+        }
+        return "Portaria %d, de %s/%s/%s".formatted(Integer.parseInt(matcher.group(1)),
+                matcher.group(2), matcher.group(3), matcher.group(4));
     }
 
     private static void writeZarcRow(PdfPageWriter pw, String label, String value, PDType0Font regular)

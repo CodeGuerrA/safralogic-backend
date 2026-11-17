@@ -65,7 +65,7 @@ class ReportPdfBuilderZarcSectionTest {
                 .containsPattern("Decêndio\\s+29º do ano")
                 .containsPattern("Risco\\s+30%")
                 .containsPattern("Nível de manejo\\s+NM1 \\(assumido\\)")
-                .containsPattern("Portaria\\s+Port.398_de_11-11-2026");
+                .containsPattern("Portaria\\s+Portaria 398, de 11/11/2026");
     }
 
     @Test
@@ -105,5 +105,13 @@ class ReportPdfBuilderZarcSectionTest {
 
         assertThat(text).containsPattern("Plantio lançado\\s+18/10/2026")
                 .contains("o plantio não foi conferido com a janela");
+    }
+
+    @Test
+    @DisplayName("Portaria fora do formato da tábua sai como veio, e sem portaria sai o travessão")
+    void ordinanceLabel_outroFormatoOuVazio_naoInventa() {
+        assertThat(ReportPdfBuilder.ordinanceLabel("Portaria SPA/MAPA nº 1")).isEqualTo("Portaria SPA/MAPA nº 1");
+        assertThat(ReportPdfBuilder.ordinanceLabel(null)).isEqualTo("—");
+        assertThat(ReportPdfBuilder.ordinanceLabel("Port.0200_de_03-07-2026")).isEqualTo("Portaria 200, de 03/07/2026");
     }
 }
