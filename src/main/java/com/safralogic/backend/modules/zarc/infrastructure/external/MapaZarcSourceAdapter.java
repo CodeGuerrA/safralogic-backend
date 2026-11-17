@@ -67,6 +67,7 @@ import lombok.extern.slf4j.Slf4j;
 public class MapaZarcSourceAdapter implements ZarcSourcePort {
 
     private static final String CLIMATE_NOT_APPLICABLE = "0";
+    private static final String NO_MANAGEMENT_LEVEL = "0";
 
     private final ObjectMapper objectMapper;
     private final ZarcUrlPolicy urlPolicy;
@@ -349,12 +350,20 @@ public class MapaZarcSourceAdapter implements ZarcSourcePort {
             return Optional.of(new MunicipalityWindow(municipality, window));
         }
 
-        /** Cod_NM 1 a 4; vazio (ou coluna ausente no arquivo) é linha sem nível. */
+        /**
+         * Cod_NM 1 a 4; vazio, 0 ou coluna ausente no arquivo é linha sem nível. O dicionário de dados 2026 só define
+         * 1 a 4, mas a tábua 2026/2027 republicada em 17/11/2026 traz 0 no Milho 2ª Safra inteiro e em parte do Trigo,
+         * e nunca numa chave que também tenha 1 a 4: o 0 é o vazio escrito de outro jeito.
+         */
         private Integer parseManagementLevel(String[] cells) {
-            if (columns.managementLevel < 0 || cells[columns.managementLevel].isBlank()) {
+            if (columns.managementLevel < 0) {
                 return null;
             }
-            return Integer.valueOf(cells[columns.managementLevel].trim());
+            String cell = cells[columns.managementLevel].trim();
+            if (cell.isEmpty() || NO_MANAGEMENT_LEVEL.equals(cell)) {
+                return null;
+            }
+            return Integer.valueOf(cell);
         }
 
         @Override

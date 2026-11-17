@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.zarc.infrastructure.external;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -289,5 +290,17 @@ class MapaZarcCsvReaderTest {
 
         assertEquals(300, outcome.rows().size());
         assertEquals(1, outcome.stats().discarded());
+    }
+
+    @Test
+    @DisplayName("Cod_NM 0 é linha sem nível, como o vazio: a tábua 2026/2027 republicada em 17/11/2026 traz o Milho 2ª Safra inteiro assim")
+    void rows_levelZero_leALinhaSemNivel() throws IOException {
+        String line = goodRow().replaceFirst(";Sequeiro;;;", ";Sequeiro;;0;");
+
+        Outcome outcome = readAll(0, line);
+
+        assertEquals(1, outcome.rows().size());
+        assertEquals(0, outcome.stats().discarded());
+        assertNull(outcome.rows().get(0).window().managementLevel());
     }
 }
