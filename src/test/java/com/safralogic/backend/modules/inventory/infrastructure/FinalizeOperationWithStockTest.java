@@ -39,6 +39,7 @@ import com.safralogic.backend.modules.inventory.infrastructure.repository.adapte
 import com.safralogic.backend.modules.operation.application.service.FinalizeOperationService;
 import com.safralogic.backend.modules.operation.application.service.FindOperationService;
 import com.safralogic.backend.modules.operation.application.service.OperationAccessGuard;
+import com.safralogic.backend.modules.operation.application.service.PlantingProofRecorder;
 import com.safralogic.backend.modules.operation.application.service.ReopenOperationService;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
@@ -84,6 +85,9 @@ class FinalizeOperationWithStockTest {
     /** Stub da consulta "a safra aceita gravar?": sem efeito = safra em andamento. A recusa da encerrada
      *  tem testes próprios (OperationReadOnlyCycleHttpTest); aqui o assunto é a baixa do estoque. */
     @MockBean private OperationAccessGuard operationAccessGuard;
+
+    /** O carimbo do ZARC só vale em plantio; aqui a finalização é de insumo e o carimbo fica de fora. */
+    @MockBean private PlantingProofRecorder plantingProofRecorder;
 
     private Hierarchy hierarchy;
 

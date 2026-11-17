@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.operation.infrastructure.adapter;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -83,7 +84,7 @@ class OperationCascadeAfterFieldDeactivationTest {
         Operation operation = pendingOperation();
         deactivateField();
 
-        new DeactivateOperationsByFieldIdService(query, persistence).execute(ana.fieldId(), "ana");
+        new DeactivateOperationsByFieldIdService(query, persistence, Clock.systemDefaultZone()).execute(ana.fieldId(), "ana");
 
         assertThat(repository.findById(operation.getId())).isEmpty(); // inativa: some de todo JPQL
         Object[] row = (Object[]) new TransactionTemplate(tm).execute(s -> em.getEntityManager()

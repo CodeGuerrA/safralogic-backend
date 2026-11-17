@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
@@ -86,7 +87,7 @@ class ReportEmailFacadeTest {
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-20T15:00:00Z"), BrazilDateTime.ZONE);
     private final ReportDataLoader dataLoader = new ReportDataLoader(farmFacade, fieldFacade,
             mock(CycleModuleFacade.class), producerFacade, mock(VisitModuleFacade.class),
-            mock(OperationModuleFacade.class));
+            mock(OperationModuleFacade.class), mock(SeasonPlanLookup.class));
     private final ReportEmailFacade service = new ReportEmailFacade(
             new ReportEmailTargetResolver(findPort, dataLoader, storageMetadata),
             new ReportEmailComposer(summary, emailPort, clock), storage, quota, idempotency);

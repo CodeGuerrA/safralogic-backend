@@ -16,5 +16,7 @@ public record PendingOperationSummary(
         Long farmId,
         String farmName,
         OperationType type,
-        LocalDate date) {
+        LocalDate date,
+        /** Plantio cujo retrato do ZARC diz que a data está fora da janela; falso nos demais. */
+        boolean zarcOutOfWindow) {
 }

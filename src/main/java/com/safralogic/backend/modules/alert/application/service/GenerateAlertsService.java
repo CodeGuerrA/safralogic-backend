@@ -94,6 +94,9 @@ public class GenerateAlertsService {
 
     private void generateFromOperations(List<OperationRef> operations, LocalDate today, int[] counts, boolean withWeather) {
         for (OperationRef op : operations) {
+            if (op.zarcOutOfWindow()) {
+                save(Alert.zarcPlantingOutOfWindow(op), counts);
+            }
             if (op.date().isBefore(today)) {
                 save(Alert.overdueOperation(op, today), counts);
             } else if (withWeather) {

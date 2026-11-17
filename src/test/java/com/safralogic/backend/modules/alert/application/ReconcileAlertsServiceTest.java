@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.alert.application;
 
 import static com.safralogic.backend.modules.alert.AlertFixture.TODAY;
 import static com.safralogic.backend.modules.alert.AlertFixture.operation;
+import static com.safralogic.backend.modules.alert.AlertFixture.planting;
 import static com.safralogic.backend.modules.alert.AlertFixture.soilReport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -201,5 +202,50 @@ class ReconcileAlertsServiceTest {
         service.reconcileDaily();
 
         verify(update, never()).resolveAll(eq(List.of(5L)), any());
+    }
+
+    @Test
+    void onRead_plantingMovedInsideTheZarcWindow_resolvesTheZarcAlert() {
+        Alert alert = withId(Alert.zarcPlantingOutOfWindow(planting(7, TODAY.plusDays(20), true)), 300);
+        when(find.findOpenByUserId("ana")).thenReturn(List.of(alert));
+        // a data mudou para dentro da janela: o retrato novo diz IN_WINDOW
+        when(pending.findPendingByIds(anyCollection())).thenReturn(List.of(planting(7, TODAY.plusDays(25), false)));
+
+        service.reconcileOnRead("ana");
+
+        assertThat(resolvedIds()).containsExactly(300L);
+    }
+
+    @Test
+    void onRead_plantingRescheduledToAnotherOutOfWindowDate_resolvesTheOldAlert() {
+        Alert alert = withId(Alert.zarcPlantingOutOfWindow(planting(7, TODAY.plusDays(20), true)), 301);
+        when(find.findOpenByUserId("ana")).thenReturn(List.of(alert));
+        when(pending.findPendingByIds(anyCollection())).thenReturn(List.of(planting(7, TODAY.plusDays(30), true)));
+
+        service.reconcileOnRead("ana");
+
+        assertThat(resolvedIds()).containsExactly(301L);
+    }
+
+    @Test
+    void onRead_plantingFinalizedOrRemoved_resolvesTheZarcAlert() {
+        Alert alert = withId(Alert.zarcPlantingOutOfWindow(planting(7, TODAY.plusDays(20), true)), 302);
+        when(find.findOpenByUserId("ana")).thenReturn(List.of(alert));
+        when(pending.findPendingByIds(anyCollection())).thenReturn(List.of());
+
+        service.reconcileOnRead("ana");
+
+        assertThat(resolvedIds()).containsExactly(302L);
+    }
+
+    @Test
+    void onRead_plantingStillOutOfWindowOnTheSameDate_keepsTheAlertOpen() {
+        Alert alert = withId(Alert.zarcPlantingOutOfWindow(planting(7, TODAY.plusDays(20), true)), 303);
+        when(find.findOpenByUserId("ana")).thenReturn(List.of(alert));
+        when(pending.findPendingByIds(anyCollection())).thenReturn(List.of(planting(7, TODAY.plusDays(20), true)));
+
+        service.reconcileOnRead("ana");
+
+        verify(update, never()).resolveAll(any(), any());
     }
 }

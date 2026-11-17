@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +24,8 @@ import com.safralogic.backend.modules.operation.domain.dto.response.OperationSum
 import com.safralogic.backend.modules.operation.domain.dto.response.PendingOperationSummary;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
+import com.safralogic.backend.modules.operation.domain.enums.OperationType;
+import com.safralogic.backend.modules.operation.domain.model.ZarcPlantingProof;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
@@ -56,6 +61,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
 
     private final OperationRepository repository;
     private final OperationPersistenceMapper mapper;
+    private final EntityManager entityManager;
     private final OperationDetailsMapper detailsMapper;
     private final OperationAIMapper aiMapper;
 
@@ -102,12 +108,25 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     public Optional<Operation> findByIdAndUserIdForUpdate(Long id, String userId) {
         log.debug("Buscando operacao com trava por id e dono: id={}, userId={}", id, userId);
         try {
-            return repository.lockByIdAndUserId(id, userId).map(mapper::toDomain);
+            return repository.lockByIdAndUserId(id, userId)
+                    .map(this::reloadLocked)
+                    .map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro na busca de operacao com trava: id={}, userId={}, erro={}", id, userId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED, "Erro ao buscar operacao",
                     id, e);
         }
+    }
+
+    /**
+     * Com o OSIV ligado a requisição inteira usa um EntityManager só, e a leitura inicial (fora da transação) deixa a
+     * operação guardada nele. O SELECT ... FOR UPDATE trava a linha, mas o Hibernate devolve a instância já guardada
+     * sem recarregar o estado (só sobe o modo de trava): a transação leria um estado velho, mesmo com a linha
+     * travada. O refresh com trava recarrega o estado atual do banco, logo depois da trava.
+     */
+    private OperationJpaEntity reloadLocked(OperationJpaEntity locked) {
+        entityManager.refresh(locked, LockModeType.PESSIMISTIC_WRITE);
+        return locked;
     }
 
     @Override
@@ -306,6 +325,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     private PendingOperationSummary toSummary(OperationJpaEntity op) {
         return new PendingOperationSummary(op.getId(), op.getField().getFarm().getUserId(), op.getField().getId(),
                 op.getField().getIdentification(), op.getField().getFarm().getId(), op.getField().getFarm().getName(),
-                op.getType(), op.getDate());
+                op.getType(), op.getDate(), op.getType() == OperationType.PLANTING && op.getZarcProof() != null
+                        && ZarcPlantingProof.isOutOfWindow(op.getZarcProof().getStatus()));
     }
 }

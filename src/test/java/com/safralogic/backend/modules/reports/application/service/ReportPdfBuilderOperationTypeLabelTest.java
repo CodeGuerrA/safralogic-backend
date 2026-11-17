@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.data.domain.PageImpl;
 
+import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
@@ -57,7 +58,7 @@ class ReportPdfBuilderOperationTypeLabelTest {
         when(visitFacade.listByField(eq(10L), any(), eq(USER))).thenReturn(new PageImpl<>(List.of()));
 
         ReportDataLoader loader = new ReportDataLoader(farmFacade, fieldFacade, mock(CycleModuleFacade.class),
-                mock(ProducerModuleFacade.class), visitFacade, operationFacade);
+                mock(ProducerModuleFacade.class), visitFacade, operationFacade, mock(SeasonPlanLookup.class));
         ReportPdfBuilder builder = new ReportPdfBuilder(mock(StorageReadPort.class), Clock.systemUTC());
         GenerateReportDomainRequest request = GenerateReportDomainRequest.builder().farmId(1L).fieldIds(List.of(10L)).type(reportType)
                 .build();

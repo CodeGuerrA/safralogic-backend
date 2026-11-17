@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.alert.application;
 
 import static com.safralogic.backend.modules.alert.AlertFixture.TODAY;
 import static com.safralogic.backend.modules.alert.AlertFixture.operation;
+import static com.safralogic.backend.modules.alert.AlertFixture.planting;
 import static com.safralogic.backend.modules.alert.AlertFixture.soilReport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -179,7 +180,8 @@ class GenerateAlertsServiceTest {
     void execute_twoOwners_eachGetsTheirOwnAlerts_andNothingCrossesOver() {
         var ana = operation(1, OperationType.SPRAYING, TODAY.minusDays(2));
         var bruno = new com.safralogic.backend.modules.alert.domain.model.OperationRef(
-                2L, "bruno", 20L, "Talhão Sul", 6L, "Fazenda Dois", OperationType.PLANTING, TODAY.minusDays(4));
+                2L, "bruno", 20L, "Talhão Sul", 6L, "Fazenda Dois", OperationType.PLANTING.name(), OperationType.PLANTING.getDescription(),
+                TODAY.minusDays(4), false);
         when(operations.findPendingBetween(any(), any())).thenReturn(List.of(ana, bruno));
 
         service.execute();
@@ -342,5 +344,47 @@ class GenerateAlertsServiceTest {
 
         assertThat(summary.failed()).isEqualTo(1);
         assertThat(summary.created()).isEqualTo(1);
+    }
+
+    @Test
+    void execute_pendingPlantingOutOfZarcWindow_createsAttentionAlertKeyedByOperationAndDate() {
+        when(operations.findPendingBetween(any(), any())).thenReturn(List.of(planting(7, TODAY.plusDays(20), true)));
+        when(weather.check(any())).thenReturn(WeatherCheck.notAssessed());
+
+        service.execute();
+
+        assertThat(saved()).singleElement().satisfies(a -> {
+            assertThat(a.getType()).isEqualTo(AlertType.ZARC_PLANTING_OUT_OF_WINDOW);
+            assertThat(a.getSeverity()).isEqualTo(AlertSeverity.MEDIUM);
+            assertThat(a.getOperationId()).isEqualTo(7L);
+            assertThat(a.getReferenceDate()).isEqualTo(TODAY.plusDays(20));
+            assertThat(a.getDedupeKey()).isEqualTo("ZARC_PLANTING_OUT_OF_WINDOW:7:" + TODAY.plusDays(20));
+        });
+    }
+
+    @Test
+    void execute_plantingInsideTheZarcWindow_createsNoZarcAlert() {
+        when(operations.findPendingBetween(any(), any())).thenReturn(List.of(planting(8, TODAY.plusDays(20), false)));
+        when(weather.check(any())).thenReturn(WeatherCheck.notAssessed());
+
+        service.execute();
+
+        assertThat(saved()).isEmpty();
+    }
+
+    @Test
+    void execute_runningTwice_doesNotDuplicateTheZarcAlert() {
+        when(operations.findPendingBetween(any(), any())).thenReturn(List.of(planting(7, TODAY.plusDays(20), true)));
+        when(weather.check(any())).thenReturn(WeatherCheck.notAssessed());
+        when(save.saveIfAbsent(any())).thenReturn(true, false);
+
+        var first = service.execute();
+        var second = service.execute();
+
+        assertThat(first.created()).isEqualTo(1);
+        assertThat(second.created()).isZero();
+        assertThat(second.alreadyExisting()).isEqualTo(1);
+        // mesma chave nas duas rodadas: é a chave que a persistência usa para não gravar duas vezes
+        assertThat(saved()).extracting(Alert::getDedupeKey).containsOnly("ZARC_PLANTING_OUT_OF_WINDOW:7:" + TODAY.plusDays(20));
     }
 }

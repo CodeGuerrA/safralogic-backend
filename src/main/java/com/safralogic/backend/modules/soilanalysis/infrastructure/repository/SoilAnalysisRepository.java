@@ -19,6 +19,22 @@ import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.ent
 
 public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEntity, Long> {
 
+    /**
+     * Fora o laudo só de granulometria (alguma camada com areia ou silte e nenhuma com teor químico): ele é feito
+     * uma vez, a textura não muda, e não é a análise química que o alerta de laudo vencido acompanha. O laudo de
+     * química, mesmo com a textura junto, e o sem camadas continuam contando.
+     */
+    String NOT_GRANULOMETRY_ONLY = """
+              and not (
+                exists (select 1 from SoilAnalysisLayerJpaEntity g
+                        where g.soilAnalysisId = a.id and (g.sandPercent is not null or g.siltPercent is not null))
+                and not exists (select 1 from SoilAnalysisLayerJpaEntity c
+                        where c.soilAnalysisId = a.id and (c.calcium is not null or c.magnesium is not null
+                            or c.potassium is not null or c.aluminum is not null or c.potentialAcidity is not null
+                            or c.phWater is not null or c.phCacl2 is not null or c.smpIndex is not null
+                            or c.phosphorus is not null or c.organicMatter is not null)))
+            """;
+
     /** Sempre restrita a quem enviou: o UUID sozinho nunca localiza o laudo de outra pessoa. */
     Optional<SoilAnalysisJpaEntity> findByCreatedByAndClientRequestId(String createdBy, UUID clientRequestId);
 
@@ -41,6 +57,7 @@ public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEnt
     @Query("""
             select a.fieldId, max(a.createdAt) from SoilAnalysisJpaEntity a
             where a.extractionStatus in :statuses and a.createdAt is not null
+            """ + NOT_GRANULOMETRY_ONLY + """
             group by a.fieldId
             """)
     List<Object[]> latestCreatedAtByField(@Param("statuses") Collection<ExtractionStatus> statuses);
@@ -49,6 +66,7 @@ public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEnt
     @Query("""
             select a.fieldId, max(a.createdAt) from SoilAnalysisJpaEntity a
             where a.extractionStatus in :statuses and a.createdAt is not null and a.fieldId in :fieldIds
+            """ + NOT_GRANULOMETRY_ONLY + """
             group by a.fieldId
             """)
     List<Object[]> latestCreatedAtByFieldIn(@Param("statuses") Collection<ExtractionStatus> statuses,
@@ -59,6 +77,7 @@ public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEnt
             select l.fieldId, max(a.createdAt) from SoilAnalysisLayerJpaEntity l, SoilAnalysisJpaEntity a
             where a.id = l.soilAnalysisId and l.fieldId in :fieldIds
               and a.extractionStatus in :statuses and a.createdAt is not null
+            """ + NOT_GRANULOMETRY_ONLY + """
             group by l.fieldId
             """)
     List<Object[]> latestCreatedAtByLinkedFieldIn(@Param("statuses") Collection<ExtractionStatus> statuses,
@@ -69,6 +88,7 @@ public interface SoilAnalysisRepository extends JpaRepository<SoilAnalysisJpaEnt
             select l.fieldId, max(a.createdAt) from SoilAnalysisLayerJpaEntity l, SoilAnalysisJpaEntity a
             where a.id = l.soilAnalysisId and l.fieldId is not null
               and a.extractionStatus in :statuses and a.createdAt is not null
+            """ + NOT_GRANULOMETRY_ONLY + """
             group by l.fieldId
             """)
     List<Object[]> latestCreatedAtByLinkedField(@Param("statuses") Collection<ExtractionStatus> statuses);

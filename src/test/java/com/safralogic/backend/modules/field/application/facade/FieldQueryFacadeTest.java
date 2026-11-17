@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
+import com.safralogic.backend.modules.field.domain.dto.FieldSummary;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.port.FieldIdSearchPort;
 import com.safralogic.backend.modules.field.application.service.FindFieldByFarmNameService;
+import com.safralogic.backend.modules.field.application.service.FindFieldService;
 import com.safralogic.backend.modules.field.application.service.ListFieldService;
 
 class FieldQueryFacadeTest {
@@ -21,7 +23,8 @@ class FieldQueryFacadeTest {
     private final FindFieldByFarmNameService listPort = mock(FindFieldByFarmNameService.class);
     private final ListFieldService all = mock(ListFieldService.class);
     private final FieldIdSearchPort idSearchPort = mock(FieldIdSearchPort.class);
-    private final FieldQueryFacade facade = new FieldQueryFacade(listPort, all, idSearchPort);
+    private final FindFieldService find = mock(FindFieldService.class);
+    private final FieldQueryFacade facade = new FieldQueryFacade(listPort, all, idSearchPort, find);
 
     @Test
     void listFieldDetailsByFarmName_asksTheServiceWithTheOwner() {
@@ -54,5 +57,13 @@ class FieldQueryFacadeTest {
 
         assertThat(facade.findOwnedIdsByIdentification("kc-dono", "acai")).containsExactly(7L);
         assertThat(facade.findOwnedIdsByIdentification("kc-outro", "acai")).isEmpty();
+    }
+
+    @Test
+    void findFieldById_asksTheServiceWithTheOwner() {
+        Field field = Field.builder().id(7L).farmId(3L).currentCrop("Soja").build();
+        when(find.execute(7L, "kc-dono")).thenReturn(field);
+
+        assertThat(facade.findFieldById(7L, "kc-dono")).isEqualTo(new FieldSummary(7L, 3L, "Soja"));
     }
 }

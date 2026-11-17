@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
@@ -18,8 +19,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.fixture.ReadOnlyCycleFixture;
@@ -47,12 +51,20 @@ class UpdateOperationServiceTest {
     @Mock
     private OperationAccessGuard guard;
 
+    @Mock
+    private PlantingProofRecorder proofRecorder;
+
+    /** A transação em si é do Spring; aqui o template só executa o callback. */
+    @Spy
+    private TransactionTemplate transactionTemplate = new TransactionTemplate(mock(PlatformTransactionManager.class));
+
     @InjectMocks
     private UpdateOperationService service;
 
     @Test
     void should_RefuseWith422_when_TheOperationBelongsToACompletedCycle() {
         Operation existing = Operation.builder().id(7L).fieldId(1L).cycleId(10L).build();
+        when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(existing);
         doThrow(ReadOnlyCycleFixture.refusal()).when(guard).requireWritableCycle(10L, "user-1");
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
@@ -67,6 +79,7 @@ class UpdateOperationServiceTest {
 
     @Test
     void should_AnswerFieldNotFound_when_FieldWasRemovedBeforeTheUpdateArrived() {
+        when(findOperationService.execute(7L, "user-1")).thenReturn(Operation.builder().id(7L).fieldId(1L).build());
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(Operation.builder().id(7L).fieldId(1L).build());
         when(fieldFindPort.findById(1L)).thenReturn(Optional.empty());
         UpdateOperationDomainRequest request = new UpdateOperationDomainRequest(
@@ -80,6 +93,7 @@ class UpdateOperationServiceTest {
     @Test
     void should_RefuseAreaAboveTheFieldArea_when_UpdateAsks999HaInA120Point5HaField() {
         Operation existing = Operation.builder().id(7L).fieldId(1L).build();
+        when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(existing);
         when(fieldFindPort.findById(1L))
                 .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
@@ -99,6 +113,7 @@ class UpdateOperationServiceTest {
     @Test
     void should_CheckTheAreaAgainstTheOperationsOwnField_when_RequestCarriesAnotherFieldId() {
         Operation existing = Operation.builder().id(7L).fieldId(1L).build();
+        when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(existing);
         when(fieldFindPort.findById(1L))
                 .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
@@ -117,6 +132,7 @@ class UpdateOperationServiceTest {
     @Test
     void execute_completedOperation_entityRefusalLeavesWithoutSaving() {
         Operation completed = Operation.builder().id(7L).fieldId(1L).status(OperationStatus.COMPLETED).build();
+        when(findOperationService.execute(7L, "user-1")).thenReturn(completed);
         when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(completed);
         when(fieldFindPort.findById(1L))
                 .thenReturn(Optional.of(Field.builder().id(1L).identification("Gleba A")
@@ -131,5 +147,41 @@ class UpdateOperationServiceTest {
                     assertThat(e.getOperationId()).isEqualTo(7L);
                 });
         verify(updatePort, never()).update(any());
+    }
+
+    @Test
+    void execute_planting_evaluatesTheZarcBeforeTheLockAndAppliesTheProofInsideIt() {
+        Operation existing = Operation.builder().id(7L).fieldId(1L).type(OperationType.PLANTING).build();
+        LocalDate date = LocalDate.of(2026, 10, 15);
+        PlantingProofRecorder.PreparedProof proof = new PlantingProofRecorder.PreparedProof(1L,
+                OperationType.PLANTING, date, null);
+        when(findOperationService.execute(7L, "user-1")).thenReturn(existing);
+        when(findOperationService.executeForUpdate(7L, "user-1")).thenReturn(existing);
+        when(fieldFindPort.findById(1L)).thenReturn(Optional.of(Field.builder().id(1L).area(BigDecimal.TEN).build()));
+        when(proofRecorder.prepare(1L, OperationType.PLANTING, date, "user-1")).thenReturn(proof);
+        when(updatePort.update(existing)).thenReturn(existing);
+
+        service.execute(new UpdateOperationDomainRequest(7L, 1L, 10L, OperationType.PLANTING, date,
+                LocalTime.of(8, 0), BigDecimal.ONE, null, null, null, null, null, null, null, null, "user-1", null,
+                false));
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(proofRecorder, findOperationService);
+        order.verify(proofRecorder).prepare(1L, OperationType.PLANTING, date, "user-1");
+        order.verify(findOperationService).executeForUpdate(7L, "user-1");
+        order.verify(proofRecorder).apply(existing, proof);
+    }
+
+    @Test
+    void execute_operationOfAnotherAccount_isNotFoundAndTheZarcIsNeverEvaluated() {
+        when(findOperationService.execute(7L, "user-2"))
+                .thenThrow(new com.safralogic.backend.modules.operation.application.exception.OperationNotFoundException(
+                        OperationErrorCode.OPERATION_NOT_FOUND, "Operação não encontrada", 7L));
+
+        assertThatThrownBy(() -> service.execute(new UpdateOperationDomainRequest(7L, 1L, 10L,
+                OperationType.PLANTING, LocalDate.now(), LocalTime.of(8, 0), BigDecimal.ONE, null, null, null, null,
+                null, null, null, null, "user-2", null, false)))
+                .isInstanceOf(com.safralogic.backend.modules.operation.application.exception.OperationNotFoundException.class);
+        verifyNoInteractions(proofRecorder);
+        verify(findOperationService, never()).executeForUpdate(any(), any());
     }
 }

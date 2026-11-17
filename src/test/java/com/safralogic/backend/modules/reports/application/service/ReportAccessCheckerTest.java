@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 
+import com.safralogic.backend.modules.zarc.application.facade.SeasonPlanLookup;
 import com.safralogic.backend.modules.cycle.application.facade.CycleModuleFacade;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
@@ -39,7 +40,7 @@ class ReportAccessCheckerTest {
     private final CycleModuleFacade cycleFacade = mock(CycleModuleFacade.class);
     private final ReportAccessChecker checker = new ReportAccessChecker(farmFacade,
             new ReportDataLoader(farmFacade, fieldFacade, cycleFacade, mock(ProducerModuleFacade.class),
-                    mock(VisitModuleFacade.class), mock(OperationModuleFacade.class)));
+                    mock(VisitModuleFacade.class), mock(OperationModuleFacade.class), mock(SeasonPlanLookup.class)));
 
     @BeforeEach
     void ownFarmWithTwoFields() {

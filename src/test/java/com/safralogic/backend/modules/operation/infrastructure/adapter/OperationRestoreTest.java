@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -57,7 +58,7 @@ class OperationRestoreTest {
     private Operation excludedOperation() {
         Operation saved = persistence.save(Operation.builder().fieldId(ana.fieldId()).type(OperationType.PLANTING)
                 .date(LocalDate.of(2026, 3, 21)).time(LocalTime.NOON).area(BigDecimal.ONE).createdBy("ana").build());
-        saved.deactivate();
+        saved.deactivate(LocalDateTime.now());
         persistence.save(saved);
         assertThat(query.findByIdAndUserId(saved.getId(), "ana")).isEmpty();
         return saved;

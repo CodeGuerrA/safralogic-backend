@@ -54,5 +54,19 @@ public record OperationResponse(
 
         @Schema(description = "Data da última alteração; ausente se nunca alterada", nullable = true) LocalDateTime updatedAt,
 
-        @Schema(description = "Custo total da operação em R$; ausente quando não informado", nullable = true) BigDecimal cost) implements Versioned {
+        @Schema(description = "Custo total da operação em R$; ausente quando não informado", nullable = true) BigDecimal cost,
+
+        @Schema(description = "Retrato do ZARC no plantio: o veredito da data na janela do talhão, da última gravação; ausente nos outros tipos e quando o ZARC não respondeu", nullable = true) ZarcProofResponse zarc) implements Versioned {
+
+    @Schema(description = "O que o ZARC disse sobre a data do plantio quando a operação foi gravada")
+    public record ZarcProofResponse(
+            @Schema(description = "IN_WINDOW, OUT_OF_WINDOW, UNAVAILABLE ou PLAN_MISSING (safra sem plano)") String status,
+            @Schema(description = "Decêndio da data, 1 a 36", nullable = true) Integer decendio,
+            @Schema(description = "Risco do decêndio: 20, 30, 40, ou 0 fora da janela", nullable = true) Integer riskPercent,
+            @Schema(description = "Portaria da janela", nullable = true) String ordinance,
+            @Schema(description = "Ano-safra da tábua", nullable = true) String safra,
+            @Schema(description = "Grupo de ciclo da cultivar avaliado", nullable = true) Integer cultivarCycleCode,
+            @Schema(description = "NM aplicado", nullable = true) Integer managementLevel,
+            @Schema(description = "Quando a avaliação foi feita") LocalDateTime evaluatedAt) {
+    }
 }

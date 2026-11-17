@@ -22,5 +22,6 @@ public interface OperationApiMapper {
     @Mapping(target = "clearCost", expression = "java(request.cost() != null && request.cost().amount() == null)")
     UpdateOperationDomainRequest toDomainRequest(Long id, UpdateOperationRequest request, String userId);
 
+    @Mapping(target = "zarc", source = "zarcProof")
     OperationResponse toResponse(Operation operation);
 }
