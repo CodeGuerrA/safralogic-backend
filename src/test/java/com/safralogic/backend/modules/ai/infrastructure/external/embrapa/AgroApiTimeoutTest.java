@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.Map;
@@ -24,8 +25,10 @@ class AgroApiTimeoutTest {
 
     @Test
     void token_embrapaThatNeverAnswers_failsAtTheReadTimeout() throws Exception {
+        // Preso no mesmo 127.0.0.1 do cliente: no endereço curinga, outro programa escutando em 127.0.0.1 na mesma porta
+        // recebia a conexão e respondia (um 404 no lugar do prazo esgotado, visto na suíte de 17/11/2026).
         // nosemgrep: java.lang.security.audit.crypto.unencrypted-socket.unencrypted-socket - servidor mudo em localhost só para medir o timeout; nenhum dado trafega
-        try (ServerSocket silentEmbrapa = new ServerSocket(0)) {
+        try (ServerSocket silentEmbrapa = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))) {
             AgroApiProperties props = new AgroApiProperties("http://127.0.0.1:" + silentEmbrapa.getLocalPort() + "/token",
                     "http://127.0.0.1:1", "http://127.0.0.1:1", "id", "segredo-de-teste",
                     Duration.ofSeconds(1), Duration.ofMillis(300), Duration.ofSeconds(30));
