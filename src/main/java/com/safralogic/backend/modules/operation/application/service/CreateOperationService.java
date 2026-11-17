@@ -13,8 +13,8 @@ import com.safralogic.backend.modules.operation.domain.dto.request.CreateOperati
 import com.safralogic.backend.modules.operation.domain.dto.response.CreateOperationResult;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
-import com.safralogic.backend.modules.operation.domain.port.OperationFindPort;
-import com.safralogic.backend.modules.operation.domain.port.OperationSavePort;
+import com.safralogic.backend.modules.operation.domain.port.OperationByClientRequestReader;
+import com.safralogic.backend.modules.operation.domain.port.OperationSaver;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,8 +24,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class CreateOperationService {
 
-        private final OperationSavePort savePort;
-        private final OperationFindPort findPort;
+        private final OperationSaver savePort;
+        private final OperationByClientRequestReader findPort;
         private final FieldFindPort fieldFindPort;
         private final OperationCycleSelector cycleSelector;
         private final PlantingProofRecorder proofRecorder;

@@ -2,7 +2,6 @@ package com.safralogic.backend.modules.operation.domain.port;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
@@ -12,9 +11,10 @@ import com.safralogic.backend.modules.operation.domain.entity.Operation;
  *
  * <p>
  * Define as operações de busca pontual e em lista que o domínio pode realizar
- * sem conhecer os detalhes de infraestrutura (JPA, SQL, etc.).
+ * sem conhecer os detalhes de infraestrutura (JPA, SQL, etc.). A leitura por talhão e a conferência do
+ * envio idempotente vêm dos papéis {@link OperationsByFieldReader} e {@link OperationByClientRequestReader}.
  */
-public interface OperationFindPort {
+public interface OperationFindPort extends OperationsByFieldReader, OperationByClientRequestReader {
 
     /**
      * Busca uma operação pelo seu ID.
@@ -46,18 +46,6 @@ public interface OperationFindPort {
      * transação aberta no chamador.
      */
     Optional<Operation> findByIdAndUserIdForUpdate(Long id, String userId);
-
-    /**
-     * Retorna todas as operações ativas de um talhão (sem paginação).
-     * Utilizado exclusivamente na cascata de soft delete.
-     *
-     * @param fieldId ID do talhão dono das operações
-     * @return lista de operações ativas vinculadas ao talhão
-     */
-    List<Operation> findByFieldId(Long fieldId);
-
-    /** Operação ativa que este usuário criou com este identificador de envio; nunca a de outro usuário. */
-    Optional<Operation> findByCreatorAndClientRequestId(String createdBy, UUID clientRequestId);
 
     boolean existsPendingByCycleId(Long cycleId);
 
