@@ -29,7 +29,7 @@ class FieldPlantingWindowEvaluateTest {
                 new ZarcMunicipality(3170206L, "Uberlândia", "MG"), SoilSource.LAB_REPORT,
                 List.of(new CropWindows(ZarcCrop.SOYBEAN, "2026/2027", "Port.398_de_11-11-2026", SoilGroup.AD3, 1,
                         List.of(1, 2, 3, 4), true, List.of(new CycleWindow(20, "Grupo I", risks)))),
-                List.of(SoilGroup.AD3), PlantingManagement.SEQUEIRO, List.of(PlantingManagement.SEQUEIRO));
+                List.of(SoilGroup.AD3), PlantingManagement.SEQUEIRO, List.of(PlantingManagement.SEQUEIRO), null);
     }
 
     @Test

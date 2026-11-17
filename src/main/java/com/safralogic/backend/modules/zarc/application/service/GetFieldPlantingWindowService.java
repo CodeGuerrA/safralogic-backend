@@ -129,7 +129,7 @@ public class GetFieldPlantingWindowService {
 
     private static FieldPlantingWindow available(Outcome outcome, SoilSource source, List<CropWindows> cropWindows) {
         return new FieldPlantingWindow(PlantingWindowStatus.AVAILABLE, outcome.cropText(), outcome.municipality(),
-                source, cropWindows, outcome.soilOptions(), outcome.management(), outcome.managementOptions());
+                source, cropWindows, outcome.soilOptions(), outcome.management(), outcome.managementOptions(), null);
     }
 
     /** O que já se sabe da resposta quando a tábua foi lida: serve para montar qualquer estado sem janela. */
@@ -139,6 +139,11 @@ public class GetFieldPlantingWindowService {
         FieldPlantingWindow without(PlantingWindowStatus status) {
             return FieldPlantingWindow.without(status, cropText, municipality, soilOptions, management,
                     managementOptions);
+        }
+
+        FieldPlantingWindow missingSoilData(FieldPlantingWindow.SoilDataGap gap) {
+            return FieldPlantingWindow.without(PlantingWindowStatus.SOIL_DATA_MISSING, cropText, municipality,
+                    soilOptions, management, managementOptions, gap);
         }
 
         FieldPlantingWindow withoutSoilOptions(PlantingWindowStatus status) {
@@ -158,7 +163,10 @@ public class GetFieldPlantingWindowService {
         if (texture.filter(SoilGroupClassifier::isNotZonable).isPresent()) {
             return outcome.withoutSoilOptions(PlantingWindowStatus.SOIL_NOT_ZONABLE);
         }
-        return outcome.without(soilDataMissing ? PlantingWindowStatus.SOIL_DATA_MISSING : PlantingWindowStatus.NO_WINDOW);
+        if (!soilDataMissing) {
+            return outcome.without(PlantingWindowStatus.NO_WINDOW);
+        }
+        return outcome.missingSoilData(soilDataGap(texture));
     }
 
     /**
@@ -171,6 +179,17 @@ public class GetFieldPlantingWindowService {
             Outcome outcome) {
         return texture.filter(t -> !t.hasAllFractions()).isPresent()
                 && soilGroups.stream().noneMatch(outcome.soilOptions()::contains);
+    }
+
+    /**
+     * O que falta do laudo. Laudo com argila mas sem silte ou areia não se resolve enviando o laudo de novo, e a tela
+     * precisa dizer isso; frações completas que não fecham 100% não são nenhum dos dois casos e ficam sem motivo.
+     */
+    private static FieldPlantingWindow.SoilDataGap soilDataGap(Optional<SoilTexture> texture) {
+        if (texture.isEmpty()) {
+            return FieldPlantingWindow.SoilDataGap.NO_LAB_TEXTURE;
+        }
+        return texture.get().hasAllFractions() ? null : FieldPlantingWindow.SoilDataGap.MISSING_FRACTIONS;
     }
 
     private Optional<ZarcMunicipality> findMunicipality(Farm farm) {

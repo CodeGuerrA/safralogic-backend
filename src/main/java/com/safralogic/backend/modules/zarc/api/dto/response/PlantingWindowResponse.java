@@ -26,7 +26,8 @@ public record PlantingWindowResponse(
         @Schema(description = "NM aplicado (1 a 4); nulo quando a tábua não tem nível") Integer managementLevel,
         @Schema(description = "Verdadeiro quando ninguém pediu o NM e o sistema aplicou o menor existente (NM1, o padrão do programa)") boolean managementLevelAssumed,
         @Schema(description = "Perfil ZARC do talhão (manejo e NM salvos); saved falso quando ainda não foi salvo", nullable = true) ZarcProfileResponse profile,
-        @Schema(description = "Plano de plantio da safra em andamento, com o veredito do ZARC; ausente sem safra ativa ou sem plano", nullable = true) PlantingPlanResponse plan) {
+        @Schema(description = "Plano de plantio da safra em andamento, com o veredito do ZARC; ausente sem safra ativa ou sem plano", nullable = true) PlantingPlanResponse plan,
+        @Schema(description = "Em SOIL_DATA_MISSING, o que falta do laudo: NO_LAB_TEXTURE (nenhum laudo do talhão traz a argila) ou MISSING_FRACTIONS (o laudo traz a argila, mas não o silte e a areia); nulo nos demais casos", nullable = true) String soilDataGap) {
 
     public record MunicipalityResponse(long ibgeCode, String name, String uf) {
     }
@@ -61,7 +62,7 @@ public record PlantingWindowResponse(
                 .orElse(null);
         return new PlantingWindowResponse(base.status(), base.cropText(), base.municipality(), base.soilSource(),
                 base.crops(), base.soilOptions(), base.management(), base.managementOptions(), base.managementLevels(),
-                base.managementLevel(), base.managementLevelAssumed(), profile, plan);
+                base.managementLevel(), base.managementLevelAssumed(), profile, plan, base.soilDataGap());
     }
 
     public static PlantingWindowResponse from(FieldPlantingWindow window) {
@@ -78,7 +79,8 @@ public record PlantingWindowResponse(
                 window.crops().stream().flatMap(crop -> crop.managementLevels().stream()).distinct().sorted().toList(),
                 window.crops().stream().map(FieldPlantingWindow.CropWindows::managementLevel).filter(Objects::nonNull)
                         .findFirst().orElse(null),
-                window.crops().stream().anyMatch(FieldPlantingWindow.CropWindows::managementLevelAssumed), null, null);
+                window.crops().stream().anyMatch(FieldPlantingWindow.CropWindows::managementLevelAssumed), null, null,
+                window.soilDataGap() == null ? null : window.soilDataGap().name());
     }
 
     private static CropWindowResponse toCropWindow(FieldPlantingWindow.CropWindows crop) {

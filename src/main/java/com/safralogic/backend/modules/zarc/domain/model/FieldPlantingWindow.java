@@ -11,7 +11,8 @@ import com.safralogic.backend.modules.zarc.domain.enums.PlantingWindowStatus;
 /**
  * A janela de plantio de um talhão: o que a tela mostra. Só {@code AVAILABLE} traz culturas com decêndios;
  * nos demais estados o {@code status} diz o que faltou e {@code soilOptions} deixa o técnico informar o solo
- * (vazio em SOIL_NOT_ZONABLE: o solo não tem grupo no ZARC, escolher outro não resolve).
+ * (vazio em SOIL_NOT_ZONABLE: o solo não tem grupo no ZARC, escolher outro não resolve). Em SOIL_DATA_MISSING,
+ * {@code soilDataGap} diz o que falta do laudo; nos demais estados é nulo.
  */
 public record FieldPlantingWindow(
         PlantingWindowStatus status,
@@ -21,7 +22,8 @@ public record FieldPlantingWindow(
         List<CropWindows> crops,
         List<SoilGroup> soilOptions,
         PlantingManagement management,
-        List<PlantingManagement> managementOptions) {
+        List<PlantingManagement> managementOptions,
+        SoilDataGap soilDataGap) {
 
     /** De onde veio o grupo de solo usado. */
     public enum SoilSource {
@@ -31,6 +33,14 @@ public record FieldPlantingWindow(
         INFORMED,
         /** Escolhido pelo técnico e salvo no talhão; vale quando o laudo não resolve. */
         SAVED
+    }
+
+    /** O que falta do laudo para saber o grupo de solo, quando o status é SOIL_DATA_MISSING. */
+    public enum SoilDataGap {
+        /** Nenhum laudo do talhão traz a argila (sem laudo, ou amostras ainda sem ligação ao talhão). */
+        NO_LAB_TEXTURE,
+        /** O laudo traz a argila, mas não o silte e a areia que a classe AD pede (IN SPA/MAPA nº 1/2022). */
+        MISSING_FRACTIONS
     }
 
     /**
@@ -57,8 +67,15 @@ public record FieldPlantingWindow(
     public static FieldPlantingWindow without(PlantingWindowStatus status, String cropText,
             ZarcMunicipality municipality, List<SoilGroup> soilOptions, PlantingManagement management,
             List<PlantingManagement> managementOptions) {
+        return without(status, cropText, municipality, soilOptions, management, managementOptions, null);
+    }
+
+    /** Sem janela, com o que falta do laudo (só em SOIL_DATA_MISSING). */
+    public static FieldPlantingWindow without(PlantingWindowStatus status, String cropText,
+            ZarcMunicipality municipality, List<SoilGroup> soilOptions, PlantingManagement management,
+            List<PlantingManagement> managementOptions, SoilDataGap soilDataGap) {
         return new FieldPlantingWindow(status, cropText, municipality, null, List.of(), soilOptions, management,
-                managementOptions);
+                managementOptions, soilDataGap);
     }
 
     /**

@@ -167,6 +167,7 @@ class GetFieldPlantingWindowServiceTest {
 
         assertEquals(PlantingWindowStatus.SOIL_DATA_MISSING, result.status());
         assertEquals(List.of(SoilGroup.AD3, SoilGroup.AD5), result.soilOptions());
+        assertEquals(FieldPlantingWindow.SoilDataGap.NO_LAB_TEXTURE, result.soilDataGap());
     }
 
     @Test
@@ -307,6 +308,8 @@ class GetFieldPlantingWindowServiceTest {
 
         assertEquals(PlantingWindowStatus.SOIL_DATA_MISSING, result.status());
         assertEquals(List.of(SoilGroup.AD3, SoilGroup.AD5), result.soilOptions());
+        // O laudo existe e tem argila: a tela não pode pedir o laudo de novo, e sim dizer que faltam silte e areia.
+        assertEquals(FieldPlantingWindow.SoilDataGap.MISSING_FRACTIONS, result.soilDataGap());
     }
 
     @Test

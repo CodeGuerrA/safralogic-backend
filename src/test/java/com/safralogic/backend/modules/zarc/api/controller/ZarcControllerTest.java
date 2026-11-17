@@ -91,7 +91,7 @@ class ZarcControllerTest {
                 List.of(new CropWindows(ZarcCrop.SOYBEAN, "2026/2027", "Port.398_de_11-11-2026", SoilGroup.AD3, 1,
                         List.of(1, 2, 3, 4), true, List.of(new CycleWindow(20, "Grupo I", risks)))),
                 List.of(SoilGroup.AD3, SoilGroup.AD5), PlantingManagement.SEQUEIRO,
-                List.of(PlantingManagement.SEQUEIRO, PlantingManagement.IRRIGADO));
+                List.of(PlantingManagement.SEQUEIRO, PlantingManagement.IRRIGADO), null);
     }
 
     private static FieldPlantingView view(FieldPlantingWindow window) {
@@ -125,6 +125,20 @@ class ZarcControllerTest {
                 .andExpect(jsonPath("$.crops[0].managementLevel").value(1))
                 .andExpect(jsonPath("$.crops[0].managementLevels[3]").value(4))
                 .andExpect(jsonPath("$.crops[0].managementLevelAssumed").value(true));
+    }
+
+    @Test
+    @DisplayName("Laudo só com argila: o JSON diz SOIL_DATA_MISSING com o motivo MISSING_FRACTIONS")
+    void getPlantingWindow_laudoSemFractions_devolveSoilDataGap() throws Exception {
+        FieldPlantingWindow missing = FieldPlantingWindow.without(PlantingWindowStatus.SOIL_DATA_MISSING, "Soja",
+                new ZarcMunicipality(3170206L, "Uberlândia", "MG"), List.of(SoilGroup.AD3), PlantingManagement.SEQUEIRO,
+                List.of(PlantingManagement.SEQUEIRO), FieldPlantingWindow.SoilDataGap.MISSING_FRACTIONS);
+        when(plantingReader.view(7L, "user-a", null, null, null)).thenReturn(view(missing));
+
+        mockMvc.perform(get("/api/v1/fields/7/planting-window").with(jwt().jwt(b -> b.subject("user-a"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SOIL_DATA_MISSING"))
+                .andExpect(jsonPath("$.soilDataGap").value("MISSING_FRACTIONS"));
     }
 
     @Test
