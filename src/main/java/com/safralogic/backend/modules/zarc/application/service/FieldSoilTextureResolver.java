@@ -28,7 +28,9 @@ import lombok.RequiredArgsConstructor;
  * os tipos 1 a 3 (IN SPA/MAPA nº 2/2021).
  *
  * Laudo da safra ativa primeiro; sem ele, o da safra mais recente do talhão, porque a textura do solo não muda
- * de uma safra para outra. A posse do talhão é conferida pelas facades.
+ * de uma safra para outra. Só as {@value #MAX_CYCLES} safras mais recentes entram na busca: talhão com muitas safras
+ * antigas sem argila no laudo não vira dezenas de consultas a cada avaliação. A posse do talhão é conferida pelas
+ * facades.
  */
 @Service
 @RequiredArgsConstructor
@@ -36,6 +38,7 @@ public class FieldSoilTextureResolver {
 
     private static final int AD_DEPTH_CM = 40;
     private static final int TYPE_DEPTH_CM = 50;
+    private static final int MAX_CYCLES = 5;
     /** Os mais recentes primeiro: sem ordem, a página de 5 traz laudos quaisquer, e o recente pode ficar de fora. */
     private static final Pageable RECENT_REPORTS = PageRequest.of(0, 5, Sort.by(Sort.Direction.DESC, "createdAt"));
 
@@ -52,6 +55,7 @@ public class FieldSoilTextureResolver {
         return cyclesLister.listCyclesByField(fieldId, userId).stream()
                 .sorted(Comparator.comparing(CycleSummary::startDate, Comparator.nullsFirst(Comparator.naturalOrder()))
                         .reversed())
+                .limit(MAX_CYCLES)
                 .map(cycle -> soilReports
                         .listByCycle(cycle.cycleId(), RECENT_REPORTS, userId).getContent())
                 .map(reports -> firstTexture(fieldId, reports, userId))

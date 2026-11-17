@@ -123,4 +123,26 @@ class FieldSoilTextureResolverTest {
         verify(soilReports).listByCycle(anyLong(), captor.capture(), eq("user-a"));
         assertTrue(captor.getValue().getSort().getOrderFor("createdAt").isDescending());
     }
+
+    @Test
+    @DisplayName("Sem argila em nenhum laudo, a busca para nas 5 safras mais recentes (as antigas nem são consultadas)")
+    void resolve_semArgilaEmNenhumLaudo_consultaSoAs5SafrasMaisRecentes() {
+        when(soilReports.listByField(eq(7L), any(Pageable.class), eq("user-a"))).thenReturn(Page.empty());
+        List<CycleSummary> cycles = new java.util.ArrayList<>();
+        for (int i = 1; i <= 8; i++) {
+            cycles.add(new CycleSummary((long) i, LocalDate.of(2018 + i, 9, 1)));
+        }
+        when(cyclesLister.listCyclesByField(7L, "user-a")).thenReturn(cycles);
+        when(soilReports.listByCycle(anyLong(), any(Pageable.class), eq("user-a"))).thenReturn(Page.empty());
+
+        assertTrue(resolver.resolve(7L, "user-a").isEmpty());
+
+        // as safras 8, 7, 6, 5 e 4 (as de início mais recente); 1, 2 e 3 ficam de fora
+        for (long recent = 4; recent <= 8; recent++) {
+            verify(soilReports).listByCycle(eq(recent), any(Pageable.class), eq("user-a"));
+        }
+        for (long old = 1; old <= 3; old++) {
+            verify(soilReports, org.mockito.Mockito.never()).listByCycle(eq(old), any(Pageable.class), eq("user-a"));
+        }
+    }
 }
