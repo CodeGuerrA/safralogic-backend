@@ -160,7 +160,59 @@ public class ToolCallEventBus {
                 .doFinally(signal -> complete(requestId))
                 .onErrorResume(e -> Flux.just(userMessageOnError.apply(e)));
 
-        return withTurnBreaks(Flux.merge(toolEvents.asFlux(), textStream));
+        return withTurnBreaks(withoutToolAnnouncement(Flux.merge(toolEvents.asFlux(), textStream)));
+    }
+
+    /** Até este tamanho, o começo da resposta fica guardado: pode ser só o anúncio de uma ferramenta. */
+    static final int ANNOUNCEMENT_LIMIT = 280;
+
+    /**
+     * O modelo costuma anunciar a consulta antes de chamar a ferramenta ("Vou consultar a Embrapa e o AGROFIT!"), e o
+     * anúncio pode prometer o que não acontece (18/11/2026: anunciou a Embrapa e só consultou o AGROFIT). Durante o
+     * stream não dá para saber se o texto é anúncio até a ferramenta aparecer, e pedir no prompt não basta. Então o
+     * começo do texto fica guardado: se uma ferramenta começa antes de ele chegar a {@link #ANNOUNCEMENT_LIMIT}
+     * caracteres, era anúncio e sai da resposta; se passa do limite ou a resposta termina sem ferramenta, ele sai
+     * inteiro. Resposta longa sem ferramenta (a ajuda) continua chegando aos poucos depois do começo.
+     *
+     * <p>
+     * O texto guardado vem de vários pedaços; juntos, eles poderiam formar um evento, então saem por
+     * {@link ChatEvents#asText}. O estado é de cada assinatura.
+     */
+    static Flux<String> withoutToolAnnouncement(Flux<String> textAndEvents) {
+        return Flux.defer(() -> {
+            HeldOpening opening = new HeldOpening();
+            return textAndEvents.concatMap(opening::apply).concatWith(Flux.defer(opening::release));
+        });
+    }
+
+    /** O começo da resposta, guardado até se saber se é anúncio de ferramenta. Um por assinatura. */
+    private static final class HeldOpening {
+
+        private final StringBuilder held = new StringBuilder();
+        private boolean holding = true;
+
+        Flux<String> apply(String chunk) {
+            if (!holding) {
+                return Flux.just(chunk);
+            }
+            if (ChatEvents.isEvent(chunk)) {
+                holding = false;
+                held.setLength(0);
+                return Flux.just(chunk);
+            }
+            held.append(chunk);
+            return held.length() < ANNOUNCEMENT_LIMIT ? Flux.empty() : release();
+        }
+
+        Flux<String> release() {
+            holding = false;
+            if (held.isEmpty()) {
+                return Flux.empty();
+            }
+            String text = ChatEvents.asText(held.toString());
+            held.setLength(0);
+            return Flux.just(text);
+        }
     }
 
     /** A regra do separador entre turnos (ver {@link #streamWithToolEvents}), com estado novo a cada inscrição. */
