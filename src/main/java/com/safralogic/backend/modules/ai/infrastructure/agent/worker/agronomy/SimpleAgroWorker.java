@@ -1,5 +1,8 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -10,6 +13,7 @@ import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
+import com.safralogic.backend.modules.ai.infrastructure.agent.support.KnowledgeSearchTally;
 
 import reactor.core.publisher.Flux;
 
@@ -17,6 +21,11 @@ import reactor.core.publisher.Flux;
 public class SimpleAgroWorker implements Specialist {
 
     private static final String CONVERSATION_PREFIX = "SIMPLE_AGRO_";
+
+    /** A resposta quando a base técnica da Embrapa não respondeu: nada de diagnóstico de memória. */
+    static final String EMBRAPA_UNAVAILABLE = "A base técnica da Embrapa não respondeu agora, então não há diagnóstico "
+            + "oficial para mostrar. Tente de novo em instantes. Para ver só os produtos registrados no AGROFIT, peça "
+            + "os produtos para o alvo e a cultura.";
 
     private static final String SYSTEM_PROMPT = """
             Você é o Especialista Agronômico da Safralogic e a porta de entrada do assistente.
@@ -96,6 +105,12 @@ public class SimpleAgroWorker implements Specialist {
             ━━ REGRAS DE RESPOSTA ━━
             - Idioma: SEMPRE responda em pt-BR.
             - Se nenhuma ferramenta retornar resultados, informe que não há dados oficiais disponíveis.
+            - Se `consultarEspecialistaManejo` devolver um texto que começa com `EMBRAPA_UNAVAILABLE`,
+              `SPECIALIST_UNAVAILABLE` ou `NO_RESULTS`, NÃO escreva a seção "Diagnóstico e Manejo (Embrapa RespondeAgro)",
+              não dê diagnóstico nem manejo e não use a LINHA FINAL OBRIGATÓRIA. Responda em UMA linha:
+              com `EMBRAPA_UNAVAILABLE` ou `SPECIALIST_UNAVAILABLE`, que a base técnica da Embrapa não respondeu agora
+              e que vale tentar de novo em instantes; com `NO_RESULTS`, que a base da Embrapa não tem dado oficial sobre
+              o assunto.
             - NUNCA responda a partir da memória de treinamento — apenas dados das ferramentas.
 
             ━━ LINHA FINAL OBRIGATÓRIA ━━
@@ -138,14 +153,35 @@ public class SimpleAgroWorker implements Specialist {
     @Override
     public Flux<String> answer(String message, String userId) {
         String prompt = SYSTEM_PROMPT;
+        KnowledgeSearchTally tally = new KnowledgeSearchTally();
         return toolCallEventBus.streamWithToolEvents(
-                requestId -> simpleAgroAgent.prompt()
+                requestId -> withoutUngroundedText(simpleAgroAgent.prompt()
                         .system(prompt)
                         .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, conversationId(userId)))
                         .user(message)
-                        .toolContext(ExtractUtils.toolContext(requestId, userId))
+                        .toolContext(withTally(ExtractUtils.toolContext(requestId, userId), tally))
                         .stream()
-                        .content(),
+                        .content(), tally),
                 e -> "\n\n**Erro de conexão:** Houve uma falha ao processar sua dúvida agronômica.");
+    }
+
+    /**
+     * Se a busca na Embrapa falhou sem ler nada, o que o modelo escreve depois dela é de memória (mesmo com a regra
+     * no prompt, ele escreve e chama de "Embrapa"). As ferramentas rodam entre um turno e outro do modelo, então o
+     * texto de antes da consulta passa, o de depois é cortado, e a resposta termina na frase fixa.
+     */
+    static Flux<String> withoutUngroundedText(Flux<String> text, KnowledgeSearchTally tally) {
+        return text.filter(chunk -> !failedWithoutData(tally))
+                .concatWith(Flux.defer(() -> failedWithoutData(tally) ? Flux.just(EMBRAPA_UNAVAILABLE) : Flux.empty()));
+    }
+
+    private static boolean failedWithoutData(KnowledgeSearchTally tally) {
+        return tally.anyFailed() && !tally.anyFound();
+    }
+
+    private static Map<String, Object> withTally(Map<String, Object> toolContext, KnowledgeSearchTally tally) {
+        Map<String, Object> context = new HashMap<>(toolContext);
+        context.put(KnowledgeSearchTally.CONTEXT_KEY, tally);
+        return context;
     }
 }

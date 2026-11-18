@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy.em
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
+import com.safralogic.backend.modules.ai.infrastructure.agent.support.KnowledgeSearchTally;
 
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
@@ -35,7 +36,8 @@ public class SimpleAgroTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
         return ToolCalls.track(toolCallEventBus, requestId, "consultarEspecialistaManejo",
-                () -> extractTextOnly(respondeAgroWorker.queryAsSubAgent(duvidaOuManejo, userId, requestId)));
+                () -> extractTextOnly(respondeAgroWorker.queryAsSubAgent(duvidaOuManejo, userId, requestId,
+                        KnowledgeSearchTally.from(toolContext).orElseGet(KnowledgeSearchTally::new))));
     }
 
     @Tool(description = "Invokes the MAPA Regulatory Auditor (AGROFIT registry). "

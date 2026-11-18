@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.external.embrapa.respondeAgro.RespondeAgro;
 import com.safralogic.backend.modules.ai.infrastructure.agent.external.embrapa.respondeAgro.RespondeAgroApiResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
+import com.safralogic.backend.modules.ai.infrastructure.agent.support.KnowledgeSearchTally;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -62,13 +63,21 @@ public class RespondeAgroApiTools {
         log.debug("Searching RespondeAgro for: '{}'", query);
 
         String requestId = ExtractUtils.extractRequestId(toolContext);
+        var tally = KnowledgeSearchTally.from(toolContext);
 
         return ToolCalls.track(toolCallEventBus, requestId, "searchAgroKnowledge", () -> {
-            List<RespondeAgroApiResult> results = respondeAgro.search(query, MAX_RESULTS);
+            List<RespondeAgroApiResult> results;
+            try {
+                results = respondeAgro.search(query, MAX_RESULTS);
+            } catch (RuntimeException e) {
+                tally.ifPresent(KnowledgeSearchTally::recordFailed);
+                throw e;
+            }
 
             if (results.isEmpty()) {
                 return "NO_RESULTS: No official data found in RespondeAgro knowledge base for query: " + query;
             }
+            tally.ifPresent(KnowledgeSearchTally::recordFound);
 
             // Os labels (BOOK, CHAPTER, YEAR, ORIGINAL_QUESTION, TECHNICAL_ANSWER) são
             // contexto estruturado para a IA — não formatação para o usuário.
