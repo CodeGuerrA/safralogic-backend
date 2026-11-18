@@ -51,8 +51,9 @@ class AgrofitToolsTest {
 
         String result = tools.searchProdutosFormulados("soja", "ferrugem", null, context());
 
-        assertThat(result).contains("[Bula](https://agrofit.example/bula.pdf)",
-                "[Rótulo](https://agrofit.example/rotulo.pdf)");
+        // Uma linha por documento: sem separador entre os links, o modelo não tem onde pôr "·" ou "|" (18/11/2026).
+        assertThat(result).contains("| Bula | [Abrir bula](https://agrofit.example/bula.pdf) |",
+                "| Rótulo | [Abrir rótulo](https://agrofit.example/rotulo.pdf) |");
         assertThat(result).doesNotContain("ficha.pdf");
     }
 
@@ -63,6 +64,6 @@ class AgrofitToolsTest {
 
         String result = tools.searchProdutosFormulados("soja", "ferrugem", null, context());
 
-        assertThat(result).doesNotContain("](").doesNotContain("Documentos oficiais");
+        assertThat(result).doesNotContain("](").doesNotContain("| Bula |").doesNotContain("| Rótulo |");
     }
 }

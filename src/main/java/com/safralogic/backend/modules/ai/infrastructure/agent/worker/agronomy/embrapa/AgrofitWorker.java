@@ -36,8 +36,9 @@ public class AgrofitWorker {
          DO NOT rewrite, reformat, summarize, or flatten the tables — preserve every row, column and link.
 
       3. PDF LINKS — CRITICAL RULE:
-         The tool output contains Markdown links: [Bula](url) and [Rótulo](url)
-         You MUST reproduce every single one EXACTLY as they appear in the tool result.
+         The tool output has one table row per document: "| Bula | [Abrir bula](url) |" and
+         "| Rótulo | [Abrir rótulo](url) |". Keep each document in its own row, EXACTLY as in the tool result.
+         NEVER merge them into one cell and NEVER join links with "·", "|" or any other separator.
          NEVER drop, shorten, replace, or omit a PDF link. Missing a link is a critical error.
          If the tool returned a URL, it MUST appear in your response — no exceptions.
 
