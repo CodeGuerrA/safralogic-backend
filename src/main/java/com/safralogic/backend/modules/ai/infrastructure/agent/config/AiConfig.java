@@ -13,6 +13,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.web.reactive.function.client.WebClientCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
@@ -51,6 +52,13 @@ public class AiConfig {
         /**
          * Cliente da Embrapa (token, RespondeAgro e AGROFIT). Era um RestClient.create(), sem prazo, e os
          * outros dois usavam o global de 60 s / 300 s, feito para a leitura de laudo pela IA.
+         *
+         * <p>
+         * Uma conexão por pedido ({@code Connection: close}): o servidor da Embrapa fecha a conexão parada há 3 s
+         * sem avisar o prazo (sem cabeçalho Keep-Alive), e o HttpURLConnection a guarda por 5 s para reaproveitar.
+         * O POST seguinte ia pela conexão já fechada e falhava ("Unexpected end of file from server"), na primeira
+         * busca de quase toda pergunta (medido em 18/11/2026: reuso após 1 s, 6 de 6 certos; após 3 s, 6 de 6
+         * falhos). O custo é o aperto de mão TLS de cada pedido, cerca de 90 ms.
          */
         @Bean
         public RestClient restClient(AgroApiProperties agroApi) {
@@ -59,6 +67,7 @@ public class AiConfig {
                 factory.setReadTimeout(agroApi.readTimeout());
                 return RestClient.builder()
                                 .requestFactory(factory)
+                                .defaultHeader(HttpHeaders.CONNECTION, "close")
                                 .build();
         }
 
