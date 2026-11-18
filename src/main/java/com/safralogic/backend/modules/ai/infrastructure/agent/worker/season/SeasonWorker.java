@@ -6,13 +6,17 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 
 @Component
-public class SeasonWorker {
+public class SeasonWorker implements Specialist {
 
   private static final String SYSTEM_PROMPT = """
       You are the Season Result Specialist at Safralogic.
@@ -26,8 +30,7 @@ public class SeasonWorker {
       SCOPE:
       - Show the result of a season with getSeasonResult.
       - Do NOT calculate anything yourself and do NOT answer agronomic questions.
-      - If the user asks about something outside the season result, respond in pt-BR:
-        "Posso ajudar apenas com o resultado da safra (custo, produtividade e lucro) neste momento. Para outros assuntos, envie sua pergunta normalmente."
+      - {outOfScopeRule}
 
       TOOL INVOCATION — STRICT RULES:
       - If the user names a field (talhão), call getSeasonResult immediately with that name.
@@ -51,8 +54,19 @@ public class SeasonWorker {
     this.toolCallEventBus = toolCallEventBus;
   }
 
-  public Flux<String> query(String userMessage, String userId) {
-    String prompt = SYSTEM_PROMPT;
+  @Override
+  public RouteDecision route() {
+    return RouteDecision.SEASON_RESULT;
+  }
+
+  @Override
+  public FlowState flow() {
+    return FlowState.SEASON_ACTIVE;
+  }
+
+  @Override
+  public Flux<String> answer(String userMessage, String userId) {
+    String prompt = OutOfScope.withRule(SYSTEM_PROMPT);
     return toolCallEventBus.streamWithToolEvents(
         requestId -> toolsAgent.prompt()
             .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))

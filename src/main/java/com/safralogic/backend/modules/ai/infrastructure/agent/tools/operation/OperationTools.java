@@ -12,7 +12,7 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
-import com.safralogic.backend.modules.ai.application.service.PendingActionService;
+import com.safralogic.backend.modules.ai.application.port.ActionProposer;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
@@ -52,7 +52,7 @@ public class OperationTools {
     private final FieldNameResolver fieldNameResolver;
     private final ActiveCycleLookup activeCycleLookup;
     private final OwnedFieldFinder fieldFinder;
-    private final PendingActionService pendingActionService;
+    private final ActionProposer pendingActionService;
 
     @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
     public List<OperationAIPendingResponse> searchPendingOperationsByField(

@@ -69,11 +69,11 @@ class AiConfigToolPrivilegeTest {
     }
 
     @Test
-    void visitAgent_canOnlyListAndProposeVisitEdits() {
+    void visitAgent_canOnlyListVisits_andProposeSchedulingOrEditing() {
         var model = new CapturingChatModel("ok");
         var agent = config.visitAgent(ChatClient.builder(model), mock(VisitTools.class));
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("editVisit", "listVisitsByField");
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("editVisit", "listVisitsByField", "scheduleVisit");
     }
 
     @Test

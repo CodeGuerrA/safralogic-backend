@@ -6,13 +6,17 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 
 @Component
-public class FarmWorker {
+public class FarmWorker implements Specialist {
 
   private static final String SYSTEM_PROMPT = """
       You are the Farm Management Specialist at Safralogic.
@@ -24,9 +28,7 @@ public class FarmWorker {
 
       SCOPE:
       - Handle farm-related requests (registration and listing).
-      - If the user asks about unrelated topics (agronomy, soil analysis, etc.), be polite but remind them that your specialty is farm management.
-      - However, the system router will usually handle these topic switches for you. If a user message seems completely unrelated to farms, you can simply acknowledge the shift and wait for the correct specialist to be called, or respond in pt-BR:
-        "Como especialista em fazendas, posso te ajudar com o cadastro ou listagem. Se precisar de ajuda em outros temas, basta perguntar e o sistema me ajudará a te responder."
+      - {outOfScopeRule}
 
       PROTOCOLO DE AJUDA (COMO FAZER):
       Se o usuário perguntar como cadastrar uma fazenda, como funciona ou demonstrar confusão,
@@ -127,8 +129,19 @@ public class FarmWorker {
     this.toolCallEventBus = toolCallEventBus;
   }
 
-  public Flux<String> guide(String userMessage, String userId) {
-    String prompt = SYSTEM_PROMPT;
+  @Override
+  public RouteDecision route() {
+    return RouteDecision.FARM;
+  }
+
+  @Override
+  public FlowState flow() {
+    return FlowState.FARM_ACTIVE;
+  }
+
+  @Override
+  public Flux<String> answer(String userMessage, String userId) {
+    String prompt = OutOfScope.withRule(SYSTEM_PROMPT);
     return toolCallEventBus.streamWithToolEvents(
         requestId -> toolsAgent.prompt()
             .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))

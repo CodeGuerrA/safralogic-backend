@@ -17,6 +17,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
 
+import com.safralogic.backend.modules.ai.infrastructure.agent.memory.CaffeineChatMemoryRepository;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SimpleAgroTools;
 import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.embrapa.AgrofitTools;
@@ -61,9 +62,16 @@ public class AiConfig {
                                 .build();
         }
 
+        /** Bean à parte: a porta da memória mexe direto nele, numa troca só. */
+        @Bean
+        public CaffeineChatMemoryRepository chatMemoryRepository() {
+                return new CaffeineChatMemoryRepository();
+        }
+
         @Bean
         public ChatMemory chatMemory() {
                 return MessageWindowChatMemory.builder()
+                                .chatMemoryRepository(chatMemoryRepository())
                                 .maxMessages(20)
                                 .build();
         }
@@ -85,9 +93,9 @@ public class AiConfig {
                                                                     - PRODUCER: user wants to register, list, view or manage a producer/farmer
                                                                     - FARM: user wants to register, add or manage a farm/property/fazenda
                                                                     - FIELD: user wants to register, add, list or manage a field/talhão
-                                                                    - OPERATION: user asks about scheduled operations or wants to schedule/record an activity (planting, harvest, spraying)
+                                                                    - OPERATION: user asks about scheduled operations or wants to schedule/record a field operation (planting, harvest, spraying, fertilizing). A technical visit is NOT an operation: it is VISIT. Scheduling or rescheduling an agricultural operation ("agende o plantio", "marque a colheita", "remarque a pulverização") is OPERATION, even when the verb is "agendar" or "marcar".
                                                                     - SOIL_ANALYSIS: user asks about soil analyses or wants to extract data from a PDF
-                                                                    - VISIT: user asks about technical visits (visitas tecnicas) of a field or wants to edit one
+                                                                    - VISIT: user asks about technical visits (visita, visita tecnica) of a field, or wants to schedule, register ("agendar", "marcar", "registrar") or edit one. It must name a visit/vistoria: "marque uma visita no talhão 3" or "agende uma vistoria" is VISIT, while "agende o plantio no talhão 3" is OPERATION.
                                                                     - SEASON_RESULT: user asks for the result of a crop season (safra) of a field: cost, profit, productivity, revenue, break-even, "deu lucro", "quanto gastei"
                                                                     - SIMPLE_AGRO: general agronomic questions (pests, diseases, management, technical terms, product registration, chemicals/agrofit)
 
@@ -109,11 +117,20 @@ public class AiConfig {
                                                                     You will receive the user message preceded by "Current Flow: [STATE]".
                                                                     - If [STATE] is REGISTRATION_ACTIVE, FARM_ACTIVE, FIELD_ACTIVE, OPERATION_ACTIVE, SOIL_ANALYSIS_ACTIVE, VISIT_ACTIVE, or SEASON_ACTIVE:
                                                                       - If the message is a specific value (name, city, UF, number) or clearly continuing the process, MAINTAIN the current category (PRODUCER, FARM, FIELD, OPERATION, SOIL_ANALYSIS, VISIT, or SEASON_RESULT).
-                                                                      - If the message is a completely NEW and UNRELATED query, SWITCH to the appropriate new category.
+                                                                      - If the message is a NEW request, SWITCH to the appropriate new category. A message is NEW when it names a different
+                                                                        action or object than the current flow, even if it mentions the same field. Examples:
+                                                                        Current Flow VISIT_ACTIVE + "agende uma pulverização no talhão 3" -> OPERATION;
+                                                                        Current Flow OPERATION_ACTIVE + "agende uma visita técnica amanhã" -> VISIT;
+                                                                        Current Flow SEASON_ACTIVE + "quais visitas o talhão 2 teve?" -> VISIT.
                                                                       - If in doubt and the message is short, assume it belongs to the current [STATE] domain.
                                                                       - EXCEPTION: this whole section loses to the CAPABILITY AND GREETING
                                                                         OVERRIDE above. A capability question is never a continuation of a flow,
                                                                         no matter how short it is.
+
+
+                                                                    EXCLUDED CATEGORY:
+                                                                    The input may contain "Excluded Category: [CATEGORY]". That specialist already said
+                                                                    the message is outside its scope. NEVER answer that category; pick the best other one.
 
 
                                                                 """)

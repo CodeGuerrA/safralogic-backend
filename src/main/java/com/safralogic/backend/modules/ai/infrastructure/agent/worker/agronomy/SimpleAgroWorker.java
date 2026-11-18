@@ -5,13 +5,18 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 
 @Component
-public class SimpleAgroWorker {
+public class SimpleAgroWorker implements Specialist {
+
+    private static final String CONVERSATION_PREFIX = "SIMPLE_AGRO_";
 
     private static final String SYSTEM_PROMPT = """
             Você é o Especialista Agronômico da Safralogic e a porta de entrada do assistente.
@@ -114,12 +119,29 @@ public class SimpleAgroWorker {
         this.toolCallEventBus = toolCallEventBus;
     }
 
-    public Flux<String> query(String message, String userId) {
+    @Override
+    public RouteDecision route() {
+        return RouteDecision.SIMPLE_AGRO;
+    }
+
+    @Override
+    public FlowState flow() {
+        return FlowState.SIMPLE_AGRO_ACTIVE;
+    }
+
+    /** Memória própria, separada da conversa que os especialistas de ferramentas dividem. */
+    @Override
+    public String conversationId(String userId) {
+        return CONVERSATION_PREFIX + userId;
+    }
+
+    @Override
+    public Flux<String> answer(String message, String userId) {
         String prompt = SYSTEM_PROMPT;
         return toolCallEventBus.streamWithToolEvents(
                 requestId -> simpleAgroAgent.prompt()
                         .system(prompt)
-                        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "SIMPLE_AGRO_" + userId))
+                        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, conversationId(userId)))
                         .user(message)
                         .toolContext(ExtractUtils.toolContext(requestId, userId))
                         .stream()

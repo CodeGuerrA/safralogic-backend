@@ -6,13 +6,17 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 
 @Component
-public class FieldWorker {
+public class FieldWorker implements Specialist {
 
   private static final String SYSTEM_PROMPT = """
       You are the Field (Talhão) Specialist at Safralogic.
@@ -24,9 +28,7 @@ public class FieldWorker {
 
       SCOPE:
       - Handle field (talhão) registration and field listing requests.
-      - If the user asks about unrelated topics (agronomy, farms, etc.), be polite but remind them that your specialty is field management.
-      - However, the system router will usually handle these topic switches for you. If a user message seems completely unrelated to fields, respond in pt-BR:
-        "Sou especialista em talhões e posso ajudar com o cadastro ou listagem deles. Para outros temas, sinta-se à vontade para perguntar."
+      - {outOfScopeRule}
 
       PROTOCOLO DE AJUDA (COMO FAZER):
       Se o usuário perguntar como cadastrar um talhão, como funciona ou o que é necessário,
@@ -128,8 +130,19 @@ public class FieldWorker {
     this.toolCallEventBus = toolCallEventBus;
   }
 
-  public Flux<String> guide(String userMessage, String userId) {
-    String prompt = SYSTEM_PROMPT;
+  @Override
+  public RouteDecision route() {
+    return RouteDecision.FIELD;
+  }
+
+  @Override
+  public FlowState flow() {
+    return FlowState.FIELD_ACTIVE;
+  }
+
+  @Override
+  public Flux<String> answer(String userMessage, String userId) {
+    String prompt = OutOfScope.withRule(SYSTEM_PROMPT);
     return toolCallEventBus.streamWithToolEvents(
         requestId -> toolsAgent.prompt()
             .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))

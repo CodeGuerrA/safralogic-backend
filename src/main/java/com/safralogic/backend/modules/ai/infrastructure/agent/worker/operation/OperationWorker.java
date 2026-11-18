@@ -1,7 +1,7 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation;
 
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -9,13 +9,17 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 
 @Component
-public class OperationWorker {
+public class OperationWorker implements Specialist {
 
     private static final String SYSTEM_PROMPT = """
             You are the Operations Specialist at Safralogic.
@@ -53,7 +57,8 @@ public class OperationWorker {
             - After the tool call, respond in ONE short pt-BR line saying the change is ready to be reviewed and confirmed on the card. Do NOT repeat the data: the card lists it.
             - NEVER say that an operation was scheduled, rescheduled, saved or updated.
             - If the tool shows options as buttons (the field name matched none or several), ask in one short line that the user pick one.
-            - If the user asks about anything outside operations management, or if you don't understand the request, respond in pt-BR: "Posso ajudar apenas com o gerenciamento de operações (agendamentos e histórico). Caso precise de ajuda geral, digite **ajuda** ou envie sua pergunta normalmente."
+            - {outOfScopeRule}
+            - If you don't understand the request, ask one short question in pt-BR.
 
             PROTOCOLO DE AJUDA (COMO FAZER):
             Se o usuário perguntar como agendar uma operação, como o sistema funciona ou pedir ajuda,
@@ -151,17 +156,31 @@ public class OperationWorker {
 
     private final ChatClient toolsAgent;
     private final ToolCallEventBus toolCallEventBus;
+    private final Clock clock;
 
     public OperationWorker(
             @Qualifier("operationAgent") ChatClient toolsAgent,
-            ToolCallEventBus toolCallEventBus) {
+            ToolCallEventBus toolCallEventBus,
+            Clock clock) {
         this.toolsAgent = toolsAgent;
         this.toolCallEventBus = toolCallEventBus;
+        this.clock = clock;
     }
 
-    public Flux<String> query(String userMessage, String userId) {
-        String currentDate = LocalDate.now(ZoneId.of("America/Sao_Paulo")).toString();
-        String prompt = SYSTEM_PROMPT
+    @Override
+    public RouteDecision route() {
+        return RouteDecision.OPERATION;
+    }
+
+    @Override
+    public FlowState flow() {
+        return FlowState.OPERATION_ACTIVE;
+    }
+
+    @Override
+    public Flux<String> answer(String userMessage, String userId) {
+        String currentDate = LocalDate.now(clock).toString();
+        String prompt = OutOfScope.withRule(SYSTEM_PROMPT)
                 .replace("{currentDate}", currentDate);
         return toolCallEventBus.streamWithToolEvents(
             requestId -> toolsAgent.prompt()

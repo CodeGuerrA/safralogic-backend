@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -151,5 +152,21 @@ class FieldNameResolverTest {
         FieldNameResolver.Resolution forged = resolver.resolve("kc-dono", "Talhão 1, fazenda Alheia");
 
         assertThat(forged.found()).isFalse();
+    }
+
+    @Test
+    void farmNameOf_readsTheFarmOfTheFieldForItsOwner() {
+        when(farmReader.findFarmById(10L, "kc-dono")).thenReturn(Farm.builder().id(10L).name("Esperança").build());
+
+        assertThat(resolver.farmNameOf("kc-dono", Field.builder().id(1L).farmId(10L).build()))
+                .contains("Esperança");
+    }
+
+    @Test
+    void farmNameOf_farmUnreadableOrMissing_isEmpty() {
+        when(farmReader.findFarmById(10L, "kc-dono")).thenThrow(new IllegalStateException("sem acesso"));
+
+        assertThat(resolver.farmNameOf("kc-dono", Field.builder().id(1L).farmId(10L).build())).isEmpty();
+        assertThat(resolver.farmNameOf("kc-dono", Field.builder().id(2L).build())).isEqualTo(Optional.empty());
     }
 }

@@ -8,11 +8,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -51,6 +54,10 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.cycle.application.facade.ActiveCycleLookup;
+import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.VisitScheduleRequest;
+import com.safralogic.backend.modules.visit.domain.dto.CreateVisitDomainRequest;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.producer.domain.dto.request.UpdateProducerDomainRequest;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
@@ -97,7 +104,9 @@ class ProposalToolsTest {
             farmResolver, bus, flow, actions.service);
     private final FieldTools fieldTools = new FieldTools(fieldFacade, fieldQuery, bus, flow, farmResolver,
             resolver, actions.service);
-    private final VisitTools visitTools = new VisitTools(visitFacade, resolver, bus, actions.service);
+    private final ActiveCycleLookup activeCycleLookup = mock(ActiveCycleLookup.class);
+    private final VisitTools visitTools = new VisitTools(visitFacade, resolver, bus, actions.service,
+            activeCycleLookup);
 
     // ---------- produtor
 
@@ -627,6 +636,135 @@ class ProposalToolsTest {
 
         assertThat(reply).contains("finalizada");
         assertThat(actions.store.all()).isEmpty();
+    }
+
+    // ---------- agendar visita
+
+    private static final Field TALHAO_3 = Field.builder().id(3L).farmId(4L).identification("Talhão 3").build();
+
+    /** O talhão 3 com a safra de soja em andamento, de 01/09/2026 a 31/03/2027. */
+    private void talhao3WithSeasonInProgress() {
+        when(resolver.resolve(USER, "talhão 3")).thenReturn(new FieldNameResolver.Resolution(TALHAO_3, null));
+        when(activeCycleLookup.findActiveCycle(3L, USER)).thenReturn(Optional.of(Cycle.builder().id(11L)
+                .name("Soja 2026/27").startDate(LocalDate.of(2026, 9, 1)).endDate(LocalDate.of(2027, 3, 31))
+                .build()));
+    }
+
+    @Test
+    void scheduleVisit_proposes_andOnlyTheConfirmCreatesTheOpenVisitInTheSeasonInProgress() {
+        talhao3WithSeasonInProgress();
+        when(resolver.farmNameOf(USER, TALHAO_3)).thenReturn(Optional.of("Esperança"));
+
+        String reply = visitTools.scheduleVisit(
+                new VisitScheduleRequest("talhão 3", "Conferir a emergência da soja", "2026-11-20"), context);
+
+        verify(visitFacade, never()).createVisit(any());
+        assertThat(reply).doesNotContain("agendada");
+        assertThat(actions.store.last().summaryLines()).containsExactly("Visita: Conferir a emergência da soja",
+                "Fazenda: Esperança", "Talhão: Talhão 3", "Safra: Soja 2026/27", "Data: 20/11/2026");
+
+        ActionOutcome saved = actions.service.confirm(actions.store.last().id(), USER);
+
+        ArgumentCaptor<CreateVisitDomainRequest> captor = ArgumentCaptor.forClass(CreateVisitDomainRequest.class);
+        verify(visitFacade).createVisit(captor.capture());
+        CreateVisitDomainRequest write = captor.getValue();
+        assertThat(write.fieldId()).isEqualTo(3L);
+        assertThat(write.userId()).isEqualTo(USER);
+        assertThat(write.cycleId()).isEqualTo(11L);
+        assertThat(write.date()).isEqualTo(LocalDate.of(2026, 11, 20));
+        assertThat(write.title()).isEqualTo("Conferir a emergência da soja");
+        // A chave de envio torna a criação idempotente; a hora do campo fica vazia: agendar não é estar no campo.
+        assertThat(write.clientRequestId()).isNotNull();
+        assertThat(write.startedAt()).isNull();
+        assertThat(saved.message()).contains("agendada", "Talhão 3", "20/11/2026");
+        assertThat(saved.link()).isEqualTo("/talhoes/3?aba=visitas");
+    }
+
+    @Test
+    void scheduleVisit_farmUnknown_stillProposesTheCardWithoutTheFarmLine() {
+        talhao3WithSeasonInProgress();
+        when(resolver.farmNameOf(USER, TALHAO_3)).thenReturn(Optional.empty());
+
+        visitTools.scheduleVisit(new VisitScheduleRequest("talhão 3", "Visita técnica", "2026-11-20"), context);
+
+        assertThat(actions.store.last().summaryLines()).containsExactly("Visita: Visita técnica",
+                "Talhão: Talhão 3", "Safra: Soja 2026/27", "Data: 20/11/2026");
+    }
+
+    @Test
+    void scheduleVisit_fieldWithoutSeasonInProgress_proposesNothing() {
+        when(resolver.resolve(USER, "talhão 3")).thenReturn(new FieldNameResolver.Resolution(TALHAO_3, null));
+        when(activeCycleLookup.findActiveCycle(3L, USER)).thenReturn(Optional.empty());
+
+        String reply = visitTools.scheduleVisit(new VisitScheduleRequest("talhão 3", "Visita técnica", "2026-11-20"),
+                context);
+
+        assertThat(reply).contains("não tem safra em andamento");
+        assertThat(actions.store.all()).isEmpty();
+    }
+
+    @Test
+    void scheduleVisit_dateOutsideTheSeason_isRefusedBeforeTheCard() {
+        talhao3WithSeasonInProgress();
+
+        String before = visitTools.scheduleVisit(
+                new VisitScheduleRequest("talhão 3", "Visita técnica", "2026-08-31"), context);
+        String after = visitTools.scheduleVisit(
+                new VisitScheduleRequest("talhão 3", "Visita técnica", "2027-04-01"), context);
+
+        assertThat(before).contains("anterior ao início da safra", "01/09/2026");
+        assertThat(after).contains("posterior ao fim previsto da safra", "31/03/2027");
+        assertThat(actions.store.all()).isEmpty();
+    }
+
+    @Test
+    void scheduleVisit_invalidDateOrBlankTitle_proposesNothing_andDoesNotEvenLookForTheField() {
+        String badDate = visitTools.scheduleVisit(new VisitScheduleRequest("talhão 3", "Visita técnica", "20/11/2026"),
+                context);
+        String blankTitle = visitTools.scheduleVisit(new VisitScheduleRequest("talhão 3", "  ", "2026-11-20"),
+                context);
+
+        assertThat(badDate).contains("AAAA-MM-DD");
+        assertThat(blankTitle).contains("título");
+        verifyNoInteractions(resolver);
+        assertThat(actions.store.all()).isEmpty();
+    }
+
+    @Test
+    void scheduleVisit_titleWithLineBreaks_becomesASingleLineInTheProposal() {
+        talhao3WithSeasonInProgress();
+
+        visitTools.scheduleVisit(
+                new VisitScheduleRequest("talhão 3", "  Conferir a\n emergência\r\n\tda   soja \n", "2026-11-20"),
+                context);
+
+        assertThat(actions.store.last().summaryLines()).contains("Visita: Conferir a emergência da soja");
+        actions.service.confirm(actions.store.last().id(), USER);
+        ArgumentCaptor<CreateVisitDomainRequest> captor = ArgumentCaptor.forClass(CreateVisitDomainRequest.class);
+        verify(visitFacade).createVisit(captor.capture());
+        assertThat(captor.getValue().title()).isEqualTo("Conferir a emergência da soja");
+    }
+
+    @Test
+    void scheduleVisit_titleOf256Characters_isRefusedWithoutProposing() {
+        String reply = visitTools.scheduleVisit(
+                new VisitScheduleRequest("talhão 3", "a".repeat(256), "2026-11-20"), context);
+
+        assertThat(reply).contains("255");
+        assertThat(actions.store.all()).isEmpty();
+        verifyNoInteractions(resolver);
+        verify(visitFacade, never()).createVisit(any());
+    }
+
+    @Test
+    void scheduleVisit_titleOf255CharactersAfterNormalizing_isAccepted() {
+        talhao3WithSeasonInProgress();
+        // 255 letras com uma quebra de linha no meio e espaços nas pontas: normalizado cabe no limite.
+        String title = "  " + "a".repeat(100) + "\n" + "a".repeat(154) + "  ";
+
+        visitTools.scheduleVisit(new VisitScheduleRequest("talhão 3", title, "2026-11-20"), context);
+
+        assertThat(actions.store.all()).hasSize(1);
     }
 
     // ---------- o contrato dos eventos

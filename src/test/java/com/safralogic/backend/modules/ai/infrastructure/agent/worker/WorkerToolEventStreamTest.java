@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.worker;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -91,12 +92,12 @@ class WorkerToolEventStreamTest {
     }
 
     private final Map<String, Function<ChatClient, Flux<String>>> workers = Map.of(
-            "farm", client -> new FarmWorker(client, bus).guide("cadastre", "u1"),
-            "field", client -> new FieldWorker(client, bus).guide("cadastre", "u1"),
-            "producer", client -> new ProducerWorker(client, bus).guide("cadastre", "u1"),
-            "operation", client -> new OperationWorker(client, bus).query("liste", "u1"),
-            "soilAnalysis", client -> new SoilAnalysisWorker(client, bus).query("liste", "u1"),
-            "simpleAgro", client -> new SimpleAgroWorker(client, bus).query("dúvida", "u1"));
+            "farm", client -> new FarmWorker(client, bus).answer("cadastre", "u1"),
+            "field", client -> new FieldWorker(client, bus).answer("cadastre", "u1"),
+            "producer", client -> new ProducerWorker(client, bus).answer("cadastre", "u1"),
+            "operation", client -> new OperationWorker(client, bus, Clock.systemUTC()).answer("liste", "u1"),
+            "soilAnalysis", client -> new SoilAnalysisWorker(client, bus).answer("liste", "u1"),
+            "simpleAgro", client -> new SimpleAgroWorker(client, bus).answer("dúvida", "u1"));
 
     @Test
     void everyWorker_emitsTheSlicedTextAndTheToolEventsEachInItsOwnOrder() {

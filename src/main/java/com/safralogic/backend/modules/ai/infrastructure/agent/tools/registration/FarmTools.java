@@ -8,8 +8,8 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.farm.application.facade.FarmDetailsLister;
-import com.safralogic.backend.modules.ai.application.service.FlowStateService;
-import com.safralogic.backend.modules.ai.application.service.PendingActionService;
+import com.safralogic.backend.modules.ai.application.port.FlowCloser;
+import com.safralogic.backend.modules.ai.application.port.ActionProposer;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
@@ -40,8 +40,8 @@ public class FarmTools {
     private final ProducerNameResolver producerNameResolver;
     private final FarmNameResolver farmNameResolver;
     private final ToolCallEventBus toolCallEventBus;
-    private final FlowStateService flowStateService;
-    private final PendingActionService pendingActionService;
+    private final FlowCloser flowStateService;
+    private final ActionProposer pendingActionService;
 
     // Ferramenta para meu agente PROPOR o cadastro de uma fazenda (grava só no Confirmar).
     @Tool(description = "Proposes the registration of a new farm (fazenda) for a specific producer. Nothing is saved: the user must click Confirmar on the card shown in the chat. It requires the farm name, city, state and producer name. The producer is looked up by name; if the name matches none or several, the options are shown to the user as buttons.")

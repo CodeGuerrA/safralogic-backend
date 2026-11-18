@@ -10,8 +10,8 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.field.application.facade.FieldDetailsLister;
-import com.safralogic.backend.modules.ai.application.service.FlowStateService;
-import com.safralogic.backend.modules.ai.application.service.PendingActionService;
+import com.safralogic.backend.modules.ai.application.port.FlowCloser;
+import com.safralogic.backend.modules.ai.application.port.ActionProposer;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
@@ -44,10 +44,10 @@ public class FieldTools {
     private final FieldRegistrar fieldRegistrar;
     private final FieldDetailsLister fieldDetailsLister;
     private final ToolCallEventBus toolCallEventBus;
-    private final FlowStateService flowStateService;
+    private final FlowCloser flowStateService;
     private final FarmNameResolver farmNameResolver;
     private final FieldNameResolver fieldNameResolver;
-    private final PendingActionService pendingActionService;
+    private final ActionProposer pendingActionService;
 
     // Ferramenta para meu agente PROPOR o cadastro de um talhao (grava só no Confirmar).
     @Tool(description = "Proposes the registration of a new field (talhão) within a specific farm. Nothing is saved: the user must click Confirmar on the card shown in the chat. It requires the farm name, identification (the name of the field), area (in hectares), current crop (e.g., Soy, Corn) and soil type. The farm is looked up by name; if the name matches none or several, the options are shown to the user as buttons.")

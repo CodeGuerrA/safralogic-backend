@@ -6,13 +6,17 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 
 import reactor.core.publisher.Flux;
 
 @Component
-public class SoilAnalysisWorker {
+public class SoilAnalysisWorker implements Specialist {
 
   private static final String SYSTEM_PROMPT = """
       You are the Soil Analysis Specialist at Safralogic.
@@ -26,8 +30,7 @@ public class SoilAnalysisWorker {
       - List soil analyses stored for a specific field using listSoilAnalysesByField.
       - Extract and display the full data from a stored analysis PDF using extractSoilAnalysisData.
       - Do NOT answer agronomic calculation questions or any unrelated topic.
-      - If the user asks about something outside soil analysis listing/extraction, respond in pt-BR:
-        "Posso ajudar apenas com consulta e extração de análises de solo neste momento. Caso precise de ajuda geral, digite **ajuda** ou envie sua pergunta normalmente."
+      - {outOfScopeRule}
 
       PROTOCOLO DE AJUDA (COMO FAZER):
       Se o usuário perguntar como ver as análises ou como extrair dados, responda em pt-BR:
@@ -78,8 +81,19 @@ public class SoilAnalysisWorker {
     this.toolCallEventBus = toolCallEventBus;
   }
 
-  public Flux<String> query(String userMessage, String userId) {
-    String prompt = SYSTEM_PROMPT;
+  @Override
+  public RouteDecision route() {
+    return RouteDecision.SOIL_ANALYSIS;
+  }
+
+  @Override
+  public FlowState flow() {
+    return FlowState.SOIL_ANALYSIS_ACTIVE;
+  }
+
+  @Override
+  public Flux<String> answer(String userMessage, String userId) {
+    String prompt = OutOfScope.withRule(SYSTEM_PROMPT);
     return toolCallEventBus.streamWithToolEvents(
         requestId -> toolsAgent.prompt()
             .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))

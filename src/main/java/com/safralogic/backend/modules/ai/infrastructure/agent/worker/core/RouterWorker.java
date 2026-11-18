@@ -4,6 +4,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.port.IntentClassifier;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 
@@ -11,7 +12,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 @Component
-public class RouterWorker {
+public class RouterWorker implements IntentClassifier {
 
     private final ChatClient routerAgent;
 
@@ -19,29 +20,38 @@ public class RouterWorker {
         this.routerAgent = routerAgent;
     }
 
-    public Mono<RouteDecision> classifyIntent(String message, FlowState currentFlow) {
+    /**
+     * Classifica a mensagem. {@code excluded} só vai no prompt, como aviso ao modelo; a regra de que a rota que
+     * recusou não volta é da aplicação (AiService).
+     */
+    @Override
+    public Mono<RouteDecision> classify(String message, FlowState currentFlow, RouteDecision excluded) {
         return Mono.fromCallable(() -> {
             String prompt = String.format(
-                    "Current Flow: %s\nUser Message: %s",
+                    "Current Flow: %s\n%sUser Message: %s",
                     currentFlow != null ? currentFlow.name() : "NONE",
+                    excluded != null ? "Excluded Category: " + excluded.name() + "\n" : "",
                     message);
-            String content = routerAgent.prompt().user(prompt).call().content();
-            if (content == null)
-                return RouteDecision.SIMPLE_AGRO;
-            String trimmed = content.trim().toUpperCase();
-            return switch (trimmed) {
-                case String s when s.contains("PRODUCER") -> RouteDecision.PRODUCER;
-                case String s when s.contains("FARM") -> RouteDecision.FARM;
-                case String s when s.contains("FIELD") -> RouteDecision.FIELD;
-                case String s when s.contains("OPERATION") -> RouteDecision.OPERATION;
-                case String s when s.contains("SOIL_ANALYSIS") -> RouteDecision.SOIL_ANALYSIS;
-                case String s when s.contains("SEASON_RESULT") -> RouteDecision.SEASON_RESULT;
-                case String s when s.contains("VISIT") -> RouteDecision.VISIT;
-                case String s when s.contains("SIMPLE_AGRO") -> RouteDecision.SIMPLE_AGRO;
-                default -> RouteDecision.SIMPLE_AGRO;
-            };
+            return parse(routerAgent.prompt().user(prompt).call().content());
         })
                 .subscribeOn(Schedulers.boundedElastic())
                 .onErrorReturn(RouteDecision.SIMPLE_AGRO);
+    }
+
+    private static RouteDecision parse(String content) {
+        if (content == null)
+            return RouteDecision.SIMPLE_AGRO;
+        String trimmed = content.trim().toUpperCase();
+        return switch (trimmed) {
+            case String s when s.contains("PRODUCER") -> RouteDecision.PRODUCER;
+            case String s when s.contains("FARM") -> RouteDecision.FARM;
+            case String s when s.contains("FIELD") -> RouteDecision.FIELD;
+            case String s when s.contains("OPERATION") -> RouteDecision.OPERATION;
+            case String s when s.contains("SOIL_ANALYSIS") -> RouteDecision.SOIL_ANALYSIS;
+            case String s when s.contains("SEASON_RESULT") -> RouteDecision.SEASON_RESULT;
+            case String s when s.contains("VISIT") -> RouteDecision.VISIT;
+            case String s when s.contains("SIMPLE_AGRO") -> RouteDecision.SIMPLE_AGRO;
+            default -> RouteDecision.SIMPLE_AGRO;
+        };
     }
 }

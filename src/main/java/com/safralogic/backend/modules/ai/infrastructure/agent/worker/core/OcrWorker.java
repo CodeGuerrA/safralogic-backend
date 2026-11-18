@@ -12,6 +12,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.MimeType;
 
 import com.safralogic.backend.modules.ai.application.exception.AiIntegrationException;
+import com.safralogic.backend.modules.ai.application.port.AttachmentReader;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.ModelText;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.SoilAnalysisResultFormatter;
 
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +22,7 @@ import reactor.core.publisher.Mono;
 
 @Slf4j
 @Component
-public class OcrWorker {
+public class OcrWorker implements AttachmentReader {
 
   private static final String EXTRACTION_PROMPT = """
       You are a precision document extraction system.
@@ -61,6 +63,12 @@ public class OcrWorker {
     this.resultFormatter = resultFormatter;
   }
 
+  /** Texto do laudo já seguro para o chat; {@link #extractTextStream} fica para quem precisa do texto cru. */
+  @Override
+  public Flux<String> read(String fileBase64, String mimeType) {
+    return ModelText.safe(extractTextStream(fileBase64, mimeType));
+  }
+
   public Flux<String> extractTextStream(String fileBase64, String mimeType) {
     if (fileBase64 == null || fileBase64.isEmpty()) {
       return Flux.error(new AiIntegrationException("Arquivo obrigatório para extração OCR"));
@@ -94,11 +102,8 @@ public class OcrWorker {
         .content()
         .collect(Collectors.joining())
         // O usuário recebe a frase fixa; a falha de verdade (cota, 5xx, tempo esgotado) fica aqui, no log.
-        .doOnError(
-            e -> !(e instanceof AiIntegrationException),
-            e -> log.error("Falha do modelo na extração do documento", e))
-        .onErrorMap(
-            e -> !(e instanceof AiIntegrationException),
-            e -> new AiIntegrationException("Falha na extração dos dados do documento. Tente novamente em instantes.", e));
+        // Toda falha deste trecho é do modelo: o ocrAgent não tem advisor do projeto (AiConfig).
+        .doOnError(e -> log.error("Falha do modelo na extração do documento", e))
+        .onErrorMap(e -> new AiIntegrationException("Falha na extração dos dados do documento. Tente novamente em instantes.", e));
   }
 }

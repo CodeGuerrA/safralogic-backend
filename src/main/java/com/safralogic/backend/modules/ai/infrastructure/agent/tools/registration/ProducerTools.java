@@ -8,8 +8,8 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.producer.application.facade.ProducerDetailsLister;
-import com.safralogic.backend.modules.ai.application.service.FlowStateService;
-import com.safralogic.backend.modules.ai.application.service.PendingActionService;
+import com.safralogic.backend.modules.ai.application.port.FlowCloser;
+import com.safralogic.backend.modules.ai.application.port.ActionProposer;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
@@ -31,7 +31,7 @@ import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import lombok.RequiredArgsConstructor;
 
 /**
- * As ferramentas que gravam só PROPÕEM: guardam o comando em {@link PendingActionService} e mostram o cartão
+ * As ferramentas que gravam só PROPÕEM: guardam o comando em {@link ActionProposer} e mostram o cartão
  * de Confirmar. Quem grava é o clique da pessoa, pelo endpoint de ações.
  */
 @Component
@@ -42,8 +42,8 @@ public class ProducerTools {
     private final ProducerDetailsLister producerDetailsLister;
     private final ProducerNameResolver producerNameResolver;
     private final ToolCallEventBus toolCallEventBus;
-    private final FlowStateService flowStateService;
-    private final PendingActionService pendingActionService;
+    private final FlowCloser flowStateService;
+    private final ActionProposer pendingActionService;
 
     // Ferramenta para meu agente listar os produtores.
     @Tool(description = "Lists all active producers (produtores) associated with the authenticated user. This should be the first step when the user wants to manage, update, or associate farms with a producer. It returns detailed information about each producer, including name, contact info, and documents.")

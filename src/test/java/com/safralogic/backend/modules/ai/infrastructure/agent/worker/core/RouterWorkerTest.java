@@ -21,7 +21,7 @@ class RouterWorkerTest {
 
     private static RouteDecision routeFor(String modelAnswer) {
         return new RouterWorker(ChatClient.create(new CapturingChatModel(modelAnswer)))
-                .classifyIntent("mensagem", FlowState.NONE).block();
+                .classify("mensagem", FlowState.NONE, null).block();
     }
 
     @Test
@@ -58,7 +58,7 @@ class RouterWorkerTest {
         };
 
         RouteDecision route = new RouterWorker(ChatClient.create(failing))
-                .classifyIntent("mensagem", FlowState.NONE).block();
+                .classify("mensagem", FlowState.NONE, null).block();
 
         assertThat(route).isEqualTo(RouteDecision.SIMPLE_AGRO);
     }
@@ -67,7 +67,7 @@ class RouterWorkerTest {
     void theClassifierSeesTheActiveFlowAndTheMessage() {
         CapturingChatModel model = new CapturingChatModel("FARM");
 
-        new RouterWorker(ChatClient.create(model)).classifyIntent("a Esperança, em Sorriso", FlowState.FARM_ACTIVE)
+        new RouterWorker(ChatClient.create(model)).classify("a Esperança, em Sorriso", FlowState.FARM_ACTIVE, null)
                 .block();
 
         List<Prompt> prompts = model.prompts();
@@ -80,8 +80,20 @@ class RouterWorkerTest {
     void noActiveFlow_isSentAsNone() {
         CapturingChatModel model = new CapturingChatModel("SIMPLE_AGRO");
 
-        new RouterWorker(ChatClient.create(model)).classifyIntent("oi", null).block();
+        new RouterWorker(ChatClient.create(model)).classify("oi", null, null).block();
 
         assertThat(model.prompts().get(0).getUserMessage().getText()).startsWith("Current Flow: NONE\n");
+    }
+
+    @Test
+    void afterARefusal_theClassifierIsToldWhichCategoryRefused() {
+        CapturingChatModel model = new CapturingChatModel("OPERATION");
+
+        RouteDecision route = new RouterWorker(ChatClient.create(model))
+                .classify("agende uma visita amanhã", FlowState.NONE, RouteDecision.VISIT).block();
+
+        assertThat(route).isEqualTo(RouteDecision.OPERATION);
+        assertThat(model.prompts().get(0).getUserMessage().getText()).isEqualTo(
+                "Current Flow: NONE\nExcluded Category: VISIT\nUser Message: agende uma visita amanhã");
     }
 }

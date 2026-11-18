@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 
 import org.springframework.stereotype.Component;
@@ -100,6 +101,11 @@ public class FieldNameResolver {
                 field -> field.getArea() == null ? ""
                         : "área " + Edits.decimal(field.getArea()) + " ha",
                 field -> field.getCurrentCrop() == null ? "" : "cultura " + field.getCurrentCrop());
+    }
+
+    /** O nome da fazenda do talhão (confere o dono); vazio se o talhão não tem fazenda ou ela não dá para ler. */
+    public Optional<String> farmNameOf(String userId, Field field) {
+        return Optional.of(farmName(userId, field, new HashMap<>())).filter(name -> !name.isBlank());
     }
 
     /** O nome da fazenda do talhão, pela fachada (confere o dono); vazio se não der para ler. */

@@ -15,13 +15,11 @@ import reactor.core.publisher.Flux;
  */
 public final class ModelText {
 
-    private static final String ZERO_WIDTH_SPACE = "\u200B";
-
     private ModelText() {
     }
 
     public static String safe(String chunk) {
-        return ChatEvents.isEvent(chunk) ? ZERO_WIDTH_SPACE + chunk : chunk;
+        return ChatEvents.isEvent(chunk) ? ChatEvents.ZERO_WIDTH_SPACE + chunk : chunk;
     }
 
     public static Flux<String> safe(Flux<String> modelText) {
