@@ -90,6 +90,38 @@ class AiServiceTest {
         assertThat(out.get(1)).isEqualTo("{\"event\":\"done\"}");
     }
 
+    /** O especialista escreveu emoji: o texto sai sem ele, e o evento (que pode trazer dado do usuário) sai intacto. */
+    @Test
+    void specialistText_leavesWithoutEmoji_eventsUntouched() {
+        String event = "{\"event\":\"tool_start\",\"tool\":\"consultarEspecialistaManejo\"}";
+        Specialist emojiWriter = new Specialist() {
+            @Override
+            public RouteDecision route() {
+                return RouteDecision.SIMPLE_AGRO;
+            }
+
+            @Override
+            public FlowState flow() {
+                return FlowState.SIMPLE_AGRO_ACTIVE;
+            }
+
+            @Override
+            public Flux<String> answer(String message, String userId) {
+                return Flux.just(event, "## 🔍 Diagnóstico", "\n📄 Bula");
+            }
+        };
+        AiService withEmojiWriter = new AiService(attachmentReader, flowStateService, classifier, List.of(emojiWriter),
+                new RefusalHandback((conversationId, marker) -> {
+                }));
+        when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
+        when(classifier.classify(any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+
+        var out = withEmojiWriter.sendMessage("manchas na soja", null, null, "kc-dono").collectList().block();
+
+        assertThat(out).contains(event, "## Diagnóstico", "\nBula");
+        assertThat(String.join("", out)).doesNotContain("🔍").doesNotContain("📄");
+    }
+
     @Test
     void attachmentIntegrationError_keepsOnlyItsOwnFixedMessage() {
         when(attachmentReader.read(any(), any())).thenReturn(Flux.error(
