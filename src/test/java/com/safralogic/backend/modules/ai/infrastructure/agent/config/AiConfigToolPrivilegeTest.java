@@ -1,0 +1,96 @@
+package com.safralogic.backend.modules.ai.infrastructure.agent.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
+
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.ProducerTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitTools;
+
+/**
+ * Menor privilégio (OWASP LLM01/LLM06): cada agente de worker oferece ao modelo só as ferramentas do
+ * seu assunto. Texto injetado no fluxo de leitura de laudo não pode alcançar, por exemplo, a
+ * ferramenta que reagenda operação ou cria produtor. Nenhuma chamada paga: o modelo é falso.
+ */
+class AiConfigToolPrivilegeTest {
+
+    private final AiConfig config = new AiConfig();
+
+    private static List<String> toolNamesSentTo(ChatClient agent, CapturingChatModel model) {
+        agent.prompt().user("oi").call().content();
+        return ((ToolCallingChatOptions) model.prompts().get(0).getOptions()).getToolCallbacks().stream()
+                .map(callback -> callback.getToolDefinition().name())
+                .sorted()
+                .toList();
+    }
+
+    @Test
+    void farmAgent_hasOnlyFarmTools() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.farmAgent(ChatClient.builder(model), mock(FarmTools.class));
+
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("createFarm", "getFarms", "updateFarm");
+    }
+
+    @Test
+    void fieldAgent_hasOnlyFieldTools() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.fieldAgent(ChatClient.builder(model), mock(FieldTools.class));
+
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("createField", "listFields", "updateField");
+    }
+
+    @Test
+    void producerAgent_hasOnlyProducerTools() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.producerAgent(ChatClient.builder(model), mock(ProducerTools.class));
+
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("createProducer", "listProducers", "updateProducer");
+    }
+
+    @Test
+    void soilAnalysisAgent_cannotWriteAnything() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.soilAnalysisAgent(ChatClient.builder(model), mock(SoilAnalysisTools.class));
+
+        assertThat(toolNamesSentTo(agent, model))
+                .containsExactly("extractSoilAnalysisData", "listSoilAnalysesByField");
+    }
+
+    @Test
+    void visitAgent_canOnlyListAndProposeVisitEdits() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.visitAgent(ChatClient.builder(model), mock(VisitTools.class));
+
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("editVisit", "listVisitsByField");
+    }
+
+    @Test
+    void seasonAgent_isReadOnly() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.seasonAgent(ChatClient.builder(model), mock(SeasonTools.class));
+
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("getSeasonResult");
+    }
+
+    @Test
+    void operationAgent_hasNoRegistrationOrSoilAnalysisTools() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.operationAgent(ChatClient.builder(model), mock(OperationTools.class));
+
+        assertThat(toolNamesSentTo(agent, model))
+                .contains("createOperationByFieldName", "rescheduleOperation")
+                .doesNotContain("createFarm", "createField", "createProducer", "extractSoilAnalysisData");
+    }
+}

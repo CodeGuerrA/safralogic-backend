@@ -14,9 +14,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.safralogic.backend.modules.ai.application.exception.AiIntegrationException;
-import com.safralogic.backend.modules.ai.application.worker.agronomy.SimpleAgroWorker;
-import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
-import com.safralogic.backend.modules.ai.application.worker.core.RouterWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy.SimpleAgroWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.core.OcrWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.core.RouterWorker;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 

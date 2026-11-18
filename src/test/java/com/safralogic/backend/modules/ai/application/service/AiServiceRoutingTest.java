@@ -14,18 +14,18 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.safralogic.backend.modules.ai.application.worker.agronomy.SimpleAgroWorker;
-import com.safralogic.backend.modules.ai.application.worker.core.OcrWorker;
-import com.safralogic.backend.modules.ai.application.worker.core.RouterWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy.SimpleAgroWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.core.OcrWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.core.RouterWorker;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
-import com.safralogic.backend.modules.ai.application.worker.operation.OperationWorker;
-import com.safralogic.backend.modules.ai.application.worker.operation.SoilAnalysisWorker;
-import com.safralogic.backend.modules.ai.application.worker.registration.FarmWorker;
-import com.safralogic.backend.modules.ai.application.worker.registration.FieldWorker;
-import com.safralogic.backend.modules.ai.application.worker.registration.ProducerWorker;
-import com.safralogic.backend.modules.ai.application.worker.season.SeasonWorker;
-import com.safralogic.backend.modules.ai.application.worker.visit.VisitWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.OperationWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.SoilAnalysisWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.FarmWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.FieldWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.ProducerWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.visit.VisitWorker;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;

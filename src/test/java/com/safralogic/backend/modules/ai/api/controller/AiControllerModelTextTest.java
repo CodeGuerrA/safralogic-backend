@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.api.dto.request.ChatRequest;
 import com.safralogic.backend.modules.ai.application.service.AiService;
-import com.safralogic.backend.modules.ai.infrastructure.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 
 import reactor.core.publisher.Flux;
 

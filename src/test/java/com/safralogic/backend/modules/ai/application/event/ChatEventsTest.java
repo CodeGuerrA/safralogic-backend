@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.ai.infrastructure.event.ModelText;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.ModelText;
 
 /** O que o controller entrega como evento e o que o ModelText protege são a mesma regra. */
 class ChatEventsTest {
