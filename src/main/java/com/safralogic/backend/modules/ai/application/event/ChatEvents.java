@@ -10,7 +10,7 @@ public final class ChatEvents {
 
     public static final String PREFIX = "{\"event\":";
 
-    /** O caractere invisível que {@code ModelText} põe na frente do texto do modelo que imita um evento. */
+    /** O caractere invisível que {@link #asText} põe na frente do texto do modelo que imita um evento. */
     public static final String ZERO_WIDTH_SPACE = "\u200B";
 
     /** A quebra de parágrafo que separa dois trechos de texto que o modelo disse em momentos diferentes. */
@@ -21,5 +21,14 @@ public final class ChatEvents {
 
     public static boolean isEvent(String chunk) {
         return chunk != null && chunk.startsWith(PREFIX);
+    }
+
+    /**
+     * Texto do modelo que, como está, seria lido como evento ganha o caractere invisível na frente e chega ao chat
+     * como texto. Vale na entrada do fluxo e de novo depois de qualquer mudança no texto (tirar emoji pode deixar
+     * {@code {"event":} no começo).
+     */
+    public static String asText(String text) {
+        return isEvent(text) ? ZERO_WIDTH_SPACE + text : text;
     }
 }
