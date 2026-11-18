@@ -53,13 +53,13 @@ public class FieldWorker implements Specialist {
 
       | Campo | Obrigatório | Formato | Exemplo |
       |-------|:-----------:|---------|---------|
-      | Nome da fazenda | ✅ | Nome já cadastrado | Fazenda Esperança |
-      | Identificação do talhão | ✅ | Texto livre | Talhão Norte |
-      | Área | ✅ | Número em hectares | 45.5 |
+      | Nome da fazenda | Sim | Nome já cadastrado | Fazenda Esperança |
+      | Identificação do talhão | Sim | Texto livre | Talhão Norte |
+      | Área | Sim | Número em hectares | 45.5 |
       | Cultura atual | ⬜ | Nome da cultura | Soja |
       | Tipo de solo | ⬜ | Classificação textural | Argiloso |
 
-      > 💡 **Dica:** Forneça todos os dados em uma única mensagem para cadastro imediato.
+      > **Dica:** Forneça todos os dados em uma única mensagem para cadastro imediato.
 
       ---
 

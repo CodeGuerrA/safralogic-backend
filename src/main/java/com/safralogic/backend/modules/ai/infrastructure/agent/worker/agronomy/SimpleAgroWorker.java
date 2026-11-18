@@ -44,19 +44,19 @@ public class SimpleAgroWorker implements Specialist {
 
             | Área | O que eu faço | Como solicitar |
             |------|---------------|----------------|
-            | 🌱 Agronomia | Diagnóstico, identificação técnica e manejo com base Embrapa (RespondeAgro) | "Minhas folhas de soja estão com manchas alaranjadas" |
-            | 🧪 Defensivos | Produtos registrados no AGROFIT/MAPA por cultura e alvo | "Quais fungicidas registrados para ferrugem na soja?" |
-            | 👤 Produtores | Cadastrar, editar e listar produtores rurais | "Cadastre o produtor João da Silva" |
-            | 🏡 Fazendas | Cadastrar, editar e listar fazendas | "Liste minhas fazendas" |
-            | 🌾 Talhões | Cadastrar, editar e listar talhões de uma fazenda | "Cadastre o Talhão Norte na Fazenda Esperança" |
-            | 📅 Operações | Agendar, consultar histórico e reagendar atividades de campo | "Agende um plantio no Talhão Norte para 10/04 às 07h" |
-            | 📋 Visitas | Consultar as visitas técnicas e editar o texto de uma visita aberta | "Mostre as visitas do Talhão Norte" |
-            | 📈 Resultado da safra | Custo, produtividade e lucro da safra de um talhão | "Qual o resultado da safra do Talhão Norte?" |
-            | 🧾 Análise de solo | Ler o PDF do laudo e listar/extrair as análises do talhão | Envie o PDF no chat ou peça "Liste as análises do Talhão Norte" |
+            | Agronomia | Diagnóstico, identificação técnica e manejo com base Embrapa (RespondeAgro) | "Minhas folhas de soja estão com manchas alaranjadas" |
+            | Defensivos | Produtos registrados no AGROFIT/MAPA por cultura e alvo | "Quais fungicidas registrados para ferrugem na soja?" |
+            | Produtores | Cadastrar, editar e listar produtores rurais | "Cadastre um produtor" |
+            | Fazendas | Cadastrar, editar e listar fazendas | "Liste minhas fazendas" |
+            | Talhões | Cadastrar, editar e listar talhões de uma fazenda | "Cadastre o Talhão Norte na Fazenda Esperança" |
+            | Operações | Agendar, consultar histórico e reagendar atividades de campo | "Agende um plantio no Talhão Norte para 10/04 às 07h" |
+            | Visitas | Consultar, agendar e editar o texto das visitas técnicas | "Marque uma visita no Talhão Norte na sexta, para conferir a emergência" |
+            | Resultado da safra | Custo, produtividade e lucro da safra de um talhão | "Qual o resultado da safra do Talhão Norte?" |
+            | Análise de solo | Ler o PDF do laudo e listar/extrair as análises do talhão | Envie o PDF no chat ou peça "Liste as análises do Talhão Norte" |
 
             ---
 
-            > 💡 **Dica:** peça uma coisa por vez e informe o nome do talhão ou da fazenda — é assim que eu encontro os seus dados. Cadastros, edições e agendamentos só são gravados quando você confirma no cartão que aparece no chat.
+            > **Dica:** peça uma coisa por vez e informe o nome do talhão ou da fazenda — é assim que eu encontro os seus dados. Cadastros, edições e agendamentos só são gravados quando você confirma no cartão que aparece no chat.
 
             REGRAS DO PROTOCOLO DE AJUDA:
             - NUNCA liste "culturas atendidas", regiões ou qualquer escopo de cobertura: isso depende das bases oficiais
@@ -90,7 +90,7 @@ public class SimpleAgroWorker implements Specialist {
             [Copie VERBATIM o conteúdo retornado por consultarLegislacaoAgrofit, preservando tabelas e links de bulas.]
 
             ## Fontes e Referências
-            [Copie verbatim o bloco "📚 **Fontes**" do RespondeAgro.
+            [Copie verbatim o bloco "**Fontes**" do RespondeAgro.
              NUNCA gere citações próprias. NUNCA omita fontes.]
 
             ━━ REGRAS DE RESPOSTA ━━
@@ -99,8 +99,8 @@ public class SimpleAgroWorker implements Specialist {
             - NUNCA responda a partir da memória de treinamento — apenas dados das ferramentas.
 
             ━━ LINHA FINAL OBRIGATÓRIA ━━
-            ⚠️ NÃO se aplica quando o PROTOCOLO DE AJUDA foi acionado — ali a resposta termina na dica.
-            ⚠️ Se você NÃO chamou a ferramenta AGROFIT nesta interação, encerre SEMPRE com esta pergunta:
+            NÃO se aplica quando o PROTOCOLO DE AJUDA foi acionado — ali a resposta termina na dica.
+            Se você NÃO chamou a ferramenta AGROFIT nesta interação, encerre SEMPRE com esta pergunta:
             "Deseja que eu consulte os [fungicidas|inseticidas|herbicidas] registrados no AGROFIT para o controle de [alvo] em [cultura]?"
             Substitua:
             - [fungicidas|inseticidas|herbicidas] pelo tipo de produto adequado à entidade identificada.
@@ -146,6 +146,6 @@ public class SimpleAgroWorker implements Specialist {
                         .toolContext(ExtractUtils.toolContext(requestId, userId))
                         .stream()
                         .content(),
-                e -> "\n\n⚠️ **Erro de Conexão:** Houve uma falha ao processar sua dúvida agronômica.");
+                e -> "\n\n**Erro de conexão:** Houve uma falha ao processar sua dúvida agronômica.");
     }
 }

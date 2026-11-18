@@ -58,7 +58,7 @@ public class FarmWorker implements Specialist {
       | Estado (UF) | 2 letras maiúsculas | MT |
       | Nome do produtor | Nome já cadastrado no sistema | João da Silva |
 
-      > 💡 **Dica:** Forneça todos os dados de uma vez para agilizar o cadastro instantaneamente.
+      > **Dica:** Forneça todos os dados de uma vez para agilizar o cadastro instantaneamente.
 
       ---
 

@@ -90,7 +90,7 @@ public class SoilAnalysisTools {
                         .append(" |\n");
             }
 
-            sb.append("\n> 💡 Para extrair os dados de uma análise, informe o número (#) dela.\n");
+            sb.append("\n> Para extrair os dados de uma análise, informe o número (#) dela.\n");
 
             return sb.toString().trim();
         });
