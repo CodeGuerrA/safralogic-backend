@@ -19,7 +19,7 @@ public final class ModelText {
     }
 
     public static String safe(String chunk) {
-        return ChatEvents.isEvent(chunk) ? ChatEvents.ZERO_WIDTH_SPACE + chunk : chunk;
+        return ChatEvents.asText(chunk);
     }
 
     public static Flux<String> safe(Flux<String> modelText) {

@@ -73,7 +73,8 @@ public class AiService {
 
     /** O texto do assistente sai sem emoji; os eventos (cartões, ferramentas) passam como vieram. */
     private static String withoutEmoji(String chunk) {
-        return ChatEvents.isEvent(chunk) ? chunk : EmojiStripper.strip(chunk);
+        // Um "🔍{"event":...}" do modelo passa pelo ModelText (não começa como evento) e, sem o emoji, começaria.
+        return ChatEvents.isEvent(chunk) ? chunk : ChatEvents.asText(EmojiStripper.strip(chunk));
     }
 
     private Flux<String> classifyAndRoute(String message, String userId) {
