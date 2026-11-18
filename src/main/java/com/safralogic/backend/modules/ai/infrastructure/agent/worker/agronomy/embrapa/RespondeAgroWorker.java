@@ -7,10 +7,19 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.infrastructure.agent.support.KnowledgeSearchTally;
+
 import reactor.core.publisher.Flux;
 
 @Component
 public class RespondeAgroWorker {
+
+  /** A busca na Embrapa falhou e nada foi lido: o relatório que o modelo escreveu seria de memória. */
+  static final String EMBRAPA_UNAVAILABLE = "EMBRAPA_UNAVAILABLE: a base técnica da Embrapa (RespondeAgro) não "
+      + "respondeu agora; nenhum dado oficial foi consultado.";
+
+  /** A base respondeu sem resultado, ou o modelo nem buscou: não há dado oficial para relatar. */
+  static final String NO_RESULTS = "NO_RESULTS: Nenhum dado encontrado na base Embrapa para este item.";
 
   private static final String SYSTEM_PROMPT = """
       You are the Senior Agronomic Management Specialist at Safralogic (Embrapa RespondeAgro).
@@ -93,19 +102,37 @@ public class RespondeAgroWorker {
 
   /**
    * Consulta como subagente: trabalha dentro da requisição do chamador ({@code parentRequestId}),
-   * sem finalizá-la antes da hora, e fala com o modelo pelo mesmo canal de eventos dele.
+   * sem finalizá-la antes da hora, e fala com o modelo pelo mesmo canal de eventos dele. As buscas anotam no
+   * {@code tally} do chamador, para o orquestrador também saber se a Embrapa respondeu.
    */
-  public Flux<String> queryAsSubAgent(String message, String userId, String parentRequestId) {
+  public Flux<String> queryAsSubAgent(String message, String userId, String parentRequestId,
+      KnowledgeSearchTally tally) {
     String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
 
     return respondeAgroAgent.prompt()
         .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "RESPONDE_AGRO_" + userId))
         .system(prompt)
         .user(message)
-        .toolContext(Map.of("requestId", parentRequestId))
+        .toolContext(Map.of("requestId", parentRequestId, KnowledgeSearchTally.CONTEXT_KEY, tally))
         .stream()
         .content()
+        // Quem chama já junta o relatório inteiro antes de usar (SimpleAgroTools), então esperar o fim não muda
+        // o que a pessoa vê, e permite trocar por um aviso fixo o relatório que não leu nada da Embrapa.
+        .collectList()
+        .map(chunks -> reportOrMarker(tally, String.join("", chunks)))
+        .flux()
         .onErrorResume(e -> Flux.just(
             "\n\n**Erro de conexão:** A comunicação com o assistente foi interrompida. Por favor, tente reenviar sua mensagem."));
+  }
+
+  /**
+   * O relatório só segue se alguma busca leu dado da Embrapa; senão vira o aviso fixo. A regra de "nunca responder de
+   * memória" está no prompt, mas o modelo a ignora quando a busca falha, e quem lê a resposta acha que é da Embrapa.
+   */
+  static String reportOrMarker(KnowledgeSearchTally tally, String report) {
+    if (tally.anyFound()) {
+      return report;
+    }
+    return tally.anyFailed() ? EMBRAPA_UNAVAILABLE : NO_RESULTS;
   }
 }

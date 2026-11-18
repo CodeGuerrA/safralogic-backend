@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.port.AttachmentReader;
 import com.safralogic.backend.modules.ai.application.port.IntentClassifier;
@@ -63,14 +64,16 @@ public class AiService {
     }
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
-        if (fileBase64 != null && !fileBase64.isEmpty()) {
-            return attachmentReader.read(fileBase64, mimeType)
-                    .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao processar o anexo", e)))
-                    .concatWith(Flux.just(DONE));
-        }
+        Flux<String> reply = fileBase64 != null && !fileBase64.isEmpty()
+                ? attachmentReader.read(fileBase64, mimeType)
+                        .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao processar o anexo", e)))
+                : classifyAndRoute(message, userId);
+        return reply.map(AiService::withoutEmoji).concatWith(Flux.just(DONE));
+    }
 
-        return classifyAndRoute(message, userId)
-                .concatWith(Flux.just(DONE));
+    /** O texto do assistente sai sem emoji; os eventos (cartões, ferramentas) passam como vieram. */
+    private static String withoutEmoji(String chunk) {
+        return ChatEvents.isEvent(chunk) ? chunk : EmojiStripper.strip(chunk);
     }
 
     private Flux<String> classifyAndRoute(String message, String userId) {
