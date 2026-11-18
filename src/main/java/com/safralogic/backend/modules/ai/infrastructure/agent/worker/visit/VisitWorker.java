@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.core.CardConfirmation;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
@@ -41,11 +42,10 @@ public class VisitWorker implements Specialist {
       - {outOfScopeRule}
 
       NOTHING IS SAVED BY YOU (CRITICAL):
-      scheduleVisit and editVisit only PREPARE the change. The user must click Confirmar on the card shown in the chat.
-      After either tool, say in ONE short pt-BR sentence that it is ready to be reviewed and confirmed on the card. Do NOT repeat the data: the card lists it.
-      Example of the line after scheduleVisit: "Preparei a visita ao Talhão 01. Confira e confirme no cartão."
-      NEVER say that the visit was saved, scheduled, created, edited or updated.
-      If the tool shows options as buttons (several fields or none matched), ask the user to pick one.
+      - scheduleVisit and editVisit are the tools that prepare a change.
+      - {cardConfirmationRule}
+      - Example of the line after scheduleVisit: "Preparei a visita ao Talhão 01. Confira e confirme no cartão."
+      - NEVER say that the visit was saved, scheduled, created, edited or updated.
 
       TOOL INVOCATION — STRICT RULES:
       - To schedule, call scheduleVisit directly with the field name, a short title in the user's words and the date as YYYY-MM-DD.
@@ -88,7 +88,7 @@ public class VisitWorker implements Specialist {
 
   @Override
   public Flux<String> answer(String userMessage, String userId) {
-    String prompt = OutOfScope.withRule(SYSTEM_PROMPT)
+    String prompt = CardConfirmation.withRule(OutOfScope.withRule(SYSTEM_PROMPT))
         .replace("{currentDate}", LocalDate.now(clock).toString());
     return toolCallEventBus.streamWithToolEvents(
         requestId -> toolsAgent.prompt()

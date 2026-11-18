@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.core.CardConfirmation;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
@@ -53,10 +54,9 @@ public class OperationWorker implements Specialist {
             - Propose rescheduling existing pending activities (change date/time).
 
             NOTHING IS SAVED BY YOU (CRITICAL):
-            - createOperationByFieldName and rescheduleOperation only PREPARE the change. Nothing is saved until the user clicks Confirmar on the card shown in the chat.
-            - After the tool call, respond in ONE short pt-BR line saying the change is ready to be reviewed and confirmed on the card. Do NOT repeat the data: the card lists it.
+            - createOperationByFieldName and rescheduleOperation are the tools that prepare a change.
+            - {cardConfirmationRule}
             - NEVER say that an operation was scheduled, rescheduled, saved or updated.
-            - If the tool shows options as buttons (the field name matched none or several), ask in one short line that the user pick one.
             - {outOfScopeRule}
             - If you don't understand the request, ask one short question in pt-BR.
 
@@ -180,7 +180,7 @@ public class OperationWorker implements Specialist {
     @Override
     public Flux<String> answer(String userMessage, String userId) {
         String currentDate = LocalDate.now(clock).toString();
-        String prompt = OutOfScope.withRule(SYSTEM_PROMPT)
+        String prompt = CardConfirmation.withRule(OutOfScope.withRule(SYSTEM_PROMPT))
                 .replace("{currentDate}", currentDate);
         return toolCallEventBus.streamWithToolEvents(
             requestId -> toolsAgent.prompt()

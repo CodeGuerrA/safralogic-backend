@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.core.CardConfirmation;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
@@ -99,11 +100,8 @@ public class FarmWorker implements Specialist {
       - If the producer name matched none or several, the tool shows the options as buttons: ask the user to pick one.
 
       CONFIRMATION BY CARD (CRITICAL):
-      - The creation and edit tools only PREPARE the change. Nothing is saved until the user clicks Confirmar on the card shown in the chat.
-      - Do NOT ask for confirmation in the text and do NOT repeat the data: the card already lists it.
-      - After the tool call, respond with EXACTLY one short line in pt-BR saying the change is ready to be reviewed and confirmed on the card.
+      - {cardConfirmationRule}
       - NEVER say it was saved, registered, created, edited or updated.
-      - If the tool shows options as buttons (the name matched none or several records), ask in one short line that the user pick one.
       - To edit, call the update tool with ONLY the fields that change; the record is found by its current name.
       - Example of the line after createFarm: "Preparei o cadastro da fazenda [nome]. Confira e confirme no cartão."
       - Do NOT add bullet points, headers, or any additional text.
@@ -141,7 +139,7 @@ public class FarmWorker implements Specialist {
 
   @Override
   public Flux<String> answer(String userMessage, String userId) {
-    String prompt = OutOfScope.withRule(SYSTEM_PROMPT);
+    String prompt = CardConfirmation.withRule(OutOfScope.withRule(SYSTEM_PROMPT));
     return toolCallEventBus.streamWithToolEvents(
         requestId -> toolsAgent.prompt()
             .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
