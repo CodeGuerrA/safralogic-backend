@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
@@ -40,10 +41,14 @@ import com.safralogic.backend.modules.reports.infrastructure.config.ReportAsyncC
  * RNF07 com as peças reais do Spring (evento, ouvinte, @Async e o pool reportTaskExecutor): o pedido volta
  * enquanto a montagem ainda está presa, a montagem roda no pool próprio e, com a fila cheia, o pedido falha
  * na hora em vez de ficar "gerando" para sempre. Só o banco e a montagem são dublês.
+ *
+ * <p>Um contexto, e portanto um pool, por teste: o @AfterEach solta as montagens presas, mas as threads ainda
+ * terminam quando o teste seguinte começa. No pool dividido, o teste da fila cheia contava com 4 threads livres
+ * e recusava antes do 55º pedido (passava sozinho e falhava na suíte inteira).
  */
 @SpringJUnitConfig({ RequestReportService.class, ReportGenerationListener.class, ReportAsyncConfig.class,
         ReportRequestIsAsynchronousTest.AsyncOn.class })
-@DirtiesContext
+@DirtiesContext(classMode = ClassMode.AFTER_EACH_TEST_METHOD)
 class ReportRequestIsAsynchronousTest {
 
     @Configuration
