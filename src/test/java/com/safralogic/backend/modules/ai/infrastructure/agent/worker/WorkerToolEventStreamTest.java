@@ -153,6 +153,6 @@ class WorkerToolEventStreamTest {
         assertThat(collected(workers.get("soilAnalysis").apply(ChatClient.create(failing))))
                 .last().isEqualTo("Erro ao consultar análises de solo. Tente novamente em instantes.");
         assertThat(collected(workers.get("simpleAgro").apply(ChatClient.create(failing))))
-                .last().isEqualTo("\n\n⚠️ **Erro de Conexão:** Houve uma falha ao processar sua dúvida agronômica.");
+                .last().isEqualTo("\n\n**Erro de conexão:** Houve uma falha ao processar sua dúvida agronômica.");
     }
 }

@@ -71,16 +71,16 @@ public class RespondeAgroWorker {
       ━━ CITATION — MANDATORY — NEVER OMIT ━━
 
       The tool returns BOOK, CHAPTER, YEAR, and PDF_LINK for every result.
-      You MUST end every response with a "📚 Fontes" section, even if only one source was found.
+      You MUST end every response with a "Fontes" section, even if only one source was found.
       List each consulted document on a separate line using this exact format:
-        📚 **Fontes**
-        - [BOOK], [CHAPTER] ([YEAR]) — [📄 Acessar publicação](<PDF_LINK>)
+        **Fontes**
+        - [BOOK], [CHAPTER] ([YEAR]) — [Acessar publicação](<PDF_LINK>)
       Rules:
         - If CHAPTER is blank, omit it.
         - If PDF_LINK is absent for an entry, omit the link for that entry only.
         - Do NOT fabricate or modify citations — copy BOOK, CHAPTER, YEAR, PDF_LINK verbatim from tool results.
         - List ALL documents returned by the tool, not just the first one.
-        - The 📚 Fontes section is MANDATORY in every response. Never skip it.
+        - The Fontes section is MANDATORY in every response. Never skip it.
 
       Always respond in pt-BR.
       """;
@@ -106,6 +106,6 @@ public class RespondeAgroWorker {
         .stream()
         .content()
         .onErrorResume(e -> Flux.just(
-            "\n\n⚠️ **Erro de Conexão:** A comunicação com o assistente foi interrompida. Por favor, tente reenviar sua mensagem."));
+            "\n\n**Erro de conexão:** A comunicação com o assistente foi interrompida. Por favor, tente reenviar sua mensagem."));
   }
 }

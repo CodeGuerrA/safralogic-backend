@@ -63,29 +63,29 @@ public class AgrofitTools {
                                 sb.append("|-------|------------|\n");
 
                                 if (p.marcaComercial() != null && !p.marcaComercial().isEmpty())
-                                        sb.append("| 🛡️ Marca Comercial | **")
+                                        sb.append("| Marca Comercial | **")
                                                         .append(String.join(", ", p.marcaComercial()))
                                                         .append("** |\n");
 
                                 if (p.numeroRegistro() != null && !p.numeroRegistro().isBlank())
-                                        sb.append("| 🏷️ Registro MAPA | `")
+                                        sb.append("| Registro MAPA | `")
                                                         .append(p.numeroRegistro()).append("` |\n");
 
                                 if (p.ingredienteAtivo() != null && !p.ingredienteAtivo().isEmpty())
-                                        sb.append("| 🧪 Ingrediente(s) Ativo(s) | ")
+                                        sb.append("| Ingrediente(s) Ativo(s) | ")
                                                         .append(String.join(" + ", p.ingredienteAtivo()))
                                                         .append(" |\n");
 
                                 if (p.modoAcao() != null && !p.modoAcao().isEmpty())
-                                        sb.append("| 📊 Modo de Ação | ")
+                                        sb.append("| Modo de Ação | ")
                                                         .append(String.join(", ", p.modoAcao())).append(" |\n");
 
                                 if (p.tecnicaAplicacao() != null && !p.tecnicaAplicacao().isEmpty())
-                                        sb.append("| 🚜 Técnica de Aplicação | ")
+                                        sb.append("| Técnica de Aplicação | ")
                                                         .append(String.join(", ", p.tecnicaAplicacao())).append(" |\n");
 
                                 if (p.classeCategoriaAgronomica() != null && !p.classeCategoriaAgronomica().isEmpty())
-                                        sb.append("| 📋 Classe Agronômica | ")
+                                        sb.append("| Classe Agronômica | ")
                                                         .append(String.join(", ", p.classeCategoriaAgronomica()))
                                                         .append(" |\n");
 
@@ -113,18 +113,18 @@ public class AgrofitTools {
                                                         .collect(Collectors.joining("; "));
 
                                         if (!targets.isEmpty()) {
-                                                sb.append("| 🎯 Alvos em ").append(cultura).append(" | ")
+                                                sb.append("| Alvos em ").append(cultura).append(" | ")
                                                                 .append(targets).append(" |\n");
                                         }
                                 }
 
                                 if (p.classificacaoToxicologica() != null
                                                 && !p.classificacaoToxicologica().isBlank())
-                                        sb.append("| ☠️ Classificação Toxicológica | ")
+                                        sb.append("| Classificação Toxicológica | ")
                                                         .append(p.classificacaoToxicologica()).append(" |\n");
 
                                 if (p.classificacaoAmbiental() != null && !p.classificacaoAmbiental().isBlank())
-                                        sb.append("| 🌿 Classificação Ambiental | ")
+                                        sb.append("| Classificação Ambiental | ")
                                                         .append(p.classificacaoAmbiental()).append(" |\n");
 
                                 // Links oficiais de bula e rótulo, só os que a API devolveu (nunca inventados).
@@ -135,7 +135,7 @@ public class AgrofitTools {
                                 sb.append("---\n\n");
                         }
 
-                        sb.append("> 📚 **Fonte:** AGROFIT/MAPA — https://agrofit.agricultura.gov.br\n");
+                        sb.append("> **Fonte:** AGROFIT/MAPA — https://agrofit.agricultura.gov.br\n");
 
                         return sb.toString().trim();
                 });
@@ -153,10 +153,10 @@ public class AgrofitTools {
                                         return type.contains("bula") || type.contains("rótulo")
                                                         || type.contains("rotulo");
                                 })
-                                .map(d -> "[📄 " + d.tipoDocumento().trim() + "](" + d.url().trim() + ")")
+                                .map(d -> "[" + d.tipoDocumento().trim() + "](" + d.url().trim() + ")")
                                 .collect(Collectors.joining(", "));
                 if (!links.isEmpty()) {
-                        sb.append("| 📄 Documentos oficiais | ").append(links).append(" |\n");
+                        sb.append("| Documentos oficiais | ").append(links).append(" |\n");
                 }
         }
 }

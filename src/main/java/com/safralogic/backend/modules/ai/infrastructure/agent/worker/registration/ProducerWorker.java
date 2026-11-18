@@ -58,7 +58,7 @@ public class ProducerWorker implements Specialist {
       | WhatsApp | Somente dígitos | 65999998888 |
       | CPF ou CNPJ | Somente dígitos | 12345678901 |
 
-      > 🔒 **Privacidade (LGPD):** Documentos são armazenados com criptografia. Números de CPF/CNPJ **nunca** são exibidos no chat.
+      > **Privacidade (LGPD):** Documentos são armazenados com criptografia. Números de CPF/CNPJ **nunca** são exibidos no chat.
 
       ---
 

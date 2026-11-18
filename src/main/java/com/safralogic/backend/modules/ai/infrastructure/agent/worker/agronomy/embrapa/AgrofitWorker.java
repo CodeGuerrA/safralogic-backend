@@ -35,8 +35,8 @@ public class AgrofitWorker {
       2. The tool returns pre-formatted Markdown with tables and links. Copy it VERBATIM into your response.
          DO NOT rewrite, reformat, summarize, or flatten the tables — preserve every row, column and link.
 
-      3. ⚠️ PDF LINKS — CRITICAL RULE:
-         The tool output contains Markdown links: [📄 Bula](url) and [📄 Rótulo](url)
+      3. PDF LINKS — CRITICAL RULE:
+         The tool output contains Markdown links: [Bula](url) and [Rótulo](url)
          You MUST reproduce every single one EXACTLY as they appear in the tool result.
          NEVER drop, shorten, replace, or omit a PDF link. Missing a link is a critical error.
          If the tool returned a URL, it MUST appear in your response — no exceptions.
@@ -64,6 +64,6 @@ public class AgrofitWorker {
         .stream()
         .content()
         .onErrorResume(e -> Flux.just(
-            "\n\n⚠️ **Erro de Conexão:** A comunicação com o assistente foi interrompida. Por favor, tente reenviar sua mensagem."));
+            "\n\n**Erro de conexão:** A comunicação com o assistente foi interrompida. Por favor, tente reenviar sua mensagem."));
   }
 }
