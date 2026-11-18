@@ -25,6 +25,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registratio
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.FieldWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.ProducerWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 
 import reactor.core.publisher.Flux;
 
@@ -38,18 +39,20 @@ class WorkerToolEventStreamTest {
     private static final String START = "{\"event\":\"tool_start\",\"tool\":\"createFarm\"}";
     private static final String DONE = "{\"event\":\"tool_done\",\"tool\":\"createFarm\"}";
 
-    /** Texto fatiado no meio da frase de sucesso, com a ferramenta rodando entre dois pedaços. */
-    private static final List<String> SLICED_TEXT = List.of("Fazenda Espe", "rança cri", "ada com suc", "esso.");
+    /** O turno do modelo antes da ferramenta e o turno depois dela, cada um fatiado em dois pedaços. */
+    private static final List<String> TURN_BEFORE_TOOL = List.of("Vou criar ", "a fazenda.");
+    private static final List<String> TURN_AFTER_TOOL = List.of("Fazenda Esperança ", "criada com sucesso.");
+    private static final String BREAK = ChatEvents.PARAGRAPH_BREAK;
 
     private final ToolCallEventBus bus = new ToolCallEventBus();
 
     private final class FakeModel implements ChatModel {
-        private final Consumer<String> toolRunningInTheMiddle;
+        private final Consumer<String> toolRunningBetweenTurns;
         private final boolean failsAfterFirstChunk;
         private String seenRequestId;
 
-        FakeModel(Consumer<String> toolRunningInTheMiddle, boolean failsAfterFirstChunk) {
-            this.toolRunningInTheMiddle = toolRunningInTheMiddle;
+        FakeModel(Consumer<String> toolRunningBetweenTurns, boolean failsAfterFirstChunk) {
+            this.toolRunningBetweenTurns = toolRunningBetweenTurns;
             this.failsAfterFirstChunk = failsAfterFirstChunk;
         }
 
@@ -68,14 +71,14 @@ class WorkerToolEventStreamTest {
             Map<String, Object> toolContext = ((ToolCallingChatOptions) prompt.getOptions()).getToolContext();
             seenRequestId = (String) toolContext.get("requestId");
             Flux<String> text = failsAfterFirstChunk
-                    ? Flux.concat(Flux.just(SLICED_TEXT.get(0)), Flux.error(new IllegalStateException("boom")))
+                    ? Flux.concat(Flux.just(TURN_BEFORE_TOOL.get(0)), Flux.error(new IllegalStateException("boom")))
                     : Flux.concat(
-                            Flux.just(SLICED_TEXT.get(0), SLICED_TEXT.get(1)),
+                            Flux.fromIterable(TURN_BEFORE_TOOL),
                             Flux.defer(() -> {
-                                toolRunningInTheMiddle.accept(seenRequestId);
+                                toolRunningBetweenTurns.accept(seenRequestId);
                                 return Flux.<String>empty();
                             }),
-                            Flux.just(SLICED_TEXT.get(2), SLICED_TEXT.get(3)));
+                            Flux.fromIterable(TURN_AFTER_TOOL));
             return text.map(c -> new ChatResponse(List.of(new Generation(new AssistantMessage(c)))));
         }
     }
@@ -105,7 +108,10 @@ class WorkerToolEventStreamTest {
             List<String> out = collected(worker.apply(ChatClient.create(modelWithToolRunning())));
 
             // A mistura de texto e eventos depende de quem chega primeiro ao merge; cada lado mantém a sua ordem.
-            assertThat(out.stream().filter(c -> !c.startsWith("{\"event\"")).toList()).as(name).isEqualTo(SLICED_TEXT);
+            // O separador depende de quem chega primeiro ao merge (coberto em ToolCallEventBusTurnBreaksTest);
+            // aqui só o conteúdo: tirado o separador, o texto é o do modelo, na ordem dele.
+            assertThat(out.stream().filter(c -> !c.startsWith("{\"event\"")).map(c -> c.replace(BREAK, "")).toList())
+                    .as(name).isEqualTo(List.of("Vou criar ", "a fazenda.", "Fazenda Esperança ", "criada com sucesso."));
             assertThat(out.stream().filter(c -> c.startsWith("{\"event\"")).toList()).as(name)
                     .containsExactly(START, DONE);
         });
@@ -137,7 +143,7 @@ class WorkerToolEventStreamTest {
     void fixedErrorMessages_perWorker() {
         FakeModel failing = new FakeModel(id -> { }, true);
         assertThat(collected(workers.get("farm").apply(ChatClient.create(failing))))
-                .containsExactly("Fazenda Espe", "Erro ao processar cadastro de fazenda. Tente novamente em instantes.");
+                .containsExactly("Vou criar ", "Erro ao processar cadastro de fazenda. Tente novamente em instantes.");
         assertThat(collected(workers.get("field").apply(ChatClient.create(failing))))
                 .last().isEqualTo("Erro ao processar cadastro de talhão. Tente novamente em instantes.");
         assertThat(collected(workers.get("producer").apply(ChatClient.create(failing))))

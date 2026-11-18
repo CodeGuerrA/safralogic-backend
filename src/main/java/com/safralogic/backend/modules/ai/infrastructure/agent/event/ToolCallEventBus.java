@@ -14,6 +14,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.domain.model.PendingAction;
 
 import reactor.core.publisher.Flux;
@@ -138,6 +139,13 @@ public class ToolCallEventBus {
      * requestId novo, monta o texto do modelo com esse id, fecha o canal quando o texto termina e,
      * se o texto falhar, troca a falha por uma mensagem ao usuário. Eventos e texto saem juntos.
      *
+     * <p>
+     * O Spring AI repassa o texto de cada turno do modelo cru, sem separador: o que o modelo diz antes de uma
+     * ferramenta colaria no que diz depois dela. Por isso, depois que um evento passa, o próximo trecho de texto
+     * ganha {@link ChatEvents#PARAGRAPH_BREAK} na frente se, e só se, já saiu texto antes, o último texto não
+     * termina em espaço em branco e o novo não começa com um. Trecho vazio não muda nada; evento nunca recebe
+     * separador. O estado é de cada assinatura.
+     *
      * @param textStreamFor monta o stream de texto do modelo; recebe o requestId que vai no toolContext
      * @param userMessageOnError a mensagem ao usuário no lugar da falha
      */
@@ -152,6 +160,38 @@ public class ToolCallEventBus {
                 .doFinally(signal -> complete(requestId))
                 .onErrorResume(e -> Flux.just(userMessageOnError.apply(e)));
 
-        return Flux.merge(toolEvents.asFlux(), textStream);
+        return withTurnBreaks(Flux.merge(toolEvents.asFlux(), textStream));
+    }
+
+    /** A regra do separador entre turnos (ver {@link #streamWithToolEvents}), com estado novo a cada inscrição. */
+    static Flux<String> withTurnBreaks(Flux<String> textAndEvents) {
+        return Flux.defer(() -> {
+            TurnBreaks breaks = new TurnBreaks();
+            return textAndEvents.map(breaks::apply);
+        });
+    }
+
+    /** Onde a resposta está: se já saiu texto, como ele terminou e se um evento passou desde então. Um por assinatura. */
+    private static final class TurnBreaks {
+
+        private boolean lastTextEndsInWhitespace = true;
+        private boolean anyText;
+        private boolean eventSinceText;
+
+        String apply(String chunk) {
+            if (ChatEvents.isEvent(chunk)) {
+                eventSinceText = true;
+                return chunk;
+            }
+            if (chunk == null || chunk.isEmpty()) {
+                return chunk;
+            }
+            boolean needsBreak = eventSinceText && anyText && !lastTextEndsInWhitespace
+                    && !Character.isWhitespace(chunk.charAt(0));
+            anyText = true;
+            eventSinceText = false;
+            lastTextEndsInWhitespace = Character.isWhitespace(chunk.charAt(chunk.length() - 1));
+            return needsBreak ? ChatEvents.PARAGRAPH_BREAK + chunk : chunk;
+        }
     }
 }
