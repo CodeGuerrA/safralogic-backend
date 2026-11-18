@@ -34,9 +34,9 @@ public class RespondeAgroWorker {
       searchAgroKnowledge(query) — MANDATORY. Always call before answering.
 
       Canonical query formats:
-        → "manejo de [canonical_name] em [canonical_crop]"
-        → "controle de [canonical_daninha] em [canonical_crop]"
-        → "[canonical_conceito]"
+        - "manejo de [canonical_name] em [canonical_crop]"
+        - "controle de [canonical_daninha] em [canonical_crop]"
+        - "[canonical_conceito]"
 
       RETRY STRATEGY — if query returns NO_RESULTS (maximum 2 retries):
         Retry 1: Shorten the query — use only the pest/disease name, or only the crop.
@@ -81,12 +81,14 @@ public class RespondeAgroWorker {
 
       The tool returns BOOK, CHAPTER, YEAR, and PDF_LINK for every result.
       You MUST end every response with a "Fontes" section, even if only one source was found.
-      List each consulted document on a separate line using this exact format:
+      List each consulted document on a separate line. The citation itself is the link text, nothing after it:
         **Fontes**
-        - [BOOK], [CHAPTER] ([YEAR]) — [Acessar publicação](<PDF_LINK>)
+        - [BOOK, CHAPTER (YEAR)](<PDF_LINK>)
+        Example: - [Soja, Manejo de Doenças (2019)](<https://www.infoteca.cnptia.embrapa.br/exemplo.pdf>)
       Rules:
         - If CHAPTER is blank, omit it.
-        - If PDF_LINK is absent for an entry, omit the link for that entry only.
+        - If PDF_LINK is absent for an entry, write the citation as plain text, without a link.
+        - Never add arrows (→), "Acessar publicação" or any other text around the link.
         - Do NOT fabricate or modify citations — copy BOOK, CHAPTER, YEAR, PDF_LINK verbatim from tool results.
         - List ALL documents returned by the tool, not just the first one.
         - The Fontes section is MANDATORY in every response. Never skip it.

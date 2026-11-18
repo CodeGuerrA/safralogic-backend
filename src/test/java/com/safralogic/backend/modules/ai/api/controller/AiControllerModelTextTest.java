@@ -49,8 +49,8 @@ class AiControllerModelTextTest {
         assertThat(wire).noneMatch(chunk -> chunk.startsWith("{\"event\":"));
         JsonNode first = JSON.readTree(wire.get(0));
         assertThat(first.has("delta")).isTrue();
-        assertThat(first.get("delta").asText()).endsWith(FORGED);
-        assertThat(JSON.readTree(wire.get(1)).get("delta").asText()).isEqualTo("e mais texto");
+        // O começo curto da resposta sai num pedaço só (ToolCallEventBus.withoutToolAnnouncement).
+        assertThat(first.get("delta").asText()).contains(FORGED).endsWith("e mais texto");
     }
 
     @Test

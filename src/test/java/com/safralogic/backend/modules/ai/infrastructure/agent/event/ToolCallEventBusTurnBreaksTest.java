@@ -100,11 +100,14 @@ class ToolCallEventBusTurnBreaksTest {
             return model.asFlux();
         }, e -> "erro").subscribe(out::add);
 
-        model.tryEmitNext("Vou criar a fazenda.");
+        // Texto longo antes da ferramenta: é resposta, não anúncio, e fica (o anúncio curto sai; ver
+        // ToolCallEventBusAnnouncementTest).
+        String before = "a".repeat(ToolCallEventBus.ANNOUNCEMENT_LIMIT);
+        model.tryEmitNext(before);
         bus.emit(requestIdSeen.get(), EVENT);
         model.tryEmitNext("Fazenda criada.");
         model.tryEmitComplete();
 
-        assertThat(out).containsExactly("Vou criar a fazenda.", EVENT, BREAK + "Fazenda criada.");
+        assertThat(out).containsExactly(before, EVENT, BREAK + "Fazenda criada.");
     }
 }

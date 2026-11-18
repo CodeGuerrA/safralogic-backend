@@ -143,16 +143,16 @@ class WorkerToolEventStreamTest {
     void fixedErrorMessages_perWorker() {
         FakeModel failing = new FakeModel(id -> { }, true);
         assertThat(collected(workers.get("farm").apply(ChatClient.create(failing))))
-                .containsExactly("Vou criar ", "Erro ao processar cadastro de fazenda. Tente novamente em instantes.");
+                .containsExactly("Vou criar Erro ao processar cadastro de fazenda. Tente novamente em instantes.");
         assertThat(collected(workers.get("field").apply(ChatClient.create(failing))))
-                .last().isEqualTo("Erro ao processar cadastro de talhão. Tente novamente em instantes.");
+                .last().asString().endsWith("Erro ao processar cadastro de talhão. Tente novamente em instantes.");
         assertThat(collected(workers.get("producer").apply(ChatClient.create(failing))))
-                .last().isEqualTo("Erro ao processar cadastro. Tente novamente em instantes.");
+                .last().asString().endsWith("Erro ao processar cadastro. Tente novamente em instantes.");
         assertThat(collected(workers.get("operation").apply(ChatClient.create(failing))))
-                .last().isEqualTo("Erro ao buscar operações. Tente novamente em instantes.");
+                .last().asString().endsWith("Erro ao buscar operações. Tente novamente em instantes.");
         assertThat(collected(workers.get("soilAnalysis").apply(ChatClient.create(failing))))
-                .last().isEqualTo("Erro ao consultar análises de solo. Tente novamente em instantes.");
+                .last().asString().endsWith("Erro ao consultar análises de solo. Tente novamente em instantes.");
         assertThat(collected(workers.get("simpleAgro").apply(ChatClient.create(failing))))
-                .last().isEqualTo("\n\n**Erro de conexão:** Houve uma falha ao processar sua dúvida agronômica.");
+                .last().asString().endsWith("\n\n**Erro de conexão:** Houve uma falha ao processar sua dúvida agronômica.");
     }
 }
