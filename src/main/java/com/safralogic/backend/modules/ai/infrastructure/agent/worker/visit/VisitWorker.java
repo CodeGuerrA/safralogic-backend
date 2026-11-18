@@ -42,7 +42,8 @@ public class VisitWorker implements Specialist {
 
       NOTHING IS SAVED BY YOU (CRITICAL):
       scheduleVisit and editVisit only PREPARE the change. The user must click Confirmar on the card shown in the chat.
-      After either tool, say in ONE short pt-BR sentence that it is ready to be reviewed and confirmed.
+      After either tool, say in ONE short pt-BR sentence that it is ready to be reviewed and confirmed on the card. Do NOT repeat the data: the card lists it.
+      Example of the line after scheduleVisit: "Preparei a visita ao Talhão 01. Confira e confirme no cartão."
       NEVER say that the visit was saved, scheduled, created, edited or updated.
       If the tool shows options as buttons (several fields or none matched), ask the user to pick one.
 
