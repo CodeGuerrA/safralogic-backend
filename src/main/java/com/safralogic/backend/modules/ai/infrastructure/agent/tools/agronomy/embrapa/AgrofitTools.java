@@ -141,11 +141,16 @@ public class AgrofitTools {
                 });
         }
 
+        /**
+         * Uma linha da tabela por documento ("| Bula | [Abrir bula](url) |"). Na mesma célula, separados por vírgula,
+         * os modelos trocavam o separador por "·" ou "|" ao reescrever a resposta (18/11/2026); sem separador, não há
+         * o que trocar.
+         */
         private static void appendOfficialDocuments(StringBuilder sb, List<AgrofitSearchResponse.DocumentoJson> documents) {
                 if (documents == null) {
                         return;
                 }
-                String links = documents.stream()
+                documents.stream()
                                 .filter(d -> d != null && d.url() != null && d.url().startsWith("http")
                                                 && d.tipoDocumento() != null)
                                 .filter(d -> {
@@ -153,10 +158,10 @@ public class AgrofitTools {
                                         return type.contains("bula") || type.contains("rótulo")
                                                         || type.contains("rotulo");
                                 })
-                                .map(d -> "[" + d.tipoDocumento().trim() + "](" + d.url().trim() + ")")
-                                .collect(Collectors.joining(", "));
-                if (!links.isEmpty()) {
-                        sb.append("| Documentos oficiais | ").append(links).append(" |\n");
-                }
+                                .forEach(d -> {
+                                        String type = d.tipoDocumento().trim();
+                                        sb.append("| ").append(type).append(" | [Abrir ").append(type.toLowerCase())
+                                                        .append("](").append(d.url().trim()).append(") |\n");
+                                });
         }
 }
