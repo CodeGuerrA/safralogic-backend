@@ -57,7 +57,7 @@ public class RespondeAgroApiTools {
             + "  e.g. 'manejo de ferrugem asiática em soja', 'manejo de Spodoptera frugiperda em milho'. "
             + "QUERY FORMAT — general agronomic topic: '[conceito]' "
             + "  e.g. 'calagem do solo', 'adubação nitrogenada milho', 'controle biológico lagarta'. "
-            + "RETRY (max 2 attempts): shorten query → switch between common/scientific name → use broader term. "
+            + "RETRY (max 2 attempts): shorten the query, then switch between common/scientific name, then use a broader term. "
             + "After 2 failed retries, state that no official Embrapa data was found — do NOT use training memory.")
     public String searchAgroKnowledge(String query, ToolContext toolContext) {
         log.debug("Searching RespondeAgro for: '{}'", query);

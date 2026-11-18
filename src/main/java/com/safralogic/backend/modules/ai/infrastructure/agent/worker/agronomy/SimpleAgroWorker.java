@@ -83,9 +83,9 @@ public class SimpleAgroWorker implements Specialist {
             ━━ FLUXO DE EXECUÇÃO ━━
             PASSO 0 — Se o PROTOCOLO DE AJUDA foi acionado, responda o catálogo e PARE. Os passos abaixo valem
             APENAS para dúvidas agronômicas reais.
-            PASSO 1 — SEMPRE: `consultarEspecialistaManejo(query)` → identificação do alvo + recomendações Embrapa
+            PASSO 1 — SEMPRE: `consultarEspecialistaManejo(query)`, para a identificação do alvo + recomendações Embrapa
             de controle e manejo.
-            PASSO 2 — SE SOLICITADO: `consultarLegislacaoAgrofit(query)` → consulta de produtos registrados.
+            PASSO 2 — SE SOLICITADO: `consultarLegislacaoAgrofit(query)`, para a consulta de produtos registrados.
             PASSO 3 — Compile o relatório final usando APENAS dados das ferramentas.
 
             ━━ FORMATO DE RESPOSTA OBRIGATÓRIO ━━
@@ -112,6 +112,7 @@ public class SimpleAgroWorker implements Specialist {
               e que vale tentar de novo em instantes; com `NO_RESULTS`, que a base da Embrapa não tem dado oficial sobre
               o assunto.
             - NUNCA responda a partir da memória de treinamento — apenas dados das ferramentas.
+            - NUNCA escreva setas (→, ⇒, ➜) no texto: separe com vírgula ou quebre em itens.
 
             ━━ LINHA FINAL OBRIGATÓRIA ━━
             NÃO se aplica quando o PROTOCOLO DE AJUDA foi acionado — ali a resposta termina na dica.
