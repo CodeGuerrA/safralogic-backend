@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.ai.application.exception.PendingActionNotF
 import com.safralogic.backend.modules.ai.application.exception.StaleProposalException;
 import com.safralogic.backend.modules.ai.application.exception.UndoConflictException;
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.application.port.ActionProposer;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.enums.PendingActionKind;
 import com.safralogic.backend.modules.ai.domain.model.ActionCommand;
@@ -33,11 +34,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class PendingActionService {
+public class PendingActionService implements ActionProposer {
 
     private final PendingActionPort port;
     private final Clock clock;
 
+    @Override
     public PendingAction propose(String userId, ActionType type, List<String> summaryLines, String link,
             ActionCommand command) {
         PendingAction action = PendingAction.proposal(userId, type, summaryLines, link, command, clock.instant(),

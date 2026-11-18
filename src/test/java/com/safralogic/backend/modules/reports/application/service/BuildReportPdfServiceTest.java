@@ -8,7 +8,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.ai.application.worker.reports.ReportWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.reports.ReportWorker;
 import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 

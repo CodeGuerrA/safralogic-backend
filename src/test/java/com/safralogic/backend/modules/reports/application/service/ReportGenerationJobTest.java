@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.retry.support.RetryTemplate;
 
-import com.safralogic.backend.modules.ai.application.worker.reports.ReportWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.reports.ReportWorker;
 import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.reports.domain.dto.GenerateReportDomainRequest;
 import com.safralogic.backend.modules.reports.application.event.ReportRequestedEvent;

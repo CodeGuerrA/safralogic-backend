@@ -6,10 +6,11 @@ import org.springframework.stereotype.Service;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.safralogic.backend.modules.ai.application.port.FlowCloser;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 
 @Service
-public class FlowStateService {
+public class FlowStateService implements FlowCloser {
 
     private final Cache<String, FlowState> flowCache = Caffeine.newBuilder()
             .expireAfterWrite(30, TimeUnit.MINUTES)
@@ -29,6 +30,7 @@ public class FlowStateService {
         }
     }
 
+    @Override
     public void clearFlow(String userId) {
         flowCache.invalidate(userId);
     }

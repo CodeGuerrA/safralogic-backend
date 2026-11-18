@@ -1,0 +1,197 @@
+package com.safralogic.backend.modules.ai.infrastructure.agent.event;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+import org.springframework.stereotype.Component;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.safralogic.backend.modules.ai.application.event.ChatEvents;
+import com.safralogic.backend.modules.ai.domain.model.PendingAction;
+
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
+
+/**
+ * Bus de eventos para tool calls do Spring AI.
+ *
+ * Cada request cria um Sinks.Many registrado por requestId.
+ * As tools emitem eventos via emit() (ver {@link ToolCalls}), os workers consomem via
+ * {@link #streamWithToolEvents} e o bus encerra o canal no doFinally() do stream de texto.
+ */
+@Component
+public class ToolCallEventBus {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    private final ConcurrentHashMap<String, Sinks.Many<String>> sinks = new ConcurrentHashMap<>();
+
+    /** O que a requisição já fez: mostrou o cartão de Confirmar ou terminou. Ausente = ainda sem proposta. */
+    private enum RequestState {
+        PROPOSED, FINISHED
+    }
+
+    /** Resultado de {@link #submit}: o cartão apareceu, a conversa já tinha terminado ou já havia um cartão. */
+    public enum Submission {
+        SHOWN, ENDED, ALREADY_MADE
+    }
+
+    /**
+     * Uma entrada por requisição, sempre alterada com {@code compute}: propor e encerrar são atômicos sobre o
+     * mesmo requestId, então uma proposta nunca é guardada nem emitida depois do fim da conversa (ela trocaria a
+     * ação anterior da pessoa sem cartão na tela). Some sozinho, para não crescer.
+     */
+    private final Cache<String, RequestState> requests = Caffeine.newBuilder()
+            .expireAfterWrite(PendingAction.VALIDITY).maximumSize(10_000).build();
+
+    /** {@code {"event":"pending_action","id","type","summary":[...],"link","expiresAt"}}: o cartão de Confirmar. */
+    private record PendingActionEvent(String event, String id, String type, List<String> summary, String link,
+            String expiresAt) {
+    }
+
+    /** {@code {"event":"choices","items":[{"label","value"}]}}: os botões de escolha. */
+    private record ChoicesEvent(String event, List<Choice> items) {
+    }
+
+    public void register(String requestId, Sinks.Many<String> sink) {
+        sinks.put(requestId, sink);
+    }
+
+    public void emit(String requestId, String eventJson) {
+        if (requestId == null) return;
+        Sinks.Many<String> sink = sinks.get(requestId);
+        if (sink != null) {
+            sink.tryEmitNext(eventJson);
+        }
+    }
+
+    /**
+     * Guarda a proposta e mostra o cartão no chat, tudo ou nada: sob a trava da requisição, só se ela ainda não
+     * terminou e ainda não mostrou um cartão. Nada foi gravado no sistema; só a ação ficou esperando o clique.
+     *
+     * @param propose guarda a ação (ex.: {@code PendingActionService.propose}); só roda se a requisição aceita
+     */
+    public Submission submit(String requestId, Supplier<PendingAction> propose) {
+        if (requestId == null) {
+            propose.get();
+            return Submission.SHOWN;
+        }
+        AtomicReference<Submission> outcome = new AtomicReference<>(Submission.SHOWN);
+        requests.asMap().compute(requestId, (id, state) -> {
+            if (state == RequestState.FINISHED) {
+                outcome.set(Submission.ENDED);
+                return state;
+            }
+            if (state == RequestState.PROPOSED) {
+                outcome.set(Submission.ALREADY_MADE);
+                return state;
+            }
+            PendingAction action = propose.get();
+            emit(id, toJson(new PendingActionEvent("pending_action", action.id().toString(), action.type().name(),
+                    action.summaryLines(), action.link(), action.expiresAt().toString())));
+            return RequestState.PROPOSED;
+        });
+        return outcome.get();
+    }
+
+    /** Esta requisição já mostrou um cartão de Confirmar? Um segundo mataria o primeiro (uma ação por pessoa). */
+    public boolean proposalAlreadyMade(String requestId) {
+        return requestId != null && requests.getIfPresent(requestId) == RequestState.PROPOSED;
+    }
+
+    /** A requisição já terminou: nenhuma proposta nova vale. */
+    public boolean isFinished(String requestId) {
+        return requestId != null && requests.getIfPresent(requestId) == RequestState.FINISHED;
+    }
+
+    /** Mostra as opções quando o nome digitado não bate com um registro só. */
+    public void emitChoices(String requestId, List<Choice> items) {
+        emit(requestId, toJson(new ChoicesEvent("choices", items)));
+    }
+
+    private static String toJson(Object event) {
+        try {
+            return JSON.writeValueAsString(event);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Evento do chat não serializável", e);
+        }
+    }
+
+    public void complete(String requestId) {
+        if (requestId == null) return;
+        requests.asMap().compute(requestId, (id, state) -> RequestState.FINISHED);
+        Sinks.Many<String> sink = sinks.remove(requestId);
+        if (sink != null) {
+            sink.tryEmitComplete();
+        }
+    }
+
+    /**
+     * O stream que todo worker de chat devolve: abre o canal de eventos das ferramentas para um
+     * requestId novo, monta o texto do modelo com esse id, fecha o canal quando o texto termina e,
+     * se o texto falhar, troca a falha por uma mensagem ao usuário. Eventos e texto saem juntos.
+     *
+     * <p>
+     * O Spring AI repassa o texto de cada turno do modelo cru, sem separador: o que o modelo diz antes de uma
+     * ferramenta colaria no que diz depois dela. Por isso, depois que um evento passa, o próximo trecho de texto
+     * ganha {@link ChatEvents#PARAGRAPH_BREAK} na frente se, e só se, já saiu texto antes, o último texto não
+     * termina em espaço em branco e o novo não começa com um. Trecho vazio não muda nada; evento nunca recebe
+     * separador. O estado é de cada assinatura.
+     *
+     * @param textStreamFor monta o stream de texto do modelo; recebe o requestId que vai no toolContext
+     * @param userMessageOnError a mensagem ao usuário no lugar da falha
+     */
+    public Flux<String> streamWithToolEvents(
+            Function<String, Flux<String>> textStreamFor,
+            Function<Throwable, String> userMessageOnError) {
+        String requestId = UUID.randomUUID().toString();
+        Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
+        register(requestId, toolEvents);
+
+        Flux<String> textStream = ModelText.safe(textStreamFor.apply(requestId))
+                .doFinally(signal -> complete(requestId))
+                .onErrorResume(e -> Flux.just(userMessageOnError.apply(e)));
+
+        return withTurnBreaks(Flux.merge(toolEvents.asFlux(), textStream));
+    }
+
+    /** A regra do separador entre turnos (ver {@link #streamWithToolEvents}), com estado novo a cada inscrição. */
+    static Flux<String> withTurnBreaks(Flux<String> textAndEvents) {
+        return Flux.defer(() -> {
+            TurnBreaks breaks = new TurnBreaks();
+            return textAndEvents.map(breaks::apply);
+        });
+    }
+
+    /** Onde a resposta está: se já saiu texto, como ele terminou e se um evento passou desde então. Um por assinatura. */
+    private static final class TurnBreaks {
+
+        private boolean lastTextEndsInWhitespace = true;
+        private boolean anyText;
+        private boolean eventSinceText;
+
+        String apply(String chunk) {
+            if (ChatEvents.isEvent(chunk)) {
+                eventSinceText = true;
+                return chunk;
+            }
+            if (chunk == null || chunk.isEmpty()) {
+                return chunk;
+            }
+            boolean needsBreak = eventSinceText && anyText && !lastTextEndsInWhitespace
+                    && !Character.isWhitespace(chunk.charAt(0));
+            anyText = true;
+            eventSinceText = false;
+            lastTextEndsInWhitespace = Character.isWhitespace(chunk.charAt(chunk.length() - 1));
+            return needsBreak ? ChatEvents.PARAGRAPH_BREAK + chunk : chunk;
+        }
+    }
+}

@@ -1,0 +1,99 @@
+package com.safralogic.backend.modules.ai.infrastructure.agent.worker.core;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.Prompt;
+
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
+
+/**
+ * O mapeamento da resposta do classificador para a rota. O modelo é um dublê que devolve um texto fixo:
+ * nenhuma chamada paga. Vale a regra do código, e não o texto do prompt do classificador.
+ */
+class RouterWorkerTest {
+
+    private static RouteDecision routeFor(String modelAnswer) {
+        return new RouterWorker(ChatClient.create(new CapturingChatModel(modelAnswer)))
+                .classify("mensagem", FlowState.NONE, null).block();
+    }
+
+    @Test
+    void eachRouteName_mapsToItsRoute() {
+        assertThat(routeFor("PRODUCER")).isEqualTo(RouteDecision.PRODUCER);
+        assertThat(routeFor("FARM")).isEqualTo(RouteDecision.FARM);
+        assertThat(routeFor("FIELD")).isEqualTo(RouteDecision.FIELD);
+        assertThat(routeFor("OPERATION")).isEqualTo(RouteDecision.OPERATION);
+        assertThat(routeFor("SOIL_ANALYSIS")).isEqualTo(RouteDecision.SOIL_ANALYSIS);
+        assertThat(routeFor("VISIT")).isEqualTo(RouteDecision.VISIT);
+        assertThat(routeFor("SEASON_RESULT")).isEqualTo(RouteDecision.SEASON_RESULT);
+        assertThat(routeFor("SIMPLE_AGRO")).isEqualTo(RouteDecision.SIMPLE_AGRO);
+    }
+
+    @Test
+    void answerWithCaseAndWhitespaceNoise_stillMaps() {
+        assertThat(routeFor("  farm \n")).isEqualTo(RouteDecision.FARM);
+        assertThat(routeFor("Route: operation")).isEqualTo(RouteDecision.OPERATION);
+    }
+
+    @Test
+    void unknownOrEmptyAnswer_fallsBackToSimpleAgro() {
+        assertThat(routeFor("banana")).isEqualTo(RouteDecision.SIMPLE_AGRO);
+        assertThat(routeFor("")).isEqualTo(RouteDecision.SIMPLE_AGRO);
+    }
+
+    @Test
+    void classifierFailure_fallsBackToSimpleAgro() {
+        CapturingChatModel failing = new CapturingChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                throw new IllegalStateException("boom");
+            }
+        };
+
+        RouteDecision route = new RouterWorker(ChatClient.create(failing))
+                .classify("mensagem", FlowState.NONE, null).block();
+
+        assertThat(route).isEqualTo(RouteDecision.SIMPLE_AGRO);
+    }
+
+    @Test
+    void theClassifierSeesTheActiveFlowAndTheMessage() {
+        CapturingChatModel model = new CapturingChatModel("FARM");
+
+        new RouterWorker(ChatClient.create(model)).classify("a Esperança, em Sorriso", FlowState.FARM_ACTIVE, null)
+                .block();
+
+        List<Prompt> prompts = model.prompts();
+        assertThat(prompts).hasSize(1);
+        assertThat(prompts.get(0).getUserMessage().getText())
+                .isEqualTo("Current Flow: FARM_ACTIVE\nUser Message: a Esperança, em Sorriso");
+    }
+
+    @Test
+    void noActiveFlow_isSentAsNone() {
+        CapturingChatModel model = new CapturingChatModel("SIMPLE_AGRO");
+
+        new RouterWorker(ChatClient.create(model)).classify("oi", null, null).block();
+
+        assertThat(model.prompts().get(0).getUserMessage().getText()).startsWith("Current Flow: NONE\n");
+    }
+
+    @Test
+    void afterARefusal_theClassifierIsToldWhichCategoryRefused() {
+        CapturingChatModel model = new CapturingChatModel("OPERATION");
+
+        RouteDecision route = new RouterWorker(ChatClient.create(model))
+                .classify("agende uma visita amanhã", FlowState.NONE, RouteDecision.VISIT).block();
+
+        assertThat(route).isEqualTo(RouteDecision.OPERATION);
+        assertThat(model.prompts().get(0).getUserMessage().getText()).isEqualTo(
+                "Current Flow: NONE\nExcluded Category: VISIT\nUser Message: agende uma visita amanhã");
+    }
+}

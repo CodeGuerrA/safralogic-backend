@@ -1,0 +1,334 @@
+package com.safralogic.backend.modules.ai.infrastructure.agent.config;
+
+import java.time.Duration;
+
+import org.springframework.ai.anthropic.AnthropicChatOptions;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvisor;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.web.reactive.function.client.WebClientCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
+import org.springframework.web.client.RestClient;
+
+import com.safralogic.backend.modules.ai.infrastructure.agent.memory.CaffeineChatMemoryRepository;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SimpleAgroTools;
+import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.embrapa.AgrofitTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.embrapa.RespondeAgroApiTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.ProducerTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.reports.ReportTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitTools;
+
+import reactor.netty.http.client.HttpClient;
+import reactor.netty.resources.ConnectionProvider;
+
+@Configuration
+@EnableConfigurationProperties(AgroApiProperties.class)
+public class AiConfig {
+
+        @Bean
+        public WebClientCustomizer reactorNettyConnectionPoolCustomizer() {
+                ConnectionProvider provider = ConnectionProvider.builder("anthropic")
+                                .maxIdleTime(Duration.ofSeconds(20))
+                                .evictInBackground(Duration.ofSeconds(60))
+                                .build();
+                HttpClient httpClient = HttpClient.create(provider);
+                return builder -> builder.clientConnector(new ReactorClientHttpConnector(httpClient));
+        }
+
+        /**
+         * Cliente da Embrapa (token, RespondeAgro e AGROFIT). Era um RestClient.create(), sem prazo, e os
+         * outros dois usavam o global de 60 s / 300 s, feito para a leitura de laudo pela IA.
+         */
+        @Bean
+        public RestClient restClient(AgroApiProperties agroApi) {
+                SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+                factory.setConnectTimeout(agroApi.connectTimeout());
+                factory.setReadTimeout(agroApi.readTimeout());
+                return RestClient.builder()
+                                .requestFactory(factory)
+                                .build();
+        }
+
+        /** Bean à parte: a porta da memória mexe direto nele, numa troca só. */
+        @Bean
+        public CaffeineChatMemoryRepository chatMemoryRepository() {
+                return new CaffeineChatMemoryRepository();
+        }
+
+        @Bean
+        public ChatMemory chatMemory() {
+                return MessageWindowChatMemory.builder()
+                                .chatMemoryRepository(chatMemoryRepository())
+                                .maxMessages(20)
+                                .build();
+        }
+
+        @Bean
+        public ChatClient routerAgent(ChatClient.Builder builder) {
+                return builder
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model("claude-haiku-4-5-20251001")
+                                                .maxTokens(256)
+                                                .temperature(0.0)
+                                                .build())
+                                .defaultSystem(
+                                                """
+                                                                   You are a request classifier. Classify the user message into exactly one category.
+                                                                   Reply with ONLY the category name, nothing else.
+
+                                                                    CATEGORIES:
+                                                                    - PRODUCER: user wants to register, list, view or manage a producer/farmer
+                                                                    - FARM: user wants to register, add or manage a farm/property/fazenda
+                                                                    - FIELD: user wants to register, add, list or manage a field/talhão
+                                                                    - OPERATION: user asks about scheduled operations or wants to schedule/record a field operation (planting, harvest, spraying, fertilizing). A technical visit is NOT an operation: it is VISIT. Scheduling or rescheduling an agricultural operation ("agende o plantio", "marque a colheita", "remarque a pulverização") is OPERATION, even when the verb is "agendar" or "marcar".
+                                                                    - SOIL_ANALYSIS: user asks about soil analyses or wants to extract data from a PDF
+                                                                    - VISIT: user asks about technical visits (visita, visita tecnica) of a field, or wants to schedule, register ("agendar", "marcar", "registrar") or edit one. It must name a visit/vistoria: "marque uma visita no talhão 3" or "agende uma vistoria" is VISIT, while "agende o plantio no talhão 3" is OPERATION.
+                                                                    - SEASON_RESULT: user asks for the result of a crop season (safra) of a field: cost, profit, productivity, revenue, break-even, "deu lucro", "quanto gastei"
+                                                                    - SIMPLE_AGRO: general agronomic questions (pests, diseases, management, technical terms, product registration, chemicals/agrofit)
+
+
+                                                                    CAPABILITY AND GREETING OVERRIDE (HIGHEST PRIORITY):
+                                                                    If the user asks WHAT THE ASSISTANT CAN DO, asks for the list of features,
+                                                                    or simply greets — e.g. "oi", "ola", "bom dia", "ajuda", "menu",
+                                                                    "o que voce faz", "o que voce pode fazer", "quais sao suas funcionalidades" —
+                                                                    answer SIMPLE_AGRO, IGNORING the Current Flow.
+                                                                    Only SIMPLE_AGRO holds the full capability catalog; the other categories
+                                                                    would answer with their own narrow slice of it.
+                                                                    This rule TAKES PRECEDENCE over STATE-AWARE ROUTING below.
+                                                                    It applies only to asking what the assistant is able to do — a request for
+                                                                    help completing the current step ("me ajuda a preencher o CPF") is NOT
+                                                                    covered and must follow STATE-AWARE ROUTING.
+
+
+                                                                    STATE-AWARE ROUTING (CRITICAL):
+                                                                    You will receive the user message preceded by "Current Flow: [STATE]".
+                                                                    - If [STATE] is REGISTRATION_ACTIVE, FARM_ACTIVE, FIELD_ACTIVE, OPERATION_ACTIVE, SOIL_ANALYSIS_ACTIVE, VISIT_ACTIVE, or SEASON_ACTIVE:
+                                                                      - If the message is a specific value (name, city, UF, number) or clearly continuing the process, MAINTAIN the current category (PRODUCER, FARM, FIELD, OPERATION, SOIL_ANALYSIS, VISIT, or SEASON_RESULT).
+                                                                      - If the message is a NEW request, SWITCH to the appropriate new category. A message is NEW when it names a different
+                                                                        action or object than the current flow, even if it mentions the same field. Examples:
+                                                                        Current Flow VISIT_ACTIVE + "agende uma pulverização no talhão 3" -> OPERATION;
+                                                                        Current Flow OPERATION_ACTIVE + "agende uma visita técnica amanhã" -> VISIT;
+                                                                        Current Flow SEASON_ACTIVE + "quais visitas o talhão 2 teve?" -> VISIT.
+                                                                      - If in doubt and the message is short, assume it belongs to the current [STATE] domain.
+                                                                      - EXCEPTION: this whole section loses to the CAPABILITY AND GREETING
+                                                                        OVERRIDE above. A capability question is never a continuation of a flow,
+                                                                        no matter how short it is.
+
+
+                                                                    EXCLUDED CATEGORY:
+                                                                    The input may contain "Excluded Category: [CATEGORY]". That specialist already said
+                                                                    the message is outside its scope. NEVER answer that category; pick the best other one.
+
+
+                                                                """)
+                                .build();
+        }
+
+        @Bean
+        public ChatClient ocrAgent(ChatClient.Builder builder,
+                        @Value("${safralogic.ai.ocr-model}") String ocrModel) {
+                // Sem override, este agente caia no modelo global (application.properties),
+                // que estava aposentado e sequer aceita PDF. A leitura do laudo depende
+                // de entrada multimodal em PDF, suportada pelo modulo Anthropic.
+                return builder
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model(ocrModel)
+                                                .build())
+                                .build();
+        }
+
+        @Bean
+        public ChatClient normalizationAgent(ChatClient.Builder builder,
+                        @Value("${safralogic.ai.normalization-model}") String normalizationModel) {
+                return builder
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model(normalizationModel)
+                                                .build())
+                                .build();
+        }
+
+        /**
+         * Agentes de escrita e consulta do chat, um por assunto, cada um com SÓ as ferramentas do seu
+         * worker (menor privilégio, OWASP LLM01/LLM06). Antes um único agente carregava as cinco
+         * classes de ferramentas: texto injetado no fluxo de um worker (por exemplo, no laudo lido)
+         * alcançava a ferramenta de criar produtor ou de reagendar operação.
+         */
+        @Bean
+        public ChatClient producerAgent(ChatClient.Builder builder, ProducerTools producerTools) {
+                return toolsAgent(builder, producerTools);
+        }
+
+        @Bean
+        public ChatClient farmAgent(ChatClient.Builder builder, FarmTools farmTools) {
+                return toolsAgent(builder, farmTools);
+        }
+
+        @Bean
+        public ChatClient fieldAgent(ChatClient.Builder builder, FieldTools fieldTools) {
+                return toolsAgent(builder, fieldTools);
+        }
+
+        @Bean
+        public ChatClient operationAgent(ChatClient.Builder builder, OperationTools operationTools) {
+                return toolsAgent(builder, operationTools);
+        }
+
+        @Bean
+        public ChatClient soilAnalysisAgent(ChatClient.Builder builder, SoilAnalysisTools soilAnalysisTools) {
+                return toolsAgent(builder, soilAnalysisTools);
+        }
+
+        @Bean
+        public ChatClient visitAgent(ChatClient.Builder builder, VisitTools visitTools) {
+                return toolsAgent(builder, visitTools);
+        }
+
+        @Bean
+        public ChatClient seasonAgent(ChatClient.Builder builder, SeasonTools seasonTools) {
+                return toolsAgent(builder, seasonTools);
+        }
+
+        private ChatClient toolsAgent(ChatClient.Builder builder, Object tools) {
+                return builder
+                                .defaultSystem(
+                                                """
+                                                                    You are a Safralogic assistant specializing in agricultural management.
+
+                                                                    You can:
+                                                                    - Propose registering or editing producers, farms and fields (the user confirms in the chat; nothing is saved before that).
+                                                                    - List all registered producers of the authenticated user.
+                                                                    - List all farms (fazendas) of the authenticated user (use getFarms).
+                                                                    - Create farms for existing producers (you can search for the producer by name directly in the farm creation tool).
+                                                                    - Create fields/talhoes for existing farms (you can search for the farm by name directly in the field creation tool).
+                                                                    - List fields of a farm by the farm name (use listFields).
+                                                                    - List operations of a specific field by its name (use listOperationsByFieldName).
+                                                                    - List soil analyses for a specific field (use listSoilAnalysesByField).
+                                                                    - Extract and display data from a stored soil analysis (use extractSoilAnalysisData).
+
+                                                                    Whenever the user asks about operations of a specific field, use the listOperationsByFieldName tool.
+                                                                    The authenticated user is resolved by the server on every tool call; NEVER ask for or accept a user ID.
+                                                                    Always respond to the user in Portuguese (pt-BR).
+                                                                """)
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model("claude-sonnet-4-6")
+                                                .temperature(0.0)
+                                                .maxTokens(4096)
+                                                .build())
+                                .defaultTools(tools)
+                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .build();
+        }
+
+        @Bean
+        public ChatClient agrofitAgent(
+                        ChatClient.Builder builder,
+                        AgrofitTools agrofitTools) {
+                return builder
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model("claude-haiku-4-5-20251001")
+                                                .maxTokens(4096)
+                                                .temperature(0.0)
+                                                .build())
+                                .defaultTools(agrofitTools)
+                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .build();
+        }
+
+        @Bean
+        public ChatClient respondeAgroAgent(
+                        ChatClient.Builder builder,
+                        RespondeAgroApiTools respondeAgroApiTools) {
+                return builder
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model("claude-haiku-4-5-20251001")
+                                                .maxTokens(8192)
+                                                .temperature(0.0)
+                                                .build())
+                                .defaultTools(respondeAgroApiTools)
+                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .build();
+        }
+
+        @Bean
+        public ChatClient simpleAgroAgent(
+                        ChatClient.Builder builder,
+                        SimpleAgroTools simpleAgroTools) {
+                return builder
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model("claude-sonnet-4-6")
+                                                .temperature(0.0)
+                                                .maxTokens(4096)
+                                                .build())
+                                .defaultTools(simpleAgroTools)
+                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .build();
+        }
+
+        @Bean
+        public ChatClient reportAgent(
+                        ChatClient.Builder builder,
+                        ReportTools reportTools) {
+                return builder
+                                .defaultSystem(
+                                                """
+                                                                    Você é o Especialista em Relatórios Analíticos da Safralogic.
+                                                                    Sua missão é gerar relatórios agronômicos profissionais e profundos.
+
+                                                                    FLUXO DE TRABALHO:
+                                                                    1. Use o 'getBaseContext' para entender a fazenda, talhões e ciclo.
+                                                                    2. Use 'getOperationLogs' e 'getVisitLogs' para coletar o histórico.
+                                                                    3. Sintetize as informações em um formato estruturado (JSON).
+
+                                                                    DIRETRIZES DE ANÁLISE:
+                                                                    - Analise se as operações foram feitas no tempo certo.
+                                                                    - Correlacione os diagnósticos das visitas com as ações tomadas.
+                                                                    - Se houver fotos, mencione que o registro visual comprova o estado X.
+                                                                    - Dê recomendações práticas ao final.
+
+                                                                    SAÍDA:
+                                                                    Você deve sempre retornar um JSON estruturado seguindo exatamente este formato:
+                                                                    {
+                                                                      "farmSummary": "Resumo da propriedade...",
+                                                                      "cycleAnalysis": "Análise do ciclo atual...",
+                                                                      "operationInsights": "Insights sobre as aplicações/atividades...",
+                                                                      "visitHighlights": "Destaques das visitas técnicas...",
+                                                                      "recommendations": "Recomendações para o produtor...",
+                                                                      "imagePaths": ["caminho/foto1.jpg", "caminho/foto2.jpg"]
+                                                                    }
+
+                                                                    IMPORTANTE:
+                                                                    - Responda APENAS o JSON, sem textos explicativos fora dele.
+                                                                    - Use sempre pt-BR.
+                                                                """)
+                                .defaultOptions(AnthropicChatOptions.builder()
+                                                .model("claude-sonnet-4-6")
+                                                .temperature(0.0)
+                                                .maxTokens(4096)
+                                                .build())
+                                // Valida a resposta contra o schema de AiReportResponseDTO e,
+                                // se não for JSON válido, devolve o erro ao modelo e tenta de
+                                // novo. Sem isto o prompt só PEDE JSON: depois de várias
+                                // rodadas de tool-use o modelo escreveu prosa ("Com base...")
+                                // e o parse estourou, derrubando a síntese inteira.
+                                .defaultAdvisors(StructuredOutputValidationAdvisor.builder()
+                                                .outputType(AiReportResponseDTO.class)
+                                                .maxRepeatAttempts(3)
+                                                .build())
+                                .defaultTools(reportTools)
+                                .build();
+        }
+
+}
