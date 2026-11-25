@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -40,7 +41,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport;
  * aberta). Com a leitura travada e a gravação na mesma transação, o segundo espera o primeiro e relê.
  */
 @DataJpaTest
-@Import({ UpdateVisitService.class, FinalizeVisitService.class, VisitQueryAdapter.class, VisitPersistenceAdapter.class,
+@Import({ CrossModulePortsTestConfig.class, UpdateVisitService.class, FinalizeVisitService.class, VisitQueryAdapter.class, VisitPersistenceAdapter.class,
         VisitPersistenceMapperImpl.class, VisitDiagnosticItemPersistenceMapperImpl.class,
         AgriculturalLibraryPersistenceMapperImpl.class, IfMatchPrecondition.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED) // a transação é a do serviço, como em produção

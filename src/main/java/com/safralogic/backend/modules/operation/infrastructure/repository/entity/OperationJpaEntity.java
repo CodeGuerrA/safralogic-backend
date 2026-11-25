@@ -12,7 +12,6 @@ import jakarta.persistence.*;
 
 import org.hibernate.annotations.SQLRestriction;
 
-import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.shared.sync.ChangeTracked;
@@ -31,7 +30,7 @@ import lombok.*;
  * O índice abaixo resolve isso, reduzindo o custo de O(n) para O(log n).
  */
 @Entity
-@Table(name = "operations", indexes = {
+@Table(schema = "operation", name = "operations", indexes = {
         @Index(name = "idx_operations_field_id_active", columnList = "field_id, active")
 }, uniqueConstraints = {
         // NULLs não colidem no Postgres: operação sem clientRequestId (web) segue livre.
@@ -49,18 +48,13 @@ public class OperationJpaEntity implements ChangeTracked {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "field_id", nullable = false)
-    private FieldJpaEntity field;
-
     /**
-     * A chave do talhão lida direto da coluna, sem junção. O Hibernate 7 não confia na chave estrangeira de um
-     * alvo com @SQLRestriction: o caminho field.id faz a junção, e o talhão desativado some da consulta (e a
-     * associação vira null ao carregar). As consultas de cascata usam esta coluna.
+     * Referência por id ao talhão (outro módulo): sem associação JPA e sem chave estrangeira. O talhão é
+     * conferido na criação (CreateOperationService); o dono vem do talhão, pela porta do módulo dele.
      */
-    @Column(name = "field_id", nullable = false, insertable = false, updatable = false)
+    @Column(name = "field_id", nullable = false)
     private Long fieldId;
-    
+
     @Column(name = "cycle_id")
     private Long cycleId;
 
@@ -150,10 +144,5 @@ public class OperationJpaEntity implements ChangeTracked {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = nowDateTime();
-    }
-
-    /** A da associação quando ela existe (acabou de ser gravada ou foi carregada); a da coluna quando o talhão está desativado. */
-    public Long getFieldId() {
-        return field != null ? field.getId() : fieldId;
     }
 }

@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -36,7 +37,7 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.entity.
  * duplicata, a busca é sempre do usuário que enviou (IDOR) e operação sem o campo (web) não colide.
  */
 @DataJpaTest
-@Import({ com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
+@Import({ CrossModulePortsTestConfig.class, com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED) // cada save() abre a própria transação, como em produção
 class OperationClientRequestIdTest {
@@ -63,8 +64,8 @@ class OperationClientRequestIdTest {
             producer.setDocument("doc-" + UUID.randomUUID());
             producer = em.persistAndFlush(producer);
             FarmJpaEntity farm = em.persistAndFlush(FarmJpaEntity.builder().name("Fazenda").city("C").state("ST")
-                    .producer(producer).userId("ana").active(true).build());
-            fieldId = em.persistAndFlush(FieldJpaEntity.builder().farm(farm).identification("A1")
+                    .producerId(producer.getId()).userId("ana").active(true).build());
+            fieldId = em.persistAndFlush(FieldJpaEntity.builder().farmId(farm.getId()).identification("A1")
                     .area(BigDecimal.TEN).soilType("S").active(true).build()).getId();
         });
     }

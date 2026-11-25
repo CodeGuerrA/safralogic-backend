@@ -24,8 +24,9 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.data.domain.PageImpl;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.field.application.facade.FieldQueryFacade;
 import com.safralogic.backend.modules.producer.application.facade.ProducerQueryFacade;
 import com.safralogic.backend.modules.farm.application.facade.FarmQueryFacade;
@@ -76,7 +77,7 @@ import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 class ProposalToolsTest {
 
     private static final String USER = "kc-dono";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
 
     private final List<String> events = new ArrayList<>();
     private final ToolCallEventBus bus = new ToolCallEventBus() {

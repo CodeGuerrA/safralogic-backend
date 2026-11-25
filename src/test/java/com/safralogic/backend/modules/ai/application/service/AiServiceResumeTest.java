@@ -150,7 +150,7 @@ class AiServiceResumeTest {
 
     private void useSpecialists(Specialist... specialists) {
         service = AiServiceFixtures.aiService(attachmentReader, flowStateService, classifier,
-                new RefusalHandback((conversationId, marker) -> {
+                new RefusalHandback((conversationId, question) -> {
                 }), suspended, List.of(specialists), (conversationId, text) -> {
                     log.add("note");
                     notes.add(conversationId + "|" + text);

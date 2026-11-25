@@ -7,10 +7,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 
 /**
@@ -19,8 +19,8 @@ import com.safralogic.backend.modules.operation.domain.dto.response.OperationRes
  */
 class OperationDetailsToolResultJsonTest {
 
-    private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule())
-            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    private final ObjectMapper mapper = JsonMapper.builder()
+            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS).build();
 
     @Test
     void javaNamesAreEnglish_andJsonKeepsTheOldNames() throws Exception {
@@ -31,7 +31,7 @@ class OperationDetailsToolResultJsonTest {
 
         assertThat(details.type()).isEqualTo("Plantio");
         assertThat(details.fieldName()).isEqualTo("A1");
-        assertThat(json.fieldNames()).toIterable().containsExactlyInAnyOrderElementsOf(
+        assertThat(json.propertyNames()).containsExactlyInAnyOrderElementsOf(
                 List.of("tipo", "data", "nomeTalhao", "nomeFazenda", "cidade", "estado", "nomeProdutor"));
         assertThat(json.get("nomeTalhao").asText()).isEqualTo("A1");
         assertThat(json.get("nomeProdutor").asText()).isEqualTo("Ana");

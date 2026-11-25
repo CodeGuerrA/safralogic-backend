@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -18,7 +19,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapperImpl;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.visit.application.service.UploadVisitPhotoService;
@@ -37,7 +38,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport;
  * travada e a gravação na mesma transação, o segundo espera o primeiro e soma à lista já gravada.
  */
 @DataJpaTest
-@Import({ UploadVisitPhotoService.class, VisitQueryAdapter.class, VisitPersistenceAdapter.class,
+@Import({ CrossModulePortsTestConfig.class, UploadVisitPhotoService.class, VisitQueryAdapter.class, VisitPersistenceAdapter.class,
         VisitPersistenceMapperImpl.class, VisitDiagnosticItemPersistenceMapperImpl.class,
         AgriculturalLibraryPersistenceMapperImpl.class, IfMatchPrecondition.class, VisitPhotoValidator.class,
         ObjectMapper.class })

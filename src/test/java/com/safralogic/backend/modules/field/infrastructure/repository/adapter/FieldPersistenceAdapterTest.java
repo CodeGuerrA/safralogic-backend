@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -23,7 +24,7 @@ import com.safralogic.backend.modules.producer.fixture.ProducerFixture;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 
 @DataJpaTest
-@Import({ FieldPersistenceAdapter.class, FieldPersistenceMapperImpl.class,
+@Import({ CrossModulePortsTestConfig.class, FieldPersistenceAdapter.class, FieldPersistenceMapperImpl.class,
         com.safralogic.backend.shared.sync.IfMatchPrecondition.class })
 class FieldPersistenceAdapterTest {
 
@@ -54,7 +55,7 @@ class FieldPersistenceAdapterTest {
                 .name("Fazenda Teste")
                 .city("Uberlândia")
                 .state("MG")
-                .producer(producer)
+                .producerId(producer.getId())
                 .userId("user-test")
                 .active(true)
                 .build();

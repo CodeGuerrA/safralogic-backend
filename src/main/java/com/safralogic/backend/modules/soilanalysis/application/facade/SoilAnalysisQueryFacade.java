@@ -7,8 +7,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesByCycleService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysisLayersService;
@@ -71,7 +71,7 @@ public class SoilAnalysisQueryFacade implements SoilReportReader {
         }
         try {
             return BrazilDateTime.parseDateOrNull(objectMapper.readTree(rawExtraction).path("reportDate").asText(null));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return null;
         }
     }

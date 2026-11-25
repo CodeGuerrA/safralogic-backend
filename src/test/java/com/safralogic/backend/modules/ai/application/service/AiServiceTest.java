@@ -55,7 +55,7 @@ class AiServiceTest {
         attachmentReader = mock(AttachmentReader.class);
         classifier = mock(IntentClassifier.class);
         service = AiServiceFixtures.aiService(attachmentReader, flowStateService, classifier,
-                new RefusalHandback((conversationId, marker) -> {
+                new RefusalHandback((conversationId, question) -> {
                 }), idleSuspendedTasks(), List.of(new GeneralSpecialist()));
     }
 
@@ -120,7 +120,7 @@ class AiServiceTest {
             }
         };
         AiService withEmojiWriter = AiServiceFixtures.aiService(attachmentReader, flowStateService, classifier,
-                new RefusalHandback((conversationId, marker) -> {
+                new RefusalHandback((conversationId, question) -> {
                 }), idleSuspendedTasks(), List.of(emojiWriter));
         when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
         when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
@@ -152,7 +152,7 @@ class AiServiceTest {
             }
         };
         AiService withSpoofer = AiServiceFixtures.aiService(attachmentReader, flowStateService, classifier,
-                new RefusalHandback((conversationId, marker) -> {
+                new RefusalHandback((conversationId, question) -> {
                 }), idleSuspendedTasks(), List.of(spoofer));
         when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
         when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));

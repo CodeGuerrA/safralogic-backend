@@ -56,7 +56,7 @@ class VisitAndOperationColumnNamesDdlTest {
 
     /** Corpo do {@code create table <name> (...)}, para conferir só as colunas daquela tabela. */
     private static String tableBody(String ddl, String table) {
-        Matcher matcher = Pattern.compile("(?is)create table " + table + " \\((.*?)\\);").matcher(ddl);
+        Matcher matcher = Pattern.compile("(?is)create table " + Pattern.quote(table) + " \\((.*?)\\);").matcher(ddl);
         assertThat(matcher.find()).as("create table " + table).isTrue();
         return matcher.group(1);
     }
@@ -66,14 +66,14 @@ class VisitAndOperationColumnNamesDdlTest {
         String ddl = ddl(tempDir, VisitJpaEntity.class, VisitDiagnosticItemJpaEntity.class,
                 AgriculturalLibraryJpaEntity.class);
 
-        String visits = tableBody(ddl, "visits");
+        String visits = tableBody(ddl, "visit.visits");
         for (String column : new String[] { "hora_inicio", "data_fim", "hora_fim", "diagnostico", "atividades",
                 "proximas_etapas", "fotos", "usuario_id", "field_id", "cycle_id", "client_request_id" }) {
             assertThat(visits).as("coluna " + column).containsPattern("(?i)\\b" + column + "\\b");
         }
         assertThat(visits).doesNotContainPattern("(?i)\\b(start_time|end_date|end_time|diagnosis|activities|next_steps"
                 + "|photos|user_id)\\b");
-        assertThat(tableBody(ddl, "visit_diagnostic_item")).containsPattern("(?i)\\bnivel\\b")
+        assertThat(tableBody(ddl, "visit.visit_diagnostic_item")).containsPattern("(?i)\\bnivel\\b")
                 .doesNotContainPattern("(?i)\\bseverity\\b");
     }
 
@@ -82,7 +82,7 @@ class VisitAndOperationColumnNamesDdlTest {
         String ddl = ddl(tempDir, OperationJpaEntity.class, FieldJpaEntity.class, FarmJpaEntity.class,
                 ProducerJpaEntity.class);
 
-        assertThat(tableBody(ddl, "operations")).containsPattern("(?i)\\bvisita_vinculada\\b")
+        assertThat(tableBody(ddl, "operation.operations")).containsPattern("(?i)\\bvisita_vinculada\\b")
                 .doesNotContainPattern("(?i)\\blinked_visit_id\\b");
     }
 }

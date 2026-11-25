@@ -16,7 +16,7 @@ import lombok.*;
  * estorno (a unicidade de {@code reverses_movement_id}; nulos não colidem).
  */
 @Entity
-@Table(name = "stock_movements", indexes = {
+@Table(schema = "inventory", name = "stock_movements", indexes = {
         @Index(name = "idx_stock_movements_item_date", columnList = "item_id, occurred_on, id"),
         @Index(name = "idx_stock_movements_cycle", columnList = "cycle_id, type")
 }, uniqueConstraints = {

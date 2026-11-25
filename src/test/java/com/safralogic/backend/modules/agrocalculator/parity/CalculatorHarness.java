@@ -7,11 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.util.RawValue;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.util.RawValue;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
@@ -79,7 +80,8 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilit
  */
 final class CalculatorHarness {
 
-    static final ObjectMapper MAPPER = Jackson2ObjectMapperBuilder.json().build();
+    static final ObjectMapper MAPPER = JsonMapper.builder().configureForJackson2()
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
     private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
 
     private final SoilFertilityIndicesCalculator indices = new SoilFertilityIndicesCalculator();
@@ -186,7 +188,7 @@ final class CalculatorHarness {
                 // RawValue: o texto exato que o Jackson escreve no HTTP (valueToTree normalizaria 11.20 para 11.2).
                 out.put("body", new RawValue(MAPPER.writeValueAsString(response)));
             }
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException(e);
         } catch (AgroCalculationInputException e) {
             out.clear();

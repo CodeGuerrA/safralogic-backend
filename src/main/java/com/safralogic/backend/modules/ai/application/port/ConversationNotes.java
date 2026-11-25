@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.ai.application.port;
 /**
  * Anotações que a aplicação grava na memória da conversa de um especialista, no papel do assistente. Serve ao
  * retrato da tarefa retomada: ele precisa sobreviver aos turnos seguintes e aos novos retratos, que leem a mesma
- * memória, e um contexto passado só numa chamada some na chamada seguinte.
+ * memória ({@link ConversationHistory}), e um contexto passado só numa chamada some na chamada seguinte.
  */
 public interface ConversationNotes {
 

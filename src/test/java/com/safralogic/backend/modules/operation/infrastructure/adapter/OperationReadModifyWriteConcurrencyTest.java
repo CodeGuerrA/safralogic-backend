@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
@@ -46,7 +47,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
  * recusado pela regra da entidade.
  */
 @DataJpaTest
-@Import({ FinalizeOperationService.class, UpdateOperationService.class, FindOperationService.class,
+@Import({ CrossModulePortsTestConfig.class, FinalizeOperationService.class, UpdateOperationService.class, FindOperationService.class,
         OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class, IfMatchPrecondition.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED) // a transação é a do serviço, como em produção

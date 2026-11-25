@@ -1,5 +1,6 @@
 package com.safralogic.backend.shared.sync;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -47,8 +48,8 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:ifmatch-layer-op;DB_CLOSE_DELAY=-1;"
-        + "INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON")
-@Import({ IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class,
+        + "INIT=RUNSCRIPT FROM 'classpath:h2-init.sql'")
+@Import({ CrossModulePortsTestConfig.class, IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class,
         OperationPersistenceMapperImpl.class, OperationDetailsMapperImpl.class, OperationAIMapperImpl.class,
         SoilAnalysisLayerPersistenceAdapter.class, SoilAnalysisLayerPersistenceMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)

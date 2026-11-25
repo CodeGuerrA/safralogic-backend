@@ -27,7 +27,7 @@ import lombok.*;
  * interno.
  */
 @Entity
-@Table(name = "soil_calculations", indexes = {
+@Table(schema = "agrocalculator", name = "soil_calculations", indexes = {
         @Index(name = "idx_soil_calculations_field_id", columnList = "field_id"),
         @Index(name = "idx_soil_calculations_soil_analysis_id", columnList = "soil_analysis_id"),
         @Index(name = "idx_soil_calculations_cycle_id", columnList = "cycle_id")

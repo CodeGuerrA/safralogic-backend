@@ -54,7 +54,7 @@ public class OperationFixture {
     public static OperationJpaEntity validJpaEntity() {
         return OperationJpaEntity.builder()
                 .id(1L)
-                .field(FieldJpaEntity.builder().id(1L).build())
+                .fieldId(1L)
                 .type(OperationType.PLANTING)
                 .date(LocalDate.now())
                 .time(LocalTime.of(8, 0))

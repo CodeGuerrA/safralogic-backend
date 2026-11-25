@@ -120,4 +120,14 @@ class CaffeineSuspendedTaskStoreTest {
         assertThat(store.take("u2")).isEmpty();
         assertThat(store.find("u1")).isPresent();
     }
+
+    @Test
+    void put_moreThan1000People_keepsAllUpToTheConversationMemoryCeiling() {
+        for (int i = 0; i < 3000; i++) {
+            store.put("u" + i, task("Fazenda"));
+        }
+
+        long present = java.util.stream.IntStream.range(0, 3000).filter(i -> store.find("u" + i).isPresent()).count();
+        assertThat(present).isEqualTo(3000);
+    }
 }

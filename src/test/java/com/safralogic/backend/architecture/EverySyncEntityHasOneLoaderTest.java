@@ -22,7 +22,7 @@ import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
 class EverySyncEntityHasOneLoaderTest {
 
     private static final Path MODULES = Path.of("src/main/java/com/safralogic/backend/modules");
-    private static final Pattern LOADER = Pattern.compile("new SyncLoader<>\\(SyncEntity\\.(\\w+)");
+    private static final Pattern LOADER = Pattern.compile("(?:new SyncLoader<>|SyncLoader\\.batched)\\(SyncEntity\\.(\\w+)");
 
     @Test
     void everySyncEntity_hasExactlyOneLoaderDeclared() throws IOException {

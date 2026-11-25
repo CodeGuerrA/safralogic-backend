@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository.mapper;
 
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
@@ -20,7 +19,6 @@ public interface ProducerPersistenceMapper {
      * @param producer entidade de dominio
      * @return entidade JPA
      */
-    @Mapping(target = "farms", ignore = true)
     ProducerJpaEntity toJpaEntity(Producer producer);
 
     /**

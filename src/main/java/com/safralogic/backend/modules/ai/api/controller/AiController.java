@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.api.dto.request.ChatRequest;
 import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.application.facade.AiChatFacade;
@@ -53,7 +53,7 @@ public class AiController {
         }
         try {
             return objectMapper.writeValueAsString(new DeltaEvent(chunk));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return "{\"delta\":\"\"}";
         }
     }

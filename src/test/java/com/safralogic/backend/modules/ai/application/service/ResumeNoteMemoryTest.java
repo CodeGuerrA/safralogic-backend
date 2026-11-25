@@ -11,28 +11,33 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
-import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.session.CreateSessionRequest;
+import org.springframework.ai.session.DefaultSessionService;
+import org.springframework.ai.session.EventFilter;
+import org.springframework.ai.session.InMemorySessionRepository;
+import org.springframework.ai.session.SessionEvent;
+import org.springframework.ai.session.SessionService;
 
+import com.safralogic.backend.modules.ai.application.port.ConversationNotes;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.task.CollectedItem;
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
-import com.safralogic.backend.modules.ai.infrastructure.agent.memory.ChatMemoryConversationNotes;
+
+import com.safralogic.backend.modules.ai.infrastructure.agent.memory.SessionConversationMemoryAdapter;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
  * O retrato da tarefa retomada tem de sobreviver aos turnos seguintes: ele é gravado na memória da conversa como
- * mensagem do assistente, antes da fala da pessoa. A memória é a de verdade (janela de 20 sobre um repositório
- * em memória) e o adaptador é o real; só o especialista é falso, e ele anota o que a memória tinha quando o
+ * mensagem do assistente, antes da fala da pessoa. A memória é a session memory de verdade (sessão em
+ * memória) e a nota é gravada por um {@link ConversationNotes} sobre ela; só o especialista é falso, e ele anota o que a memória tinha quando o
  * chamaram, como o advisor do modelo leria.
  */
 class ResumeNoteMemoryTest {
@@ -42,7 +47,7 @@ class ResumeNoteMemoryTest {
     private final SuspendedTask fieldTask = new SuspendedTask(FlowState.FIELD_ACTIVE, RouteDecision.FIELD,
             "Cadastro do talhão Boa Vista", List.of(new CollectedItem("Fazenda", "Esperança")), List.of("Área"));
 
-    private ChatMemory memory;
+    private SessionService memory;
     private SuspendedTaskService suspended;
     private FlowStateService flowStateService;
     private SpecialistDispatcher dispatcher;
@@ -63,27 +68,27 @@ class ResumeNoteMemoryTest {
 
         @Override
         public Flux<String> answer(String message, String userId) {
-            seenAtCall.add(memory.get(userId));
-            memory.add(userId, new UserMessage(message));
-            memory.add(userId, new AssistantMessage("resposta"));
+            seenAtCall.add(readWindow(userId));
+            appendToMemory(userId, new UserMessage(message));
+            appendToMemory(userId, new AssistantMessage("resposta"));
             return Flux.just("resposta");
         }
     }
 
     @BeforeEach
     void setUp() {
-        memory = MessageWindowChatMemory.builder().chatMemoryRepository(new InMemoryChatMemoryRepository())
-                .maxMessages(20).build();
+        memory = DefaultSessionService.builder().sessionRepository(InMemorySessionRepository.builder().build()).build();
         suspended = mock(SuspendedTaskService.class);
         flowStateService = mock(FlowStateService.class);
         when(suspended.take(USER)).thenReturn(Optional.of(fieldTask));
         when(suspended.suspendIfPending(any(), any(),
                 any())).thenReturn(Mono.empty());
         when(flowStateService.getFlow(USER)).thenReturn(FlowState.NONE);
-        RefusalHandback handback = new RefusalHandback((conversationId, marker) -> {
+        RefusalHandback handback = new RefusalHandback((conversationId, question) -> {
         });
+        ConversationNotes notes = new SessionConversationMemoryAdapter(memory);
         dispatcher = new SpecialistDispatcher(List.of(new MemoryProbe(), simpleAgro()), flowStateService, handback,
-                new ChatMemoryConversationNotes(memory));
+                notes);
         cycle = new SuspendResumeCycle(suspended, flowStateService, dispatcher);
     }
 
@@ -106,9 +111,26 @@ class ResumeNoteMemoryTest {
         };
     }
 
+    /** O que o log da conversa tem agora; conversa que ainda não existe está vazia. */
+    private List<Message> readMessages(String conversationId) {
+        return memory.findById(conversationId) == null ? List.of() : memory.getMessages(conversationId);
+    }
+
+    /** A janela que o advisor de memória devolve ao prompt: as últimas 20 mensagens do log. */
+    private List<Message> readWindow(String conversationId) {
+        return memory.findById(conversationId) == null ? List.of()
+                : memory.getEvents(conversationId, EventFilter.lastN(20)).stream()
+                        .map(SessionEvent::getMessage).toList();
+    }
+
+    private void appendToMemory(String conversationId, Message message) {
+        memory.findOrCreate(CreateSessionRequest.builder().id(conversationId).build());
+        memory.appendMessage(conversationId, message);
+    }
+
     private void drift(int messages) {
         for (int i = 0; i < messages; i++) {
-            memory.add(USER, i % 2 == 0 ? new UserMessage("desvio " + i) : new AssistantMessage("resposta " + i));
+            appendToMemory(USER, i % 2 == 0 ? new UserMessage("desvio " + i) : new AssistantMessage("resposta " + i));
         }
     }
 
@@ -119,9 +141,9 @@ class ResumeNoteMemoryTest {
         List<Message> atCall = seenAtCall.get(0);
         assertThat(atCall).hasSize(1);
         assertThat(atCall.get(0).getText()).isEqualTo(ResumeContext.memoryNote(fieldTask));
-        assertThat(memory.get(USER)).extracting(Message::getMessageType)
+        assertThat(readMessages(USER)).extracting(Message::getMessageType)
                 .containsExactly(MessageType.ASSISTANT, MessageType.USER, MessageType.ASSISTANT);
-        assertThat(memory.get(USER).get(1).getText()).isEqualTo("12 hectares");
+        assertThat(readMessages(USER).get(1).getText()).isEqualTo("12 hectares");
     }
 
     @Test
@@ -141,10 +163,10 @@ class ResumeNoteMemoryTest {
     void resumeTask_withTheSnapshot_writesTheNoteAsAnAssistantMessageNeverAsTheUsers() {
         cycle.resumeTask(USER, null).collectList().block();
 
-        Message note = memory.get(USER).get(0);
+        Message note = readMessages(USER).get(0);
         assertThat(note).isInstanceOf(AssistantMessage.class).isNotInstanceOf(UserMessage.class);
         assertThat(note.getMessageType()).isEqualTo(MessageType.ASSISTANT);
-        assertThat(memory.get(USER)).filteredOn(m -> m.getMessageType() == MessageType.USER)
+        assertThat(readMessages(USER)).filteredOn(m -> m.getMessageType() == MessageType.USER)
                 .extracting(Message::getText).noneMatch(text -> text.contains("suspended_task"));
     }
 
@@ -161,7 +183,7 @@ class ResumeNoteMemoryTest {
     }
 
     private List<String> assistantNotes() {
-        return memory.get(USER).stream().filter(m -> m.getMessageType() == MessageType.ASSISTANT)
+        return readMessages(USER).stream().filter(m -> m.getMessageType() == MessageType.ASSISTANT)
                 .map(Message::getText).toList();
     }
 
@@ -194,7 +216,7 @@ class ResumeNoteMemoryTest {
         cycle.answerRouted(USER, FlowState.SIMPLE_AGRO_ACTIVE, RouteDecision.OPERATION, "registre uma colheita",
                 () -> Flux.just("x")).collectList().block();
 
-        assertThat(memory.get(USER)).extracting(Message::getText).doesNotContain(ResumeContext.newTaskNote(fieldTask));
+        assertThat(readMessages(USER)).extracting(Message::getText).doesNotContain(ResumeContext.newTaskNote(fieldTask));
     }
 
     @Test

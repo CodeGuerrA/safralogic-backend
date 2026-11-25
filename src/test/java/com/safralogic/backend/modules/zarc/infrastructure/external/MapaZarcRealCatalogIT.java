@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.zarc.infrastructure.external;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.safralogic.backend.shared.testsupport.ModuleSchemas;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
@@ -18,7 +19,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.zarc.application.service.ImportZarcService;
 import com.safralogic.backend.modules.zarc.infrastructure.persistence.ZarcWindowStoreProperties;
 import com.safralogic.backend.modules.zarc.infrastructure.persistence.JdbcZarcWindowAdapter;
@@ -42,7 +43,7 @@ class MapaZarcRealCatalogIT {
 
     @BeforeEach
     void setUp() {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(),
+        DriverManagerDataSource dataSource = new DriverManagerDataSource(ModuleSchemas.jdbcUrl(POSTGRES), POSTGRES.getUsername(),
                 POSTGRES.getPassword());
         jdbc = new JdbcTemplate(dataSource);
         ZarcTestSchema.recreate(jdbc);
@@ -51,7 +52,7 @@ class MapaZarcRealCatalogIT {
         ZarcHttpConfig config = new ZarcHttpConfig();
         ZarcUrlPolicy policy = config.zarcUrlPolicy(properties);
         source = config.mapaZarcSourceAdapter(properties, config.zarcHttpFetcher(properties, policy), policy,
-                new ObjectMapper());
+                JsonMapper.builder().build());
         database = new JdbcZarcWindowAdapter(jdbc, new TransactionTemplate(new DataSourceTransactionManager(dataSource)),
                 new ZarcWindowStoreProperties(2000));
     }

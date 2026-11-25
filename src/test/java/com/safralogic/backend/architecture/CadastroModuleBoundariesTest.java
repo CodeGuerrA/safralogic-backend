@@ -96,21 +96,18 @@ class CadastroModuleBoundariesTest {
     }
 
     @Test
-    void infrastructureOfAnotherModule_isOnlyUsedWhereItIsAlreadyKnownDebt() throws IOException {
-        // Dívida conhecida: relações JPA entre módulos (FarmJpaEntity -> ProducerJpaEntity etc.) e a consulta da
-        // visita sobre FieldJpaEntity. Trocar por ids é redesenho grande; aqui só se impede crescer.
-        Set<String> knownDebt = Set.of(
-                "cycle->field", "farm->field", "farm->producer", "field->farm", "field->operation",
-                "operation->field", "producer->farm", "visit->agrilibrary", "visit->field");
-
+    void infrastructureOfAnotherModule_isNeverUsed() throws IOException {
+        // Fase 2 do isolamento do banco: a dívida das relações JPA entre módulos (FarmJpaEntity -> ProducerJpaEntity
+        // etc.) e da consulta da visita sobre FieldJpaEntity foi paga. Cada módulo guarda só o id do outro e lê
+        // pela porta pública dele; qualquer import de infrastructure alheia volta a falhar aqui.
         Set<String> found = new TreeSet<>();
         for (Crossing c : crossings()) {
             if (MODULES.contains(c.from()) && c.layer().startsWith("infrastructure")) {
-                found.add(c.from() + "->" + c.to());
+                found.add(c.from() + "->" + c.to() + " (" + c.file() + ")");
             }
         }
 
-        assertThat(found).isSubsetOf(knownDebt);
+        assertThat(found).isEmpty();
     }
 
     @Test

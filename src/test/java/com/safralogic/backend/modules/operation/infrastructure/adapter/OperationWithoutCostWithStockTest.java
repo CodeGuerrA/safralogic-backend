@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -43,7 +44,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
  * estorno total (saída líquida zero) a devolve à lista. Banco, serviço e plugue do estoque de verdade.
  */
 @DataJpaTest
-@Import({ IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class,
+@Import({ CrossModulePortsTestConfig.class, IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class,
         OperationCostQueryAdapter.class, OperationPersistenceMapperImpl.class, OperationDetailsMapperImpl.class,
         OperationAIMapperImpl.class, ListOperationsByCycleService.class, StockMovementAdapter.class,
         InventoryPersistenceMapper.class })

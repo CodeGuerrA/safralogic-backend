@@ -48,7 +48,7 @@ class SoilCalculationJpaEntityDdlTest {
 
         String ddl = Files.readString(script);
 
-        assertThat(ddl).containsIgnoringCase("create table soil_calculations");
+        assertThat(ddl).containsIgnoringCase("create table agrocalculator.soil_calculations");
         assertThat(ddl).containsIgnoringCase("method varchar(60) not null");
         assertThat(ddl).doesNotContainIgnoringCase("check");
     }

@@ -27,7 +27,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(name = "sync_tombstones", indexes = {
+@Table(schema = "sync", name = "sync_tombstones", indexes = {
         @Index(name = "idx_sync_tombstones_feed", columnList = "entity, owner_id, deleted_at, entity_id"),
         @Index(name = "idx_sync_tombstones_deleted_at", columnList = "deleted_at")
 })

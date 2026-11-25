@@ -4,16 +4,12 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-import java.util.ArrayList;
-import java.util.List;
 
 import jakarta.persistence.*;
 
 import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLRestriction;
 
-import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
-import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import lombok.*;
@@ -35,7 +31,7 @@ import lombok.*;
  * O índice abaixo resolve isso, reduzindo o custo de O(n) para O(log n).
  */
 @Entity
-@Table(name = "farms", indexes = {
+@Table(schema = "farm", name = "farms", indexes = {
         @Index(name = "idx_farms_producer_id_active", columnList = "producer_id, active")
 }, uniqueConstraints = {
         // NULLs não colidem no Postgres: fazenda sem clientRequestId (web) segue livre.
@@ -63,16 +59,11 @@ public class FarmJpaEntity implements ChangeTracked {
     @Column(nullable = false, length = 2, name = "state")
     private String state;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "producer_id", nullable = false)
-    private ProducerJpaEntity producer;
-
     /**
-     * A chave do produtor lida direto da coluna, sem junção. O Hibernate 7 não confia na chave estrangeira de um
-     * alvo com @SQLRestriction: o caminho producer.id faz a junção, e o produtor desativado some da consulta (e a
-     * associação vira null ao carregar). As consultas de cascata usam esta coluna.
+     * Referência por id ao produtor (outro módulo): sem associação JPA e sem chave estrangeira. Quem grava
+     * confere na aplicação que o produtor existe e é do usuário (CreateFarmService).
      */
-    @Column(name = "producer_id", nullable = false, insertable = false, updatable = false)
+    @Column(name = "producer_id", nullable = false)
     private Long producerId;
 
     @Column(nullable = false, name = "user_id")
@@ -93,10 +84,6 @@ public class FarmJpaEntity implements ChangeTracked {
 
     @Column(name = "longitude")
     private Double longitude;
-
-    @Builder.Default
-    @OneToMany(mappedBy = "farm", fetch = FetchType.LAZY)
-    private List<FieldJpaEntity> fields = new ArrayList<>();
 
     // Flag de soft delete. true=ativa, false=desativada (invisível nas queries).
     @Builder.Default
@@ -124,10 +111,5 @@ public class FarmJpaEntity implements ChangeTracked {
     @PreUpdate
     protected void onUpdate() {
         updatedAt = nowDateTime();
-    }
-
-    /** A da associação quando ela existe (acabou de ser gravada ou foi carregada); a da coluna quando o produtor está desativado. */
-    public Long getProducerId() {
-        return producer != null ? producer.getId() : producerId;
     }
 }

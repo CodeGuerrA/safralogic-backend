@@ -15,7 +15,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "soil_analyses", indexes = {
+@Table(schema = "soilanalysis", name = "soil_analyses", indexes = {
         @Index(name = "idx_soil_analyses_field_id", columnList = "field_id"),
         @Index(name = "idx_soil_analyses_cycle_id", columnList = "cycle_id")
 }, uniqueConstraints = {

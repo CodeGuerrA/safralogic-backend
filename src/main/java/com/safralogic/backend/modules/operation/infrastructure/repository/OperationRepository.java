@@ -23,21 +23,13 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.entity
 
 public interface OperationRepository extends JpaRepository<OperationJpaEntity, Long> {
 
-       @Query(value = "SELECT op FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId", countQuery = "SELECT COUNT(op) FROM OperationJpaEntity op WHERE op.field.farm.userId = :userId")
-       Page<OperationJpaEntity> findAllByUserId(@Param("userId") String userId, Pageable pageable);
-
        /*
-        * O dono entra na consulta, não numa conferência depois de carregar: assim a
-        * operação de outro usuário é indistinguível de uma que não existe, e o
-        * chamador não consegue nem confirmar que aquele id existe.
+        * O dono não entra por junção: o módulo de talhões informa os talhões do usuário (fieldIds), e o
+        * chamador confere o dono de uma operação avulsa pelo talhão dela. Assim a operação de outro usuário
+        * continua indistinguível de uma que não existe.
         */
-       @Query("SELECT op FROM OperationJpaEntity op WHERE op.id = :id AND op.field.farm.userId = :userId")
-       Optional<OperationJpaEntity> findByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
-
-       /** Mesma consulta com o dono, travando a linha até o fim da transação (ler-alterar-gravar sem perder o outro). */
-       @Lock(LockModeType.PESSIMISTIC_WRITE)
-       @Query("SELECT op FROM OperationJpaEntity op WHERE op.id = :id AND op.field.farm.userId = :userId")
-       Optional<OperationJpaEntity> lockByIdAndUserId(@Param("id") Long id, @Param("userId") String userId);
+       @Query(value = "SELECT op FROM OperationJpaEntity op WHERE op.fieldId IN :fieldIds", countQuery = "SELECT COUNT(op) FROM OperationJpaEntity op WHERE op.fieldId IN :fieldIds")
+       Page<OperationJpaEntity> findAllByFieldIdIn(@Param("fieldIds") Collection<Long> fieldIds, Pageable pageable);
 
        /*
         * Pela chave estrangeira, sem junção com o talhão: a cascata do FieldDeletedEvent roda com o
@@ -53,15 +45,11 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
        Optional<OperationJpaEntity> lockById(@Param("id") Long id);
 
        /**
-        * Quantas operações EXCLUÍDAS deste id o usuário pode restaurar. Nativa porque o @SQLRestriction
-        * esconde as linhas inativas de todo JPQL; o dono é filtrado aqui, na mesma consulta, pelo talhão
-        * (que precisa estar ativo) e pela fazenda dele.
+        * O talhão de uma operação EXCLUÍDA (nulo se não houver). Nativa porque o @SQLRestriction esconde as
+        * linhas inativas de todo JPQL; o dono e o talhão ativo são conferidos depois, pelo módulo de talhões.
         */
-       @Query(value = "SELECT COUNT(*) FROM operations o JOIN fields f ON f.id = o.field_id "
-                      + "JOIN farms fa ON fa.id = f.farm_id "
-                      + "WHERE o.id = :id AND o.active = false AND f.active = true AND fa.active = true "
-                      + "AND fa.user_id = :userId", nativeQuery = true)
-       long countRestorable(@Param("id") Long id, @Param("userId") String userId);
+       @Query(value = "SELECT field_id FROM operations WHERE id = :id AND active = false", nativeQuery = true)
+       Long findInactiveFieldId(@Param("id") Long id);
 
        /** Grava updated_at, com o fuso de BrazilDateTime como o @PreUpdate, para a restaurada entrar no feed. */
        @Modifying(flushAutomatically = true, clearAutomatically = true)
@@ -87,84 +75,46 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
 
        boolean existsByCycleIdAndStatus(Long cycleId, OperationStatus status);
 
-       // JOIN FETCH em field → farm → producer evita N+1 ao usar OperationDetailsMapper e OperationAIMapper
-       @Query("SELECT op FROM OperationJpaEntity op " +
-                     "JOIN FETCH op.field f " +
-                     "JOIN FETCH f.farm fa " +
-                     "JOIN FETCH fa.producer p " +
-                     "WHERE LOWER(f.identification) LIKE LOWER(CONCAT('%', :fieldName, '%')) " +
-                     "AND fa.userId = :userId " +
-                     "ORDER BY op.date ASC, op.time ASC")
-       List<OperationJpaEntity> findAllByFieldNameAndUserId(
-                     @Param("fieldName") String fieldName,
-                     @Param("userId") String userId);
+       /** Operações dos talhões dados (os do usuário que casam com o nome), da mais antiga à mais nova. */
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.fieldId IN :fieldIds ORDER BY op.date ASC, op.time ASC")
+       List<OperationJpaEntity> findAllByFieldIdIn(@Param("fieldIds") Collection<Long> fieldIds);
 
-       /**
-        * Resumo para o extrato do estoque: operações ativas de qualquer status, só as deste usuário (o dono
-        * entra na própria consulta, pela fazenda do talhão). Uma consulta para o lote, sem N+1.
-        */
+       /** Agenda do usuário: só as pendentes, de hoje em diante, nos talhões dados. */
        @Query("SELECT op FROM OperationJpaEntity op " +
-                     "JOIN FETCH op.field f " +
-                     "JOIN f.farm fa " +
-                     "WHERE op.id IN :ids AND fa.userId = :userId")
-       List<OperationJpaEntity> findSummariesByIdsAndUserId(@Param("ids") Collection<Long> ids,
-                     @Param("userId") String userId);
-
-       /** Agenda do usuário: só as pendentes, de hoje em diante. */
-       @Query("SELECT op FROM OperationJpaEntity op " +
-                     "JOIN FETCH op.field f " +
-                     "JOIN FETCH f.farm fa " +
-                     "JOIN FETCH fa.producer p " +
-                     "WHERE fa.userId = :userId " +
+                     "WHERE op.fieldId IN :fieldIds " +
                      "AND op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
                      "AND op.date >= :today " +
                      "ORDER BY op.date ASC, op.time ASC")
-       List<OperationJpaEntity> findAllScheduledByUserId(@Param("userId") String userId,
+       List<OperationJpaEntity> findAllScheduledByFieldIdIn(@Param("fieldIds") Collection<Long> fieldIds,
                      @Param("today") LocalDate today);
 
        /** Pendentes de todos os usuários numa janela de datas; usada pelo job de alertas. */
        @Query("SELECT op FROM OperationJpaEntity op " +
-                     "JOIN FETCH op.field f " +
-                     "JOIN FETCH f.farm fa " +
                      "WHERE op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
                      "AND op.date BETWEEN :from AND :until " +
                      "ORDER BY op.date ASC, op.id ASC")
        List<OperationJpaEntity> findPendingBetween(@Param("from") LocalDate from, @Param("until") LocalDate until);
 
-       /** Pendentes de UM usuário numa janela de datas (o dono vem da fazenda); lida na abertura do sino e da lista. */
+       /** Pendentes dos talhões dados (os de UM usuário) numa janela de datas; lida na abertura do sino e da lista. */
        @Query("SELECT op FROM OperationJpaEntity op " +
-                     "JOIN FETCH op.field f " +
-                     "JOIN FETCH f.farm fa " +
-                     "WHERE fa.userId = :userId " +
+                     "WHERE op.fieldId IN :fieldIds " +
                      "AND op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
                      "AND op.date BETWEEN :from AND :until " +
                      "ORDER BY op.date ASC, op.id ASC")
-       List<OperationJpaEntity> findPendingBetweenByUserId(@Param("userId") String userId,
+       List<OperationJpaEntity> findPendingBetweenByFieldIdIn(@Param("fieldIds") Collection<Long> fieldIds,
                      @Param("from") LocalDate from, @Param("until") LocalDate until);
 
        @Query("SELECT op FROM OperationJpaEntity op " +
-                     "JOIN FETCH op.field f " +
-                     "JOIN FETCH f.farm fa " +
                      "WHERE op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
                      "AND op.id IN :ids")
        List<OperationJpaEntity> findPendingByIds(@Param("ids") java.util.Collection<Long> ids);
 
-       /**
-        * Busca todas as operações no status PENDING vinculadas a um talhão específico
-        * por nome (parcial/case-insensitive) e por ID do usuário logado.
-        */
+       /** Pendentes dos talhões dados (os do usuário que casam com o nome). */
        @Query("SELECT op FROM OperationJpaEntity op " +
-                     "JOIN FETCH op.field f " +
-                     "JOIN FETCH f.farm fa " +
-                     "JOIN FETCH fa.producer p " +
-                     "WHERE LOWER(f.identification) LIKE LOWER(CONCAT('%', :fieldName, '%')) " +
-                     "AND fa.userId = :userId " +
+                     "WHERE op.fieldId IN :fieldIds " +
                      "AND op.status = com.safralogic.backend.modules.operation.domain.enums.OperationStatus.PENDING " +
                      "ORDER BY op.date ASC, op.time ASC")
-       List<OperationJpaEntity> findPendingByFieldNameAndUserId(
-                     @Param("fieldName") String fieldName,
-                     @Param("userId") String userId);
-
+       List<OperationJpaEntity> findPendingByFieldIdIn(@Param("fieldIds") Collection<Long> fieldIds);
 
        /*
         * Custo das safras numa consulta só. SUM ignora NULL (custo não informado) e devolve NULL quando

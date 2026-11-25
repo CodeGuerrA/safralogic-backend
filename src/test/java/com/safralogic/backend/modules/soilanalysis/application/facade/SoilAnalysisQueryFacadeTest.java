@@ -22,7 +22,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesByCycleService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysesService;
 import com.safralogic.backend.modules.soilanalysis.application.service.ListSoilAnalysisLayersService;
@@ -49,7 +50,7 @@ class SoilAnalysisQueryFacadeTest {
     @BeforeEach
     void setUp() {
         facade = new SoilAnalysisQueryFacade(guard, listService, listByCycleService, listLayersService,
-                new ObjectMapper());
+                JsonMapper.builder().build());
     }
 
     private SoilReportSummary onlyReportOfField(String rawExtraction) {

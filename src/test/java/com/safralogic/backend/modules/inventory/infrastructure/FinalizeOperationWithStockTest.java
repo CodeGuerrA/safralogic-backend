@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.inventory.infrastructure;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -59,7 +60,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
  * saldo insuficiente desfaz a finalização (a operação continua pendente) e reabrir devolve o insumo.
  */
 @DataJpaTest
-@Import({ FinalizeOperationService.class, ReopenOperationService.class, FindOperationService.class,
+@Import({ CrossModulePortsTestConfig.class, FinalizeOperationService.class, ReopenOperationService.class, FindOperationService.class,
         OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class, IfMatchPrecondition.class,
         OperationStatusEventListener.class, ConsumeOperationInputsService.class, ReverseOperationInputsService.class,

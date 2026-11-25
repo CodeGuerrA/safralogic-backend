@@ -61,6 +61,14 @@ public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.userId = :userId AND LOWER(f.name) LIKE LOWER(CONCAT('%', :name, '%'))")
     List<FarmJpaEntity> findByNameAndUserId(@Param("name") String name, @Param("userId") String userId);
 
+    // Ids das fazendas ativas do usuário, para o módulo de talhões filtrar por dono sem junção
+    @Query("SELECT f.id FROM FarmJpaEntity f WHERE f.userId = :userId")
+    List<Long> findIdsByUserId(@Param("userId") String userId);
+
+    // Ids das fazendas ativas de um produtor, sem dono: a trava de exclusão do produtor já conferiu a posse
+    @Query("SELECT f.id FROM FarmJpaEntity f WHERE f.producerId = :producerId")
+    List<Long> findIdsByProducerId(@Param("producerId") Long producerId);
+
     // Lista todas as fazendas ativas do usuário logado (sem paginação)
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.userId = :userId")
     List<FarmJpaEntity> findByUserId(@Param("userId") String userId);

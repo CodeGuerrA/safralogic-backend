@@ -18,8 +18,6 @@ import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 @Component
 public class CaffeineSuspendedTaskStore implements SuspendedTaskStore {
 
-    private static final long MAXIMUM_SIZE = 1000;
-
     private final Cache<String, SuspendedTask> byUser;
 
     public CaffeineSuspendedTaskStore() {
@@ -30,7 +28,7 @@ public class CaffeineSuspendedTaskStore implements SuspendedTaskStore {
     CaffeineSuspendedTaskStore(Ticker ticker) {
         this.byUser = Caffeine.newBuilder()
                 .expireAfterWrite(ChatRetention.IDLE)
-                .maximumSize(MAXIMUM_SIZE)
+                .maximumSize(ChatRetention.MAX_CONVERSATIONS)
                 .ticker(ticker)
                 .build();
     }

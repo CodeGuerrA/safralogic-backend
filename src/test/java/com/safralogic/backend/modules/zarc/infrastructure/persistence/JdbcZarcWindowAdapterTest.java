@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.zarc.infrastructure.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.safralogic.backend.shared.testsupport.ModuleSchemas;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,7 +48,7 @@ class JdbcZarcWindowAdapterTest {
 
     @BeforeEach
     void createSchema() {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(),
+        DriverManagerDataSource dataSource = new DriverManagerDataSource(ModuleSchemas.jdbcUrl(POSTGRES), POSTGRES.getUsername(),
                 POSTGRES.getPassword());
         jdbc = new JdbcTemplate(dataSource);
         ZarcTestSchema.recreate(jdbc);

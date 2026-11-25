@@ -2,9 +2,10 @@ package com.safralogic.backend.modules.visit.infrastructure.repository.mapper;
 
 import java.util.List;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
 
 /**
@@ -14,7 +15,7 @@ import com.safralogic.backend.modules.storage.domain.util.ObjectKeyUtils;
  */
 final class VisitPhotoListCodec {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
     private static final TypeReference<List<String>> KEYS = new TypeReference<>() {
     };
 
@@ -33,7 +34,7 @@ final class VisitPhotoListCodec {
         try {
             List<String> stored = MAPPER.readValue(json, KEYS);
             return stored == null ? List.of() : stored.stream().map(ObjectKeyUtils::extractObjectKey).toList();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Lista de fotos da visita ilegível", e);
         }
     }
@@ -45,7 +46,7 @@ final class VisitPhotoListCodec {
         }
         try {
             return MAPPER.writeValueAsString(keys);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Lista de fotos da visita não serializável", e);
         }
     }
