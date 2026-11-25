@@ -1,0 +1,243 @@
+package com.safralogic.backend.shared.infrastructure.persistence;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.output.MigrateResult;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.Container.ExecResult;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * A Fase 1 do Flyway num Postgres de verdade, com os usuários do db/bootstrap e não com o superusuário do
+ * container (que esconderia permissão faltando):
+ * <ul>
+ * <li>banco vazio: o Flyway, como safralogic_migrator, cria tudo pela V1, e o Hibernate, como safralogic_app,
+ * confere as entidades (ddl-auto=validate); se faltar coluna, o contexto nem sobe;</li>
+ * <li>banco que já tem dados e nenhum histórico (o de hoje): o Flyway marca a linha de base, não roda a V1, não
+ * toca nos dados e aplica a V2 (os scripts de docs/sql que faltavam);</li>
+ * <li>banco em que os scripts de docs/sql já rodaram à mão (o caso provável de produção): a V2 passa sem erro e
+ * deixa o mesmo resultado;</li>
+ * <li>a aplicação lê e grava, mas não cria nem apaga tabela, e não é superusuário.</li>
+ * </ul>
+ * Sem Docker, a classe é ignorada.
+ */
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Testcontainers(disabledWithoutDocker = true)
+class FlywayBaselineSchemaTest {
+
+    private static final String MIGRATOR_PASSWORD = "migrator-test";
+    private static final String APP_PASSWORD = "app-test";
+    private static final String LEGACY_DB = "legado";
+    private static final String LEGACY_WITH_SCRIPTS_DB = "legado_com_scripts";
+    private static final String[] MANUAL_SCRIPTS = { "2026-11-agri-library-unique-name.sql",
+            "2026-11-cycle-one-active-per-field.sql", "2026-11-producer-unique-among-active.sql",
+            "2026-11-report-status.sql" };
+
+    @Container
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
+            .withEnv("DB_MIGRATOR_PASSWORD", MIGRATOR_PASSWORD)
+            .withEnv("DB_APP_PASSWORD", APP_PASSWORD)
+            .withCopyFileToContainer(MountableFile.forHostPath(Path.of("db/bootstrap/00_bootstrap.sql")),
+                    "/bootstrap/00_bootstrap.sql")
+            .withCopyFileToContainer(MountableFile.forClasspathResource("db/migration/V1__baseline.sql"),
+                    "/bootstrap/V1__baseline.sql")
+            .withCopyFileToContainer(MountableFile.forHostPath(Path.of("docs/sql")), "/docs-sql");
+
+    /**
+     * Roda antes do contexto do Spring (que sobe o Flyway): o bootstrap no banco vazio do teste e, num segundo
+     * banco, o retrato do banco de hoje (V1 aplicada pelo superusuário, com um registro, sem histórico do Flyway)
+     * seguido do mesmo bootstrap, que passa as tabelas para o migrator.
+     */
+    @BeforeAll
+    static void bootstrap() throws Exception {
+        psql(POSTGRES.getDatabaseName(), "-f", "/bootstrap/00_bootstrap.sql");
+
+        psql(POSTGRES.getDatabaseName(), "-c", "CREATE DATABASE " + LEGACY_DB);
+        psql(LEGACY_DB, "-f", "/bootstrap/V1__baseline.sql");
+        psql(LEGACY_DB, "-c", "INSERT INTO agricultural_library (active, name, type, user_id) "
+                + "VALUES (true, 'Ferrugem asiática', 'DISEASE', 'user-legado')");
+        // Os CHECK antigos de enum que o ddl-auto=update deixou nos bancos de antes (memória hibernate-check-de-enum).
+        psql(LEGACY_DB, "-c", "ALTER TABLE soil_calculations ADD CONSTRAINT soil_calculations_method_check "
+                + "CHECK (method IN ('SOIL_FERTILITY_INDICES')) NOT VALID");
+        psql(LEGACY_DB, "-c", "ALTER TABLE soil_analysis_layers ADD CONSTRAINT "
+                + "soil_analysis_layers_consistency_status_check CHECK (consistency_status IN ('OK')) NOT VALID");
+        psql(LEGACY_DB, "-c", "ALTER TABLE alerts ADD CONSTRAINT alerts_type_check "
+                + "CHECK (type IN ('OVERDUE_OPERATION')) NOT VALID");
+        psql(LEGACY_DB, "-f", "/bootstrap/00_bootstrap.sql");
+
+        psql(POSTGRES.getDatabaseName(), "-c", "CREATE DATABASE " + LEGACY_WITH_SCRIPTS_DB);
+        psql(LEGACY_WITH_SCRIPTS_DB, "-f", "/bootstrap/V1__baseline.sql");
+        for (String script : MANUAL_SCRIPTS) {
+            psql(LEGACY_WITH_SCRIPTS_DB, "-f", "/docs-sql/" + script);
+        }
+        psql(LEGACY_WITH_SCRIPTS_DB, "-f", "/bootstrap/00_bootstrap.sql");
+    }
+
+    private static void psql(String database, String... command) throws Exception {
+        String[] args = new String[5 + command.length];
+        args[0] = "psql";
+        args[1] = "-v";
+        args[2] = "ON_ERROR_STOP=1";
+        args[3] = "-U" + POSTGRES.getUsername();
+        args[4] = "-d" + database;
+        System.arraycopy(command, 0, args, 5, command.length);
+        ExecResult result = POSTGRES.execInContainer(args);
+        assertThat(result.getExitCode()).as("psql %s: %s", String.join(" ", command), result.getStderr()).isZero();
+    }
+
+    @DynamicPropertySource
+    static void postgres(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", () -> "safralogic_app");
+        registry.add("spring.datasource.password", () -> APP_PASSWORD);
+        registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        registry.add("spring.flyway.enabled", () -> "true");
+        registry.add("spring.flyway.user", () -> "safralogic_migrator");
+        registry.add("spring.flyway.password", () -> MIGRATOR_PASSWORD);
+        registry.add("spring.flyway.baseline-on-migrate", () -> "true");
+        registry.add("spring.flyway.baseline-version", () -> "1");
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
+        registry.add("spring.jpa.properties.hibernate.dialect",
+                () -> "com.safralogic.backend.shared.infrastructure.persistence.ConvertedEnumWithoutCheckPostgreSQLDialect");
+    }
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Test
+    @DisplayName("Banco vazio: a V1 e a V2 rodam pelo migrator e as entidades batem com o schema (validate)")
+    void emptyDatabase_migrationsCreateTheSchema_andEntitiesValidate() {
+        assertThat(jdbc.queryForObject("SELECT string_agg(version || ':' || installed_by, ',' ORDER BY installed_rank) "
+                + "FROM flyway_schema_history WHERE success", String.class))
+                .isEqualTo("1:safralogic_migrator,2:safralogic_migrator");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_tables WHERE schemaname = 'public' "
+                + "AND tablename <> 'flyway_schema_history' AND tableowner = 'safralogic_migrator'", Integer.class))
+                .isEqualTo(23);
+    }
+
+    @Test
+    @DisplayName("Banco vazio: os índices dos scripts manuais existem, e as unicidades antigas do produtor não")
+    void emptyDatabase_hasTheIndexesTheHibernateDidNotCreate() {
+        assertThat(jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE schemaname = 'public' "
+                + "AND (indexname LIKE 'uk\\_%' OR indexname LIKE 'idx\\_sync\\_feed\\_reports%')", String.class))
+                .contains(EXPECTED_INDEXES)
+                .doesNotContain("uk_producers_user_document", "uk_producers_user_email", "idx_sync_feed_reports");
+    }
+
+    private static final String[] EXPECTED_INDEXES = { "uk_agri_library_user_name_active",
+            "uk_cycles_one_active_per_field", "uk_producers_user_document_active", "uk_producers_user_email_active",
+            "idx_sync_feed_reports_v2" };
+
+    @Test
+    @DisplayName("A aplicação lê e grava dados")
+    void app_readsAndWritesData() {
+        jdbc.update("INSERT INTO agricultural_library (active, name, type, user_id) VALUES (true, 'Lagarta', 'PEST', 'u')");
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agricultural_library WHERE user_id = 'u'", Integer.class))
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A aplicação não cria tabela")
+    void app_cannotCreateTable() {
+        assertThatThrownBy(() -> jdbc.execute("CREATE TABLE invasora (id int)"))
+                .rootCause().hasMessageContaining("permission denied");
+    }
+
+    @Test
+    @DisplayName("A aplicação não apaga tabela")
+    void app_cannotDropTable() {
+        assertThatThrownBy(() -> jdbc.execute("DROP TABLE agricultural_library CASCADE"))
+                .rootCause().hasMessageContaining("must be owner");
+    }
+
+    @Test
+    @DisplayName("A aplicação não é superusuário e tem search_path e tempos-limite fixos")
+    void app_isNotSuperuser_andHasDefenceInDepthSettings() {
+        assertThat(jdbc.queryForObject("SELECT rolsuper FROM pg_roles WHERE rolname = current_user", Boolean.class))
+                .isFalse();
+        assertThat(jdbc.queryForObject("SHOW search_path", String.class)).isEqualTo("public");
+        assertThat(jdbc.queryForObject("SHOW statement_timeout", String.class)).isEqualTo("30s");
+        assertThat(jdbc.queryForObject("SHOW lock_timeout", String.class)).isEqualTo("10s");
+    }
+
+    @Test
+    @DisplayName("Banco que já tem dados e nenhum histórico: linha de base na V1, só a V2 roda, o dado fica e os CHECK antigos saem")
+    void existingDatabase_isBaselined_andOnlyV2Runs() throws SQLException {
+        MigrateResult result = migrate(LEGACY_DB);
+
+        assertThat(result.migrationsExecuted).isEqualTo(1);
+        try (Connection connection = DriverManager.getConnection(url(LEGACY_DB), "safralogic_app", APP_PASSWORD);
+                Statement statement = connection.createStatement()) {
+            assertThat(single(statement, HISTORY)).isEqualTo("BASELINE:1,SQL:2");
+            assertThat(single(statement, "SELECT name FROM agricultural_library WHERE user_id = 'user-legado'"))
+                    .isEqualTo("Ferrugem asiática");
+            assertThat(single(statement, MISSING_INDEXES)).isEqualTo("0");
+            assertThat(single(statement, "SELECT count(*) FROM pg_constraint WHERE conname IN "
+                    + "('soil_calculations_method_check', 'soil_analysis_layers_consistency_status_check', "
+                    + "'alerts_type_check')")).isEqualTo("0");
+        }
+    }
+
+    @Test
+    @DisplayName("Banco em que os scripts de docs/sql já rodaram à mão: a V2 passa sem erro, com o mesmo resultado")
+    void databaseWithManualScripts_v2IsIdempotent() throws SQLException {
+        MigrateResult result = migrate(LEGACY_WITH_SCRIPTS_DB);
+
+        assertThat(result.migrationsExecuted).isEqualTo(1);
+        try (Connection connection = DriverManager.getConnection(url(LEGACY_WITH_SCRIPTS_DB), "safralogic_app",
+                APP_PASSWORD); Statement statement = connection.createStatement()) {
+            assertThat(single(statement, HISTORY)).isEqualTo("BASELINE:1,SQL:2");
+            assertThat(single(statement, MISSING_INDEXES)).isEqualTo("0");
+        }
+    }
+
+    private static final String HISTORY =
+            "SELECT string_agg(type || ':' || version, ',' ORDER BY installed_rank) FROM flyway_schema_history";
+    private static final String MISSING_INDEXES = "SELECT count(*) FROM unnest(ARRAY['" + String.join("','", EXPECTED_INDEXES)
+            + "']) AS expected(name) WHERE NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = expected.name)";
+
+    /** O mesmo Flyway da aplicação (application.properties), rodado como o migrator. */
+    private static MigrateResult migrate(String database) {
+        return Flyway.configure()
+                .dataSource(url(database), "safralogic_migrator", MIGRATOR_PASSWORD)
+                .baselineOnMigrate(true)
+                .baselineVersion("1")
+                .load()
+                .migrate();
+    }
+
+    private static String url(String database) {
+        return POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/" + database);
+    }
+
+    private static String single(Statement statement, String sql) throws SQLException {
+        try (ResultSet rows = statement.executeQuery(sql)) {
+            assertThat(rows.next()).as(sql).isTrue();
+            String value = rows.getString(1);
+            assertThat(rows.next()).as("mais de uma linha em %s", sql).isFalse();
+            return value;
+        }
+    }
+}
