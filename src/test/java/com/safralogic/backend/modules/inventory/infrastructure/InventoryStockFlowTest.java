@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
@@ -96,7 +96,7 @@ class InventoryStockFlowTest {
     @Autowired private ApplicationEventPublisher events;
     @Autowired private PlatformTransactionManager tm;
     @Autowired private javax.sql.DataSource dataSource;
-    @MockBean private InventoryAccessGuard accessGuard;
+    @MockitoBean private InventoryAccessGuard accessGuard;
 
     private static BigDecimal bd(String value) {
         return new BigDecimal(value);

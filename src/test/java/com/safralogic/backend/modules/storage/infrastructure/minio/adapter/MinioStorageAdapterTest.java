@@ -21,6 +21,9 @@ import io.minio.StatObjectArgs;
 import io.minio.StatObjectResponse;
 import io.minio.errors.ErrorResponseException;
 import io.minio.messages.ErrorResponse;
+import okhttp3.Protocol;
+import okhttp3.Request;
+import okhttp3.Response;
 
 /**
  * Objeto que não existe no bucket é "não encontrado" (404 para quem pediu), não falha do servidor. Qualquer
@@ -32,9 +35,19 @@ class MinioStorageAdapterTest {
     private final MinioStorageAdapter adapter = new MinioStorageAdapter(client,
             new MinioProperties("http://minio.test", "key", "secret", "safralogic"));
 
+    /**
+     * Com a resposta HTTP, como o MinIO monta o erro de verdade: o logback 1.5.34 chama o toString() da exceção ao
+     * registrá-la, e o do MinIO lê a requisição da resposta.
+     */
     private static ErrorResponseException minioError(String code) {
+        Response response = new Response.Builder()
+                .request(new Request.Builder().url("http://minio.test/safralogic/obj").build())
+                .protocol(Protocol.HTTP_1_1)
+                .code(code.equals("NoSuchKey") ? 404 : 500)
+                .message(code)
+                .build();
         return new ErrorResponseException(new ErrorResponse(code, "msg", "safralogic", "obj", "/obj", "req", "host"),
-                null, null);
+                response, null);
     }
 
     @Test

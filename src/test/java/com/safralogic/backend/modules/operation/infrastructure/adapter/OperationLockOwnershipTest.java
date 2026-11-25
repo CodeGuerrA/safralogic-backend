@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -23,6 +23,7 @@ import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
 import com.safralogic.backend.modules.operation.application.exception.OperationNotFoundException;
 import com.safralogic.backend.modules.operation.application.service.FinalizeOperationService;
 import com.safralogic.backend.modules.operation.application.service.FindOperationService;
+import com.safralogic.backend.modules.operation.application.service.PlantingProofRecorder;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationStatus;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
@@ -57,9 +58,9 @@ class OperationLockOwnershipTest {
     @Autowired private OperationRepository repository;
     @Autowired private TestEntityManager em;
     @Autowired private PlatformTransactionManager tm;
-    @MockBean private FieldFindPort fieldFindPort;
+    @MockitoBean private FieldFindPort fieldFindPort;
     // O retrato do ZARC não é o assunto destes testes de bloqueio: o recorder é simulado.
-    @MockBean private com.safralogic.backend.modules.operation.application.service.PlantingProofRecorder proofRecorder;
+    @MockitoBean private PlantingProofRecorder proofRecorder;
 
     private Long anasOperation;
 
