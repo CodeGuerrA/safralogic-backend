@@ -17,21 +17,21 @@ class AiChatFacadeImplTest {
     private final AiChatFacadeImpl facade = new AiChatFacadeImpl(service);
 
     @Test
-    void sendMessage_delegatesToTheChatService() {
+    void sendMessage_anyMessage_delegatesToTheChatService() {
         when(service.sendMessage("oi", null, null, "u1")).thenReturn(Flux.just("ok"));
 
         assertThat(facade.sendMessage("oi", null, null, "u1").collectList().block()).containsExactly("ok");
     }
 
     @Test
-    void resume_delegatesToTheChatService() {
+    void resume_anyUser_delegatesToTheChatService() {
         when(service.resume("u1")).thenReturn(Flux.just("ok"));
 
         assertThat(facade.resume("u1").collectList().block()).containsExactly("ok");
     }
 
     @Test
-    void discard_delegatesToTheChatService() {
+    void discard_anyUser_delegatesToTheChatService() {
         when(service.discard("u1")).thenReturn(Flux.just("ok"));
 
         assertThat(facade.discard("u1").collectList().block()).containsExactly("ok");

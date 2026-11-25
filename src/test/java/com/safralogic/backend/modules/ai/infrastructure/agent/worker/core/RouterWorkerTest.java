@@ -53,6 +53,11 @@ class RouterWorkerTest {
     }
 
     @Test
+    void answerNamingTwoRoutes_keepsTheFirstOfTheEnumOrder() {
+        assertThat(routeFor("SEASON_RESULT or VISIT")).isEqualTo(RouteDecision.VISIT);
+    }
+
+    @Test
     void unknownOrEmptyAnswer_fallsBackToSimpleAgro() {
         assertThat(routeFor("banana")).isEqualTo(RouteDecision.SIMPLE_AGRO);
         assertThat(routeFor("")).isEqualTo(RouteDecision.SIMPLE_AGRO);

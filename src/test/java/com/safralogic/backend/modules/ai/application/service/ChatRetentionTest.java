@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class ChatRetentionTest {
 
     @Test
-    void idle_isThirtyMinutes() {
+    void idle_default_isThirtyMinutes() {
         assertThat(ChatRetention.IDLE).isEqualTo(Duration.ofMinutes(30));
     }
 }
