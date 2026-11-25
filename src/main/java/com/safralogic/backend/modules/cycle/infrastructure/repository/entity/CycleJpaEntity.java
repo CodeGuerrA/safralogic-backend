@@ -10,7 +10,6 @@ import java.util.UUID;
 import jakarta.persistence.*;
 
 import com.safralogic.backend.modules.cycle.domain.enums.CycleStatus;
-import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 
 import lombok.*;
 
@@ -43,16 +42,11 @@ public class CycleJpaEntity {
     @Column(name = "version", nullable = false, columnDefinition = "bigint not null default 0")
     private Long version;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "field_id", nullable = false)
-    private FieldJpaEntity field;
-
     /**
-     * A chave do talhão lida direto da coluna, sem junção. O Hibernate 7 não confia na chave estrangeira de um
-     * alvo com @SQLRestriction: o caminho field.id faz a junção, e o talhão desativado some da consulta (e a
-     * associação vira null ao carregar). As consultas de cascata usam esta coluna.
+     * Referência por id ao talhão (outro módulo): sem associação JPA e sem chave estrangeira. O talhão é
+     * conferido na criação da safra (CreateCycleService); o dono vem do talhão, pela porta do módulo dele.
      */
-    @Column(name = "field_id", nullable = false, insertable = false, updatable = false)
+    @Column(name = "field_id", nullable = false)
     private Long fieldId;
 
     @Column(name = "name", nullable = false)
@@ -106,10 +100,5 @@ public class CycleJpaEntity {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = nowDateTime();
-    }
-
-    /** A da associação quando ela existe (acabou de ser gravada ou foi carregada); a da coluna quando o talhão está desativado. */
-    public Long getFieldId() {
-        return field != null ? field.getId() : fieldId;
     }
 }

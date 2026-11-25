@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepository;
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
+import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitLibraryNameEnricher;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapper;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
@@ -31,6 +32,7 @@ public class VisitPersistenceAdapter implements VisitSavePort {
     private final VisitRepository repository;
     private final VisitPersistenceMapper mapper;
     private final IfMatchPrecondition ifMatch;
+    private final VisitLibraryNameEnricher libraryNames;
 
     @Override
     @Transactional
@@ -48,7 +50,7 @@ public class VisitPersistenceAdapter implements VisitSavePort {
             // saveAndFlush: o @PreUpdate roda no flush; sem ele o domínio devolvido vem com o updatedAt antigo
             // e o ETag da resposta do PUT seria o da versão anterior.
             VisitJpaEntity saved = repository.saveAndFlush(jpaEntity);
-            return mapper.toDomainEntity(saved);
+            return libraryNames.enrich(mapper.toDomainEntity(saved));
         } catch (DataIntegrityViolationException e) {
             if (ClientRequestConstraints.violates(e, CLIENT_REQUEST_CONSTRAINT)) {
                 log.info("Envio repetido barrado pela constraint: usuarioId={}", visit.getUserId());

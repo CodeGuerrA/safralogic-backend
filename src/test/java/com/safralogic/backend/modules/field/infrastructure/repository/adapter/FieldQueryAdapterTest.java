@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -25,7 +26,7 @@ import com.safralogic.backend.shared.pagination.PageQuery;
 import com.safralogic.backend.shared.pagination.PageResult;
 
 @DataJpaTest
-@Import({ FieldQueryAdapter.class, FieldPersistenceMapperImpl.class, FieldMapperDetailsImpl.class })
+@Import({ CrossModulePortsTestConfig.class, FieldQueryAdapter.class, FieldPersistenceMapperImpl.class, FieldMapperDetailsImpl.class })
 class FieldQueryAdapterTest {
 
         @Autowired
@@ -50,12 +51,12 @@ class FieldQueryAdapterTest {
                 producer = entityManager.persistAndFlush(producer);
 
                 farm1 = FarmJpaEntity.builder()
-                                .name("Farm 1").city("C1").state("ST").producer(producer).userId("user-test")
+                                .name("Farm 1").city("C1").state("ST").producerId(producer.getId()).userId("user-test")
                                 .active(true).build();
                 farm1 = entityManager.persistAndFlush(farm1);
 
                 farm2 = FarmJpaEntity.builder()
-                                .name("Farm 2").city("C2").state("ST").producer(producer).userId("user-test")
+                                .name("Farm 2").city("C2").state("ST").producerId(producer.getId()).userId("user-test")
                                 .active(true).build();
                 farm2 = entityManager.persistAndFlush(farm2);
         }
@@ -69,7 +70,7 @@ class FieldQueryAdapterTest {
         @Test
         void should_findById_andReturnField() {
                 FieldJpaEntity entity = FieldJpaEntity.builder()
-                                .farm(farm1)
+                                .farmId(farm1.getId())
                                 .identification("F1")
                                 .area(BigDecimal.TEN)
                                 .soilType("S")
@@ -86,7 +87,7 @@ class FieldQueryAdapterTest {
         @Test
         void should_notFindById_whenFieldIsInactive() {
                 FieldJpaEntity entity = FieldJpaEntity.builder()
-                                .farm(farm1)
+                                .farmId(farm1.getId())
                                 .identification("F1")
                                 .area(BigDecimal.TEN)
                                 .soilType("S")
@@ -102,11 +103,11 @@ class FieldQueryAdapterTest {
 
         @Test
         void should_findAll_byFarmId_paginated() {
-                FieldJpaEntity entity1 = FieldJpaEntity.builder().farm(farm1).identification("F1").area(BigDecimal.ONE)
+                FieldJpaEntity entity1 = FieldJpaEntity.builder().farmId(farm1.getId()).identification("F1").area(BigDecimal.ONE)
                                 .soilType("S").active(true).build();
-                FieldJpaEntity entity2 = FieldJpaEntity.builder().farm(farm1).identification("F2").area(BigDecimal.ONE)
+                FieldJpaEntity entity2 = FieldJpaEntity.builder().farmId(farm1.getId()).identification("F2").area(BigDecimal.ONE)
                                 .soilType("S").active(true).build();
-                FieldJpaEntity entity3 = FieldJpaEntity.builder().farm(farm2).identification("F3").area(BigDecimal.ONE)
+                FieldJpaEntity entity3 = FieldJpaEntity.builder().farmId(farm2.getId()).identification("F3").area(BigDecimal.ONE)
                                 .soilType("S").active(true).build();
 
                 entityManager.persist(entity1);
@@ -121,11 +122,11 @@ class FieldQueryAdapterTest {
 
         @Test
         void should_findAll_global_paginated() {
-                FieldJpaEntity entity1 = FieldJpaEntity.builder().farm(farm1).identification("F1").area(BigDecimal.ONE)
+                FieldJpaEntity entity1 = FieldJpaEntity.builder().farmId(farm1.getId()).identification("F1").area(BigDecimal.ONE)
                                 .soilType("S").active(true).build();
-                FieldJpaEntity entity2 = FieldJpaEntity.builder().farm(farm1).identification("F2").area(BigDecimal.ONE)
+                FieldJpaEntity entity2 = FieldJpaEntity.builder().farmId(farm1.getId()).identification("F2").area(BigDecimal.ONE)
                                 .soilType("S").active(true).build();
-                FieldJpaEntity entity3 = FieldJpaEntity.builder().farm(farm2).identification("F3").area(BigDecimal.ONE)
+                FieldJpaEntity entity3 = FieldJpaEntity.builder().farmId(farm2.getId()).identification("F3").area(BigDecimal.ONE)
                                 .soilType("S").active(true).build();
 
                 entityManager.persist(entity1);
@@ -141,9 +142,9 @@ class FieldQueryAdapterTest {
         @Test
         void should_findAll_global_unpaged() {
                 // O assistente acha o talhão pelo nome listando todos, sem página.
-                entityManager.persist(FieldJpaEntity.builder().farm(farm1).identification("F1").area(BigDecimal.ONE)
+                entityManager.persist(FieldJpaEntity.builder().farmId(farm1.getId()).identification("F1").area(BigDecimal.ONE)
                                 .soilType("S").active(true).build());
-                entityManager.persistAndFlush(FieldJpaEntity.builder().farm(farm2).identification("F2")
+                entityManager.persistAndFlush(FieldJpaEntity.builder().farmId(farm2.getId()).identification("F2")
                                 .area(BigDecimal.ONE).soilType("S").active(true).build());
 
                 PageResult<Field> result = adapter.findAll(null, "user-test", PageQuery.unpaged(List.of()));
@@ -154,7 +155,7 @@ class FieldQueryAdapterTest {
         @Test
         void should_findFieldByIdentification_caseInsensitive() {
                 FieldJpaEntity entity = FieldJpaEntity.builder()
-                                .farm(farm1)
+                                .farmId(farm1.getId())
                                 .identification("Talhão de Soja")
                                 .area(BigDecimal.TEN)
                                 .soilType("S")

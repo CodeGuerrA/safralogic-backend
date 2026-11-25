@@ -3,18 +3,20 @@ package com.safralogic.backend.modules.operation.infrastructure.repository.mappe
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+import com.safralogic.backend.modules.field.domain.dto.response.FieldContext;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 
+/** Os nomes de talhão, fazenda e produtor vêm do módulo de talhões ({@link FieldContext}), não de uma junção. */
 @Mapper(componentModel = "spring")
 public interface OperationDetailsMapper {
 
-    @Mapping(target = "type", source = "type.description")
-    @Mapping(target = "date", source = "date")
-    @Mapping(target = "fieldName", source = "field.identification")
-    @Mapping(target = "farmName", source = "field.farm.name")
-    @Mapping(target = "city", source = "field.farm.city")
-    @Mapping(target = "state", source = "field.farm.state")
-    @Mapping(target = "producerName", source = "field.farm.producer.name")
-    OperationResponseDetails toDetails(OperationJpaEntity entity);
+    @Mapping(target = "type", source = "operation.type.description")
+    @Mapping(target = "date", source = "operation.date")
+    @Mapping(target = "fieldName", source = "field.fieldName")
+    @Mapping(target = "farmName", source = "field.farmName")
+    @Mapping(target = "city", source = "field.city")
+    @Mapping(target = "state", source = "field.state")
+    @Mapping(target = "producerName", source = "field.producerName")
+    OperationResponseDetails toDetails(OperationJpaEntity operation, FieldContext field);
 }

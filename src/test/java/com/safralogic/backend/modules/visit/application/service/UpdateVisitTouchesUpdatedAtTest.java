@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.application.service;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -41,7 +42,7 @@ import com.safralogic.backend.shared.sync.IfMatchPrecondition;
  * senão o feed de sincronização não enxerga a alteração. Passa pelo caminho real de gravação.
  */
 @DataJpaTest
-@Import({ IfMatchPrecondition.class, VisitQueryAdapter.class, VisitPersistenceAdapter.class, VisitPersistenceMapperImpl.class,
+@Import({ CrossModulePortsTestConfig.class, IfMatchPrecondition.class, VisitQueryAdapter.class, VisitPersistenceAdapter.class, VisitPersistenceMapperImpl.class,
         VisitDiagnosticItemPersistenceMapperImpl.class, AgriculturalLibraryPersistenceMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class UpdateVisitTouchesUpdatedAtTest {

@@ -4,7 +4,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.UUID;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
@@ -12,14 +15,22 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.farm.domain.dto.response.FarmContext;
+import com.safralogic.backend.modules.farm.domain.port.FarmIdsByNameReader;
+import com.safralogic.backend.modules.farm.domain.port.FarmIdsByOwnerReader;
+import com.safralogic.backend.modules.farm.domain.port.FarmOwnershipReader;
 import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
+import com.safralogic.backend.modules.field.domain.dto.response.FieldContext;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldOwnerSummary;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
+import com.safralogic.backend.modules.field.domain.port.FieldContextReader;
 import com.safralogic.backend.modules.field.domain.port.FieldFindPort;
+import com.safralogic.backend.modules.field.domain.port.FieldIdsByFarmsReader;
 import com.safralogic.backend.modules.field.domain.port.FieldIdSearchPort;
 import com.safralogic.backend.modules.field.domain.port.FieldListPort;
+import com.safralogic.backend.modules.field.domain.port.FieldOwnershipReader;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldMapperDetails;
@@ -45,6 +56,11 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
     private final FieldRepository repository;
     private final FieldPersistenceMapper mapper;
     private final FieldMapperDetails fieldMapper;
+    // O dono de um talhão é o da fazenda, que mora em outro módulo: as consultas por dono pedem a ela.
+    private final FarmIdsByOwnerReader farmIdsByOwner;
+    private final FarmOwnershipReader farmOwnership;
+    private final FarmIdsByNameReader farmIdsByName;
+    private final FieldContextReader contexts;
 
     @Override
     @Transactional(readOnly = true)
@@ -95,9 +111,13 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
 
             Page<FieldJpaEntity> entities;
             if (farmId != null) {
-                entities = repository.findAllByFarmIdAndFarmUserId(farmId, userId, pageable);
+                // Fazenda de outra pessoa é indistinguível de uma que não existe: página vazia.
+                entities = farmOwnership.isFarmOwnedBy(farmId, userId)
+                        ? repository.findAllByFarmId(farmId, pageable)
+                        : Page.empty(pageable);
             } else {
-                entities = repository.findAllByFarmUserId(userId, pageable);
+                List<Long> farmIds = farmIdsByOwner.findIdsByOwner(userId);
+                entities = farmIds.isEmpty() ? Page.empty(pageable) : repository.findAllByFarmIdIn(farmIds, pageable);
             }
 
             return SpringPages.toResult(entities.map(mapper::toDomainEntity));
@@ -112,7 +132,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
     public Optional<Field> findFieldByIdentification(String userId, String identification) {
         try {
             log.debug("Buscando talhao por identificacao: userId={}, identification={}", userId, identification);
-            List<FieldJpaEntity> entities = repository.findByUserIdAndIdentification(userId, identification);
+            List<FieldJpaEntity> entities = findOwnedByIdentification(userId, identification);
             return entities.stream()
                     .findFirst()
                     .map(mapper::toDomainEntity);
@@ -130,7 +150,11 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
     public List<FieldResponseDetails> findByFarmName(String farmName, String userId) {
         try {
             log.debug("Buscando talhoes por nome da fazenda: userId={}, farmName={}", userId, farmName);
-            return repository.findByFarmNameAndUserId(farmName, userId).stream()
+            List<Long> farmIds = farmIdsByName.findIdsByName(farmName, userId);
+            if (farmIds.isEmpty()) {
+                return List.of();
+            }
+            return repository.findByFarmIdIn(farmIds).stream()
                     .map(fieldMapper::toDetails)
                     .toList();
         } catch (Exception e) {
@@ -145,10 +169,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
     @Transactional(readOnly = true)
     public List<FieldOwnerSummary> findOwnerSummariesByUser(String userId) {
         try {
-            return repository.findWithFarmByUserId(userId).stream()
-                    .map(f -> new FieldOwnerSummary(f.getId(), f.getIdentification(), f.getFarm().getId(),
-                            f.getFarm().getName(), f.getFarm().getUserId()))
-                    .toList();
+            return contexts.findContextsByOwner(userId).stream().map(FieldQueryAdapter::toOwnerSummary).toList();
         } catch (Exception e) {
             log.error("Erro ao buscar talhoes do usuario: erro={}", e.getMessage(), e);
             throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões do usuário", null, e);
@@ -158,31 +179,33 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
     @Override
     @Transactional(readOnly = true)
     public List<FieldOwnerSummary> findOwnerSummariesByIds(Collection<Long> fieldIds) {
-        if (fieldIds.isEmpty()) {
-            return List.of();
-        }
         try {
-            // IN em lotes de 1000: a rotina diária pode juntar muitos talhões de uma vez.
-            List<Long> ids = List.copyOf(fieldIds);
-            List<FieldOwnerSummary> result = new ArrayList<>();
-            for (int from = 0; from < ids.size(); from += IN_BATCH) {
-                repository.findWithFarmByIds(ids.subList(from, Math.min(from + IN_BATCH, ids.size()))).stream()
-                        .map(f -> new FieldOwnerSummary(f.getId(), f.getIdentification(), f.getFarm().getId(),
-                            f.getFarm().getName(), f.getFarm().getUserId()))
-                        .forEach(result::add);
-            }
-            return result;
+            return contexts.findContextsByIds(fieldIds).stream().map(FieldQueryAdapter::toOwnerSummary).toList();
         } catch (Exception e) {
             log.error("Erro ao buscar talhoes com dono: erro={}", e.getMessage(), e);
             throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões por ids", null, e);
         }
     }
 
+    private static FieldOwnerSummary toOwnerSummary(FieldContext c) {
+        return new FieldOwnerSummary(c.fieldId(), c.fieldName(), c.farmId(), c.farmName(), c.userId());
+    }
+
+    /** Talhões do usuário (pelas fazendas dele) cuja identificação contém o texto. */
+    private List<FieldJpaEntity> findOwnedByIdentification(String userId, String identification) {
+        List<Long> farmIds = farmIdsByOwner.findIdsByOwner(userId);
+        return farmIds.isEmpty() ? List.of() : repository.findByFarmIdInAndIdentification(farmIds, identification);
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<Long> findIdsByOwnerAndIdentification(String userId, String term) {
         try {
-            return repository.findIdsByUserIdAndIdentificationLike(userId, LikeSearchPattern.of(term),
+            List<Long> farmIds = farmIdsByOwner.findIdsByOwner(userId);
+            if (farmIds.isEmpty()) {
+                return List.of();
+            }
+            return repository.findIdsByFarmIdInAndIdentificationLike(farmIds, LikeSearchPattern.of(term),
                     LikeSearchPattern.ACCENTS, LikeSearchPattern.PLAIN);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar talhoes pelo nome: erro={}", e.getMessage(), e);

@@ -321,22 +321,22 @@ abstract class OsivEquivalenceSupport {
     }
 
     private static FarmJpaEntity farm(String name, ProducerJpaEntity producer) {
-        return FarmJpaEntity.builder().name(name).city("Uberlândia").state("MG").producer(producer).userId(OWNER).build();
+        return FarmJpaEntity.builder().name(name).city("Uberlândia").state("MG").producerId(producer.getId()).userId(OWNER).build();
     }
 
     private static FieldJpaEntity field(String identification, FarmJpaEntity farm) {
-        return FieldJpaEntity.builder().farm(farm).identification(identification).area(new BigDecimal("10.0000"))
+        return FieldJpaEntity.builder().farmId(farm.getId()).identification(identification).area(new BigDecimal("10.0000"))
                 .soilType("Argiloso").currentCrop("Soja").createdBy(OWNER).build();
     }
 
     private static CycleJpaEntity cycle(String name, FieldJpaEntity field, CycleStatus status, LocalDate start) {
-        return CycleJpaEntity.builder().field(field).name(name).culture("Soja").startDate(start).status(status)
+        return CycleJpaEntity.builder().fieldId(field.getId()).name(name).culture("Soja").startDate(start).status(status)
                 .createdBy(OWNER).build();
     }
 
     private static OperationJpaEntity operation(FieldJpaEntity field, Long cycleId, OperationType type,
             OperationStatus status, LocalDate date) {
-        return OperationJpaEntity.builder().field(field).cycleId(cycleId).type(type).status(status).date(date)
+        return OperationJpaEntity.builder().fieldId(field.getId()).cycleId(cycleId).type(type).status(status).date(date)
                 .time(LocalTime.of(8, 30)).area(new BigDecimal("10.00")).createdBy(OWNER).build();
     }
 
@@ -355,7 +355,7 @@ abstract class OsivEquivalenceSupport {
 
     private static void addItem(VisitJpaEntity visit, AgriculturalLibraryJpaEntity library, SeverityLevel severity) {
         visit.getDiagnosticItems().add(
-                VisitDiagnosticItemJpaEntity.builder().visit(visit).agriLibrary(library).severity(severity).build());
+                VisitDiagnosticItemJpaEntity.builder().visit(visit).agriLibraryId(library.getId()).severity(severity).build());
     }
 
     /** Tira o que varia a cada execução (auditoria e cursor); o resto fica como veio. */

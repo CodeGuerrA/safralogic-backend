@@ -11,6 +11,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.field.domain.port.FieldOwnershipReader;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.entity.Operation;
 import com.safralogic.backend.modules.operation.domain.enums.OperationErrorCode;
@@ -48,6 +49,7 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
     private final OperationPersistenceMapper mapper;
     private final IfMatchPrecondition ifMatch;
     private final EntityManager entityManager;
+    private final FieldOwnershipReader fieldOwnership;
 
     @Override
     @Transactional
@@ -90,7 +92,9 @@ public class OperationPersistenceAdapter implements OperationSavePort, Operation
     @Override
     @Transactional
     public Optional<Operation> restore(Long id, String userId) {
-        if (repository.countRestorable(id, userId) == 0) {
+        // Só a operação excluída cujo talhão está ativo e é do usuário (conferido no módulo de talhões).
+        Long fieldId = repository.findInactiveFieldId(id);
+        if (fieldId == null || !fieldOwnership.isFieldOwnedBy(fieldId, userId)) {
             return Optional.empty();
         }
         repository.reactivate(id, BrazilDateTime.nowDateTime());

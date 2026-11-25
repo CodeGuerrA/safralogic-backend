@@ -3,8 +3,6 @@ package com.safralogic.backend.modules.producer.infrastructure.repository.entity
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.*;
@@ -12,7 +10,6 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLRestriction;
 
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
 import com.safralogic.backend.shared.sync.ChangeTracked;
 
@@ -81,10 +78,6 @@ public class ProducerJpaEntity implements ChangeTracked {
     // Coluna anulável: com ddl-auto=update entra sem reescrever a tabela; linhas antigas ficam nulas.
     @Column(name = "client_request_id")
     private UUID clientRequestId;
-
-    @Builder.Default
-    @OneToMany(mappedBy = "producer", fetch = FetchType.LAZY)
-    private List<FarmJpaEntity> farms = new ArrayList<>();
 
     // Flag de soft delete. true=ativo, false=desativado (invisível nas queries).
     // @Builder.Default garante que novos registros já nasçam com active=true.

@@ -71,7 +71,7 @@ public final class FarmFixture {
                 .name("Fazenda Boa Vista")
                 .city("Uberlândia")
                 .state("MG")
-                .producer(ProducerJpaEntity.builder().id(1L).build())
+                .producerId(1L)
                 .active(true)
                 .createdAt(LocalDateTime.now())
                 .build();

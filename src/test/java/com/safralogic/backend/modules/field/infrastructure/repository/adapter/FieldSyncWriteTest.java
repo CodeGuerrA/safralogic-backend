@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -47,7 +48,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 
 /** Escrita do app offline para talhão: idempotência, If-Match e restaurar (com posse checada na consulta). */
 @DataJpaTest
-@Import({ FieldPersistenceAdapter.class, FieldQueryAdapter.class, FieldPersistenceMapperImpl.class,
+@Import({ CrossModulePortsTestConfig.class, FieldPersistenceAdapter.class, FieldQueryAdapter.class, FieldPersistenceMapperImpl.class,
         FieldMapperDetailsImpl.class, IfMatchPrecondition.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class FieldSyncWriteTest {

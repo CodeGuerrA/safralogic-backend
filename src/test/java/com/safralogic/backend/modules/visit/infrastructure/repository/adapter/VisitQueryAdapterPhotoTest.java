@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -32,7 +33,7 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.Vis
  * lista, não como pedaço de outra chave.
  */
 @DataJpaTest
-@Import({ VisitQueryAdapter.class, VisitPersistenceMapperImpl.class, VisitDiagnosticItemPersistenceMapperImpl.class,
+@Import({ CrossModulePortsTestConfig.class, VisitQueryAdapter.class, VisitPersistenceMapperImpl.class, VisitDiagnosticItemPersistenceMapperImpl.class,
         AgriculturalLibraryPersistenceMapperImpl.class })
 class VisitQueryAdapterPhotoTest {
 
@@ -58,8 +59,8 @@ class VisitQueryAdapterPhotoTest {
         producer.setDocument("doc-" + userId); // documento é único
         producer = em.persistAndFlush(producer);
         FarmJpaEntity farm = em.persistAndFlush(FarmJpaEntity.builder().name("Fazenda " + userId).city("C")
-                .state("ST").producer(producer).userId(userId).active(true).build());
-        return em.persistAndFlush(FieldJpaEntity.builder().farm(farm).identification("A1")
+                .state("ST").producerId(producer.getId()).userId(userId).active(true).build());
+        return em.persistAndFlush(FieldJpaEntity.builder().farmId(farm.getId()).identification("A1")
                 .area(BigDecimal.TEN).soilType("S").active(true).build());
     }
 

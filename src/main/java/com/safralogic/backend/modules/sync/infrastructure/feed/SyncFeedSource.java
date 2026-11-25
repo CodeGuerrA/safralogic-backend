@@ -24,6 +24,11 @@ import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
  * {@code ReportRepository.findByIdAndGeneratedBy}). Os papéis AGRONOMO e DEV não furam o filtro: nenhum
  * controller atual os trata como "ver tudo".
  *
+ * <p>Esta regra tem outra escrita, em Java: {@code FieldOwnershipAdapter} (módulo de talhões), que responde pelas
+ * portas do módulo de fazendas. O feed não usa a porta porque pagina por data de alteração dentro da junção; o
+ * {@code FieldOwnershipRuleMatchesFeedTest} roda as duas no PostgreSQL sobre os mesmos dados e falha se divergirem.
+ * Mudou a regra de posse num lado, mude no outro.
+ *
  * <p>Público porque o SQL da lápide (pacote tombstone) parte da mesma regra de posse: {@link #tombstoneInsertSql()}.
  *
  * @param from        tabela alvo ({@code t}) e as junções até quem guarda o dono

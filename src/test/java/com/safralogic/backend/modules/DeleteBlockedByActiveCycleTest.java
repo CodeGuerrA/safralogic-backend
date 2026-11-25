@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -65,7 +66,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
  * de fazenda para talhão, e prova que, recusada a exclusão, nada fica desativado e nenhum evento sai.
  */
 @DataJpaTest
-@Import({ DeleteFieldService.class, DeleteFarmService.class, DeleteProducerService.class,
+@Import({ CrossModulePortsTestConfig.class, DeleteFieldService.class, DeleteFarmService.class, DeleteProducerService.class,
         DeactivateFieldsByFarmIdService.class, DeactivateFarmsByProducerIdService.class,
         FarmDeletedEventListener.class, ProducerDeletedEventListener.class,
         FieldQueryAdapter.class, FieldPersistenceAdapter.class, FarmQueryAdapter.class, FarmPersistenceAdapter.class,

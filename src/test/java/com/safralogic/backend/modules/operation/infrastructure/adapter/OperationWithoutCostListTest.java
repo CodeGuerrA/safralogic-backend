@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -37,7 +38,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
  * decrescentes), em páginas que não pulam nem repetem operação, e o {@code sort} do pedido não muda a ordem.
  */
 @DataJpaTest
-@Import({ IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class,
+@Import({ CrossModulePortsTestConfig.class, IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class,
         OperationPersistenceMapperImpl.class, OperationDetailsMapperImpl.class, OperationAIMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class OperationWithoutCostListTest {

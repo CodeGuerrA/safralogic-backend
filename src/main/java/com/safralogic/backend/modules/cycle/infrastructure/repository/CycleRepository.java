@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.cycle.infrastructure.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,11 +24,10 @@ public interface CycleRepository extends JpaRepository<CycleJpaEntity, Long> {
     @Query("SELECT COUNT(c) > 0 FROM CycleJpaEntity c WHERE c.fieldId = :fieldId AND c.status = :status")
     boolean existsByFieldIdAndStatus(@Param("fieldId") Long fieldId, @Param("status") CycleStatus status);
 
-    @Query("SELECT COUNT(c) > 0 FROM CycleJpaEntity c WHERE c.field.farmId = :farmId AND c.status = :status")
-    boolean existsByFarmIdAndStatus(@Param("farmId") Long farmId, @Param("status") CycleStatus status);
-
-    @Query("SELECT COUNT(c) > 0 FROM CycleJpaEntity c WHERE c.field.farm.producerId = :producerId AND c.status = :status")
-    boolean existsByProducerIdAndStatus(@Param("producerId") Long producerId, @Param("status") CycleStatus status);
+    /** Os talhões vêm do módulo de talhões (os de uma fazenda ou de um produtor): sem junção entre os módulos. */
+    @Query("SELECT COUNT(c) > 0 FROM CycleJpaEntity c WHERE c.fieldId IN :fieldIds AND c.status = :status")
+    boolean existsByFieldIdInAndStatus(@Param("fieldIds") Collection<Long> fieldIds,
+            @Param("status") CycleStatus status);
 
     /** Sempre restrita a quem enviou: o UUID sozinho nunca localiza a safra de outra pessoa. */
     Optional<CycleJpaEntity> findByCreatedByAndClientRequestId(String createdBy, UUID clientRequestId);
@@ -37,13 +37,13 @@ public interface CycleRepository extends JpaRepository<CycleJpaEntity, Long> {
 
     /**
      * Ids das safras do usuário cujo nome casa com o padrão (minúsculas, sem acento, curingas escapados com "!").
-     * O dono (o do talhão da safra) é a primeira condição e o texto entra só por parâmetro.
+     * O dono entra pelos ids dos talhões dele (o módulo de talhões os informa) e o texto entra só por parâmetro.
      */
     @Query("""
             SELECT c.id FROM CycleJpaEntity c
-            WHERE c.field.farm.userId = :userId
+            WHERE c.fieldId IN :fieldIds
               AND cast(function('translate', lower(c.name), :accents, :plain) as string) LIKE :pattern ESCAPE '!'
             """)
-    List<Long> findIdsByUserIdAndNameLike(@Param("userId") String userId, @Param("pattern") String pattern,
+    List<Long> findIdsByFieldIdInAndNameLike(@Param("fieldIds") Collection<Long> fieldIds, @Param("pattern") String pattern,
             @Param("accents") String accents, @Param("plain") String plain);
 }

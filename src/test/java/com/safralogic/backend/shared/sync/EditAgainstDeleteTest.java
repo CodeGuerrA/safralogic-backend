@@ -1,5 +1,6 @@
 package com.safralogic.backend.shared.sync;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -63,7 +64,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:edit-vs-delete;DB_CLOSE_DELAY=-1;"
         + "INIT=RUNSCRIPT FROM 'classpath:h2-init.sql'")
-@Import({ IfMatchPrecondition.class,
+@Import({ CrossModulePortsTestConfig.class, IfMatchPrecondition.class,
         ProducerPersistenceAdapter.class, ProducerQueryAdapter.class, ProducerPersistenceMapperImpl.class,
         ProducerMapperDetailsImpl.class,
         FarmPersistenceAdapter.class, FarmQueryAdapter.class, FarmPersistenceMapperImpl.class,
