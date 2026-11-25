@@ -143,4 +143,20 @@ class TaskSnapshotWorkerTest {
         assertThat(sent.getAllValues().getLast()).contains("Pessoa: msg-9-fim").contains("Assistente: msg-20-fim");
         assertThat(sent.getAllValues().getLast()).startsWith("<conversation>\n").endsWith("</conversation>");
     }
+
+    @Test
+    void snapshot_afterResume_sendsTheResumeNoteFromMemory() {
+        // A retomada grava o retrato como nota do assistente; um novo desvio tem de ler o que já fora informado.
+        memory.saveAll("u1", List.of(
+                new AssistantMessage("Resuming.\n<suspended_task>\nAlready provided:\n- Fazenda: Esperança\n</suspended_task>"),
+                new UserMessage("Retomar a tarefa em espera."),
+                new AssistantMessage("Falta a área.")));
+        modelReturns(new TaskSnapshot(false, "", List.of(), List.of()));
+        ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
+
+        run();
+
+        verify(agent.prompt(), atLeastOnce()).user(sent.capture());
+        assertThat(sent.getAllValues().getLast()).contains("Assistente: Resuming.", "- Fazenda: Esperança");
+    }
 }
