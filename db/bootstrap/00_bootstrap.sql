@@ -60,6 +60,9 @@ BEGIN
             'inventory', 'operation', 'producer', 'reports', 'soilanalysis', 'sync', 'account', 'visit', 'zarc']
     LOOP
         EXECUTE format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION safralogic_migrator', module_schema);
+        -- Schema criado antes do bootstrap (Flyway como superusuário) fica com outro dono; sem isto o migrator
+        -- recebe "permission denied for schema" na próxima migração.
+        EXECUTE format('ALTER SCHEMA %I OWNER TO safralogic_migrator', module_schema);
         EXECUTE format('GRANT USAGE ON SCHEMA %I TO safralogic_app', module_schema);
         EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO safralogic_app',
                 module_schema);

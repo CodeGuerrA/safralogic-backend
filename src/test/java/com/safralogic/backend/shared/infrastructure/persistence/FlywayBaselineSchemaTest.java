@@ -50,6 +50,7 @@ class FlywayBaselineSchemaTest {
     private static final String APP_PASSWORD = "app-test";
     private static final String LEGACY_DB = "legado";
     private static final String LEGACY_WITH_SCRIPTS_DB = "legado_com_scripts";
+    private static final String MIGRATED_BEFORE_BOOTSTRAP_DB = "migrado_antes_do_bootstrap";
     private static final String[] MANUAL_SCRIPTS = { "2026-11-agri-library-unique-name.sql",
             "2026-11-cycle-one-active-per-field.sql", "2026-11-producer-unique-among-active.sql",
             "2026-11-report-status.sql" };
@@ -92,6 +93,12 @@ class FlywayBaselineSchemaTest {
             psql(LEGACY_WITH_SCRIPTS_DB, "-f", "/docs-sql/" + script);
         }
         psql(LEGACY_WITH_SCRIPTS_DB, "-f", "/bootstrap/00_bootstrap.sql");
+
+        // O banco de desenvolvimento do docker-compose: migrado pelo superusuário, e só depois passado ao bootstrap.
+        psql(POSTGRES.getDatabaseName(), "-c", "CREATE DATABASE " + MIGRATED_BEFORE_BOOTSTRAP_DB);
+        Flyway.configure().dataSource(url(MIGRATED_BEFORE_BOOTSTRAP_DB), POSTGRES.getUsername(), POSTGRES.getPassword())
+                .load().migrate();
+        psql(MIGRATED_BEFORE_BOOTSTRAP_DB, "-f", "/bootstrap/00_bootstrap.sql");
     }
 
     private static void psql(String database, String... command) throws Exception {
@@ -227,6 +234,18 @@ class FlywayBaselineSchemaTest {
             assertThat(single(statement, MISSING_INDEXES)).isEqualTo("0");
         }
         assertThat(history(LEGACY_WITH_SCRIPTS_DB)).isEqualTo("BASELINE:1,SQL:2,SQL:5");
+    }
+
+    @Test
+    @DisplayName("Banco migrado antes do bootstrap: os schemas passam ao migrator, que segue alterando as tabelas")
+    void databaseMigratedBeforeBootstrap_schemasBelongToMigrator_andMigratorCanAlterTables() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(url(MIGRATED_BEFORE_BOOTSTRAP_DB), "safralogic_migrator",
+                MIGRATOR_PASSWORD); Statement statement = connection.createStatement()) {
+            assertThat(single(statement, "SELECT count(*) FROM pg_namespace WHERE nspname IN ('farm', 'field', "
+                    + "'account', 'zarc') AND pg_get_userbyid(nspowner) <> 'safralogic_migrator'")).isEqualTo("0");
+            statement.execute("ALTER TABLE farm.farms ADD COLUMN probe integer");
+            statement.execute("ALTER TABLE farm.farms DROP COLUMN probe");
+        }
     }
 
     private static final String HISTORY =
