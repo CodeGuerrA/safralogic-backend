@@ -1,0 +1,49 @@
+package com.safralogic.backend.modules.ai.infrastructure.agent.event;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.safralogic.backend.modules.ai.application.event.ChatEvents;
+import com.safralogic.backend.modules.ai.application.task.CollectedItem;
+import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
+
+class SuspendedTaskEventsTest {
+
+    private final ObjectMapper mapper = new ObjectMapper();
+    private final SuspendedTaskEvents events = new SuspendedTaskEvents(mapper);
+
+    private static SuspendedTask task(String title) {
+        return new SuspendedTask(FlowState.FIELD_ACTIVE, RouteDecision.FIELD, title,
+                List.of(new CollectedItem("Fazenda", "Esperança")), List.of("Área"));
+    }
+
+    @Test
+    void startsWithEventPrefix() {
+        assertThat(ChatEvents.isEvent(events.toEvent(task("Cadastro")))).isTrue();
+    }
+
+    @Test
+    void hasNoFlowOrRoute() throws Exception {
+        JsonNode json = mapper.readTree(events.toEvent(task("Cadastro")));
+
+        assertThat(json.fieldNames()).toIterable().containsExactlyInAnyOrder("event", "title", "collected", "missing");
+        assertThat(json.get("event").asText()).isEqualTo("suspended_task");
+        assertThat(json.get("collected").get(0).get("label").asText()).isEqualTo("Fazenda");
+        assertThat(json.get("collected").get(0).get("value").asText()).isEqualTo("Esperança");
+        assertThat(json.get("missing").get(0).asText()).isEqualTo("Área");
+    }
+
+    @Test
+    void escapesQuotes() throws Exception {
+        JsonNode json = mapper.readTree(events.toEvent(task("Fazenda \"Boa Vista\"")));
+
+        assertThat(json.get("title").asText()).isEqualTo("Fazenda \"Boa Vista\"");
+    }
+}
