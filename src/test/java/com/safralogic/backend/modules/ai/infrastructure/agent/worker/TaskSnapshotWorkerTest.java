@@ -18,24 +18,36 @@ import org.mockito.Mockito;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.session.CreateSessionRequest;
+import org.springframework.ai.session.DefaultSessionService;
+import org.springframework.ai.session.InMemorySessionRepository;
+import org.springframework.ai.session.SessionService;
 import org.springframework.ai.chat.messages.UserMessage;
 
 import com.safralogic.backend.modules.ai.application.task.CollectedItem;
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
-import com.safralogic.backend.modules.ai.infrastructure.agent.memory.CaffeineChatMemoryRepository;
+import com.safralogic.backend.modules.ai.infrastructure.agent.memory.SessionConversationMemoryAdapter;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.core.TaskSnapshotWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.core.TaskSnapshotWorker.TaskSnapshot;
 
 class TaskSnapshotWorkerTest {
 
     private final ChatClient agent = mock(ChatClient.class, Mockito.RETURNS_DEEP_STUBS);
-    private final CaffeineChatMemoryRepository memory = new CaffeineChatMemoryRepository();
+    private final SessionService sessions = DefaultSessionService.builder()
+            .sessionRepository(InMemorySessionRepository.builder().build()).build();
+    private final SessionConversationMemoryAdapter memory = new SessionConversationMemoryAdapter(sessions);
     private final TaskSnapshotWorker worker = new TaskSnapshotWorker(agent, memory);
 
+    /** Grava na sessão como o advisor de memória grava: o log recebe a pergunta e a resposta, na ordem. */
+    private void saveAll(List<Message> messages) {
+        sessions.findOrCreate(CreateSessionRequest.builder().id("u1").build());
+        messages.forEach(message -> sessions.appendMessage("u1", message));
+    }
+
     private void remember(String text) {
-        memory.saveAll("u1", List.of(new UserMessage(text), new AssistantMessage("Qual a área?")));
+        saveAll(List.of(new UserMessage(text), new AssistantMessage("Qual a área?")));
     }
 
     private void modelReturns(TaskSnapshot snapshot) {
@@ -132,7 +144,7 @@ class TaskSnapshotWorkerTest {
         for (int i = 1; i <= 20; i++) {
             messages.add(i % 2 == 1 ? new UserMessage("msg-" + i + "-fim") : new AssistantMessage("msg-" + i + "-fim"));
         }
-        memory.saveAll("u1", messages);
+        saveAll(messages);
         modelReturns(new TaskSnapshot(false, "", List.of(), List.of()));
         ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
 
@@ -147,7 +159,7 @@ class TaskSnapshotWorkerTest {
     @Test
     void snapshot_afterResume_sendsTheResumeNoteFromMemory() {
         // A retomada grava o retrato como nota do assistente; um novo desvio tem de ler o que já fora informado.
-        memory.saveAll("u1", List.of(
+        saveAll(List.of(
                 new AssistantMessage("Resuming.\n<suspended_task>\nAlready provided:\n- Fazenda: Esperança\n</suspended_task>"),
                 new UserMessage("Retomar a tarefa em espera."),
                 new AssistantMessage("Falta a área.")));

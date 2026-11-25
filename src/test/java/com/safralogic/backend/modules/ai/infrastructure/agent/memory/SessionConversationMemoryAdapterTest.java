@@ -13,6 +13,8 @@ import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
 
+import com.safralogic.backend.modules.ai.application.port.ConversationLine;
+import com.safralogic.backend.modules.ai.application.port.ConversationLine.Speaker;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
 
@@ -127,5 +129,21 @@ class SessionConversationMemoryAdapterTest {
 
         // 12 trocas guardadas (24 mensagens): voltam as 20 últimas (p3..r12) mais a pergunta nova.
         assertThat(prompt).hasSize(21).startsWith("p3", "r3").endsWith("p12", "r12", "p13");
+    }
+
+    @Test
+    void recentMessages_unknownConversation_isEmpty() {
+        assertThat(adapter.recentMessages("ninguem", 12)).isEmpty();
+    }
+
+    @Test
+    void recentMessages_moreThanTheLimit_returnsTheLastOnesOldestFirstWithWhoSpoke() {
+        ask(new CapturingChatModel("r1"), "u1", "p1");
+        ask(new CapturingChatModel("r2"), "u1", "p2");
+        adapter.addAssistantNote("u1", "nota");
+
+        assertThat(adapter.recentMessages("u1", 3)).containsExactly(
+                new ConversationLine(Speaker.PERSON, "p2"), new ConversationLine(Speaker.ASSISTANT, "r2"),
+                new ConversationLine(Speaker.ASSISTANT, "nota"));
     }
 }

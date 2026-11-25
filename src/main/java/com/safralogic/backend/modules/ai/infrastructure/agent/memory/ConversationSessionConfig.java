@@ -10,22 +10,20 @@ import org.springframework.ai.session.SessionService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.safralogic.backend.modules.ai.application.service.ChatRetention;
+
 /**
  * A memória das conversas do assistente: um log de eventos por usuário, na memória de cada instância (se perde ao
- * reiniciar, como antes). A conversa parada some depois de {@link #IDLE} sem uso, o mesmo prazo do fluxo em
- * andamento ({@code FlowStateService}); a varredura é do {@link ConversationSessionSweeper}. O tamanho tem teto
- * ({@link BoundedSessionRepository}), como o Caffeine de antes, e a vida de uma conversa também.
+ * reiniciar, como antes). A conversa parada some depois de {@link ChatRetention#IDLE} sem uso, o mesmo prazo do
+ * fluxo em andamento ({@code FlowStateService}); a varredura é do {@link ConversationSessionSweeper}. O número de
+ * conversas tem o teto de {@link ChatRetention#MAX_CONVERSATIONS}, o mesmo da tarefa em espera, aplicado pelo
+ * {@link BoundedSessionRepository}; a vida de uma conversa também tem limite.
  */
 @Configuration
 public class ConversationSessionConfig {
 
-    static final Duration IDLE = Duration.ofMinutes(30);
-
     /** Vida máxima de uma conversa, mesmo sem nunca ficar ociosa: sem ela, uso contínuo mantém o log para sempre. */
     static final Duration MAX_LIFE = Duration.ofHours(8);
-
-    /** O teto de conversas que o Caffeine de antes tinha: a memória do servidor não cresce com o número de usuários. */
-    static final int MAX_SESSIONS = 5_000;
 
     /**
      * Teto de eventos por conversa: 10 vezes a janela de 20 mensagens que volta ao prompt. Ao chegar nele, saem os
@@ -36,9 +34,9 @@ public class ConversationSessionConfig {
     @Bean
     public SessionRepository conversationSessionRepository(Clock clock) {
         SessionRepository lifetime = new IdleExpirationSessionRepository(InMemorySessionRepository.builder().build(),
-                IDLE, MAX_LIFE, clock);
-        SessionRepository bounded = new BoundedSessionRepository(lifetime, MAX_SESSIONS, MAX_EVENTS_PER_SESSION,
-                IDLE, clock);
+                ChatRetention.IDLE, MAX_LIFE, clock);
+        SessionRepository bounded = new BoundedSessionRepository(lifetime,
+                Math.toIntExact(ChatRetention.MAX_CONVERSATIONS), MAX_EVENTS_PER_SESSION, ChatRetention.IDLE, clock);
         return new ToolExchangeSkippingSessionRepository(bounded);
     }
 
@@ -46,7 +44,7 @@ public class ConversationSessionConfig {
     public SessionService conversationSessionService(SessionRepository conversationSessionRepository) {
         return DefaultSessionService.builder()
                 .sessionRepository(conversationSessionRepository)
-                .defaultTimeToLive(IDLE)
+                .defaultTimeToLive(ChatRetention.IDLE)
                 .build();
     }
 }

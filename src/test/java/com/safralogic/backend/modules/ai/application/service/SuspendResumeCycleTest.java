@@ -87,7 +87,7 @@ class SuspendResumeCycleTest {
     }
 
     private void useSpecialists(Specialist... specialists) {
-        RefusalHandback handback = new RefusalHandback((conversationId, marker) -> {
+        RefusalHandback handback = new RefusalHandback((conversationId, question) -> {
         });
         SpecialistDispatcher dispatcher = new SpecialistDispatcher(List.of(specialists), flowStateService, handback,
                 (conversationId, text) -> {

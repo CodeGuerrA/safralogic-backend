@@ -23,6 +23,8 @@ import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
 
+import com.safralogic.backend.modules.ai.application.service.ChatRetention;
+
 /** Os tetos de memória: conversas (a menos usada sai), eventos por conversa (recomeça) e criação concorrente. */
 class BoundedSessionRepositoryTest {
 
@@ -34,7 +36,7 @@ class BoundedSessionRepositoryTest {
     private static SessionService serviceWith(int maxSessions, int maxEvents) {
         return DefaultSessionService.builder()
                 .sessionRepository(new BoundedSessionRepository(InMemorySessionRepository.builder().build(),
-                        maxSessions, maxEvents, ConversationSessionConfig.IDLE, Clock.systemUTC()))
+                        maxSessions, maxEvents, ChatRetention.IDLE, Clock.systemUTC()))
                 .build();
     }
 

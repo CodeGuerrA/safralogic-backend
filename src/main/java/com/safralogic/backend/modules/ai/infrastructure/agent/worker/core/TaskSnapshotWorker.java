@@ -4,12 +4,12 @@ import java.time.Duration;
 import java.util.List;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemoryRepository;
-import org.springframework.ai.chat.messages.Message;
-import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.application.port.ConversationLine;
+import com.safralogic.backend.modules.ai.application.port.ConversationLine.Speaker;
+import com.safralogic.backend.modules.ai.application.port.ConversationHistory;
 import com.safralogic.backend.modules.ai.application.port.TaskSnapshotter;
 import com.safralogic.backend.modules.ai.application.task.CollectedItem;
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
@@ -32,10 +32,10 @@ public class TaskSnapshotWorker implements TaskSnapshotter {
     private static final Duration TIMEOUT = Duration.ofSeconds(6);
 
     private final ChatClient taskSnapshotAgent;
-    private final ChatMemoryRepository memory;
+    private final ConversationHistory memory;
 
     public TaskSnapshotWorker(@Qualifier("taskSnapshotAgent") ChatClient taskSnapshotAgent,
-            ChatMemoryRepository memory) {
+            ConversationHistory memory) {
         this.taskSnapshotAgent = taskSnapshotAgent;
         this.memory = memory;
     }
@@ -57,11 +57,10 @@ public class TaskSnapshotWorker implements TaskSnapshotter {
 
     /** Devolve null (vira Mono vazio) quando não há o que guardar. */
     private SuspendedTask takeSnapshot(String userId, FlowState flow, RouteDecision route) {
-        List<Message> messages = memory.findByConversationId(userId);
-        if (messages.isEmpty()) {
+        List<ConversationLine> recent = memory.recentMessages(userId, LAST_MESSAGES);
+        if (recent.isEmpty()) {
             return null;
         }
-        List<Message> recent = messages.subList(Math.max(0, messages.size() - LAST_MESSAGES), messages.size());
         String conversation = "<conversation>\n" + asText(recent) + "</conversation>";
         TaskSnapshot snapshot = taskSnapshotAgent.prompt().user(conversation).call().entity(TaskSnapshot.class);
         if (snapshot == null || !snapshot.pending()) {
@@ -96,14 +95,11 @@ public class TaskSnapshotWorker implements TaskSnapshotter {
         return text == null || text.isBlank();
     }
 
-    private static String asText(List<Message> messages) {
+    private static String asText(List<ConversationLine> lines) {
         StringBuilder text = new StringBuilder();
-        for (Message message : messages) {
-            MessageType type = message.getMessageType();
-            if (type == MessageType.USER || type == MessageType.ASSISTANT) {
-                String speaker = type == MessageType.USER ? "Pessoa" : "Assistente";
-                text.append(speaker).append(": ").append(message.getText()).append('\n');
-            }
+        for (ConversationLine line : lines) {
+            String speaker = line.speaker() == Speaker.PERSON ? "Pessoa" : "Assistente";
+            text.append(speaker).append(": ").append(line.text()).append('\n');
         }
         return text.toString();
     }
