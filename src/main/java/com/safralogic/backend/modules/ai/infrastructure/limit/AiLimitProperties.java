@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.ai.infrastructure.agent.config;
+package com.safralogic.backend.modules.ai.infrastructure.limit;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

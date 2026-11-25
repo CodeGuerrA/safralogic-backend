@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.safralogic.backend.modules.ai.application.port.AiUserQuotaPort;
-import com.safralogic.backend.modules.ai.infrastructure.agent.config.AiLimitProperties;
 
 import io.github.bucket4j.Bucket;
 

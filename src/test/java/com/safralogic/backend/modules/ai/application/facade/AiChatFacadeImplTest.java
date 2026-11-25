@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.ai.application.service.AiService;
-import com.safralogic.backend.modules.ai.infrastructure.agent.config.AiLimitProperties;
+import com.safralogic.backend.modules.ai.infrastructure.limit.AiLimitProperties;
 import com.safralogic.backend.modules.ai.infrastructure.limit.BucketAiUserQuota;
 
 import reactor.core.publisher.Flux;

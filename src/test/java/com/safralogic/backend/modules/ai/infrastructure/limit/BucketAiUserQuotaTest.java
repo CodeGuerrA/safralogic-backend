@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.ai.infrastructure.agent.config.AiLimitProperties;
+import com.safralogic.backend.modules.ai.infrastructure.limit.AiLimitProperties;
 
 /** O limite do chat é por pessoa (o {@code sub} do token): uma não gasta a cota da outra. */
 class BucketAiUserQuotaTest {
