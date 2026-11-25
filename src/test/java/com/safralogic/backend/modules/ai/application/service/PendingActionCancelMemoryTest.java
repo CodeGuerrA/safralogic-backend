@@ -9,13 +9,13 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
-import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.session.CreateSessionRequest;
+import org.springframework.ai.session.DefaultSessionService;
+import org.springframework.ai.session.SessionService;
 
 import com.safralogic.backend.modules.ai.application.exception.PendingActionNotFoundException;
 import com.safralogic.backend.modules.ai.application.port.ConversationNotes;
@@ -23,27 +23,39 @@ import com.safralogic.backend.modules.ai.domain.enums.ActionStatus;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.domain.model.PendingAction;
-import com.safralogic.backend.modules.ai.infrastructure.agent.memory.ChatMemoryConversationNotes;
+import com.safralogic.backend.modules.ai.infrastructure.agent.memory.ConversationSessionConfig;
+import com.safralogic.backend.modules.ai.infrastructure.agent.memory.SessionConversationMemoryAdapter;
 import com.safralogic.backend.modules.ai.infrastructure.store.CaffeinePendingActionStore;
 
 /**
  * Cancelar uma proposta tem de ficar na memória do especialista que a fez: sem isso, no turno seguinte o modelo
- * não sabe que a pessoa recusou e propõe a mesma coisa de novo. A memória é a de verdade (janela de 20 sobre um
- * repositório em memória) e o adaptador de notas é o real, como no {@code ResumeNoteMemoryTest}.
+ * não sabe que a pessoa recusou e propõe a mesma coisa de novo. A memória é a sessão de verdade (a cadeia de
+ * repositórios da configuração) e o adaptador de notas é o real, como no {@code ConversationNotesPromptTest}.
  */
 class PendingActionCancelMemoryTest {
 
     private static final String OWNER = "kc-dono";
 
-    private ChatMemory memory;
+    private SessionService sessions;
     private PendingActionService service;
 
     @BeforeEach
     void setUp() {
-        memory = MessageWindowChatMemory.builder().chatMemoryRepository(new InMemoryChatMemoryRepository())
-                .maxMessages(20).build();
+        sessions = DefaultSessionService.builder()
+                .sessionRepository(new ConversationSessionConfig().conversationSessionRepository(Clock.systemUTC()))
+                .build();
         service = new PendingActionService(new CaffeinePendingActionStore(),
-                Clock.fixed(PendingActionFixtures.NOW, ZoneOffset.UTC), new ChatMemoryConversationNotes(memory));
+                Clock.fixed(PendingActionFixtures.NOW, ZoneOffset.UTC), new SessionConversationMemoryAdapter(sessions));
+    }
+
+    /** O que a conversa guarda hoje; vazio quando ela nem foi criada. */
+    private List<Message> messagesOf(String conversationId) {
+        return sessions.findById(conversationId) == null ? List.of() : sessions.getMessages(conversationId);
+    }
+
+    private void say(String conversationId, Message message) {
+        sessions.findOrCreate(CreateSessionRequest.builder().id(conversationId).build());
+        sessions.appendMessage(conversationId, message);
     }
 
     private PendingAction proposeReschedule(String conversationId) {
@@ -58,7 +70,7 @@ class PendingActionCancelMemoryTest {
 
         service.cancel(action.id(), OWNER);
 
-        List<Message> messages = memory.get(OWNER);
+        List<Message> messages = messagesOf(OWNER);
         assertThat(messages).hasSize(1);
         assertThat(messages.get(0)).isInstanceOf(AssistantMessage.class);
         assertThat(messages.get(0).getMessageType()).isEqualTo(MessageType.ASSISTANT);
@@ -70,7 +82,7 @@ class PendingActionCancelMemoryTest {
 
         service.cancel(action.id(), OWNER);
 
-        assertThat(memory.get(OWNER).get(0).getText())
+        assertThat(messagesOf(OWNER).get(0).getText())
                 .contains("cancelled")
                 .contains("Do NOT propose it again")
                 .contains("new request");
@@ -82,7 +94,7 @@ class PendingActionCancelMemoryTest {
 
         service.cancel(action.id(), OWNER);
 
-        assertThat(memory.get(OWNER).get(0).getText())
+        assertThat(messagesOf(OWNER).get(0).getText())
                 .contains("RESCHEDULE")
                 .contains("Operação: Plantio de soja")
                 .contains("Talhão: Talhão 1")
@@ -97,20 +109,20 @@ class PendingActionCancelMemoryTest {
 
         service.cancel(action.id(), OWNER);
 
-        assertThat(memory.get("OPERATION_" + OWNER)).hasSize(1);
-        assertThat(memory.get(OWNER)).isEmpty();
+        assertThat(messagesOf("OPERATION_" + OWNER)).hasSize(1);
+        assertThat(messagesOf(OWNER)).isEmpty();
     }
 
     @Test
-    void cancel_afterMoreMessagesOfTheSpecialist_theNoteIsStillInTheWindowTheModelReads() {
+    void cancel_afterMoreMessagesOfTheSpecialist_theNoteStaysInTheConversationLog() {
         PendingAction action = proposeReschedule(OWNER);
-        memory.add(OWNER, new UserMessage("remarque o plantio para 12/12"));
+        say(OWNER, new UserMessage("remarque o plantio para 12/12"));
         service.cancel(action.id(), OWNER);
 
-        memory.add(OWNER, new UserMessage("e o talhão 2?"));
-        memory.add(OWNER, new AssistantMessage("Qual operação?"));
+        say(OWNER, new UserMessage("e o talhão 2?"));
+        say(OWNER, new AssistantMessage("Qual operação?"));
 
-        assertThat(memory.get(OWNER)).extracting(Message::getText)
+        assertThat(messagesOf(OWNER)).extracting(Message::getText)
                 .anyMatch(text -> text.contains("cancelled"));
     }
 
@@ -121,8 +133,8 @@ class PendingActionCancelMemoryTest {
         assertThatThrownBy(() -> service.cancel(action.id(), "kc-outro"))
                 .isInstanceOf(PendingActionNotFoundException.class);
 
-        assertThat(memory.get(OWNER)).isEmpty();
-        assertThat(memory.get("kc-outro")).isEmpty();
+        assertThat(messagesOf(OWNER)).isEmpty();
+        assertThat(messagesOf("kc-outro")).isEmpty();
         assertThat(service.confirm(action.id(), OWNER).status()).isEqualTo(ActionStatus.SAVED);
     }
 
@@ -132,7 +144,7 @@ class PendingActionCancelMemoryTest {
 
         service.confirm(action.id(), OWNER);
 
-        assertThat(memory.get(OWNER)).isEmpty();
+        assertThat(messagesOf(OWNER)).isEmpty();
     }
 
     @Test
