@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -123,17 +124,17 @@ class AiServiceResumeTest {
         assertThat(log).containsExactly("answer:FIELD");
     }
 
-    @Test
-    void handOffSuspendsBeforeClearing() {
-        Specialist refusing = new Specialist() {
+    /** Especialista que recusa tudo com o marcador de fora do escopo. */
+    private static Specialist refusing(RouteDecision route, FlowState flow) {
+        return new Specialist() {
             @Override
             public RouteDecision route() {
-                return RouteDecision.VISIT;
+                return route;
             }
 
             @Override
             public FlowState flow() {
-                return FlowState.VISIT_ACTIVE;
+                return flow;
             }
 
             @Override
@@ -141,17 +142,48 @@ class AiServiceResumeTest {
                 return Flux.just("[[FORA_DO_ESCOPO]]");
             }
         };
-        service = new AiService(attachmentReader, flowStateService, classifier, List.of(field, farm, refusing,
-                simpleAgro), new RefusalHandback((conversationId, marker) -> {
+    }
+
+    private void useSpecialists(Specialist... specialists) {
+        service = new AiService(attachmentReader, flowStateService, classifier, List.of(specialists),
+                new RefusalHandback((conversationId, marker) -> {
                 }), suspended);
+    }
+
+    @Test
+    void handOffSuspendsBeforeClearing() {
+        useSpecialists(field, farm, refusing(RouteDecision.VISIT, FlowState.VISIT_ACTIVE), simpleAgro);
         when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT))
                 .thenReturn(Mono.just(RouteDecision.FARM));
 
-        send(RouteDecision.VISIT, FlowState.NONE);
+        send(RouteDecision.VISIT, FlowState.VISIT_ACTIVE);
 
         InOrder order = inOrder(suspended, flowStateService);
         order.verify(suspended).suspendIfPending("u1", FlowState.VISIT_ACTIVE, RouteDecision.VISIT);
         order.verify(flowStateService).clearFlow("u1");
+    }
+
+    @Test
+    void routeChangeThenRefusalSuspendsTheLeftCollectionOnce() {
+        useSpecialists(field, refusing(RouteDecision.FARM, FlowState.FARM_ACTIVE), visit, simpleAgro);
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.FARM))
+                .thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+
+        send(RouteDecision.FARM, FlowState.FIELD_ACTIVE);
+
+        verify(suspended, times(1)).suspendIfPending(any(), any(), any());
+        verify(suspended).suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD);
+    }
+
+    @Test
+    void refusalWithoutACurrentCollectionNeverSuspends() {
+        useSpecialists(field, farm, refusing(RouteDecision.VISIT, FlowState.VISIT_ACTIVE), simpleAgro);
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT))
+                .thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+
+        send(RouteDecision.VISIT, FlowState.NONE);
+
+        verify(suspended, never()).suspendIfPending(any(), any(), any());
     }
 
     @Test

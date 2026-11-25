@@ -133,7 +133,7 @@ public class AiService {
                                 ? resumeTask(userId)
                                 : suspendOnRouteChange(userId, currentFlow, decision)
                                         .thenMany(Flux.defer(() -> answer(decision, message, userId,
-                                                () -> handOff(decision, message, userId))))));
+                                                () -> handOff(decision, message, userId, currentFlow))))));
     }
 
     private FlowState suspendedFlow(String userId) {
@@ -171,9 +171,8 @@ public class AiService {
      * novo, sem poder voltar para quem recusou (se insistir, vai ao assistente geral). Um repasse só; se o
      * segundo também recusar, responde o assistente geral, e ele nunca é chamado duas vezes na mesma mensagem.
      */
-    private Flux<String> handOff(RouteDecision refused, String message, String userId) {
-        Specialist leaving = specialists.getOrDefault(refused, specialists.get(RouteDecision.SIMPLE_AGRO));
-        return suspendedTaskService.suspendIfPending(userId, leaving.flow(), leaving.route())
+    private Flux<String> handOff(RouteDecision refused, String message, String userId, FlowState startFlow) {
+        return suspendIfStillInTheRefusedCollection(userId, startFlow, refused)
                 .then(Mono.defer(() -> {
                     flowStateService.clearFlow(userId);
                     return intentClassifier.classify(message, FlowState.NONE, suspendedFlow(userId), refused);
@@ -185,6 +184,19 @@ public class AiService {
                         : next == refused
                                 ? Flux.just(NOBODY_ANSWERS)
                                 : answer(next, message, userId, () -> lastResort(next, message, userId)));
+    }
+
+    /**
+     * Só a coleta que estava aberta quando a mensagem chegou fica em espera: o especialista que acabou de entrar
+     * e recusou não tem coleta própria, e a troca de rota já guardou a anterior (em {@link #suspendOnRouteChange}).
+     */
+    private Mono<Void> suspendIfStillInTheRefusedCollection(String userId, FlowState startFlow,
+            RouteDecision refused) {
+        Specialist leaving = specialistByFlow.get(startFlow);
+        if (leaving == null || leaving.route() != refused) {
+            return Mono.empty();
+        }
+        return suspendedTaskService.suspendIfPending(userId, startFlow, leaving.route());
     }
 
     private Flux<String> lastResort(RouteDecision refusedAgain, String message, String userId) {
