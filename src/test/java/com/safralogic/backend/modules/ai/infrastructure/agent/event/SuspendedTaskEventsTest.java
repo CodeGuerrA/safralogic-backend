@@ -6,8 +6,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.application.task.CollectedItem;
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
@@ -16,7 +17,7 @@ import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 
 class SuspendedTaskEventsTest {
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMapper.builder().build();
     private final SuspendedTaskEvents events = new SuspendedTaskEvents(mapper);
 
     private static SuspendedTask task(String title) {
@@ -33,7 +34,7 @@ class SuspendedTaskEventsTest {
     void toEvent_anyTask_hasNoFlowOrRoute() throws Exception {
         JsonNode json = mapper.readTree(events.toEvent(task("Cadastro")));
 
-        assertThat(json.fieldNames()).toIterable().containsExactlyInAnyOrder("event", "title", "collected", "missing");
+        assertThat(json.propertyNames()).containsExactlyInAnyOrder("event", "title", "collected", "missing");
         assertThat(json.get("event").asText()).isEqualTo("suspended_task");
         assertThat(json.get("collected").get(0).get("label").asText()).isEqualTo("Fazenda");
         assertThat(json.get("collected").get(0).get("value").asText()).isEqualTo("Esperança");
