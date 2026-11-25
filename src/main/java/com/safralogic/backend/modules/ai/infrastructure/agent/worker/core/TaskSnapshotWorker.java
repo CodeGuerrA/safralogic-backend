@@ -4,8 +4,8 @@ import java.time.Duration;
 import java.util.List;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.memory.ChatMemoryRepository;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -62,7 +62,7 @@ public class TaskSnapshotWorker implements TaskSnapshotter {
             return null;
         }
         List<Message> recent = messages.subList(Math.max(0, messages.size() - LAST_MESSAGES), messages.size());
-        TaskSnapshot snapshot = taskSnapshotAgent.prompt().user(asText(recent)).call().entity(TaskSnapshot.class);
+        TaskSnapshot snapshot = taskSnapshotAgent.prompt().user("<conversa>\n" + asText(recent) + "</conversa>").call().entity(TaskSnapshot.class);
         if (snapshot == null || !snapshot.pending()) {
             return null;
         }

@@ -34,16 +34,17 @@ public class SuspendedTaskService {
 
     /** Guarda o retrato da coleta que a pessoa está deixando; nunca termina em erro. */
     public Mono<Void> suspendIfPending(String userId, FlowState leaving, RouteDecision leavingRoute) {
-        if (!SuspendedTask.isCollectionFlow(leaving) || pendingActions.hasPendingFor(userId)) {
+        return Mono.defer(() -> {
+            if (!SuspendedTask.isCollectionFlow(leaving) || pendingActions.hasPendingFor(userId)) {
+                return Mono.<Void>empty();
+            }
+            return snapshotter.snapshot(userId, leaving, leavingRoute)
+                    .doOnNext(task -> store.put(userId, task))
+                    .then();
+        }).onErrorResume(e -> {
+            log.warn("AI suspended task not stored: {}", e.getClass().getSimpleName());
             return Mono.empty();
-        }
-        return snapshotter.snapshot(userId, leaving, leavingRoute)
-                .doOnNext(task -> store.put(userId, task))
-                .onErrorResume(e -> {
-                    log.warn("AI suspended task not stored: {}", e.getClass().getSimpleName());
-                    return Mono.empty();
-                })
-                .then();
+        });
     }
 
     /** O evento da tarefa guardada (lido na hora da assinatura), ou nada. */

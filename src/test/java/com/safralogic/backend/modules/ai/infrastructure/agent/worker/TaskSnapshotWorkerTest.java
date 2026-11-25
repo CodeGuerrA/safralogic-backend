@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,7 @@ class TaskSnapshotWorkerTest {
     @Test
     void blankEntriesAreDroppedBeforeBuildingTheTask() {
         remember("cadastrar talhão");
-        modelReturns(new TaskSnapshot(true, "cadastro do talhão", java.util.Arrays.asList(
+        modelReturns(new TaskSnapshot(true, "cadastro do talhão", Arrays.asList(
                 new CollectedItem("Fazenda", "Esperança"), new CollectedItem(" ", "x"),
                 new CollectedItem("Cultura", null), new CollectedItem("Solo", "  "), null),
                 List.of("Área", "  ", "")));
@@ -140,5 +141,6 @@ class TaskSnapshotWorkerTest {
         verify(agent.prompt(), atLeastOnce()).user(sent.capture());
         assertThat(sent.getAllValues().getLast()).doesNotContain("msg-8-fim").contains("msg-9-fim", "msg-20-fim");
         assertThat(sent.getAllValues().getLast()).contains("Pessoa: msg-9-fim").contains("Assistente: msg-20-fim");
+        assertThat(sent.getAllValues().getLast()).startsWith("<conversa>\n").endsWith("</conversa>");
     }
 }

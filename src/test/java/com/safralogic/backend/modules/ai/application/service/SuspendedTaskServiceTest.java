@@ -1,7 +1,9 @@
 package com.safralogic.backend.modules.ai.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -88,9 +90,20 @@ class SuspendedTaskServiceTest {
     void failingStoreCompletesEmpty() {
         SuspendedTask task = task(List.of());
         when(snapshotter.snapshot("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD)).thenReturn(Mono.just(task));
-        org.mockito.Mockito.doThrow(new IllegalStateException("boom")).when(store).put("u1", task);
+        doThrow(new IllegalStateException("boom")).when(store).put("u1", task);
 
-        service.suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD).block();
+        assertThatCode(() -> service.suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD).block())
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void throwingPendingCheckCompletesEmpty() {
+        when(pending.hasPendingFor("u1")).thenThrow(new IllegalStateException("boom"));
+
+        assertThatCode(() -> service.suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD).block())
+                .doesNotThrowAnyException();
+        verifyNoInteractions(snapshotter);
+        verify(store, never()).put(any(), any());
     }
 
     @Test
