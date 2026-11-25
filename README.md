@@ -457,11 +457,16 @@ O que as chaves garantiam passou a ser conferido na criação (`CreateFarmServic
 guardas de operação, safra e visita), e o `CrossModuleIntegrityWithoutForeignKeysTest` prova isso contra o
 PostgreSQL: o banco aceita a linha órfã, a aplicação recusa antes de gravar.
 
-- **Leituras que ainda cruzam módulos por SQL (decisão):** os dois `@Formula` de contagem
-  (`FarmJpaEntity.fieldCount`, que conta `fields`, e `ProducerJpaEntity.farmCount`, que conta `farms`) e o SQL
-  do feed de sincronização (`SyncFeedSource`, que junta `farms`, `fields` e `soil_analyses`). Funcionam enquanto
-  houver um usuário de banco só e um `search_path` com todos os schemas (é o que a Fase 3a usa). Viram porta ou
-  evento só na Fase 3b, que espera decisão do Carlos. A regra "o dono do talhão é o dono da fazenda" tem duas
+- **Só o feed de sincronização lê tabela de outro módulo por SQL (decisão):** o `SyncFeedSource` junta `farms`,
+  `fields` e `soil_analyses` de propósito, como modelo de leitura do app. As contagens de talhões por fazenda e
+  de fazendas por produtor, que eram `@Formula` lendo a tabela do outro módulo, vêm agora pela porta do módulo
+  dono, uma consulta por página (`FieldCountsByFarmReader`, `FarmCountsByProducerReader`). O
+  `NativeSqlModuleBoundariesTest` lê todo SQL escrito à mão, `@Formula` e JPQL de `src/main` e reprova o que citar
+  tabela ou entidade de outro módulo; o feed é a única exceção, com o nome escrito no teste. A contagem só é
+  calculada quando vai para a resposta: o `findById` que os outros módulos usam para conferir o dono não conta
+  (o GET de uma fazenda ou produtor usa `findByIdWithFieldCount`/`findByIdWithFarmCount`); os ids vão em lotes
+  de 1.000 (`IdBatches`, abaixo do limite de parâmetros do driver); e a falha da porta vira o erro de leitura do
+  próprio módulo (`FARM_READ_FAILED`, `PRODUCER_READ_FAILED`). A regra "o dono do talhão é o dono da fazenda" tem duas
   escritas, em Java (`FieldOwnershipAdapter`) e em SQL (`SyncFeedSource`), e o `FieldOwnershipRuleMatchesFeedTest`
   roda as duas no PostgreSQL e falha se divergirem. O feed fica em SQL porque pagina por data de alteração
   na junção; trocar pela porta traria o conjunto inteiro do usuário para a memória a cada página.
@@ -527,10 +532,10 @@ Planos e decisões de projeto ficam em [`docs/plans/`](docs/plans/) e
 ## Limitações conhecidas
 
 - Cada módulo tem o seu schema (Fase 3a) e não há FK nem associação JPA entre módulos (Fase 2), mas a
-  aplicação ainda usa um usuário só para todos e ainda há leitura por SQL entre módulos (dois `@Formula` e o
-  feed do sync; veja "Decisões e limitações do isolamento entre módulos"). O usuário e o pool por módulo
-  (Fase 3b) esperam essas leituras virarem porta e as 8 cascatas de exclusão entre módulos, hoje na mesma
-  transação, ganharem entrega garantida por evento.
+  aplicação usa um usuário de banco só para todos, e o feed do sync lê tabelas de outros módulos por SQL (veja
+  "Decisões e limitações do isolamento entre módulos"). O usuário e o pool por módulo (Fase 3b) ficaram de fora
+  por decisão (25/11/2026): o registro de eventos do Spring Modulith liga-se a um DataSource só, e as 8 cascatas
+  de exclusão entre módulos perderiam a transação única, sem ganho que pague isso num sistema com uma aplicação.
 - O rate limit e o teto de três relatórios em geração por pessoa são conferidos em memória, por
   instância: com mais de uma réplica, cada uma conta separado. Atrás de um proxy, o limite por
   IP só separa os clientes se `TRUSTED_PROXIES` apontar o endereço do proxy.
