@@ -28,7 +28,7 @@ import lombok.NoArgsConstructor;
  * a safra vigente da cultura; (safra) serve ao DELETE da safra na recarga e à conferência da versão carregada.
  */
 @Entity
-@Table(name = "zarc_planting_windows", indexes = {
+@Table(schema = "zarc", name = "zarc_planting_windows", indexes = {
         @Index(name = "idx_zarc_windows_municipality", columnList = "uf, municipality_key"),
         @Index(name = "idx_zarc_windows_crop_safra", columnList = "crop_code, safra"),
         @Index(name = "idx_zarc_windows_safra", columnList = "safra")

@@ -35,7 +35,7 @@ import lombok.*;
  * O índice abaixo resolve isso, reduzindo o custo de O(n) para O(log n).
  */
 @Entity
-@Table(name = "farms", indexes = {
+@Table(schema = "farm", name = "farms", indexes = {
         @Index(name = "idx_farms_producer_id_active", columnList = "producer_id, active")
 }, uniqueConstraints = {
         // NULLs não colidem no Postgres: fazenda sem clientRequestId (web) segue livre.

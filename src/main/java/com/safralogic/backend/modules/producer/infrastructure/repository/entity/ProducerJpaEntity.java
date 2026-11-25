@@ -35,7 +35,7 @@ import lombok.*;
  * sem precisar filtrar manualmente em cada repositório ou serviço.
  */
 @Entity
-@Table(name = "producers", indexes = {
+@Table(schema = "producer", name = "producers", indexes = {
         @Index(name = "idx_producers_user_id_active", columnList = "user_id, active")
 }, uniqueConstraints = {
         // NULLs não colidem no Postgres: produtor sem clientRequestId (web) segue livre.

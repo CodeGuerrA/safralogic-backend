@@ -28,7 +28,7 @@ import com.safralogic.backend.shared.sync.DuplicateClientRequestException;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:soil-analysis-client-request;DB_CLOSE_DELAY=-1;"
-        + "INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON")
+        + "INIT=RUNSCRIPT FROM 'classpath:h2-init.sql'")
 @Import({ SoilAnalysisPersistenceAdapter.class, SoilAnalysisPersistenceMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SoilAnalysisClientRequestIdTest {

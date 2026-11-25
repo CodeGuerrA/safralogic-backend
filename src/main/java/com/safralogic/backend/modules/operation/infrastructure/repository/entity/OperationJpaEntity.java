@@ -31,7 +31,7 @@ import lombok.*;
  * O índice abaixo resolve isso, reduzindo o custo de O(n) para O(log n).
  */
 @Entity
-@Table(name = "operations", indexes = {
+@Table(schema = "operation", name = "operations", indexes = {
         @Index(name = "idx_operations_field_id_active", columnList = "field_id, active")
 }, uniqueConstraints = {
         // NULLs não colidem no Postgres: operação sem clientRequestId (web) segue livre.

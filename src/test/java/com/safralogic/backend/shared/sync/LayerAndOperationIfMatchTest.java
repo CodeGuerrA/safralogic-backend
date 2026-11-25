@@ -47,7 +47,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:ifmatch-layer-op;DB_CLOSE_DELAY=-1;"
-        + "INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON")
+        + "INIT=RUNSCRIPT FROM 'classpath:h2-init.sql'")
 @Import({ IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class,
         OperationPersistenceMapperImpl.class, OperationDetailsMapperImpl.class, OperationAIMapperImpl.class,
         SoilAnalysisLayerPersistenceAdapter.class, SoilAnalysisLayerPersistenceMapperImpl.class })

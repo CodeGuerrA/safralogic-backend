@@ -8,7 +8,7 @@ import com.safralogic.backend.modules.visit.domain.enums.SeverityLevel;
 import lombok.*;
 
 @Entity
-@Table(name = "visit_diagnostic_item", indexes = {
+@Table(schema = "visit", name = "visit_diagnostic_item", indexes = {
         @Index(name = "idx_visit_diagnostic_item_visit_id", columnList = "visit_id")
 })
 @Getter

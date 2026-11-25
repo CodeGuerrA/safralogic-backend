@@ -7,7 +7,7 @@ import lombok.*;
 
 /** Insumo previsto ou gasto numa operação; um insumo aparece uma vez por operação. */
 @Entity
-@Table(name = "operation_inputs", indexes = {
+@Table(schema = "inventory", name = "operation_inputs", indexes = {
         @Index(name = "idx_operation_inputs_item", columnList = "item_id")
 }, uniqueConstraints = {
         @UniqueConstraint(name = "uk_operation_inputs_operation_item", columnNames = { "operation_id", "item_id" })

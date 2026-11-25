@@ -22,7 +22,7 @@ import lombok.*;
  * {@code farm_id} é só o número, sem chave estrangeira: o estoque não importa a entidade de outro módulo.
  */
 @Entity
-@Table(name = "inventory_items", indexes = {
+@Table(schema = "inventory", name = "inventory_items", indexes = {
         @Index(name = "idx_inventory_items_user_farm", columnList = "user_id, farm_id, active")
 })
 @Check(name = "ck_inventory_items_balance_not_negative", constraints = "balance >= 0")

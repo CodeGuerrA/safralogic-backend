@@ -126,24 +126,27 @@ class FlywayBaselineSchemaTest {
     private JdbcTemplate jdbc;
 
     @Test
-    @DisplayName("Banco vazio: a V1 e a V2 rodam pelo migrator e as entidades batem com o schema (validate)")
+    @DisplayName("Banco vazio: as migrações rodam pelo migrator, cada tabela vai para o schema do módulo e as entidades validam")
     void emptyDatabase_migrationsCreateTheSchema_andEntitiesValidate() throws SQLException {
         try (Connection connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), "safralogic_migrator",
                 MIGRATOR_PASSWORD); Statement statement = connection.createStatement()) {
             assertThat(single(statement, "SELECT string_agg(version || ':' || installed_by, ',' ORDER BY installed_rank) "
                     + "FROM flyway_schema_history WHERE success"))
-                    .isEqualTo("1:safralogic_migrator,2:safralogic_migrator");
+                    .isEqualTo("1:safralogic_migrator,2:safralogic_migrator,4:safralogic_migrator");
         }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_tables WHERE schemaname = 'public' "
-                + "AND tablename <> 'flyway_schema_history' AND tableowner = 'safralogic_migrator'", Integer.class))
+                + "AND tablename <> 'flyway_schema_history'", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_tables WHERE schemaname NOT IN "
+                + "('public', 'pg_catalog', 'information_schema') AND tableowner = 'safralogic_migrator'", Integer.class))
                 .isEqualTo(23);
+        assertThat(jdbc.queryForObject("SELECT count(DISTINCT schemaname) FROM pg_tables WHERE schemaname NOT IN "
+                + "('public', 'pg_catalog', 'information_schema')", Integer.class)).isEqualTo(15);
     }
 
     @Test
     @DisplayName("Banco vazio: os índices dos scripts manuais existem, e as unicidades antigas do produtor não")
     void emptyDatabase_hasTheIndexesTheHibernateDidNotCreate() {
-        assertThat(jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE schemaname = 'public' "
-                + "AND (indexname LIKE 'uk\\_%' OR indexname LIKE 'idx\\_sync\\_feed\\_reports%')", String.class))
+        assertThat(jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE (indexname LIKE 'uk\\_%' OR indexname LIKE 'idx\\_sync\\_feed\\_reports%')", String.class))
                 .contains(EXPECTED_INDEXES)
                 .doesNotContain("uk_producers_user_document", "uk_producers_user_email", "idx_sync_feed_reports");
     }
@@ -189,17 +192,18 @@ class FlywayBaselineSchemaTest {
     void app_isNotSuperuser_andHasDefenceInDepthSettings() {
         assertThat(jdbc.queryForObject("SELECT rolsuper FROM pg_roles WHERE rolname = current_user", Boolean.class))
                 .isFalse();
-        assertThat(jdbc.queryForObject("SHOW search_path", String.class)).isEqualTo("public");
+        assertThat(jdbc.queryForObject("SHOW search_path", String.class)).isEqualTo("public, agrilibrary, agrocalculator, "
+                + "alert, cycle, farm, field, inventory, operation, producer, reports, soilanalysis, sync, account, visit, zarc");
         assertThat(jdbc.queryForObject("SHOW statement_timeout", String.class)).isEqualTo("30s");
         assertThat(jdbc.queryForObject("SHOW lock_timeout", String.class)).isEqualTo("10s");
     }
 
     @Test
-    @DisplayName("Banco que já tem dados e nenhum histórico: linha de base na V1, só a V2 roda, o dado fica e os CHECK antigos saem")
+    @DisplayName("Banco que já tem dados e nenhum histórico: linha de base na V1, só a V2 e a V4 rodam, o dado fica e os CHECK antigos saem")
     void existingDatabase_isBaselined_andOnlyV2Runs() throws SQLException {
         MigrateResult result = migrate(LEGACY_DB);
 
-        assertThat(result.migrationsExecuted).isEqualTo(1);
+        assertThat(result.migrationsExecuted).isEqualTo(2);
         try (Connection connection = DriverManager.getConnection(url(LEGACY_DB), "safralogic_app", APP_PASSWORD);
                 Statement statement = connection.createStatement()) {
             assertThat(single(statement, "SELECT name FROM agricultural_library WHERE user_id = 'user-legado'"))
@@ -209,7 +213,7 @@ class FlywayBaselineSchemaTest {
                     + "('soil_calculations_method_check', 'soil_analysis_layers_consistency_status_check', "
                     + "'alerts_type_check')")).isEqualTo("0");
         }
-        assertThat(history(LEGACY_DB)).isEqualTo("BASELINE:1,SQL:2");
+        assertThat(history(LEGACY_DB)).isEqualTo("BASELINE:1,SQL:2,SQL:4");
     }
 
     @Test
@@ -217,12 +221,12 @@ class FlywayBaselineSchemaTest {
     void databaseWithManualScripts_v2IsIdempotent() throws SQLException {
         MigrateResult result = migrate(LEGACY_WITH_SCRIPTS_DB);
 
-        assertThat(result.migrationsExecuted).isEqualTo(1);
+        assertThat(result.migrationsExecuted).isEqualTo(2);
         try (Connection connection = DriverManager.getConnection(url(LEGACY_WITH_SCRIPTS_DB), "safralogic_app",
                 APP_PASSWORD); Statement statement = connection.createStatement()) {
             assertThat(single(statement, MISSING_INDEXES)).isEqualTo("0");
         }
-        assertThat(history(LEGACY_WITH_SCRIPTS_DB)).isEqualTo("BASELINE:1,SQL:2");
+        assertThat(history(LEGACY_WITH_SCRIPTS_DB)).isEqualTo("BASELINE:1,SQL:2,SQL:4");
     }
 
     private static final String HISTORY =

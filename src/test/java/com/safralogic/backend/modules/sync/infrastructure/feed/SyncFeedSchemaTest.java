@@ -25,7 +25,7 @@ import com.safralogic.backend.modules.sync.domain.model.SyncPosition;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 // Colunas jsonb do laudo e do cálculo: no H2, um domínio equivalente (senão a tabela nem é criada).
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:syncfeedschema;DB_CLOSE_DELAY=-1;"
-        + "INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON")
+        + "INIT=RUNSCRIPT FROM 'classpath:h2-init.sql'")
 @Import(NativeSyncChangeFeedAdapter.class)
 class SyncFeedSchemaTest {
 

@@ -22,7 +22,7 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
  * instâncias rodem juntas. O índice de listagem serve à consulta "abertos do usuário, não lidos primeiro".
  */
 @Entity
-@Table(name = "alerts", indexes = {
+@Table(schema = "alert", name = "alerts", indexes = {
         @Index(name = "idx_alerts_user_resolved_read", columnList = "user_id, resolved_at, read_at")
 }, uniqueConstraints = {
         @UniqueConstraint(name = "uk_alerts_user_dedupe_key", columnNames = { "user_id", "dedupe_key" })

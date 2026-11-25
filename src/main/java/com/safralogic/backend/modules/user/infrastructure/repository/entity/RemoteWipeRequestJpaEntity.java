@@ -14,7 +14,7 @@ import lombok.Setter;
 
 /** Um pedido de limpeza remota por usuário: o id é o do Keycloak, e pedir de novo só renova a data. */
 @Entity
-@Table(name = "user_remote_wipe_requests")
+@Table(schema = "account", name = "user_remote_wipe_requests")
 @Getter
 @Setter
 @NoArgsConstructor

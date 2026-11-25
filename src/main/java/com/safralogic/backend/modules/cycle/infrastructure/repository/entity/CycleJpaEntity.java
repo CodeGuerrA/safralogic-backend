@@ -17,7 +17,7 @@ import lombok.*;
 @Entity
 // "Uma safra ativa por talhão" é o índice único parcial uk_cycles_one_active_per_field, criado por
 // docs/sql/2026-11-cycle-one-active-per-field.sql: @Index não tem WHERE, então ele não aparece aqui.
-@Table(name = "cycles", indexes = {
+@Table(schema = "cycle", name = "cycles", indexes = {
         @Index(name = "idx_cycles_field_id_status", columnList = "field_id, status")
 }, uniqueConstraints = {
         // NULLs não colidem no Postgres: safra sem clientRequestId (web) segue livre.
