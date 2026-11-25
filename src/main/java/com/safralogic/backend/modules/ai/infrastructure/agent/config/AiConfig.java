@@ -107,7 +107,7 @@ public class AiConfig {
                                                                     - VISIT: user asks about technical visits (visita, visita tecnica) of a field, or wants to schedule, register ("agendar", "marcar", "registrar") or edit one. It must name a visit/vistoria: "marque uma visita no talhão 3" or "agende uma vistoria" is VISIT, while "agende o plantio no talhão 3" is OPERATION.
                                                                     - SEASON_RESULT: user asks for the result of a crop season (safra) of a field: cost, profit, productivity, revenue, break-even, "deu lucro", "quanto gastei"
                                                                     - SIMPLE_AGRO: general agronomic questions (pests, diseases, management, technical terms, product registration, chemicals/agrofit)
-                                                                    - RESUME: ONLY when the input has a "Suspended Task: [STATE]" line AND the message asks to go back to that unfinished task ("volta para o talhão", "continua o cadastro de antes", "retomar"). A NEW request of the same kind ("cadastre outro talhão") is NOT a resume: use the normal category. Without a "Suspended Task" line, NEVER answer RESUME.
+                                                                    - RESUME: ONLY when the input has a "Suspended Task: [STATE]" line AND the message either asks to go back to that unfinished task ("volta para o talhão", "continua o cadastro de antes", "retomar") or is ONLY the data that task still needs, with no new request in it (suspended task FIELD_ACTIVE, a field registration, and the message "12 hectares" or "soja"; suspended task VISIT_ACTIVE and the message "dia 20"). A NEW request of the same kind ("cadastre outro talhão") is NOT a resume: use the normal category. Without a "Suspended Task" line, NEVER answer RESUME.
 
 
                                                                     CAPABILITY AND GREETING OVERRIDE (HIGHEST PRIORITY):
@@ -141,6 +141,9 @@ public class AiConfig {
                                                                     SUSPENDED TASK:
                                                                     The input may contain "Suspended Task: [STATE]": an unfinished data collection the person
                                                                     left earlier and can resume. It never changes the other rules; it only makes RESUME possible.
+                                                                    It makes RESUME possible even when Current Flow is a collection of the same kind as the
+                                                                    suspended task: a message that only supplies data the suspended task is missing, without a
+                                                                    new request, belongs to the suspended task, so answer RESUME and not the category.
 
 
                                                                     EXCLUDED CATEGORY:

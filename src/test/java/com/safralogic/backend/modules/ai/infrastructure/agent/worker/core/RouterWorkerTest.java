@@ -11,6 +11,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
+import com.safralogic.backend.modules.ai.infrastructure.agent.config.AiConfig;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
 
 /**
@@ -122,5 +123,48 @@ class RouterWorkerTest {
         new RouterWorker(ChatClient.create(model)).classify("oi", FlowState.NONE, FlowState.NONE, null).block();
 
         assertThat(model.prompts().get(0).getUserMessage().getText()).doesNotContain("Suspended Task");
+    }
+
+    /** O texto do sistema que o classificador de produção recebe (o prompt do AiConfig, sem modelo pago). */
+    private static String routerSystemPrompt() {
+        CapturingChatModel model = new CapturingChatModel("SIMPLE_AGRO");
+        new AiConfig().routerAgent(ChatClient.builder(model)).prompt().user("oi").call().content();
+        return model.prompts().get(0).getSystemMessage().getText();
+    }
+
+    @Test
+    void dataOnlyMessageWithASuspendedTaskOnTheSameRoute_reachesTheClassifierWithBothFlows() {
+        CapturingChatModel model = new CapturingChatModel("RESUME");
+
+        RouteDecision route = new RouterWorker(ChatClient.create(model))
+                .classify("12 hectares", FlowState.FIELD_ACTIVE, FlowState.FIELD_ACTIVE, null).block();
+
+        assertThat(route).isEqualTo(RouteDecision.RESUME);
+        assertThat(model.prompts().get(0).getUserMessage().getText()).isEqualTo(
+                "Current Flow: FIELD_ACTIVE\nSuspended Task: FIELD_ACTIVE\nUser Message: 12 hectares");
+    }
+
+    @Test
+    void aNewRequestOfTheSameKind_isStillMappedToItsRouteNotToResume() {
+        assertThat(routeFor("FIELD")).isEqualTo(RouteDecision.FIELD);
+        assertThat(routeFor("FIELD_ACTIVE")).isEqualTo(RouteDecision.FIELD);
+    }
+
+    @Test
+    void routerSystemPrompt_resumeCoversBothTheGoBackRequestAndTheBareMissingData() {
+        String prompt = routerSystemPrompt();
+
+        assertThat(prompt).contains("RESUME: ONLY when the input has a \"Suspended Task: [STATE]\" line");
+        assertThat(prompt).contains("asks to go back to that unfinished task");
+        assertThat(prompt).contains("ONLY the data that task still needs");
+        assertThat(prompt).contains("\"12 hectares\"");
+    }
+
+    @Test
+    void routerSystemPrompt_aNewRequestOfTheSameKindIsNotAResume() {
+        String prompt = routerSystemPrompt();
+
+        assertThat(prompt).contains("A NEW request of the same kind (\"cadastre outro talhão\") is NOT a resume");
+        assertThat(prompt).contains("Without a \"Suspended Task\" line, NEVER answer RESUME");
     }
 }
