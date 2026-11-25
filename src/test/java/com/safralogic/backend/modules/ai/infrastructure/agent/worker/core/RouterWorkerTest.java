@@ -38,6 +38,13 @@ class RouterWorkerTest {
     }
 
     @Test
+    void classify_everyRouteOfTheEnum_isRecognizedByItsName() {
+        for (RouteDecision route : RouteDecision.values()) {
+            assertThat(routeFor(route.name(), FlowState.FIELD_ACTIVE)).isEqualTo(route);
+        }
+    }
+
+    @Test
     void answerWithCaseAndWhitespaceNoise_stillMaps() {
         assertThat(routeFor("  farm \n")).isEqualTo(RouteDecision.FARM);
         assertThat(routeFor("Route: operation")).isEqualTo(RouteDecision.OPERATION);
