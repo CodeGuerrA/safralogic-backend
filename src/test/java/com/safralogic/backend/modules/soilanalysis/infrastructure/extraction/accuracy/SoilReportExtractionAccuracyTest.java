@@ -101,7 +101,6 @@ class SoilReportExtractionAccuracyTest {
                         .maxRetries(1)
                         .model(model)
                         .maxTokens(Integer.valueOf(config.getProperty("spring.ai.anthropic.chat.max-tokens")))
-                        .temperature(Double.valueOf(config.getProperty("spring.ai.anthropic.chat.temperature")))
                         .build())
                 .build();
         return ChatClient.builder(chatModel).build();

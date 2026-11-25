@@ -248,6 +248,18 @@ Método: uma cópia do banco local (`pg_dump` para `safralogic_etapa2`) recebeu 
 
 Não verificado: se o Hibernate 6 também emitia o ALTER do ZARC (os logs do Boot 3.5 não têm SQL).
 
+## 10. Fase 1 do Flyway (25/11/2026)
+
+Decisão aprovada pelo Carlos ("Sim, aplicar Fase 1"), em três fases: (1) migração versionada num schema só, com usuários separados; (2) cortar as 8 associações JPA e as 5 FKs entre módulos; (3) um schema e um usuário por módulo (`principios/database-isolation.md`). Fazer tudo de uma vez misturaria refatoração de domínio em 6 módulos com a troca do mecanismo de schema.
+
+1. **V1 = o schema de hoje.** `pg_dump --schema-only` do banco local, sem as linhas de sessão (`\restrict`, `SET`, `set_config('search_path','')`, que quebrariam o Flyway). Banco com dados recebe a linha de base na versão 1 (`baseline-on-migrate`, Flyway 12.4.0); banco vazio é criado pela V1. Recriado num banco vazio, o schema sai igual ao de origem, salvo a forma textual dos 14 CHECK de enum (o Postgres reescreve o cast; mesmos valores).
+2. **V2 = o que os scripts manuais faziam e o banco local não tinha.** O banco de origem estava sem 4 scripts de `docs/sql` (unicidades parciais da biblioteca, da safra ativa e do produtor; índice do feed dos relatórios), e o código já dependia deles (os adaptadores traduzem a recusa pelo nome do índice). A V2 os aplica de forma idempotente e derruba os 3 CHECK antigos de enum que os bancos de antes ainda podem ter. Onde os scripts já rodaram, ela passa sem mudar nada (testado).
+3. **`ddl-auto=validate`.** O Hibernate não altera mais o banco. O dialeto sem CHECK continua, porque os testes em H2 ainda criam o schema pelo Hibernate.
+4. **Usuários separados** (`db/bootstrap`): `safralogic_migrator` é dono da estrutura e roda o Flyway; `safralogic_app` só lê e grava, com `search_path` fixo, `statement_timeout` de 30 s (o maior comando medido, o DELETE de uma safra do ZARC com 542.105 linhas, levou 455 ms), `idle_in_transaction_session_timeout` de 60 s e `lock_timeout` de 10 s. A aplicação não tem acesso ao `flyway_schema_history` (callback `afterMigrate.sql` e REVOKE no bootstrap). As senhas vêm do ambiente, lidas com `\getenv`, e o bootstrap roda com `log_statement = 'none'`. Sem `FLYWAY_USER` e `DB_APP_USER`, tudo continua como antes.
+5. **Testes:** `FlywayBaselineSchemaTest` (8) roda o bootstrap de verdade num Postgres 16 e usa os usuários reais, não o superusuário do container. Cobre o banco vazio, o banco de hoje (linha de base mais V2), o banco com os scripts manuais já aplicados, o validate e a recusa de DDL pela aplicação ("permission denied", "must be owner"). Ensaio numa cópia do banco local: bootstrap duas vezes (idempotente), linha de base mais V2 em 23 ms e validate aprovado.
+
+Não feito nesta fase: rodar o bootstrap no banco de desenvolvimento e em produção (produção é deploy e espera o sim do Carlos, depois de comparar o `pg_dump --schema-only` de lá com a V1, só leitura).
+
 ## Fontes
 
 - [Guia de migração do Spring Boot 4.0](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)
