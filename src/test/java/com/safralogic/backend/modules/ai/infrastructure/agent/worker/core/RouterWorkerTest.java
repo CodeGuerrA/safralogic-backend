@@ -133,15 +133,37 @@ class RouterWorkerTest {
     }
 
     @Test
-    void dataOnlyMessageWithASuspendedTaskOnTheSameRoute_reachesTheClassifierWithBothFlows() {
+    void dataOnlyMessageWithASuspendedTask_reachesTheClassifierWithBothFlows() {
         CapturingChatModel model = new CapturingChatModel("RESUME");
+
+        RouteDecision route = new RouterWorker(ChatClient.create(model))
+                .classify("12 hectares", FlowState.SIMPLE_AGRO_ACTIVE, FlowState.FIELD_ACTIVE, null).block();
+
+        assertThat(route).isEqualTo(RouteDecision.RESUME);
+        assertThat(model.prompts().get(0).getUserMessage().getText()).isEqualTo(
+                "Current Flow: SIMPLE_AGRO_ACTIVE\nSuspended Task: FIELD_ACTIVE\nUser Message: 12 hectares");
+    }
+
+    @Test
+    void dataOnlyMessageInsideAnActiveCollection_isMappedToTheCollectionRoute() {
+        CapturingChatModel model = new CapturingChatModel("FIELD");
 
         RouteDecision route = new RouterWorker(ChatClient.create(model))
                 .classify("12 hectares", FlowState.FIELD_ACTIVE, FlowState.FIELD_ACTIVE, null).block();
 
-        assertThat(route).isEqualTo(RouteDecision.RESUME);
+        assertThat(route).isEqualTo(RouteDecision.FIELD);
         assertThat(model.prompts().get(0).getUserMessage().getText()).isEqualTo(
                 "Current Flow: FIELD_ACTIVE\nSuspended Task: FIELD_ACTIVE\nUser Message: 12 hectares");
+    }
+
+    @Test
+    void routerSystemPrompt_dataOnlyResumesOnlyOutsideAnActiveCollection() {
+        String prompt = routerSystemPrompt();
+
+        assertThat(prompt).contains("ONLY when Current Flow is not an active collection");
+        assertThat(prompt).contains("belongs to that CURRENT collection, even if the suspended task is of the same kind");
+        assertThat(prompt).contains("RESUME then needs an explicit request to go back");
+        assertThat(prompt).doesNotContain("It makes RESUME possible even when Current Flow is a collection");
     }
 
     @Test
