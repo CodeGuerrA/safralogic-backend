@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -30,7 +31,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 
 /** "Agendadas" é a agenda: só pendentes, de hoje em diante, e só do usuário. */
 @DataJpaTest
-@Import({ com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class,
+@Import({ CrossModulePortsTestConfig.class, com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class,
         OperationQueryAdapter.class, OperationPersistenceMapperImpl.class, OperationDetailsMapperImpl.class,
         OperationAIMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)

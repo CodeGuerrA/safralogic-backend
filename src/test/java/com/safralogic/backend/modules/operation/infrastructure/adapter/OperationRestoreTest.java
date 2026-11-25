@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -34,7 +35,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 
 /** Restaurar operação excluída: a posse (dono do talhão) vai na consulta; talhão excluído bloqueia. */
 @DataJpaTest
-@Import({ com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
+@Import({ CrossModulePortsTestConfig.class, com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class OperationRestoreTest {

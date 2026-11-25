@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.operation.infrastructure.repository.mappe
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+import com.safralogic.backend.modules.field.domain.dto.response.FieldContext;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 
@@ -13,10 +14,10 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.entity
 @Mapper(componentModel = "spring")
 public interface OperationAIMapper {
 
-    @Mapping(target = "id", source = "id")
-    @Mapping(target = "type", source = "type.description")
-    @Mapping(target = "date", source = "date")
-    @Mapping(target = "time", source = "time")
-    @Mapping(target = "fieldName", source = "field.identification")
-    OperationAIPendingResponse toPendingResponse(OperationJpaEntity entity);
+    @Mapping(target = "id", source = "operation.id")
+    @Mapping(target = "type", source = "operation.type.description")
+    @Mapping(target = "date", source = "operation.date")
+    @Mapping(target = "time", source = "operation.time")
+    @Mapping(target = "fieldName", source = "field.fieldName")
+    OperationAIPendingResponse toPendingResponse(OperationJpaEntity operation, FieldContext field);
 }

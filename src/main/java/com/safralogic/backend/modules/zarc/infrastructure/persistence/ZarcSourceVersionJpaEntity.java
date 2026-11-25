@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
  * com a troca da safra; a entidade existe para o Hibernate criar a tabela, como no resto do sistema.
  */
 @Entity
-@Table(name = "zarc_source_versions")
+@Table(schema = "zarc", name = "zarc_source_versions")
 @Getter
 @NoArgsConstructor
 public class ZarcSourceVersionJpaEntity {

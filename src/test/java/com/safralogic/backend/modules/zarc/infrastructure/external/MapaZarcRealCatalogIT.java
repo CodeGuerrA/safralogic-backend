@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.zarc.infrastructure.external;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.safralogic.backend.shared.testsupport.ModuleSchemas;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
@@ -42,7 +43,7 @@ class MapaZarcRealCatalogIT {
 
     @BeforeEach
     void setUp() {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(),
+        DriverManagerDataSource dataSource = new DriverManagerDataSource(ModuleSchemas.jdbcUrl(POSTGRES), POSTGRES.getUsername(),
                 POSTGRES.getPassword());
         jdbc = new JdbcTemplate(dataSource);
         ZarcTestSchema.recreate(jdbc);

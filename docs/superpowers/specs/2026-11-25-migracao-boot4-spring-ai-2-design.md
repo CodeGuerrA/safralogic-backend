@@ -260,6 +260,30 @@ Decisão aprovada pelo Carlos ("Sim, aplicar Fase 1"), em três fases: (1) migra
 
 Não feito nesta fase: rodar o bootstrap no banco de desenvolvimento e em produção (produção é deploy e espera o sim do Carlos, depois de comparar o `pg_dump --schema-only` de lá com a V1, só leitura).
 
+## 11. Fase 3: schema e usuário por módulo, o que o inventário mostrou (25/11/2026)
+
+Medido no main `e39ccaf6` (grep de `@Entity`/`@Table`, de SQL e JPQL e dos `@EventListener`).
+
+**Módulos com tabela: 15, com 23 tabelas, cada tabela com um dono só.**
+agrilibrary (agricultural_library), agrocalculator (soil_calculations), alert (alerts), cycle (cycles), farm (farms), field (fields), inventory (inventory_items, operation_inputs, stock_movements), operation (operations), producer (producers), reports (reports), soilanalysis (soil_analyses, soil_analysis_layers), sync (sync_tombstones), user (users, user_remote_wipe_requests), visit (visits, visit_diagnostic_item), zarc (zarc_cycle_plans, zarc_field_profiles, zarc_planting_windows, zarc_source_versions).
+
+**Leituras que cruzam módulos (9):** `@Formula` de contagem em `FarmJpaEntity:85` (fields) e `ProducerJpaEntity:96` (farms); SQL e JPQL de dono pela fazenda em `FieldRepository` (60, 32, 36, 82, 93, 108), `OperationRepository` (farms, fields), `VisitRepository` (FieldJpaEntity); o feed `SyncFeedSource` (farms, fields, soil_analyses). Com um usuário por módulo, todas dariam "permission denied".
+
+**Escritas que cruzam módulos na mesma transação (8 cascatas, `@EventListener` síncrono):** usuário → biblioteca e produtor; produtor → fazendas; fazenda → talhões; talhão → safras e operações; operação concluída/reaberta → estoque; laudo extraído → cálculo.
+
+**Por que a Fase 3 se divide:**
+- **3a, schema por módulo:** `ALTER TABLE ... SET SCHEMA` (metadado, sem reescrita) numa migração, `@Table(schema=...)`, `search_path` da aplicação com os 15 schemas. Um DataSource e uma transação, como hoje: as 8 cascatas continuam atômicas e as 9 leituras continuam funcionando. Ganho: fronteira física e caminho para a 3b.
+- **3b, usuário, pool, EntityManager e transação por módulo** (receita `database-isolation.md`, itens 3, 4 e 8): as 8 cascatas deixam de ser atômicas. O `emater-api` aceita isso com `@TransactionalEventListener(AFTER_COMMIT)`, sem garantia de entrega. A garantia oficial do Spring (registro de publicação do Spring Modulith, tabela `event_publication`) só vale se a linha do evento for gravada na transação de quem publica; com DataSource por módulo o registro se liga a um DataSource só, sem propriedade para escolher outro (Context7 `/spring-projects/spring-modulith`, `JdbcEventPublicationAutoConfiguration`). Também pede 15 pools (3 conexões nos de pouco tráfego, item 8 do vault) e resolver as 9 leituras por porta.
+
+Fontes: `~/ClaudeBrain/principios/database-isolation.md` (itens 3, 4, 5 e 8); `emater-api` (`FlywayMigrationConfig`, `FlywayMigrator`, listeners `AFTER_COMMIT`); Context7 `/spring-projects/spring-modulith` (events.adoc, appendix, schema v2 PostgreSQL, auto-configuração JDBC).
+
+**Feito na 3a (branch `chore/fase3a-schemas`):** bootstrap cria os 15 schemas com o `safralogic_migrator` como dono e dá ao `safralogic_app` só CRUD em cada um; `search_path` das duas roles com os 16 schemas; migração V4 move as 23 tabelas com `ALTER TABLE ... SET SCHEMA` (idempotente, `lock_timeout` 5 s); as 23 entidades com `@Table(schema=...)`. Ensaio num PostgreSQL 16 descartável com as roles reais: bootstrap e V4 rodados duas vezes, 23 tabelas em 15 schemas, a aplicação grava e faz JOIN entre schemas pelo `search_path` e recebe "permission denied for schema farm" ao tentar DDL. A 3b fica para decisão do Carlos.
+
+**Revisão do Opus da 3a (25/11/2026), dois achados altos reproduzidos e corrigidos:**
+- O SQL nativo e os `@Formula` achavam a tabela só pelo `search_path` da role; banco sem bootstrap (o docker-compose de desenvolvimento conecta como `postgres`) dava 500 com `relation "fields" does not exist`. Correção: `spring.datasource.hikari.connection-init-sql` com o `SET search_path` em toda conexão do pool (Context7 `/spring-projects/spring-boot`, `DataSourceConfiguration`, que liga `spring.datasource.hikari.*` aos setters do HikariCP). Descartados: qualificar todo SQL nativo (consulta nova esqueceria) e `currentSchema` na URL (a URL vem de cada ambiente).
+- Banco migrado pelo superusuário antes do bootstrap ficava com os schemas do superusuário; o migrator recebia "permission denied for schema" na migração seguinte. Correção: `ALTER SCHEMA ... OWNER TO safralogic_migrator` no laço do bootstrap.
+- A migração dos schemas virou V5, depois da V3 e da V4 da Fase 2; a branch `chore/fase3a-schemas` (com V4) foi substituída por `chore/fase3a-sobre-fase2` e não entra no main. Migração depois da V5 escreve o schema, porque o Flyway não usa o caminho do pool.
+
 ## Fontes
 
 - [Guia de migração do Spring Boot 4.0](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)

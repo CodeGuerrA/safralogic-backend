@@ -20,7 +20,7 @@ import com.safralogic.backend.shared.sync.ChangeTracked;
 import lombok.*;
 
 @Entity
-@Table(name = "visits", indexes = {
+@Table(schema = "visit", name = "visits", indexes = {
         @Index(name = "idx_visits_field_id_active", columnList = "field_id, active"),
         @Index(name = "idx_visits_cycle_id", columnList = "cycle_id")
 }, uniqueConstraints = {

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,11 +22,11 @@ import jakarta.persistence.LockModeType;
 public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long>, JpaSpecificationExecutor<VisitJpaEntity> {
 
     /**
-     * Carrega, em uma consulta só, os itens diagnósticos (e a biblioteca de cada um) das visitas de uma
-     * página. Roda dentro da mesma sessão: o Hibernate completa as coleções das visitas já carregadas,
-     * trocando uma consulta por visita por uma consulta por página.
+     * Carrega, em uma consulta só, os itens diagnósticos das visitas de uma página. Roda dentro da mesma
+     * sessão: o Hibernate completa as coleções das visitas já carregadas, trocando uma consulta por visita
+     * por uma consulta por página. O nome da biblioteca vem do módulo dono, em lote.
      */
-    @Query("SELECT DISTINCT v FROM VisitJpaEntity v LEFT JOIN FETCH v.diagnosticItems di LEFT JOIN FETCH di.agriLibrary WHERE v.id IN :ids")
+    @Query("SELECT DISTINCT v FROM VisitJpaEntity v LEFT JOIN FETCH v.diagnosticItems di WHERE v.id IN :ids")
     List<VisitJpaEntity> fetchDiagnosticItems(@Param("ids") List<Long> ids);
 
     @Query("SELECT v FROM VisitJpaEntity v WHERE v.cycleId = :cycleId ORDER BY v.date DESC, v.startTime DESC")
@@ -42,12 +43,12 @@ public interface VisitRepository extends JpaRepository<VisitJpaEntity, Long>, Jp
     boolean existsByCycleIdAndStatus(Long cycleId, VisitStatus status);
 
     /**
-     * Visitas ativas dos talhões das fazendas do usuário cuja lista de fotos contém o texto. O LIKE com
+     * Visitas ativas dos talhões informados cuja lista de fotos contém o texto. O LIKE com
      * {@code escape()} do SpEL do Spring Data escapa {@code _} e {@code %}: a chave é procurada como texto
-     * literal (num {@code @Query}, só o {@code %?1%} não escapa). O dono entra na consulta, então a busca
-     * nunca percorre visita de outra conta.
+     * literal (num {@code @Query}, só o {@code %?1%} não escapa). Os talhões são os do dono, resolvidos pelo
+     * módulo de talhões, então a busca nunca percorre visita de outra conta.
      */
     @Query("SELECT v FROM VisitJpaEntity v WHERE v.photos LIKE %?#{escape([0])}% ESCAPE ?#{escapeCharacter()} "
-            + "AND v.fieldId IN (SELECT f.id FROM FieldJpaEntity f WHERE f.farm.userId = ?2)")
-    List<VisitJpaEntity> findAllByPhotosContainingAndOwner(String text, String userId);
+            + "AND v.fieldId IN ?2")
+    List<VisitJpaEntity> findAllByPhotosContainingAndFieldIds(String text, Collection<Long> fieldIds);
 }

@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy.e
 import java.util.Map;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
@@ -112,7 +112,7 @@ public class RespondeAgroWorker {
     String prompt = SYSTEM_PROMPT.replace("{userId}", userId);
 
     return respondeAgroAgent.prompt()
-        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "RESPONDE_AGRO_" + userId))
+        .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, "RESPONDE_AGRO_" + userId))
         .system(prompt)
         .user(message)
         .toolContext(Map.of("requestId", parentRequestId, KnowledgeSearchTally.CONTEXT_KEY, tally))

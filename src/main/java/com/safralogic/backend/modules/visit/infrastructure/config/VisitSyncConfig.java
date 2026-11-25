@@ -9,8 +9,10 @@ import com.safralogic.backend.modules.sync.application.facade.SyncLoader;
 import com.safralogic.backend.modules.sync.domain.enums.SyncEntity;
 import com.safralogic.backend.modules.sync.domain.port.SyncItemLoader;
 import com.safralogic.backend.modules.visit.api.mapper.VisitApiMapper;
+import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepository;
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
+import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitLibraryNameEnricher;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapper;
 
 /**
@@ -22,8 +24,14 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.Vis
 public class VisitSyncConfig {
 
     @Bean
-    SyncItemLoader visitSyncLoader(VisitRepository repository, VisitPersistenceMapper persistenceMapper, VisitApiMapper apiMapper) {
-        return new SyncLoader<>(SyncEntity.VISIT, ids -> repository.fetchDiagnosticItems(List.copyOf(ids)), VisitJpaEntity::getId,
-                row -> apiMapper.toResponse(persistenceMapper.toDomainEntity(row)));
+    SyncItemLoader visitSyncLoader(VisitRepository repository, VisitPersistenceMapper persistenceMapper, VisitApiMapper apiMapper,
+            VisitLibraryNameEnricher libraryNames) {
+        // Uma consulta à biblioteca por página do feed, não uma por visita.
+        return SyncLoader.batched(SyncEntity.VISIT, ids -> repository.fetchDiagnosticItems(List.copyOf(ids)), VisitJpaEntity::getId,
+                rows -> {
+                    List<Visit> visits = rows.stream().map(persistenceMapper::toDomainEntity).toList();
+                    libraryNames.enrichAll(visits);
+                    return visits.stream().<Object>map(apiMapper::toResponse).toList();
+                });
     }
 }

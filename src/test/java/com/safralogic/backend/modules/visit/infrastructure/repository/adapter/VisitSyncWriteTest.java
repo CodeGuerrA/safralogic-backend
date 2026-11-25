@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -55,7 +56,7 @@ import com.safralogic.backend.shared.sync.PreconditionFailedException;
  * reenvio concorrente da criação (a barreira é a constraint) e If-Match atômico em dois PUT simultâneos.
  */
 @DataJpaTest
-@Import({ VisitQueryAdapter.class, VisitPersistenceAdapter.class, VisitPersistenceMapperImpl.class,
+@Import({ CrossModulePortsTestConfig.class, VisitQueryAdapter.class, VisitPersistenceAdapter.class, VisitPersistenceMapperImpl.class,
         VisitDiagnosticItemPersistenceMapperImpl.class, AgriculturalLibraryPersistenceMapperImpl.class,
         IfMatchPrecondition.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED) // cada save() abre a própria transação, como em produção

@@ -91,6 +91,6 @@ public class SpecialistDispatcher {
             }
             return specialist.answer(message, userId);
         });
-        return refusalHandback.guard(reply, specialist.conversationId(userId), onRefusal);
+        return refusalHandback.guard(reply, specialist.conversationId(userId), message, onRefusal);
     }
 }

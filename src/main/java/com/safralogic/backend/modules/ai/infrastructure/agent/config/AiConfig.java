@@ -5,10 +5,8 @@ import java.util.stream.Collectors;
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvisor;
-import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+import org.springframework.ai.session.SessionService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,7 +15,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
-import com.safralogic.backend.modules.ai.infrastructure.agent.memory.CaffeineChatMemoryRepository;
+import com.safralogic.backend.modules.ai.infrastructure.agent.memory.ConversationMemoryAdvisors;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SimpleAgroTools;
 import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.embrapa.AgrofitTools;
@@ -59,20 +57,6 @@ public class AiConfig {
                 return RestClient.builder()
                                 .requestFactory(factory)
                                 .defaultHeader(HttpHeaders.CONNECTION, "close")
-                                .build();
-        }
-
-        /** Bean à parte: a porta da memória mexe direto nele, numa troca só. */
-        @Bean
-        public CaffeineChatMemoryRepository chatMemoryRepository() {
-                return new CaffeineChatMemoryRepository();
-        }
-
-        @Bean
-        public ChatMemory chatMemory() {
-                return MessageWindowChatMemory.builder()
-                                .chatMemoryRepository(chatMemoryRepository())
-                                .maxMessages(20)
                                 .build();
         }
 
@@ -201,41 +185,41 @@ public class AiConfig {
          * alcançava a ferramenta de criar produtor ou de reagendar operação.
          */
         @Bean
-        public ChatClient producerAgent(ChatClient.Builder builder, ProducerTools producerTools) {
-                return toolsAgent(builder, producerTools);
+        public ChatClient producerAgent(ChatClient.Builder builder, ProducerTools producerTools, SessionService sessionService) {
+                return toolsAgent(builder, producerTools, sessionService);
         }
 
         @Bean
-        public ChatClient farmAgent(ChatClient.Builder builder, FarmTools farmTools) {
-                return toolsAgent(builder, farmTools);
+        public ChatClient farmAgent(ChatClient.Builder builder, FarmTools farmTools, SessionService sessionService) {
+                return toolsAgent(builder, farmTools, sessionService);
         }
 
         @Bean
-        public ChatClient fieldAgent(ChatClient.Builder builder, FieldTools fieldTools) {
-                return toolsAgent(builder, fieldTools);
+        public ChatClient fieldAgent(ChatClient.Builder builder, FieldTools fieldTools, SessionService sessionService) {
+                return toolsAgent(builder, fieldTools, sessionService);
         }
 
         @Bean
-        public ChatClient operationAgent(ChatClient.Builder builder, OperationTools operationTools) {
-                return toolsAgent(builder, operationTools);
+        public ChatClient operationAgent(ChatClient.Builder builder, OperationTools operationTools, SessionService sessionService) {
+                return toolsAgent(builder, operationTools, sessionService);
         }
 
         @Bean
-        public ChatClient soilAnalysisAgent(ChatClient.Builder builder, SoilAnalysisTools soilAnalysisTools) {
-                return toolsAgent(builder, soilAnalysisTools);
+        public ChatClient soilAnalysisAgent(ChatClient.Builder builder, SoilAnalysisTools soilAnalysisTools, SessionService sessionService) {
+                return toolsAgent(builder, soilAnalysisTools, sessionService);
         }
 
         @Bean
-        public ChatClient visitAgent(ChatClient.Builder builder, VisitTools visitTools) {
-                return toolsAgent(builder, visitTools);
+        public ChatClient visitAgent(ChatClient.Builder builder, VisitTools visitTools, SessionService sessionService) {
+                return toolsAgent(builder, visitTools, sessionService);
         }
 
         @Bean
-        public ChatClient seasonAgent(ChatClient.Builder builder, SeasonTools seasonTools) {
-                return toolsAgent(builder, seasonTools);
+        public ChatClient seasonAgent(ChatClient.Builder builder, SeasonTools seasonTools, SessionService sessionService) {
+                return toolsAgent(builder, seasonTools, sessionService);
         }
 
-        private ChatClient toolsAgent(ChatClient.Builder builder, Object tools) {
+        private ChatClient toolsAgent(ChatClient.Builder builder, Object tools, SessionService sessionService) {
                 return builder
                                 .defaultSystem(
                                                 """
@@ -260,46 +244,49 @@ public class AiConfig {
                                                 .model("claude-sonnet-4-6")
                                                 .maxTokens(4096))
                                 .defaultTools(tools)
-                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService))
                                 .build();
         }
 
         @Bean
         public ChatClient agrofitAgent(
                         ChatClient.Builder builder,
-                        AgrofitTools agrofitTools) {
+                        AgrofitTools agrofitTools,
+                        SessionService sessionService) {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
                                                 .maxTokens(4096))
                                 .defaultTools(agrofitTools)
-                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService))
                                 .build();
         }
 
         @Bean
         public ChatClient respondeAgroAgent(
                         ChatClient.Builder builder,
-                        RespondeAgroApiTools respondeAgroApiTools) {
+                        RespondeAgroApiTools respondeAgroApiTools,
+                        SessionService sessionService) {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
                                                 .maxTokens(8192))
                                 .defaultTools(respondeAgroApiTools)
-                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService))
                                 .build();
         }
 
         @Bean
         public ChatClient simpleAgroAgent(
                         ChatClient.Builder builder,
-                        SimpleAgroTools simpleAgroTools) {
+                        SimpleAgroTools simpleAgroTools,
+                        SessionService sessionService) {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-sonnet-4-6")
                                                 .maxTokens(4096))
                                 .defaultTools(simpleAgroTools)
-                                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
+                                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService))
                                 .build();
         }
 

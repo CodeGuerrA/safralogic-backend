@@ -29,7 +29,7 @@ import lombok.*;
  * sem precisar filtrar manualmente em cada repositório ou serviço.
  */
 @Entity
-@Table(name = "users")
+@Table(schema = "account", name = "users")
 @SQLRestriction("active = true")
 @Getter
 @Setter

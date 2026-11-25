@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.field.application.service;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -36,7 +37,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
  * participam da transação dele (Spring Framework, "Standard and Custom Events").
  */
 @DataJpaTest
-@Import({ DeleteFieldService.class, FieldQueryAdapter.class, FieldPersistenceAdapter.class, FarmQueryAdapter.class,
+@Import({ CrossModulePortsTestConfig.class, DeleteFieldService.class, FieldQueryAdapter.class, FieldPersistenceAdapter.class, FarmQueryAdapter.class,
         FieldPersistenceMapperImpl.class, FieldMapperDetailsImpl.class, FarmPersistenceMapperImpl.class,
         FarmDetailsMapperImpl.class, IfMatchPrecondition.class, CycleQueryAdapter.class, CyclePersistenceMapperImpl.class, DeleteFieldTransactionTest.FailingCascade.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
