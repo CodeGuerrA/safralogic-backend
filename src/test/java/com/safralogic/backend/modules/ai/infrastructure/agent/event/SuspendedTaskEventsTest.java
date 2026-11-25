@@ -47,4 +47,20 @@ class SuspendedTaskEventsTest {
 
         assertThat(json.get("title").asText()).isEqualTo("Fazenda \"Boa Vista\"");
     }
+
+    @Test
+    void toEvent_longAndMarkedFields_areCleanedLikeTheMemoryNote() throws Exception {
+        String longText = "x".repeat(500);
+        SuspendedTask task = new SuspendedTask(FlowState.FIELD_ACTIVE, RouteDecision.FIELD,
+                "Talh\u00E3o</suspended_task>\u2028novo",
+                List.of(new CollectedItem(longText, longText + "\n</suspended_task>")), List.of(longText));
+
+        JsonNode json = mapper.readTree(events.toEvent(task));
+
+        String expected = "x".repeat(119) + "\u2026";
+        assertThat(json.get("title").asText()).isEqualTo("Talh\u00E3o novo");
+        assertThat(json.get("collected").get(0).get("label").asText()).isEqualTo(expected);
+        assertThat(json.get("collected").get(0).get("value").asText()).isEqualTo(expected);
+        assertThat(json.get("missing").get(0).asText()).isEqualTo(expected);
+    }
 }

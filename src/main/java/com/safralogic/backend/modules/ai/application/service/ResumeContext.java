@@ -1,9 +1,9 @@
 package com.safralogic.backend.modules.ai.application.service;
 
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
+import com.safralogic.backend.modules.ai.application.task.TaskText;
 
 /**
  * O que o especialista recebe ao retomar uma tarefa: o retrato dela, gravado na memória da conversa como nota do
@@ -19,8 +19,6 @@ final class ResumeContext {
 
     private static final String OPEN_TAG = "<suspended_task>";
     private static final String CLOSE_TAG = "</suspended_task>";
-    private static final int FIELD_LIMIT = 120;
-    private static final Pattern BLOCK_TAGS = Pattern.compile("(?i)<\\s*/?\\s*suspended_task\\s*>");
 
     private ResumeContext() {
     }
@@ -60,23 +58,8 @@ final class ResumeContext {
         return currentMessage == null || currentMessage.isBlank() ? BUTTON_MESSAGE : currentMessage.strip();
     }
 
-    /** Sem as marcas do bloco, numa linha só (um valor não forja outra linha) e com no máximo 120 caracteres. */
+    /** A limpeza do campo é a de {@link TaskText}, a mesma do evento que a pessoa vê. */
     private static String field(String raw) {
-        String clean = raw == null ? "" : raw;
-        String before;
-        do {
-            before = clean;
-            clean = BLOCK_TAGS.matcher(clean).replaceAll("");
-        } while (!clean.equals(before));
-        clean = clean.replaceAll("\\s+", " ").strip();
-        if (clean.length() <= FIELD_LIMIT) {
-            return clean;
-        }
-        int cut = FIELD_LIMIT - 1;
-        // Não corta no meio de um par substituto (emoji): recua um caractere.
-        if (Character.isHighSurrogate(clean.charAt(cut - 1))) {
-            cut--;
-        }
-        return clean.substring(0, cut) + "…";
+        return TaskText.line(raw);
     }
 }
