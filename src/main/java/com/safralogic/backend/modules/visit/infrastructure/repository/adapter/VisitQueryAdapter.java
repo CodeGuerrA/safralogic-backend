@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.safralogic.backend.modules.field.domain.port.FieldOwnershipReader;
+import com.safralogic.backend.modules.field.domain.port.OwnedFieldIdsReader;
 import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
@@ -45,7 +45,7 @@ public class VisitQueryAdapter implements VisitFindPort, VisitLockPort, VisitPho
     private final VisitPersistenceMapper mapper;
     private final VisitLibraryNameEnricher libraryNames;
     // O dono da visita é o do talhão dela (talhão -> fazenda): o módulo de talhões informa os talhões dele.
-    private final FieldOwnershipReader fieldOwnership;
+    private final OwnedFieldIdsReader fieldOwnership;
 
     @Override
     @Transactional(readOnly = true)

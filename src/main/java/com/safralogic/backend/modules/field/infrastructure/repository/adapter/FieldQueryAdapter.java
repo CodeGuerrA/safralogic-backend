@@ -16,9 +16,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.farm.domain.dto.response.FarmContext;
-import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.farm.domain.port.FarmContextReader;
-import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
+import com.safralogic.backend.modules.farm.domain.port.FarmIdsByNameReader;
+import com.safralogic.backend.modules.farm.domain.port.FarmIdsByOwnerReader;
+import com.safralogic.backend.modules.farm.domain.port.FarmOwnershipReader;
 import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldContext;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldOwnerSummary;
@@ -57,8 +57,9 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
     private final FieldPersistenceMapper mapper;
     private final FieldMapperDetails fieldMapper;
     // O dono de um talhão é o da fazenda, que mora em outro módulo: as consultas por dono pedem a ela.
-    private final FarmContextReader farmReader;
-    private final FarmFindPort farmFinder;
+    private final FarmIdsByOwnerReader farmIdsByOwner;
+    private final FarmOwnershipReader farmOwnership;
+    private final FarmIdsByNameReader farmIdsByName;
     private final FieldContextReader contexts;
 
     @Override
@@ -111,11 +112,11 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
             Page<FieldJpaEntity> entities;
             if (farmId != null) {
                 // Fazenda de outra pessoa é indistinguível de uma que não existe: página vazia.
-                entities = farmFinder.findById(farmId, userId).isPresent()
+                entities = farmOwnership.isFarmOwnedBy(farmId, userId)
                         ? repository.findAllByFarmId(farmId, pageable)
                         : Page.empty(pageable);
             } else {
-                List<Long> farmIds = farmReader.findIdsByOwner(userId);
+                List<Long> farmIds = farmIdsByOwner.findIdsByOwner(userId);
                 entities = farmIds.isEmpty() ? Page.empty(pageable) : repository.findAllByFarmIdIn(farmIds, pageable);
             }
 
@@ -149,7 +150,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
     public List<FieldResponseDetails> findByFarmName(String farmName, String userId) {
         try {
             log.debug("Buscando talhoes por nome da fazenda: userId={}, farmName={}", userId, farmName);
-            List<Long> farmIds = farmFinder.findByName(farmName, userId).stream().map(Farm::getId).toList();
+            List<Long> farmIds = farmIdsByName.findIdsByName(farmName, userId);
             if (farmIds.isEmpty()) {
                 return List.of();
             }
@@ -192,7 +193,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
 
     /** Talhões do usuário (pelas fazendas dele) cuja identificação contém o texto. */
     private List<FieldJpaEntity> findOwnedByIdentification(String userId, String identification) {
-        List<Long> farmIds = farmReader.findIdsByOwner(userId);
+        List<Long> farmIds = farmIdsByOwner.findIdsByOwner(userId);
         return farmIds.isEmpty() ? List.of() : repository.findByFarmIdInAndIdentification(farmIds, identification);
     }
 
@@ -200,7 +201,7 @@ public class FieldQueryAdapter implements FieldFindPort, FieldListPort, FieldIdS
     @Transactional(readOnly = true)
     public List<Long> findIdsByOwnerAndIdentification(String userId, String term) {
         try {
-            List<Long> farmIds = farmReader.findIdsByOwner(userId);
+            List<Long> farmIds = farmIdsByOwner.findIdsByOwner(userId);
             if (farmIds.isEmpty()) {
                 return List.of();
             }

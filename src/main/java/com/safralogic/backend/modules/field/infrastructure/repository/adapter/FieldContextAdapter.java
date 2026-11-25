@@ -13,13 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.farm.domain.dto.response.FarmContext;
 import com.safralogic.backend.modules.farm.domain.port.FarmContextReader;
-import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
+import com.safralogic.backend.modules.farm.domain.port.FarmIdsByOwnerReader;
 import com.safralogic.backend.modules.field.application.exception.FieldBusinessException;
 import com.safralogic.backend.modules.field.domain.dto.response.FieldContext;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
+import com.safralogic.backend.modules.field.domain.port.FieldContextByNameReader;
 import com.safralogic.backend.modules.field.domain.port.FieldContextReader;
-import com.safralogic.backend.modules.field.domain.port.FieldIdsByFarmsReader;
-import com.safralogic.backend.modules.field.domain.port.FieldOwnershipReader;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 
@@ -27,20 +26,20 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * ADAPTER DE LEITURA para quem está fora do módulo (operação, safra, visita, alertas): o dono de um talhão é o
+ * ADAPTER DE LEITURA para quem está fora do módulo (operação, alertas): o dono de um talhão é o
  * da fazenda, que mora em outro módulo, então o dono, a fazenda e o produtor vêm das portas do módulo de
  * fazendas, em lote, no lugar da junção que a associação JPA fazia.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class FieldContextAdapter implements FieldContextReader, FieldOwnershipReader, FieldIdsByFarmsReader {
+public class FieldContextAdapter implements FieldContextReader, FieldContextByNameReader {
 
     private static final int IN_BATCH = 1000;
 
     private final FieldRepository repository;
     private final FarmContextReader farmReader;
-    private final FarmFindPort farmFinder;
+    private final FarmIdsByOwnerReader farmIdsByOwner;
 
     @Override
     @Transactional(readOnly = true)
@@ -89,49 +88,9 @@ public class FieldContextAdapter implements FieldContextReader, FieldOwnershipRe
         }
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<Long> findOwnedFieldIds(String userId) {
-        try {
-            List<Long> farmIds = farmReader.findIdsByOwner(userId);
-            return farmIds.isEmpty() ? List.of() : repository.findIdsByFarmIdIn(farmIds);
-        } catch (DataAccessException e) {
-            log.error("Erro ao buscar ids dos talhoes do usuario: erro={}", e.getMessage(), e);
-            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões do usuário", null, e);
-        }
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public boolean isFieldOwnedBy(Long fieldId, String userId) {
-        try {
-            return repository.findById(fieldId)
-                    .map(field -> farmFinder.findById(field.getFarmId(), userId).isPresent())
-                    .orElse(false);
-        } catch (DataAccessException e) {
-            log.error("Erro ao conferir o dono do talhao: fieldId={}, erro={}", fieldId, e.getMessage(), e);
-            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao conferir o dono do talhão",
-                    fieldId, e);
-        }
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Long> findFieldIdsByFarmIds(Collection<Long> farmIds) {
-        if (farmIds.isEmpty()) {
-            return List.of();
-        }
-        try {
-            return repository.findIdsByFarmIdIn(farmIds);
-        } catch (DataAccessException e) {
-            log.error("Erro ao buscar ids dos talhoes das fazendas: erro={}", e.getMessage(), e);
-            throw new FieldBusinessException(FieldErrorCode.FIELD_READ_FAILED, "Erro ao buscar talhões das fazendas", null, e);
-        }
-    }
-
     /** Talhões do usuário (pelas fazendas dele) cuja identificação contém o texto. */
     private List<FieldJpaEntity> findOwnedByIdentification(String userId, String identification) {
-        List<Long> farmIds = farmReader.findIdsByOwner(userId);
+        List<Long> farmIds = farmIdsByOwner.findIdsByOwner(userId);
         return farmIds.isEmpty() ? List.of() : repository.findByFarmIdInAndIdentification(farmIds, identification);
     }
 

@@ -22,8 +22,10 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.field.domain.dto.response.FieldContext;
+import com.safralogic.backend.modules.field.domain.port.FieldContextByNameReader;
 import com.safralogic.backend.modules.field.domain.port.FieldContextReader;
 import com.safralogic.backend.modules.field.domain.port.FieldOwnershipReader;
+import com.safralogic.backend.modules.field.domain.port.OwnedFieldIdsReader;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
@@ -74,7 +76,9 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     // O dono de uma operação é o do talhão dela (talhão -> fazenda), que mora em outros módulos: sem junção,
     // o módulo de talhões informa o dono e os nomes.
     private final FieldOwnershipReader fieldOwnership;
+    private final OwnedFieldIdsReader ownedFieldIds;
     private final FieldContextReader fieldReader;
+    private final FieldContextByNameReader fieldByName;
 
     @Override
     @Transactional(readOnly = true)
@@ -166,7 +170,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
         Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando operacoes do usuario paginadas: userId={}, page={}", userId, pageable.getPageNumber());
         try {
-            List<Long> fieldIds = fieldOwnership.findOwnedFieldIds(userId);
+            List<Long> fieldIds = ownedFieldIds.findOwnedFieldIds(userId);
             if (fieldIds.isEmpty()) {
                 return SpringPages.toResult(Page.<OperationJpaEntity>empty(pageable).map(mapper::toDomain));
             }
@@ -225,7 +229,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     public List<OperationResponseDetails> listDetailsByFieldNameAndUserId(String fieldName, String userId) {
         log.debug("Listando detalhes de operacoes por nome de talhao: fieldName={}, userId={}", fieldName, userId);
         try {
-            Map<Long, FieldContext> fields = byId(fieldReader.findContextsByOwnerAndIdentification(userId, fieldName));
+            Map<Long, FieldContext> fields = byId(fieldByName.findContextsByOwnerAndIdentification(userId, fieldName));
             if (fields.isEmpty()) {
                 return List.of();
             }
@@ -266,7 +270,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     public List<OperationAIPendingResponse> findPendingByFieldNameAndUserId(String fieldName, String userId) {
         log.debug("Buscando operacoes pendentes por talhao: fieldName={}, userId={}", fieldName, userId);
         try {
-            Map<Long, FieldContext> fields = byId(fieldReader.findContextsByOwnerAndIdentification(userId, fieldName));
+            Map<Long, FieldContext> fields = byId(fieldByName.findContextsByOwnerAndIdentification(userId, fieldName));
             if (fields.isEmpty()) {
                 return List.of();
             }
@@ -298,7 +302,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     @Transactional(readOnly = true)
     public List<PendingOperationSummary> listPendingSummariesBetween(String userId, LocalDate from, LocalDate until) {
         try {
-            List<Long> fieldIds = fieldOwnership.findOwnedFieldIds(userId);
+            List<Long> fieldIds = ownedFieldIds.findOwnedFieldIds(userId);
             if (fieldIds.isEmpty()) {
                 return List.of();
             }

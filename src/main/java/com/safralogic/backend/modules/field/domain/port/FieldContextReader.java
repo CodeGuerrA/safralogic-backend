@@ -16,7 +16,4 @@ public interface FieldContextReader {
 
     /** Todos os talhões ativos do usuário. */
     List<FieldContext> findContextsByOwner(String userId);
-
-    /** Os talhões ativos do usuário cuja identificação contém o texto (parcial, sem diferenciar maiúsculas). */
-    List<FieldContext> findContextsByOwnerAndIdentification(String userId, String identification);
 }

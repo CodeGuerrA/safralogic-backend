@@ -10,8 +10,8 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.agrilibrary.domain.entity.AgriculturalLibrary;
-import com.safralogic.backend.modules.agrilibrary.domain.port.FindAgriLibraryPort;
+import com.safralogic.backend.modules.agrilibrary.domain.dto.response.AgriLibraryRef;
+import com.safralogic.backend.modules.agrilibrary.domain.port.AgriLibraryByIdsReader;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.entity.VisitDiagnosticItem;
 
@@ -27,7 +27,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class VisitLibraryNameEnricher {
 
-    private final FindAgriLibraryPort libraries;
+    private final AgriLibraryByIdsReader libraries;
 
     public Visit enrich(Visit visit) {
         enrichAll(List.of(visit));
@@ -43,8 +43,8 @@ public class VisitLibraryNameEnricher {
         if (libraryIds.isEmpty()) {
             return;
         }
-        Map<Long, AgriculturalLibrary> byId = libraries.findAllByIds(libraryIds).stream()
-                .collect(Collectors.toMap(AgriculturalLibrary::getId, Function.identity()));
+        Map<Long, AgriLibraryRef> byId = libraries.findAllByIds(libraryIds).stream()
+                .collect(Collectors.toMap(AgriLibraryRef::id, Function.identity()));
         for (Visit visit : visits) {
             Set<VisitDiagnosticItem> named = new HashSet<>();
             for (VisitDiagnosticItem item : visit.getDiagnosticItems()) {
@@ -54,15 +54,15 @@ public class VisitLibraryNameEnricher {
         }
     }
 
-    private static VisitDiagnosticItem named(VisitDiagnosticItem item, AgriculturalLibrary library) {
+    private static VisitDiagnosticItem named(VisitDiagnosticItem item, AgriLibraryRef library) {
         if (library == null) {
             return item;
         }
         return VisitDiagnosticItem.builder()
                 .id(item.getId())
                 .agriLibraryId(item.getAgriLibraryId())
-                .agriLibraryName(library.getName())
-                .agriLibraryType(library.getType().name())
+                .agriLibraryName(library.name())
+                .agriLibraryType(library.type())
                 .severity(item.getSeverity())
                 .build();
     }

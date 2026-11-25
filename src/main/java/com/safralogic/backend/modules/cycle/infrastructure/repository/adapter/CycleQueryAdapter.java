@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.farm.domain.port.FarmIdsByProducerReader;
 import com.safralogic.backend.modules.field.domain.port.FieldIdsByFarmsReader;
-import com.safralogic.backend.modules.field.domain.port.FieldOwnershipReader;
+import com.safralogic.backend.modules.field.domain.port.OwnedFieldIdsReader;
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
@@ -35,7 +35,7 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort, CycleIdS
     private final CyclePersistenceMapper mapper;
     private final FieldIdsByFarmsReader fieldIdsReader;
     private final FarmIdsByProducerReader farmIdsByProducer;
-    private final FieldOwnershipReader ownedFields;
+    private final OwnedFieldIdsReader ownedFields;
 
     @Override
     @Transactional(readOnly = true)

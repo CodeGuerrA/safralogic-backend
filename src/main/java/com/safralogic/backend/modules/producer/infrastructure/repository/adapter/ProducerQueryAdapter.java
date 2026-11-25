@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.producer.infrastructure.repository.adapter;
 
 import java.util.UUID;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,7 +13,6 @@ import com.safralogic.backend.modules.producer.application.exception.ProducerBus
 import com.safralogic.backend.modules.producer.domain.dto.response.ProducerResponseDetails;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 import com.safralogic.backend.modules.producer.domain.enums.ProducerErrorCode;
-import com.safralogic.backend.modules.producer.domain.port.ProducerByIdsReader;
 import com.safralogic.backend.modules.producer.domain.port.ProducerFindPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerListPort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerSearchPort;
@@ -45,7 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort, ProducerSearchPort, ProducerByIdsReader {
+public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort, ProducerSearchPort {
 
     private final ProducerRepository producerRepository;
     private final ProducerPersistenceMapper mapper;
@@ -76,20 +74,6 @@ public class ProducerQueryAdapter implements ProducerFindPort, ProducerListPort,
                     "Erro técnico ao buscar produtor por ID",
                     String.valueOf(id),
                     e);
-        }
-    }
-
-    @Override
-    public List<Producer> findAllByIds(Collection<Long> ids) {
-        if (ids.isEmpty()) {
-            return List.of();
-        }
-        try {
-            return producerRepository.findAllById(ids).stream().map(mapper::toDomain).toList();
-        } catch (DataAccessException e) {
-            log.error("Erro ao buscar produtores por ids: {}", e.getMessage(), e);
-            throw new ProducerBusinessException(ProducerErrorCode.PRODUCER_READ_FAILED,
-                    "Erro técnico ao buscar produtores por ids", null, e);
         }
     }
 
