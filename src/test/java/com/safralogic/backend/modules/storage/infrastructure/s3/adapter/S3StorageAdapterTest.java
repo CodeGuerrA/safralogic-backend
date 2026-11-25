@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.storage.infrastructure.minio.adapter;
+package com.safralogic.backend.modules.storage.infrastructure.s3.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 import com.safralogic.backend.modules.storage.domain.exception.StorageException;
-import com.safralogic.backend.modules.storage.infrastructure.minio.exception.StorageObjectNotFoundException;
-import com.safralogic.backend.modules.storage.infrastructure.minio.config.MinioProperties;
+import com.safralogic.backend.modules.storage.infrastructure.s3.exception.StorageObjectNotFoundException;
+import com.safralogic.backend.modules.storage.infrastructure.s3.config.S3StorageProperties;
 
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
@@ -29,19 +29,19 @@ import okhttp3.Response;
  * Objeto que não existe no bucket é "não encontrado" (404 para quem pediu), não falha do servidor. Qualquer
  * outro erro do storage continua sendo StorageException (500).
  */
-class MinioStorageAdapterTest {
+class S3StorageAdapterTest {
 
     private final MinioClient client = mock(MinioClient.class);
-    private final MinioStorageAdapter adapter = new MinioStorageAdapter(client,
-            new MinioProperties("http://minio.test", "key", "secret", "safralogic"));
+    private final S3StorageAdapter adapter = new S3StorageAdapter(client,
+            new S3StorageProperties("http://storage.test", "key", "secret", "safralogic"));
 
     /**
      * Com a resposta HTTP, como o MinIO monta o erro de verdade: o logback 1.5.34 chama o toString() da exceção ao
      * registrá-la, e o do MinIO lê a requisição da resposta.
      */
-    private static ErrorResponseException minioError(String code) {
+    private static ErrorResponseException storageError(String code) {
         Response response = new Response.Builder()
-                .request(new Request.Builder().url("http://minio.test/safralogic/obj").build())
+                .request(new Request.Builder().url("http://storage.test/safralogic/obj").build())
                 .protocol(Protocol.HTTP_1_1)
                 .code(code.equals("NoSuchKey") ? 404 : 500)
                 .message(code)
@@ -52,7 +52,7 @@ class MinioStorageAdapterTest {
 
     @Test
     void getObject_ofAMissingObject_isANotFoundBusinessError_with404() throws Exception {
-        when(client.getObject(any(GetObjectArgs.class))).thenThrow(minioError("NoSuchKey"));
+        when(client.getObject(any(GetObjectArgs.class))).thenThrow(storageError("NoSuchKey"));
 
         assertThatThrownBy(() -> adapter.getObject("relatorios/9.pdf"))
                 .isInstanceOfSatisfying(StorageObjectNotFoundException.class, ex -> {
@@ -63,7 +63,7 @@ class MinioStorageAdapterTest {
 
     @Test
     void getObject_withAnyOtherStorageFailure_staysAStorageException() throws Exception {
-        when(client.getObject(any(GetObjectArgs.class))).thenThrow(minioError("InternalError"));
+        when(client.getObject(any(GetObjectArgs.class))).thenThrow(storageError("InternalError"));
 
         assertThatThrownBy(() -> adapter.getObject("relatorios/9.pdf")).isInstanceOf(StorageException.class);
     }
@@ -80,7 +80,7 @@ class MinioStorageAdapterTest {
 
     @Test
     void sizeOf_ofAMissingObject_isANotFoundBusinessError_with404() throws Exception {
-        when(client.statObject(any(StatObjectArgs.class))).thenThrow(minioError("NoSuchKey"));
+        when(client.statObject(any(StatObjectArgs.class))).thenThrow(storageError("NoSuchKey"));
 
         assertThatThrownBy(() -> adapter.sizeOf("relatorios/9.pdf"))
                 .isInstanceOfSatisfying(StorageObjectNotFoundException.class, ex -> {
@@ -91,7 +91,7 @@ class MinioStorageAdapterTest {
 
     @Test
     void sizeOf_withAnyOtherStorageFailure_staysAStorageException() throws Exception {
-        when(client.statObject(any(StatObjectArgs.class))).thenThrow(minioError("InternalError"));
+        when(client.statObject(any(StatObjectArgs.class))).thenThrow(storageError("InternalError"));
 
         assertThatThrownBy(() -> adapter.sizeOf("relatorios/9.pdf")).isInstanceOf(StorageException.class);
     }

@@ -78,7 +78,7 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.entity.Vis
         "spring.jpa.show-sql=false",
         // Segredos que o application.properties de produção lê do ambiente e não têm padrão.
         "keycloak.client-secret=teste", "spring.mail.username=teste", "spring.mail.password=teste",
-        "minio.secret-key=teste", "agroapi.client-id=teste", "agroapi.client-secret=teste",
+        "storage.secret-key=teste", "agroapi.client-id=teste", "agroapi.client-secret=teste",
         "app.security.document-pepper=pepper-de-teste-com-tamanho-suficiente", "spring.ai.anthropic.api-key=teste",
         "app.web.base-url=https://app.teste.exemplo" })
 abstract class OsivEquivalenceSupport {
