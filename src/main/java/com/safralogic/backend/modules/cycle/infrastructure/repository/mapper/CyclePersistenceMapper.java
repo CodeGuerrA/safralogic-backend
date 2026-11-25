@@ -13,7 +13,7 @@ public interface CyclePersistenceMapper {
     @Mapping(target = "field", source = "fieldId")
     CycleJpaEntity toJpaEntity(Cycle cycle);
 
-    @Mapping(target = "fieldId", source = "jpaEntity.field.id")
+    @Mapping(target = "fieldId", source = "jpaEntity.fieldId")
     Cycle toDomainEntity(CycleJpaEntity jpaEntity);
 
     default FieldJpaEntity mapFieldIdToEntity(Long fieldId) {

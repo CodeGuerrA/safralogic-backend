@@ -7,19 +7,23 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.JsonTest;
 
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 
 /**
  * O enum do domínio não tem anotação do Jackson; o contrato JSON vem do mixin da borda, achado pelo Spring Boot
  * no ObjectMapper da aplicação. Aqui se prova, nesse mapper, que ele continua igual ao de antes.
  */
-@JsonTest
+@JsonTest(properties = "spring.autoconfigure.exclude="
+        // O spring-boot-starter-classic (ponte da migração) traz os módulos Gson e Jsonb sem as bibliotecas: sem o
+        // Gson/Jsonb de verdade no classpath, os testers deles quebram a criação do contexto. Só o Jackson interessa aqui.
+        + "org.springframework.boot.gson.autoconfigure.GsonTesterTestAutoConfiguration,"
+        + "org.springframework.boot.jsonb.autoconfigure.JsonbTesterTestAutoConfiguration")
 class ReportTypeJsonContractTest {
 
     @Autowired
-    private ObjectMapper mapper;
+    private JsonMapper mapper;
 
     @Test
     void serializesAsTheWireValue() throws Exception {
@@ -44,7 +48,7 @@ class ReportTypeJsonContractTest {
     @Test
     void unknownValueFailsWithTheSameMessage() {
         assertThatThrownBy(() -> mapper.readValue("\"weekly\"", ReportType.class))
-                .isInstanceOf(JsonMappingException.class)
+                .isInstanceOf(DatabindException.class)
                 .hasMessageContaining("Tipo de relatório desconhecido: weekly");
     }
 

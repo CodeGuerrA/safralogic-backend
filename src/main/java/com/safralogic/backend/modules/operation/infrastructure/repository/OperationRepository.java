@@ -44,7 +44,7 @@ public interface OperationRepository extends JpaRepository<OperationJpaEntity, L
         * talhão já desativado, e a junção que o nome derivado gerava aplicava o @SQLRestriction do
         * talhão e não achava nenhuma operação (ficavam ativas). Mesmo padrão de FieldRepository.findByFarmId.
         */
-       @Query("SELECT op FROM OperationJpaEntity op WHERE op.field.id = :fieldId")
+       @Query("SELECT op FROM OperationJpaEntity op WHERE op.fieldId = :fieldId")
        List<OperationJpaEntity> findByFieldId(@Param("fieldId") Long fieldId);
 
        /** Trava a linha até o fim da transação: o If-Match e a gravação não deixam outro PUT passar no meio. */

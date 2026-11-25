@@ -35,7 +35,7 @@ class VisitAndOperationColumnNamesDdlTest {
     private static String ddl(Path tempDir, Class<?>... entities) throws IOException {
         Path script = tempDir.resolve("schema.sql");
         Map<String, Object> settings = Map.of(
-                "hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect",
+                "hibernate.dialect", "com.safralogic.backend.shared.infrastructure.persistence.ConvertedEnumWithoutCheckPostgreSQLDialect",
                 "hibernate.boot.allow_jdbc_metadata_access", "false",
                 "jakarta.persistence.schema-generation.scripts.action", "create",
                 "jakarta.persistence.schema-generation.scripts.create-target", script.toString());

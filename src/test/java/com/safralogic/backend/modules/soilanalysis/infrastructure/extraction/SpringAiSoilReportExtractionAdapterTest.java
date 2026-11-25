@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -17,8 +18,12 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.retry.NonTransientAiException;
-import org.springframework.ai.retry.TransientAiException;
+
+import com.anthropic.core.JsonValue;
+import com.anthropic.core.http.Headers;
+import com.anthropic.errors.BadRequestException;
+import com.anthropic.errors.InternalServerException;
+import com.anthropic.errors.RateLimitException;
 
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.PdfNormalizer;
@@ -136,21 +141,27 @@ class SpringAiSoilReportExtractionAdapterTest {
      */
     @Test
     void extract_limiteDeTaxa_naoCaiParaImagens() throws Exception {
-        FailingOnceChatModel model = new FailingOnceChatModel(
-                new NonTransientAiException("429 - {\"error\":\"rate_limit_error\"}"));
+        // Desde o Spring AI 2.0 o erro da API chega como a exceção do SDK oficial da Anthropic.
+        FailingOnceChatModel model = new FailingOnceChatModel(RateLimitException.builder()
+                .headers(Headers.builder().build())
+                .body(JsonValue.from(Map.of("error", "rate_limit_error")))
+                .build());
 
         assertThatThrownBy(() -> adapterOver(model).extract(onePagePdf()))
-                .isInstanceOf(NonTransientAiException.class)
-                .hasMessageStartingWith("429");
+                .isInstanceOf(RateLimitException.class);
 
         assertThat(model.callCount()).isEqualTo(1);
     }
 
     @Test
     void extract_apiForaDoAr_naoCaiParaImagens() throws Exception {
-        FailingOnceChatModel model = new FailingOnceChatModel(new TransientAiException("503 - overloaded"));
+        FailingOnceChatModel model = new FailingOnceChatModel(InternalServerException.builder()
+                .statusCode(503)
+                .headers(Headers.builder().build())
+                .body(JsonValue.from(Map.of("error", "overloaded")))
+                .build());
 
-        assertThatThrownBy(() -> adapterOver(model).extract(onePagePdf())).isInstanceOf(TransientAiException.class);
+        assertThatThrownBy(() -> adapterOver(model).extract(onePagePdf())).isInstanceOf(InternalServerException.class);
 
         assertThat(model.callCount()).isEqualTo(1);
     }
@@ -158,8 +169,10 @@ class SpringAiSoilReportExtractionAdapterTest {
     /* A API recusou o PDF (400): aí sim vale a leitura por imagem. */
     @Test
     void extract_pdfRecusadoPelaApi_caiParaImagens() throws Exception {
-        FailingOnceChatModel model = new FailingOnceChatModel(
-                new NonTransientAiException("400 - {\"message\":\"The PDF specified was not valid\"}"));
+        FailingOnceChatModel model = new FailingOnceChatModel(BadRequestException.builder()
+                .headers(Headers.builder().build())
+                .body(JsonValue.from(Map.of("message", "The PDF specified was not valid")))
+                .build());
 
         ExtractedSoilReport report = adapterOver(model).extract(onePagePdf());
 

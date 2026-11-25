@@ -17,7 +17,7 @@ public interface FieldPersistenceMapper {
     @Mapping(target = "operations", ignore = true)
     FieldJpaEntity toJpaEntity(Field field);
 
-    @Mapping(target = "farmId", source = "jpaEntity.farm.id")
+    @Mapping(target = "farmId", source = "jpaEntity.farmId")
     Field toDomainEntity(FieldJpaEntity jpaEntity);
 
     /**

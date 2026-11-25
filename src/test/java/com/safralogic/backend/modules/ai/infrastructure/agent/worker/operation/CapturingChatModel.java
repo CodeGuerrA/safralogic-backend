@@ -7,7 +7,9 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
 import reactor.core.publisher.Flux;
 
@@ -19,6 +21,15 @@ public class CapturingChatModel implements ChatModel {
 
     public CapturingChatModel(String... chunks) {
         this.chunks = List.of(chunks);
+    }
+
+    /**
+     * Desde o Spring AI 2.0 o ChatClient parte das opções do modelo e só anexa as ferramentas quando elas
+     * aceitam ferramenta, como as do AnthropicChatModel. Sem isto o modelo falso perderia as ferramentas.
+     */
+    @Override
+    public ChatOptions getOptions() {
+        return ToolCallingChatOptions.builder().build();
     }
 
     @Override

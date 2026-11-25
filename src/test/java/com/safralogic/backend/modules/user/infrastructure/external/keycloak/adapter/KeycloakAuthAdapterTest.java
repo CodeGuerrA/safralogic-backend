@@ -16,6 +16,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.keycloak.representations.AccessTokenResponse;
 import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.util.MultiValueMap;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -56,8 +58,8 @@ class KeycloakAuthAdapterTest {
         KeycloakUrlProvider urlProvider = mock(KeycloakUrlProvider.class);
         when(urlProvider.getTokenUrl()).thenReturn(TOKEN_URL);
         KeycloakRequestFactory requestFactory = mock(KeycloakRequestFactory.class);
-        when(requestFactory.createLoginRequest(anyString(), anyString(), anyBoolean())).thenReturn(new HttpEntity<>(null));
-        when(requestFactory.createRefreshTokenRequest(anyString())).thenReturn(new HttpEntity<>(null));
+        when(requestFactory.createLoginRequest(anyString(), anyString(), anyBoolean())).thenReturn(new HttpEntity<MultiValueMap<String, String>>(null, (HttpHeaders) null));
+        when(requestFactory.createRefreshTokenRequest(anyString())).thenReturn(new HttpEntity<MultiValueMap<String, String>>(null, (HttpHeaders) null));
         KeycloakAuthMapper mapper = mock(KeycloakAuthMapper.class);
         when(mapper.toAuthTokenResult(any(AccessTokenResponse.class))).thenReturn(new AuthTokenResult("access", "refresh", 300L));
 

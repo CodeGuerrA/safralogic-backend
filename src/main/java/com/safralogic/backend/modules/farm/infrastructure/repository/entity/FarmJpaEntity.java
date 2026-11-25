@@ -67,6 +67,14 @@ public class FarmJpaEntity implements ChangeTracked {
     @JoinColumn(name = "producer_id", nullable = false)
     private ProducerJpaEntity producer;
 
+    /**
+     * A chave do produtor lida direto da coluna, sem junção. O Hibernate 7 não confia na chave estrangeira de um
+     * alvo com @SQLRestriction: o caminho producer.id faz a junção, e o produtor desativado some da consulta (e a
+     * associação vira null ao carregar). As consultas de cascata usam esta coluna.
+     */
+    @Column(name = "producer_id", insertable = false, updatable = false)
+    private Long producerId;
+
     @Column(nullable = false, name = "user_id")
     private String userId;
 
@@ -116,5 +124,10 @@ public class FarmJpaEntity implements ChangeTracked {
     @PreUpdate
     protected void onUpdate() {
         updatedAt = nowDateTime();
+    }
+
+    /** A da associação quando ela existe (acabou de ser gravada ou foi carregada); a da coluna quando o produtor está desativado. */
+    public Long getProducerId() {
+        return producer != null ? producer.getId() : producerId;
     }
 }

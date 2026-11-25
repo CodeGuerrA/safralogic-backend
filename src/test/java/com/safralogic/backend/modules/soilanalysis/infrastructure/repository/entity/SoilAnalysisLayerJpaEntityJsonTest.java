@@ -32,7 +32,7 @@ class SoilAnalysisLayerJpaEntityJsonTest {
     @Test
     void indexChecks_roundTripPeloFormatMapperDoHibernate_voltaComoIndexCheck() {
         StandardServiceRegistry registry = new StandardServiceRegistryBuilder()
-                .applySetting("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect")
+                .applySetting("hibernate.dialect", "com.safralogic.backend.shared.infrastructure.persistence.ConvertedEnumWithoutCheckPostgreSQLDialect")
                 .applySetting("hibernate.boot.allow_jdbc_metadata_access", "false")
                 .build();
         try {
@@ -74,7 +74,7 @@ class SoilAnalysisLayerJpaEntityJsonTest {
     @Test
     void outOfRangeValues_roundTripPeloFormatMapperDoHibernate_voltaComoOutOfRangeValue() {
         StandardServiceRegistry registry = new StandardServiceRegistryBuilder()
-                .applySetting("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect")
+                .applySetting("hibernate.dialect", "com.safralogic.backend.shared.infrastructure.persistence.ConvertedEnumWithoutCheckPostgreSQLDialect")
                 .applySetting("hibernate.boot.allow_jdbc_metadata_access", "false")
                 .build();
         try {

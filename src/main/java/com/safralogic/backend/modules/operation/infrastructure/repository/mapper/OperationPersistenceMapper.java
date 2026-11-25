@@ -10,7 +10,7 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.entity
 @Mapper(componentModel = "spring")
 public interface OperationPersistenceMapper {
 
-    @Mapping(target = "fieldId", source = "jpaEntity.field.id")
+    @Mapping(target = "fieldId", source = "jpaEntity.fieldId")
     Operation toDomain(OperationJpaEntity jpaEntity);
 
     @Mapping(target = "field", source = "fieldId")
