@@ -191,7 +191,7 @@ Cada etapa numa branch própria, com a suíte verde antes da próxima. **Nada va
    - `defaultOptions` com builder;
    - **código da aplicação ainda em Jackson 2 onde compilar** (coexistência documentada).
 3. **Etapa 2, banco:** comparar o schema do Hibernate 7.2 numa cópia do banco antes de qualquer ambiente.
-4. **Etapa 3, Jackson 3 por módulo:** `shared` → `user` → `reports` → `operation`/`visit` → `agrocalculator`/`soilanalysis`/`zarc` → `ai`. Depois, tirar o properties-migrator e os starters classic.
+4. **Etapa 3, Jackson 3 por módulo:** `shared` → `user` → `reports` → `operation`/`visit` → `agrocalculator`/`soilanalysis`/`zarc` → `ai`. Depois, tirar os starters classic (o properties-migrator já saiu na etapa 1, seção 8).
 5. **Etapa 4, depois da 2.1 GA:**
    - spike do `RefusalHandback` sobre a sessão;
    - escolher InMemory com agendador ou JDBC (decisão de banco à parte);
@@ -231,7 +231,9 @@ Achados que o levantamento não previu, cada um com a fonte da decisão:
 4. **Starters de teste por tecnologia.** O `spring-boot-starter-test-classic` trazia auto-configurações de Gson e JSON-B sem as bibliotecas, e o `@JsonTest` não subia. Ele foi trocado por `webmvc-test`, `data-jpa-test` e `security-test`.
 5. **Padrões do Jackson 3.** O `FAIL_ON_NULL_FOR_PRIMITIVES` passou a valer `true` (databind #4858). Com o DTO criado pelo construtor, campo ausente vira nulo (#5734), e um corpo sem `useAi` dava 400 no `/reports/generate`. O mantenedor diz que não existe lista completa das mudanças de padrão. Decisão: `spring.jackson.use-jackson2-defaults=true`, que chama `configureForJackson2()` e mantém o contrato HTTP do app e do web (how-to do Spring MVC, "Customize the Jackson JsonMapper"), mais a linha explícita do campo nulo. A revisão flag por flag fica para a etapa 3. Observação: o `application.properties` de teste esconde o de produção, então a regra precisa estar nos dois.
 6. **Data em SQL nativo.** O Hibernate 7 devolve `LocalDateTime` onde o 6 devolvia `java.sql.Timestamp` (observado no log, sem documentação encontrada). O feed de sincronização dava 500 com `ClassCastException`. O `NativeSyncChangeFeedAdapter` passou a aceitar os dois tipos.
-7. **OpenRewrite não rodou:** a execução do plugin foi negada pela permissão do ambiente, e a migração foi feita à mão. Para usar o plugin, é preciso uma regra de permissão para `./mvnw rewrite:*`.
+7. **Anotação do Jackson 2 ignorada (achado da revisão de segurança).** O Jackson 3 só lê as anotações de `tools.jackson.databind.annotation`. O `@JsonDeserialize` de `com.fasterxml` no `CostValue` era ignorado: o PUT de operação com custo dava 400, e o `null` não limpava mais o custo. O teste do custo não pegou porque lia o JSON com o `ObjectMapper` do Jackson 2. Decisão: desserializador e anotação do Jackson 3, e o teste passa a ler com `JsonMapper.builder().configureForJackson2()`, o mesmo comportamento do corpo HTTP. Era o único uso de anotação do `databind` no código principal (`git grep`). As anotações de `com.fasterxml.jackson.annotation` (`@JsonProperty` e outras) continuam valendo nos dois.
+8. **Migrador de propriedades fora do jar.** O `spring-boot-properties-migrator` só acusou as três chaves `spring.jackson2.*` da ponte, que estão depreciadas, ainda valem e são de propósito. Ele saiu do `pom.xml` para não entrar no jar de produção.
+9. **OpenRewrite não rodou:** a execução do plugin foi negada pela permissão do ambiente, e a migração foi feita à mão. Para usar o plugin, é preciso uma regra de permissão para `./mvnw rewrite:*`.
 
 ## Fontes
 
