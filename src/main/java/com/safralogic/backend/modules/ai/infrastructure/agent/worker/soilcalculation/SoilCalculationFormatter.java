@@ -1,0 +1,233 @@
+package com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
+
+import org.springframework.stereotype.Component;
+
+import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldFertilization;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldGypsum;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldLiming;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldSoilInterpretation;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.LabeledAmount;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationSource;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonResultFormatter;
+import com.safralogic.backend.modules.zarc.domain.dto.PlantingEvaluation;
+import com.safralogic.backend.modules.zarc.domain.enums.PlantingWindowStatus;
+
+/**
+ * Monta, em Markdown, a resposta dos cálculos do solo. Os números chegam prontos das calculadoras: aqui só se
+ * formata. Todo texto vindo do banco (nome do talhão, do laudo, da cultura) entra como texto puro, e cada
+ * resposta diz de qual laudo e camada saiu a conta.
+ */
+@Component
+public class SoilCalculationFormatter {
+
+    private static final DecimalFormatSymbols BRAZIL = new DecimalFormatSymbols(Locale.of("pt", "BR"));
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final String NOT_AVAILABLE = "—";
+
+    /**
+     * A próxima fase da calculadora: a pergunta e as opções numeradas ("1. laudo.pdf, lido em 10/06/2026"), que o chat
+     * também mostra em botões. O número fica como lista; o resto vem do banco e entra como texto puro.
+     */
+    public String choice(String question, List<String> options) {
+        StringBuilder text = new StringBuilder("**").append(plain(question)).append("**\n\n");
+        for (String option : options) {
+            int dot = option.indexOf(". ");
+            text.append(option, 0, dot + 2).append(plain(option.substring(dot + 2))).append('\n');
+        }
+        return text.append("\nToque numa opção ou responda com o número.").toString();
+    }
+
+    public String interpretation(String fieldName, FieldSoilInterpretation interpretation) {
+        StringBuilder text = new StringBuilder();
+        text.append("## Interpretação do solo — ").append(plain(fieldName)).append("\n\n");
+        text.append(sourceLine(interpretation.source())).append("\n\n");
+        text.append("| Atributo | Valor | Classe |\n|---|---|---|\n");
+        for (FieldSoilInterpretation.AttributeClass attribute : interpretation.attributes()) {
+            String classification = attribute.className() != null ? plain(attribute.className())
+                    : attribute.reason() == null ? NOT_AVAILABLE : plain(attribute.reason());
+            row(text, plain(attribute.label()), amount(attribute.value(), attribute.unit()), classification);
+        }
+        text.append("\nClasses segundo ").append(plain(interpretation.manual())).append(".");
+        return text.toString();
+    }
+
+    public String fertilization(String fieldName, FieldFertilization fertilization) {
+        StringBuilder text = new StringBuilder();
+        text.append("## Adubação — ").append(plain(fieldName)).append("\n\n");
+        text.append(sourceLine(fertilization.source())).append("\n\n");
+        text.append("Recomendação do manual ").append(plain(fertilization.manual())).append(" para ")
+                .append(plain(fertilization.cropLabel())).append(".\n\n");
+        text.append("| Nutriente | Momento | Dose (kg/ha) | Observação |\n|---|---|---|---|\n");
+        for (FieldFertilization.Dose dose : fertilization.doses()) {
+            String value = dose.minimum() == null ? plain(dose.reason() == null ? NOT_AVAILABLE : dose.reason())
+                    : range(dose.minimum(), dose.maximum());
+            row(text, plain(dose.nutrient()), plain(dose.stage()), value, plain(dose.note()));
+        }
+        bullets(text, "Premissas", fertilization.assumptions());
+        return text.toString().trim();
+    }
+
+    public String liming(String fieldName, FieldLiming liming) {
+        StringBuilder text = new StringBuilder();
+        text.append("## Calagem — ").append(plain(fieldName)).append("\n\n");
+        text.append(sourceLine(liming.source())).append("\n\n");
+        text.append("| Item | Valor |\n|---|---|\n");
+        row(text, "Método", plain(liming.method().getMethodName()));
+        row(text, "Dose", number(liming.dosePerHectareTons()) + " t/ha");
+        row(text, "Área do talhão", number(liming.areaHectares()) + " ha");
+        row(text, "Total para o talhão", number(liming.totalTons()) + " t");
+        inputs(text, liming.inputs());
+        text.append("\nCalcário de PRNT 100%, aplicado a 0-20 cm em área total. Com outro PRNT, divida 100 pelo PRNT e ")
+                .append("multiplique a dose. Fonte: ").append(plain(liming.method().getSource()));
+        bullets(text, "Avisos", liming.warnings());
+        return text.toString().trim();
+    }
+
+    public String gypsum(String fieldName, FieldGypsum gypsum) {
+        StringBuilder text = new StringBuilder();
+        text.append("## Gessagem — ").append(plain(fieldName)).append("\n\n");
+        text.append(sourceLine(gypsum.source())).append("\n\n");
+        text.append("| Item | Valor |\n|---|---|\n");
+        row(text, "Método", plain(gypsum.method().getMethodName()));
+        row(text, "Indicação", recommendation(gypsum.recommendation()));
+        row(text, "Dose", number(gypsum.dosePerHectareKg()) + " kg/ha");
+        row(text, "Área do talhão", number(gypsum.areaHectares()) + " ha");
+        row(text, "Total para o talhão", number(gypsum.totalKg()) + " kg");
+        inputs(text, gypsum.inputs());
+        if (gypsum.recommendationReason() != null && !gypsum.recommendationReason().isBlank()) {
+            text.append("\n").append(plain(gypsum.recommendationReason()));
+        }
+        text.append("\n\nFonte: ").append(plain(gypsum.method().getSource()));
+        return text.toString().trim();
+    }
+
+    public String planting(String fieldName, PlantingEvaluation evaluation, String planLink) {
+        String name = plain(fieldName);
+        return switch (evaluation.status()) {
+            case IN_WINDOW -> "A data " + date(evaluation) + " está dentro da janela de plantio do ZARC no talhão " + name
+                    + ": decêndio " + evaluation.decendio() + ", risco de " + evaluation.riskPercent() + "%.\n\n"
+                    + planting(evaluation);
+            case OUT_OF_WINDOW -> "A data " + date(evaluation) + " está fora da janela de plantio do ZARC no talhão "
+                    + name + ": o decêndio " + evaluation.decendio() + " não tem indicação de plantio.\n\n"
+                    + planting(evaluation);
+            case PLAN_MISSING -> "A safra em andamento do talhão " + name + " ainda não tem o grupo de cultivar do plano "
+                    + "de plantio, e sem ele não sei qual linha do zoneamento conferir. Defina o plano em [Safras do talhão]("
+                    + planLink + ").";
+            case UNAVAILABLE -> unavailable(name, evaluation.reason());
+        };
+    }
+
+    private static String planting(PlantingEvaluation evaluation) {
+        StringBuilder text = new StringBuilder("| Item | Valor |\n|---|---|\n");
+        row(text, "Portaria", plain(evaluation.ordinance()));
+        row(text, "Safra do zoneamento", plain(evaluation.safra()));
+        row(text, "Grupo de ciclo da cultivar", String.valueOf(evaluation.cultivarCycleCode()));
+        row(text, "Manejo", plain(evaluation.management()));
+        return text.toString().trim();
+    }
+
+    private static String unavailable(String fieldName, PlantingWindowStatus reason) {
+        String cause = switch (reason == null ? PlantingWindowStatus.NO_WINDOW : reason) {
+            case SOURCE_NOT_LOADED -> "a tabela do ZARC ainda não foi carregada neste ambiente";
+            case CROP_NOT_SET -> "o talhão não tem cultura informada; preencha na ficha do talhão";
+            case CROP_NOT_ZONED -> "a cultura do talhão não tem zoneamento no sistema";
+            case MUNICIPALITY_NOT_FOUND -> "a fazenda não tem cidade, ou o município não consta no zoneamento; "
+                    + "confira o cadastro da fazenda";
+            case SOIL_DATA_MISSING -> "faltam argila, silte e areia no laudo de solo, ou eles não fecham 100%; "
+                    + "revise a análise de solo do talhão";
+            case SOIL_NOT_ZONABLE -> "o solo é arenoso demais para ter janela no ZARC";
+            case NO_WINDOW -> "o ZARC não indica plantio nenhum para esta cultura neste município e solo";
+            case CYCLE_NOT_IN_WINDOW -> "a janela do talhão não tem o grupo de ciclo escolhido na safra";
+            case AVAILABLE -> "não foi possível avaliar a data";
+        };
+        return "Não consegui avaliar a data no talhão " + fieldName + ": " + cause + ".";
+    }
+
+    private static String date(PlantingEvaluation evaluation) {
+        return evaluation.date().format(DATE);
+    }
+
+    private static String recommendation(GypsumRecommendation recommendation) {
+        return switch (recommendation) {
+            case RECOMMENDED -> "Indicada";
+            case NOT_RECOMMENDED -> "Não indicada";
+            case UNDETERMINED -> "Indefinida";
+        };
+    }
+
+    private static String sourceLine(SoilCalculationSource source) {
+        StringBuilder text = new StringBuilder("Base: laudo ").append(plain(source.reportName())).append(", ")
+                .append(plain(source.layerName())).append(", cultura ").append(plain(source.crop()));
+        String region = region(source.region());
+        if (region != null) {
+            text.append(", região ").append(region);
+        }
+        return text.append(".").toString();
+    }
+
+    private static String region(SoilRegion region) {
+        return switch (region) {
+            case SOUTH -> "Sul (RS e SC)";
+            case CERRADO -> "Cerrado";
+            case MINAS_GERAIS -> "Minas Gerais";
+            case SAO_PAULO -> "São Paulo";
+            case UNDEFINED -> null;
+        };
+    }
+
+    private static void inputs(StringBuilder text, List<LabeledAmount> inputs) {
+        for (LabeledAmount input : inputs) {
+            row(text, plain(input.label()), amount(input.value(), input.unit()));
+        }
+    }
+
+    private static void bullets(StringBuilder text, String title, List<String> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        text.append("\n\n**").append(title).append("**\n");
+        for (String item : items) {
+            text.append("- ").append(plain(item)).append("\n");
+        }
+    }
+
+    private static void row(StringBuilder text, String... cells) {
+        text.append("| ").append(String.join(" | ", cells)).append(" |\n");
+    }
+
+    private static String range(BigDecimal minimum, BigDecimal maximum) {
+        return maximum == null || minimum.compareTo(maximum) == 0 ? number(minimum)
+                : number(minimum) + " a " + number(maximum);
+    }
+
+    private static String amount(BigDecimal value, String unit) {
+        if (value == null) {
+            return NOT_AVAILABLE;
+        }
+        return unit == null || unit.isBlank() ? number(value) : number(value) + " " + plain(unit);
+    }
+
+    private static String number(BigDecimal value) {
+        if (value == null) {
+            return NOT_AVAILABLE;
+        }
+        // HALF_UP como as calculadoras (o padrão do DecimalFormat é HALF_EVEN).
+        DecimalFormat format = new DecimalFormat("#,##0.##", BRAZIL);
+        format.setRoundingMode(RoundingMode.HALF_UP);
+        return format.format(value);
+    }
+
+    private static String plain(String value) {
+        return SeasonResultFormatter.plain(value);
+    }
+}

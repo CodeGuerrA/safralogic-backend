@@ -13,7 +13,6 @@ import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.CardConfirmation;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
-import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -80,11 +79,6 @@ public class VisitWorker implements Specialist {
   @Override
   public RouteDecision route() {
     return RouteDecision.VISIT;
-  }
-
-  @Override
-  public FlowState flow() {
-    return FlowState.VISIT_ACTIVE;
   }
 
   @Override

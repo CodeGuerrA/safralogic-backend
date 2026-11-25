@@ -6,10 +6,10 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.application.port.DirectAnswerMemory;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
-import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -47,12 +47,15 @@ public class SeasonWorker implements Specialist {
 
   private final ChatClient toolsAgent;
   private final ToolCallEventBus toolCallEventBus;
+  private final DirectAnswerMemory directAnswerMemory;
 
   public SeasonWorker(
       @Qualifier("seasonAgent") ChatClient toolsAgent,
-      ToolCallEventBus toolCallEventBus) {
+      ToolCallEventBus toolCallEventBus,
+      DirectAnswerMemory directAnswerMemory) {
     this.toolsAgent = toolsAgent;
     this.toolCallEventBus = toolCallEventBus;
+    this.directAnswerMemory = directAnswerMemory;
   }
 
   @Override
@@ -61,21 +64,17 @@ public class SeasonWorker implements Specialist {
   }
 
   @Override
-  public FlowState flow() {
-    return FlowState.SEASON_ACTIVE;
-  }
-
-  @Override
   public Flux<String> answer(String userMessage, String userId) {
     String prompt = OutOfScope.withRule(AnswerFormat.withRule(SYSTEM_PROMPT));
     return toolCallEventBus.streamWithToolEvents(
-        requestId -> toolsAgent.prompt()
-            .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, userId))
-            .system(prompt)
-            .user(userMessage)
-            .toolContext(ExtractUtils.toolContext(requestId, userId))
-            .stream()
-            .content(),
+        requestId -> directAnswerMemory.keepingDirectAnswer(userId, userMessage,
+            toolsAgent.prompt()
+                .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, userId))
+                .system(prompt)
+                .user(userMessage)
+                .toolContext(ExtractUtils.toolContext(requestId, userId))
+                .stream()
+                .content()),
         e -> UserFacingError.of("Erro ao consultar o resultado da safra", e));
   }
 }

@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
-import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -62,6 +61,7 @@ public class SimpleAgroWorker implements Specialist {
             | Operações | Agendar, consultar histórico e reagendar atividades de campo | "Agende um plantio no Talhão Norte para 10/04 às 07h" |
             | Visitas | Consultar, agendar e editar o texto das visitas técnicas | "Marque uma visita no Talhão Norte na sexta, para conferir a emergência" |
             | Resultado da safra | Custo, produtividade e lucro da safra de um talhão | "Qual o resultado da safra do Talhão Norte?" |
+            | Cálculos do solo | Interpretar o laudo, calcular adubação, calagem e gessagem e conferir a data de plantio no ZARC | "Quanto de calcário no Talhão Norte?" |
             | Análise de solo | Ler o PDF do laudo e listar/extrair as análises do talhão | Envie o PDF no chat ou peça "Liste as análises do Talhão Norte" |
 
             ---
@@ -141,10 +141,6 @@ public class SimpleAgroWorker implements Specialist {
         return RouteDecision.SIMPLE_AGRO;
     }
 
-    @Override
-    public FlowState flow() {
-        return FlowState.SIMPLE_AGRO_ACTIVE;
-    }
 
     /** Memória própria, separada da conversa que os especialistas de ferramentas dividem. */
     @Override

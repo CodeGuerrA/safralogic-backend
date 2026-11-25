@@ -19,6 +19,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy.SimpleAgroWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.OperationWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.SoilAnalysisWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.FarmWorker;
@@ -110,7 +111,8 @@ class WorkerToolEventStreamTest {
             "field", client -> new FieldWorker(client, bus).answer("cadastre", "u1"),
             "producer", client -> new ProducerWorker(client, bus).answer("cadastre", "u1"),
             "operation", client -> new OperationWorker(client, bus, Clock.systemUTC()).answer("liste", "u1"),
-            "soilAnalysis", client -> new SoilAnalysisWorker(client, bus).answer("liste", "u1"),
+            "soilAnalysis", client -> new SoilAnalysisWorker(client, bus, (conversationId, question, shownText) -> { }).answer("liste", "u1"),
+            "soilCalculation", client -> new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }).answer("calcule", "u1"),
             "simpleAgro", client -> new SimpleAgroWorker(client, bus).answer("dúvida", "u1"));
 
     @Test
@@ -162,6 +164,8 @@ class WorkerToolEventStreamTest {
                 .last().asString().endsWith("Erro ao buscar operações. Tente novamente em instantes.");
         assertThat(collected(workers.get("soilAnalysis").apply(ChatClient.create(failing))))
                 .last().asString().endsWith("Erro ao consultar análises de solo. Tente novamente em instantes.");
+        assertThat(collected(workers.get("soilCalculation").apply(ChatClient.create(failing))))
+                .last().asString().endsWith("Erro ao calcular a partir do laudo do solo. Tente novamente em instantes.");
         assertThat(collected(workers.get("simpleAgro").apply(ChatClient.create(failing))))
                 .last().asString().endsWith("\n\n**Erro de conexão:** Houve uma falha ao processar sua dúvida agronômica.");
     }

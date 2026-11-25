@@ -13,7 +13,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
-import com.safralogic.backend.modules.ai.infrastructure.agent.config.AiConfig;
+import com.safralogic.backend.modules.ai.infrastructure.agent.config.RouterPromptFixtures;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
 
 /**
@@ -177,9 +177,7 @@ class RouterWorkerTest {
 
     /** O texto do sistema que o classificador de produção recebe (o prompt do AiConfig, sem modelo pago). */
     private static String routerSystemPrompt() {
-        CapturingChatModel model = new CapturingChatModel("SIMPLE_AGRO");
-        new AiConfig().routerAgent(ChatClient.builder(model)).prompt().user("oi").call().content();
-        return model.prompts().get(0).getSystemMessage().getText();
+        return RouterPromptFixtures.routerSystemPrompt(RouterPromptFixtures.productionGuides());
     }
 
     @Test

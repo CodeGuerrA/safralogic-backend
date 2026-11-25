@@ -35,15 +35,10 @@ public class ExtractUtils {
      * do usuário, que os especialistas de ferramentas dividem).
      */
     public static Map<String, Object> toolContext(String requestId, String userId) {
-        return toolContext(requestId, userId, userId);
-    }
-
-    /** Como o outro, para o especialista que guarda as trocas numa conversa própria. */
-    public static Map<String, Object> toolContext(String requestId, String userId, String conversationId) {
         if (userId == null || userId.isBlank()) {
             throw new IllegalArgumentException("Contexto de ferramenta exige o usuário autenticado.");
         }
-        return Map.of(REQUEST_ID, requestId, USER_ID, userId, CONVERSATION_ID, conversationId);
+        return Map.of(REQUEST_ID, requestId, USER_ID, userId, CONVERSATION_ID, userId);
     }
 
     /** A conversa onde o especialista guarda as trocas; sem ela no contexto, a do usuário. */

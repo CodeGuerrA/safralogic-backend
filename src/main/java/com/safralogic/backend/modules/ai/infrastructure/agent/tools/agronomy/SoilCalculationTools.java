@@ -1,0 +1,274 @@
+package com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
+import java.util.Optional;
+
+import org.springframework.ai.chat.model.ToolContext;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.stereotype.Component;
+
+import com.safralogic.backend.modules.agrocalculator.application.exception.SoilChoiceRequiredException;
+import com.safralogic.backend.modules.agrocalculator.application.facade.SoilCalculationReader;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingMethodLabel;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilChoicePhase;
+import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.Choice;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
+import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonResultFormatter;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationFormatter;
+import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.zarc.application.facade.PlantingEvaluator;
+
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Cálculos agronômicos do talhão pelo chat. Só leitura: as contas saem das calculadoras do servidor a partir do
+ * laudo do talhão (nenhuma no modelo), o dono vem do JWT e o texto vai direto ao usuário ({@code returnDirect}),
+ * sem o modelo reescrever número. As fases são as da calculadora da tela: faltando o laudo, a camada ou o método,
+ * a ferramenta mostra a lista em botões em vez da conta, e o modelo não tem como pular a escolha.
+ */
+@Component
+@RequiredArgsConstructor
+public class SoilCalculationTools {
+
+    private final FieldNameResolver fieldNameResolver;
+    private final SoilCalculationReader calculations;
+    private final PlantingEvaluator plantingEvaluator;
+    private final SoilCalculationFormatter formatter;
+    private final ToolCallEventBus toolCallEventBus;
+
+    @Tool(description = """
+            Shows the fertility classes (low, medium, high...) of the soil of a field (talhão), read from the chosen
+            soil analysis report, using the manual of the farm's region. Already calculated by the server.
+            Use when the user asks how the soil of a field is: "como está o solo do talhão 1", "interprete o laudo".
+            Pass the field name. The answer goes straight to the user: do not rewrite it.
+            Phases, as in the system's calculator: the person ALWAYS chooses the soil report (laudo), then the layer
+            when there is more than one. Call first without report and layer; the server answers with a numbered list
+            and buttons. When the person picks, call again with the same field and pass the choice in report (and
+            layer) exactly as the person said or clicked. Keep passing the same report and layer for the next
+            calculations of the same field in this conversation, unless the person asks for another one. Never pick
+            for the person.
+            """, returnDirect = true, resultConverter = SoilAnalysisTools.PlainTextResultConverter.class)
+    public String interpretSoilLayer(
+            @ToolParam(description = "The name (identification) of the field, e.g. 'Talhão 1'.") String fieldName,
+            @ToolParam(required = false, description = "The soil report the person chose from the list: its number or its text, as said or clicked. Omit until the person chooses.") String report,
+            @ToolParam(required = false, description = "The layer or sample the person chose from the list: its number or its text. Omit until the person chooses.") String layer,
+            ToolContext toolContext) {
+        SoilSelection selection = new SoilSelection(report, layer);
+        return run("interpretSoilLayer", "Erro ao interpretar o solo", fieldName, toolContext,
+                new Request("Interpretar o solo", selection),
+                (field, userId) -> formatter.interpretation(field.getIdentification(),
+                        calculations.interpret(field.getId(), selection, userId)));
+    }
+
+    @Tool(description = """
+            Calculates the fertilization (NPK doses in kg/ha) of a field (talhão) for an expected yield, from the
+            chosen soil analysis report and the crop registered in the field, using the manual of the farm's
+            region. Already calculated by the server: never calculate doses yourself.
+            Use when the user asks for the fertilization: "adubação para 60 sacas por hectare no talhão 1".
+            Pass the field name, the expected yield exactly as the user said it and its unit: sc/ha (bags per hectare,
+            the default) or t/ha (tons per hectare). NEVER convert between the units: the server does it. If the user
+            did not say the expected yield, ask for it in pt-BR before calling. The answer goes straight to the user:
+            do not rewrite it.
+            Phases, as in the system's calculator: the person ALWAYS chooses the soil report (laudo), then the layer
+            when there is more than one. Call first without report and layer; the server answers with a numbered list
+            and buttons. When the person picks, call again with the same field and pass the choice in report (and
+            layer) exactly as the person said or clicked. Keep passing the same report and layer for the next
+            calculations of the same field in this conversation, unless the person asks for another one. Never pick
+            for the person.
+            """, returnDirect = true, resultConverter = SoilAnalysisTools.PlainTextResultConverter.class)
+    public String recommendFertilization(
+            @ToolParam(description = "The name (identification) of the field, e.g. 'Talhão 1'.") String fieldName,
+            @ToolParam(description = "The expected yield as the user said it, in the unit given next, e.g. 60.") BigDecimal expectedYield,
+            @ToolParam(required = false, description = "The unit of the expected yield: sc/ha (bags per hectare, the default) or t/ha (tons per hectare).") String unit,
+            @ToolParam(required = false, description = "The soil report the person chose from the list: its number or its text, as said or clicked. Omit until the person chooses.") String report,
+            @ToolParam(required = false, description = "The layer or sample the person chose from the list: its number or its text. Omit until the person chooses.") String layer,
+            ToolContext toolContext) {
+        YieldUnit yieldUnit = YieldUnit.of(unit);
+        if (yieldUnit == null) {
+            return "Não conheço essa unidade de produtividade. Diga em sacas por hectare (sc/ha) ou em toneladas por "
+                    + "hectare (t/ha).";
+        }
+        SoilSelection selection = new SoilSelection(report, layer);
+        String action = "Calcular a adubação para " + (expectedYield == null ? "" : expectedYield.toPlainString())
+                + (yieldUnit == YieldUnit.TONS_PER_HECTARE ? " t/ha" : " sc/ha");
+        return run("recommendFertilization", "Erro ao calcular a adubação", fieldName, toolContext,
+                new Request(action, selection),
+                (field, userId) -> formatter.fertilization(field.getIdentification(),
+                        yieldUnit == YieldUnit.TONS_PER_HECTARE
+                                ? calculations.recommendFertilizationInTons(field.getId(), expectedYield, selection,
+                                        userId)
+                                : calculations.recommendFertilization(field.getId(), expectedYield, selection,
+                                        userId)));
+    }
+
+    @Tool(description = """
+            Calculates the liming requirement (calagem, limestone in t/ha and total) of a field (talhão) from the
+            chosen soil analysis report and the crop registered in the field. Already calculated by the server: never
+            calculate doses yourself. Use when the user asks about lime: "quanto de calcário no talhão 2", "calagem".
+            Pass the field name; pass method only when the user asked for one or chose it from the list of methods
+            (as said or clicked, or BASE_SATURATION, SMP or ALUMINUM_CALCIUM_MAGNESIUM). Where the region accepts more
+            than one method, the server asks which one after the report and the layer. The answer goes straight to the
+            user: do not rewrite it.
+            Phases, as in the system's calculator: the person ALWAYS chooses the soil report (laudo), then the layer
+            when there is more than one. Call first without report and layer; the server answers with a numbered list
+            and buttons. When the person picks, call again with the same field and pass the choice in report (and
+            layer) exactly as the person said or clicked. Keep passing the same report and layer for the next
+            calculations of the same field in this conversation, unless the person asks for another one. Never pick
+            for the person.
+            """, returnDirect = true, resultConverter = SoilAnalysisTools.PlainTextResultConverter.class)
+    public String calculateLiming(
+            @ToolParam(description = "The name (identification) of the field, e.g. 'Talhão 2'.") String fieldName,
+            @ToolParam(required = false, description = "The liming method the person asked for or chose from the list (its text), or BASE_SATURATION, SMP or ALUMINUM_CALCIUM_MAGNESIUM. Omit otherwise.") String method,
+            @ToolParam(required = false, description = "The soil report the person chose from the list: its number or its text, as said or clicked. Omit until the person chooses.") String report,
+            @ToolParam(required = false, description = "The layer or sample the person chose from the list: its number or its text. Omit until the person chooses.") String layer,
+            ToolContext toolContext) {
+        Optional<AgronomicMethod> parsed = LimingMethodLabel.parse(method);
+        AgronomicMethod chosen = parsed.orElse(null);
+        if (method != null && !method.isBlank() && parsed.isEmpty()) {
+            return "Não conheço esse método de calagem. Posso calcular por saturação por bases, pelo índice SMP "
+                    + "ou pela neutralização do alumínio com Ca e Mg; sem escolher, uso o da região da fazenda.";
+        }
+        SoilSelection selection = new SoilSelection(report, layer);
+        return run("calculateLiming", "Erro ao calcular a calagem", fieldName, toolContext,
+                new Request("Calcular a calagem", selection),
+                (field, userId) -> formatter.liming(field.getIdentification(),
+                        calculations.calculateLiming(field.getId(), chosen, selection, userId)));
+    }
+
+    @Tool(description = """
+            Calculates the gypsum requirement (gessagem, kg/ha and total) of a field (talhão) from the subsurface
+            layer (20 to 40 cm) of the chosen soil analysis report, by the method calibrated for the farm's
+            region, saying whether it is recommended. Already calculated by the server: never calculate doses
+            yourself. Use when the user asks about gypsum: "preciso de gesso no talhão 2?", "quanto de gesso".
+            Pass the field name. The answer goes straight to the user: do not rewrite it.
+            Phases, as in the system's calculator: the person ALWAYS chooses the soil report (laudo), then the layer
+            when there is more than one. Call first without report and layer; the server answers with a numbered list
+            and buttons. When the person picks, call again with the same field and pass the choice in report (and
+            layer) exactly as the person said or clicked. Keep passing the same report and layer for the next
+            calculations of the same field in this conversation, unless the person asks for another one. Never pick
+            for the person.
+            """, returnDirect = true, resultConverter = SoilAnalysisTools.PlainTextResultConverter.class)
+    public String calculateGypsum(
+            @ToolParam(description = "The name (identification) of the field, e.g. 'Talhão 2'.") String fieldName,
+            @ToolParam(required = false, description = "The soil report the person chose from the list: its number or its text, as said or clicked. Omit until the person chooses.") String report,
+            @ToolParam(required = false, description = "The layer or sample the person chose from the list: its number or its text. Omit until the person chooses.") String layer,
+            ToolContext toolContext) {
+        SoilSelection selection = new SoilSelection(report, layer);
+        return run("calculateGypsum", "Erro ao calcular a gessagem", fieldName, toolContext,
+                new Request("Calcular a gessagem", selection),
+                (field, userId) -> formatter.gypsum(field.getIdentification(),
+                        calculations.calculateGypsum(field.getId(), selection, userId)));
+    }
+
+    @Tool(description = """
+            Checks a planting date of a field (talhão) against the ZARC (zoneamento agrícola de risco climático) of its
+            municipality, soil and the cultivar group planned for the season in progress: inside or outside the window
+            and the risk. Already calculated by the server.
+            Use when the user asks whether a date is good to plant: "posso plantar dia 15/10 no talhão 1?".
+            Pass the field name and the date in the format yyyy-MM-dd (convert what the user said; if the year is
+            missing, ask). The answer goes straight to the user: do not rewrite it.
+            """, returnDirect = true, resultConverter = SoilAnalysisTools.PlainTextResultConverter.class)
+    public String evaluatePlantingDate(
+            @ToolParam(description = "The name (identification) of the field, e.g. 'Talhão 1'.") String fieldName,
+            @ToolParam(description = "The planting date, format yyyy-MM-dd.") String date,
+            ToolContext toolContext) {
+        LocalDate parsed;
+        try {
+            parsed = LocalDate.parse(date == null ? "" : date.strip());
+        } catch (DateTimeParseException e) {
+            return "Não entendi a data. Diga o dia, o mês e o ano, por exemplo 15/10/2026.";
+        }
+        return run("evaluatePlantingDate", "Erro ao avaliar a data de plantio", fieldName, toolContext,
+                new Request("Avaliar a data de plantio", SoilSelection.NONE),
+                (field, userId) -> formatter.planting(field.getIdentification(),
+                        plantingEvaluator.evaluate(field.getId(), userId, parsed),
+                        "/talhoes/" + field.getId() + "?aba=safras"));
+    }
+
+    /** Resolve o talhão do dono e roda o cálculo; toda falha vira uma frase segura, porque a resposta vai direto ao chat. */
+    private String run(String toolName, String errorPrefix, String fieldName, ToolContext toolContext,
+            Request request, Calculation calculation) {
+        String requestId = ExtractUtils.extractRequestId(toolContext);
+        String userId = ExtractUtils.requireUserId(toolContext);
+        try {
+            return ToolCalls.track(toolCallEventBus, requestId, toolName, call -> {
+                FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldName);
+                if (!resolution.found()) {
+                    Choices.offerFields(toolCallEventBus, requestId, call, fieldName, resolution.candidates(),
+                            resolution.message());
+                    // O nome digitado vem do modelo: entra como texto puro, nunca como Markdown.
+                    return resolution.candidates().isEmpty() ? SeasonResultFormatter.plain(resolution.message())
+                            : "Qual talhão você quer? Escolha uma das opções.";
+                }
+                try {
+                    return calculation.apply(resolution.field(), userId);
+                } catch (SoilChoiceRequiredException choice) {
+                    // A próxima fase da calculadora: a lista vai em botões e no texto, sem conta.
+                    String field = resolution.field().getIdentification();
+                    toolCallEventBus.emitChoices(requestId, choice.options().stream()
+                            .map(option -> new Choice(option, request.withChoice(field, choice.phase(), option)))
+                            .toList());
+                    return formatter.choice(choice.question(), choice.options());
+                }
+            });
+        } catch (Exception e) {
+            // A mensagem da exceção pode citar nome vindo do banco: entra como texto puro no Markdown.
+            return SeasonResultFormatter.plain(UserFacingError.of(errorPrefix, e));
+        }
+    }
+
+    /**
+     * O pedido que estava sendo feito e o que já se escolheu. O botão de cada opção manda o pedido inteiro, com a
+     * escolha, e não só o rótulo: a mensagem se explica sozinha para o roteador e para o especialista.
+     */
+    private record Request(String action, SoilSelection selection) {
+
+        String withChoice(String field, SoilChoicePhase phase, String option) {
+            StringBuilder message = new StringBuilder(action).append(" do ").append(field);
+            String report = phase == SoilChoicePhase.REPORT ? option : selection.report();
+            message.append(" com o laudo \"").append(report).append('"');
+            String layer = phase == SoilChoicePhase.LAYER ? option : selection.layer();
+            if (layer != null && !layer.isBlank()) {
+                message.append(" e a camada \"").append(layer).append('"');
+            }
+            if (phase == SoilChoicePhase.METHOD) {
+                message.append(" pelo método \"").append(option).append('"');
+            }
+            return message.toString();
+        }
+    }
+
+    /** A unidade da produtividade que a pessoa falou; a conversão entre elas é do servidor. */
+    private enum YieldUnit {
+        BAGS_PER_HECTARE, TONS_PER_HECTARE;
+
+        /** Sem unidade, sacas por hectare; unidade desconhecida devolve {@code null}. */
+        static YieldUnit of(String unit) {
+            if (unit == null || unit.isBlank()) {
+                return BAGS_PER_HECTARE;
+            }
+            return switch (unit.strip().toLowerCase(Locale.ROOT).replace(" ", "")) {
+                case "sc/ha" -> BAGS_PER_HECTARE;
+                case "t/ha" -> TONS_PER_HECTARE;
+                default -> null;
+            };
+        }
+    }
+
+    @FunctionalInterface
+    private interface Calculation {
+        String apply(Field field, String userId);
+    }
+}
