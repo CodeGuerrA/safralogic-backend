@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.safralogic.backend.modules.ai.api.config.ChatJacksonConfig;
 import com.safralogic.backend.modules.ai.api.dto.request.ChatRequest;
-import com.safralogic.backend.modules.ai.application.service.AiService;
+import com.safralogic.backend.modules.ai.application.facade.AiChatFacade;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -44,7 +44,7 @@ class AiControllerValidationTest {
     @Autowired
     private MockMvc mockMvc;
     @MockitoBean
-    private AiService aiService;
+    private AiChatFacade aiChatFacade;
 
     private org.springframework.test.web.servlet.ResultActions send(String body) throws Exception {
         return mockMvc.perform(post("/api/v1/ai/stream").with(csrf()).with(jwt().jwt(t -> t.subject("user-1")))
@@ -65,14 +65,14 @@ class AiControllerValidationTest {
         send("{}").andExpect(status().isBadRequest());
         send("{\"message\":\"   \"}").andExpect(status().isBadRequest());
 
-        verifyNoInteractions(aiService);
+        verifyNoInteractions(aiChatFacade);
     }
 
     @Test
     void oversizedMessage_is400() throws Exception {
         send("{\"message\":\"" + "a".repeat(4001) + "\"}").andExpect(status().isBadRequest());
 
-        verifyNoInteractions(aiService);
+        verifyNoInteractions(aiChatFacade);
     }
 
     /** 15 MB decodificados (teto do upload de laudo) = 20.971.520 caracteres em base64. */
@@ -90,16 +90,16 @@ class AiControllerValidationTest {
 
     @Test
     void validMessage_isAccepted() throws Exception {
-        when(aiService.sendMessage(any(), any(), any(), any())).thenReturn(streamThatNeverEmits());
+        when(aiChatFacade.sendMessage(any(), any(), any(), any())).thenReturn(streamThatNeverEmits());
 
         send("{\"message\":\"qual a época de plantio da soja?\"}").andExpect(request().asyncStarted());
 
-        verify(aiService).sendMessage("qual a época de plantio da soja?", null, null, "user-1");
+        verify(aiChatFacade).sendMessage("qual a época de plantio da soja?", null, null, "user-1");
     }
 
     @Test
     void fileWithoutMessage_isAccepted() throws Exception {
-        when(aiService.sendMessage(any(), any(), any(), any())).thenReturn(streamThatNeverEmits());
+        when(aiChatFacade.sendMessage(any(), any(), any(), any())).thenReturn(streamThatNeverEmits());
 
         send("{\"fileBase64\":\"JVBERi0=\",\"mimeType\":\"application/pdf\"}").andExpect(request().asyncStarted());
     }
@@ -111,7 +111,7 @@ class AiControllerValidationTest {
      */
     @Test
     void attachmentBetweenTheJacksonDefaultAndTheDtoLimit_isAccepted() throws Exception {
-        when(aiService.sendMessage(any(), any(), any(), any())).thenReturn(streamThatNeverEmits());
+        when(aiChatFacade.sendMessage(any(), any(), any(), any())).thenReturn(streamThatNeverEmits());
         String attachment = "A".repeat(20_500_000);
 
         send("{\"fileBase64\":\"" + attachment + "\",\"mimeType\":\"application/pdf\"}")

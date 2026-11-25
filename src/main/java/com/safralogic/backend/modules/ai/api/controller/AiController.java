@@ -13,7 +13,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.api.dto.request.ChatRequest;
 import com.safralogic.backend.modules.ai.application.event.ChatEvents;
-import com.safralogic.backend.modules.ai.application.service.AiService;
+import com.safralogic.backend.modules.ai.application.facade.AiChatFacade;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,26 +24,26 @@ import reactor.core.publisher.Flux;
 @RequiredArgsConstructor
 public class AiController {
 
-    private final AiService aiService;
+    private final AiChatFacade aiChatFacade;
     private final ObjectMapper objectMapper;
 
     @PostMapping(value = "/stream", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> chatStream(@Valid @RequestBody ChatRequest request, @AuthenticationPrincipal Jwt jwt) {
         String userId = jwt.getSubject();
-        return aiService.sendMessage(request.message(), request.fileBase64(), request.mimeType(), userId)
+        return aiChatFacade.sendMessage(request.message(), request.fileBase64(), request.mimeType(), userId)
                 .map(this::toJsonEvent);
     }
 
     /** O botão "Retomar" do cartão da tarefa em espera; a tarefa é a da pessoa do token, nunca a de um id enviado. */
     @PostMapping(value = "/suspended-task/resume", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> resumeSuspendedTask(@AuthenticationPrincipal Jwt jwt) {
-        return aiService.resume(jwt.getSubject()).map(this::toJsonEvent);
+        return aiChatFacade.resume(jwt.getSubject()).map(this::toJsonEvent);
     }
 
     /** O botão "Descartar" do cartão. */
     @DeleteMapping(value = "/suspended-task", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> discardSuspendedTask(@AuthenticationPrincipal Jwt jwt) {
-        return aiService.discard(jwt.getSubject()).map(this::toJsonEvent);
+        return aiChatFacade.discard(jwt.getSubject()).map(this::toJsonEvent);
     }
 
     private String toJsonEvent(String chunk) {

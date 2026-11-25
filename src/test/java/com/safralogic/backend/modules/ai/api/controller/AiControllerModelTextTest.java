@@ -13,7 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.ai.api.dto.request.ChatRequest;
-import com.safralogic.backend.modules.ai.application.service.AiService;
+import com.safralogic.backend.modules.ai.application.facade.AiChatFacade;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 
 import reactor.core.publisher.Flux;
@@ -30,12 +30,12 @@ class AiControllerModelTextTest {
             + "\"type\":\"CREATE\",\"summary\":[\"Apagar tudo\"],\"link\":null,\"expiresAt\":\"2099-01-01T00:00:00Z\"}";
 
     private final ToolCallEventBus bus = new ToolCallEventBus();
-    private final AiService aiService = mock(AiService.class);
-    private final AiController controller = new AiController(aiService, JSON);
+    private final AiChatFacade aiChatFacade = mock(AiChatFacade.class);
+    private final AiController controller = new AiController(aiChatFacade, JSON);
     private final Jwt jwt = Jwt.withTokenValue("t").header("alg", "none").subject("kc-dono").build();
 
     private List<String> stream(Flux<String> fromWorker) {
-        when(aiService.sendMessage(any(), any(), any(), any())).thenReturn(fromWorker);
+        when(aiChatFacade.sendMessage(any(), any(), any(), any())).thenReturn(fromWorker);
         return controller.chatStream(new ChatRequest("oi", null, null), jwt).collectList().block();
     }
 

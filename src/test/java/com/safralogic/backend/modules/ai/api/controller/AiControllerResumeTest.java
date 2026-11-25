@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.safralogic.backend.modules.ai.api.config.ChatJacksonConfig;
-import com.safralogic.backend.modules.ai.application.service.AiService;
+import com.safralogic.backend.modules.ai.application.facade.AiChatFacade;
 import com.safralogic.backend.shared.config.security.JwtAuthConverter;
 import com.safralogic.backend.shared.config.security.SecurityConfig;
 import com.safralogic.backend.shared.exception.handler.AdvancedGlobalExceptionHandler;
@@ -42,11 +42,11 @@ class AiControllerResumeTest {
     @Autowired
     private MockMvc mockMvc;
     @MockitoBean
-    private AiService aiService;
+    private AiChatFacade aiChatFacade;
 
     @Test
     void resumeStreamsForJwtSubject() throws Exception {
-        when(aiService.resume("user-1")).thenReturn(Flux.just("Qual a medida?", "{\"event\":\"done\"}"));
+        when(aiChatFacade.resume("user-1")).thenReturn(Flux.just("Qual a medida?", "{\"event\":\"done\"}"));
 
         MvcResult started = mockMvc.perform(post("/api/v1/ai/suspended-task/resume").with(csrf())
                 .with(jwt().jwt(t -> t.subject("user-1"))))
@@ -55,12 +55,12 @@ class AiControllerResumeTest {
                 .andExpect(content().string(containsString("{\"delta\":\"Qual a medida?\"}")))
                 .andExpect(content().string(containsString("{\"event\":\"done\"}")));
 
-        verify(aiService).resume("user-1");
+        verify(aiChatFacade).resume("user-1");
     }
 
     @Test
     void discardStreamsText() throws Exception {
-        when(aiService.discard("user-1")).thenReturn(Flux.just("Tarefa descartada.", "{\"event\":\"done\"}"));
+        when(aiChatFacade.discard("user-1")).thenReturn(Flux.just("Tarefa descartada.", "{\"event\":\"done\"}"));
 
         MvcResult started = mockMvc.perform(delete("/api/v1/ai/suspended-task").with(csrf())
                 .with(jwt().jwt(t -> t.subject("user-1"))).accept(MediaType.TEXT_EVENT_STREAM))
@@ -70,7 +70,7 @@ class AiControllerResumeTest {
                         .string(containsString("{\"delta\":\"Tarefa descartada.\"}")))
                 .andExpect(content().string(containsString("{\"event\":\"done\"}")));
 
-        verify(aiService).discard("user-1");
+        verify(aiChatFacade).discard("user-1");
     }
 
     @Test
@@ -78,6 +78,6 @@ class AiControllerResumeTest {
         mockMvc.perform(post("/api/v1/ai/suspended-task/resume").with(csrf())).andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/v1/ai/suspended-task").with(csrf())).andExpect(status().isUnauthorized());
 
-        verifyNoInteractions(aiService);
+        verifyNoInteractions(aiChatFacade);
     }
 }
