@@ -35,7 +35,7 @@ import lombok.*;
  * mesma análise atualiza a camada em vez de duplicá-la.
  */
 @Entity
-@Table(name = "soil_analysis_layers", uniqueConstraints = @UniqueConstraint(name = "uk_soil_analysis_layer_row", columnNames = {
+@Table(schema = "soilanalysis", name = "soil_analysis_layers", uniqueConstraints = @UniqueConstraint(name = "uk_soil_analysis_layer_row", columnNames = {
         "soil_analysis_id", "row_index" }), indexes = @Index(name = "idx_soil_analysis_layers_analysis_id", columnList = "soil_analysis_id"))
 @Getter
 @Setter

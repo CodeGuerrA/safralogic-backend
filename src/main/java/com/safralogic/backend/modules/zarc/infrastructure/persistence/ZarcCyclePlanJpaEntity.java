@@ -15,7 +15,7 @@ import lombok.Setter;
 
 /** Tabela 'zarc_cycle_plans': um plano de plantio por safra, sem chave estrangeira (posse conferida na aplicação). */
 @Entity
-@Table(name = "zarc_cycle_plans")
+@Table(schema = "zarc", name = "zarc_cycle_plans")
 @Getter
 @Setter
 @NoArgsConstructor

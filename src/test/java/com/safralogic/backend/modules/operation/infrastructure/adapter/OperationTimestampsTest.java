@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -41,7 +42,7 @@ import com.safralogic.backend.shared.util.BrazilDateTime;
  * COALESCE(updated_at, created_at)), e a resposta da API traz as duas datas.
  */
 @DataJpaTest
-@Import({ com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
+@Import({ CrossModulePortsTestConfig.class, com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class, OperationApiMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class OperationTimestampsTest {
@@ -65,8 +66,8 @@ class OperationTimestampsTest {
             producer.setDocument("doc-" + UUID.randomUUID());
             producer = em.persistAndFlush(producer);
             FarmJpaEntity farm = em.persistAndFlush(FarmJpaEntity.builder().name("Fazenda").city("C").state("ST")
-                    .producer(producer).userId("ana").active(true).build());
-            fieldId = em.persistAndFlush(FieldJpaEntity.builder().farm(farm).identification("A1")
+                    .producerId(producer.getId()).userId("ana").active(true).build());
+            fieldId = em.persistAndFlush(FieldJpaEntity.builder().farmId(farm.getId()).identification("A1")
                     .area(BigDecimal.TEN).soilType("S").active(true).build()).getId();
         });
     }

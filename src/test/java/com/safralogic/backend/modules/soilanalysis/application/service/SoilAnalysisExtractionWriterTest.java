@@ -47,7 +47,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLay
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 // raw_extraction é jsonb no Postgres: no H2, um domínio equivalente.
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:extraction-writer;DB_CLOSE_DELAY=-1;"
-        + "INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON")
+        + "INIT=RUNSCRIPT FROM 'classpath:h2-init.sql'")
 @Import({ SoilAnalysisExtractionWriter.class, SoilAnalysisPersistenceAdapter.class,
         SoilAnalysisPersistenceMapperImpl.class, SoilAnalysisLayerPersistenceAdapter.class,
         SoilAnalysisLayerPersistenceMapperImpl.class })

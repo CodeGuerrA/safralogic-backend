@@ -48,7 +48,7 @@ class SoilAnalysisLayerJpaEntityDdlTest {
 
         String ddl = Files.readString(script);
 
-        assertThat(ddl).containsIgnoringCase("create table soil_analysis_layers");
+        assertThat(ddl).containsIgnoringCase("create table soilanalysis.soil_analysis_layers");
         assertThat(ddl).containsIgnoringCase("consistency_status varchar(20)");
         assertThat(ddl).containsIgnoringCase("out_of_range_values jsonb");
         // EXT-07: os extratores e a unidade da MO também sem CHECK (valor novo no enum não quebra o insert).

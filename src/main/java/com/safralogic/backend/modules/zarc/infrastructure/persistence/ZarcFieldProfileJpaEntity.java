@@ -17,7 +17,7 @@ import lombok.Setter;
  * sistema entre módulos; a posse é conferida na aplicação antes de gravar.
  */
 @Entity
-@Table(name = "zarc_field_profiles")
+@Table(schema = "zarc", name = "zarc_field_profiles")
 @Getter
 @Setter
 @NoArgsConstructor

@@ -31,7 +31,7 @@ import lombok.*;
 @Entity
 // "Nome único por conta entre os ativos" é o índice único parcial uk_agri_library_user_name_active, criado por
 // docs/sql/2026-11-agri-library-unique-name.sql: @Index não tem WHERE nem expressão, então ele não aparece aqui.
-@Table(name = "agricultural_library", indexes = {
+@Table(schema = "agrilibrary", name = "agricultural_library", indexes = {
         @Index(name = "idx_agricultural_library_user_id_active", columnList = "user_id, active")
 }, uniqueConstraints = {
         // NULLs não colidem no Postgres: item sem clientRequestId (web) segue livre.

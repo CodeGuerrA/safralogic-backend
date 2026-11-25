@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Lock;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
@@ -28,13 +29,12 @@ import com.safralogic.backend.modules.field.infrastructure.repository.entity.Fie
 @Repository
 public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
 
-        /** Talhões do usuário com a fazenda (só ativos); o dono vem da fazenda. */
-        @Query("SELECT fi FROM FieldJpaEntity fi JOIN FETCH fi.farm fa WHERE fa.userId = :userId")
-        List<FieldJpaEntity> findWithFarmByUserId(@Param("userId") String userId);
-
-        /** Talhão com a fazenda e o dono (só ativos), para rotina do sistema. */
-        @Query("SELECT fi FROM FieldJpaEntity fi JOIN FETCH fi.farm fa WHERE fi.id IN :ids")
-        List<FieldJpaEntity> findWithFarmByIds(@Param("ids") java.util.Collection<Long> ids);
+        /**
+         * Talhões ativos das fazendas dadas. O dono é conferido antes, pela porta do módulo de fazendas: a
+         * lista de ids já vem só das fazendas do usuário.
+         */
+        @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farmId IN :farmIds")
+        List<FieldJpaEntity> findByFarmIdIn(@Param("farmIds") Collection<Long> farmIds);
 
         /**
          * Busca um talhão pelo seu ID e pelo ID da fazenda à qual pertence.
@@ -53,13 +53,12 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
         Optional<FieldJpaEntity> lockById(@Param("id") Long id);
 
         /**
-         * Quantos talhões EXCLUÍDOS deste id o usuário pode restaurar. Nativa porque o @SQLRestriction
-         * esconde as linhas inativas de toda consulta JPQL; o dono é filtrado aqui, na mesma consulta,
-         * pela fazenda (que precisa estar ativa).
+         * A fazenda de um talhão EXCLUÍDO (nulo se não houver). Nativa porque o @SQLRestriction esconde as
+         * linhas inativas de toda consulta JPQL; o dono e a fazenda ativa são conferidos depois, pela porta do
+         * módulo de fazendas.
          */
-        @Query(value = "SELECT COUNT(*) FROM fields f JOIN farms fa ON fa.id = f.farm_id "
-                        + "WHERE f.id = :id AND f.active = false AND fa.active = true AND fa.user_id = :userId", nativeQuery = true)
-        long countRestorable(@Param("id") Long id, @Param("userId") String userId);
+        @Query(value = "SELECT farm_id FROM fields WHERE id = :id AND active = false", nativeQuery = true)
+        Long findInactiveFarmId(@Param("id") Long id);
 
         @Modifying(flushAutomatically = true, clearAutomatically = true)
         @Query(value = "UPDATE fields SET active = true, deactivated_at = NULL, updated_at = :now "
@@ -67,64 +66,42 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
         int reactivate(@Param("id") Long id, @Param("now") LocalDateTime now);
 
         /**
-         * Lista todos os talhões ativos de uma fazenda garantindo o vínculo com o
-         * usuário.
-         *
-         * O dono entra na própria consulta (fi.farm.userId), e a consulta de contagem é escrita à mão
-         * para o Hibernate não derivar uma contagem com junções desnecessárias. O
+         * Lista os talhões ativos de uma fazenda. O dono é conferido antes, pela porta do módulo de fazendas, e a
+         * consulta de contagem é escrita à mão para o Hibernate não derivar uma contagem com junções. O
          * @SQLRestriction("active = true") da entidade já filtra os inativos.
-         *
-         * @param farmId   ID da fazenda
-         * @param userId   ID do usuário (JWT Subject)
-         * @param pageable parâmetros de paginação e ordenação
-         * @return página de talhões ativos
          */
-        @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farmId = :farmId AND fi.farm.userId = :userId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farmId = :farmId AND fi.farm.userId = :userId")
-        Page<FieldJpaEntity> findAllByFarmIdAndFarmUserId(@Param("farmId") Long farmId, @Param("userId") String userId,
-                        Pageable pageable);
+        @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farmId = :farmId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farmId = :farmId")
+        Page<FieldJpaEntity> findAllByFarmId(@Param("farmId") Long farmId, Pageable pageable);
 
-        /**
-         * Lista todos os talhões ativos vinculados ao usuário (Global).
-         *
-         * @param userId   ID do usuário (JWT Subject)
-         * @param pageable parâmetros de paginação e ordenação
-         * @return página de talhões ativos
-         */
-        @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.userId = :userId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farm.userId = :userId")
-        Page<FieldJpaEntity> findAllByFarmUserId(@Param("userId") String userId, Pageable pageable);
+        /** Os talhões ativos das fazendas dadas (as do usuário), paginados. */
+        @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farmId IN :farmIds", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farmId IN :farmIds")
+        Page<FieldJpaEntity> findAllByFarmIdIn(@Param("farmIds") Collection<Long> farmIds, Pageable pageable);
 
         // Lista todos os talhões ativos de uma fazenda (sem paginação — usado na
         // cascata de soft delete)
         @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farmId = :farmId")
         List<FieldJpaEntity> findByFarmId(@Param("farmId") Long farmId);
 
-        /**
-         * Busca um talhão pelo nome (parcial/case-insensitive) vinculado a um usuário.
-         *
-         * @param userId         ID do usuário
-         * @param identification Nome ou parte do nome do talhão
-         * @return Lista de talhões que batem com o critério
-         */
-        @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.userId = :userId AND LOWER(fi.identification) LIKE LOWER(CONCAT('%', :identification, '%'))")
-        List<FieldJpaEntity> findByUserIdAndIdentification(@Param("userId") String userId,
+        /** Talhões das fazendas dadas (as do usuário) cuja identificação contém o texto (parcial, sem diferenciar maiúsculas). */
+        @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farmId IN :farmIds AND LOWER(fi.identification) LIKE LOWER(CONCAT('%', :identification, '%'))")
+        List<FieldJpaEntity> findByFarmIdInAndIdentification(@Param("farmIds") Collection<Long> farmIds,
                         @Param("identification") String identification);
 
-        // Buscar talhões por nome da fazenda
-        @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.userId = :userId AND LOWER(fi.farm.name) LIKE LOWER(CONCAT('%', :farmName, '%'))")
-        List<FieldJpaEntity> findByFarmNameAndUserId(@Param("farmName") String farmName,
-                        @Param("userId") String userId);
+        /** Ids dos talhões ativos das fazendas dadas. */
+        @Query("SELECT fi.id FROM FieldJpaEntity fi WHERE fi.farmId IN :farmIds")
+        List<Long> findIdsByFarmIdIn(@Param("farmIds") Collection<Long> farmIds);
 
         /**
-         * Ids dos talhões do usuário cuja identificação casa com o padrão (minúsculas, sem acento, curingas
-         * escapados com "!"). O dono é a primeira condição e o texto entra só por parâmetro; translate() tira os
-         * acentos sem depender da extensão unaccent.
+         * Ids dos talhões das fazendas dadas (as do usuário) cuja identificação casa com o padrão (minúsculas,
+         * sem acento, curingas escapados com "!"). O texto entra só por parâmetro; translate() tira os acentos
+         * sem depender da extensão unaccent.
          */
         @Query("""
                         SELECT fi.id FROM FieldJpaEntity fi
-                        WHERE fi.farm.userId = :userId
+                        WHERE fi.farmId IN :farmIds
                           AND cast(function('translate', lower(fi.identification), :accents, :plain) as string) LIKE :pattern ESCAPE '!'
                         """)
-        List<Long> findIdsByUserIdAndIdentificationLike(@Param("userId") String userId,
+        List<Long> findIdsByFarmIdInAndIdentificationLike(@Param("farmIds") Collection<Long> farmIds,
                         @Param("pattern") String pattern, @Param("accents") String accents,
                         @Param("plain") String plain);
 }

@@ -30,7 +30,7 @@ import com.safralogic.backend.shared.util.BrazilDateTime;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:layer-timestamps;DB_CLOSE_DELAY=-1;"
-        + "INIT=CREATE DOMAIN IF NOT EXISTS JSONB AS JSON")
+        + "INIT=RUNSCRIPT FROM 'classpath:h2-init.sql'")
 @Import({ SoilAnalysisLayerPersistenceMapperImpl.class, SoilAnalysisApiMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SoilAnalysisLayerTimestampsTest {

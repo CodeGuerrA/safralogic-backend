@@ -53,8 +53,8 @@ public final class SyncTestSupport {
             producer.setDocument("doc-" + UUID.randomUUID());
             producer = em.persistAndFlush(producer);
             FarmJpaEntity farm = em.persistAndFlush(FarmJpaEntity.builder().name("Fazenda").city("C").state("ST")
-                    .producer(producer).userId(userId).active(true).build());
-            Long fieldId = em.persistAndFlush(FieldJpaEntity.builder().farm(farm).identification("A1")
+                    .producerId(producer.getId()).userId(userId).active(true).build());
+            Long fieldId = em.persistAndFlush(FieldJpaEntity.builder().farmId(farm.getId()).identification("A1")
                     .area(BigDecimal.TEN).soilType("S").active(true).build()).getId();
             out[0] = new Hierarchy(producer.getId(), farm.getId(), fieldId);
         });

@@ -2,13 +2,12 @@ package com.safralogic.backend.modules.visit.infrastructure.repository.entity;
 
 import jakarta.persistence.*;
 
-import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.entity.AgriculturalLibraryJpaEntity;
 import com.safralogic.backend.modules.visit.domain.enums.SeverityLevel;
 
 import lombok.*;
 
 @Entity
-@Table(name = "visit_diagnostic_item", indexes = {
+@Table(schema = "visit", name = "visit_diagnostic_item", indexes = {
         @Index(name = "idx_visit_diagnostic_item_visit_id", columnList = "visit_id")
 })
 @Getter
@@ -27,9 +26,9 @@ public class VisitDiagnosticItemJpaEntity {
     @JoinColumn(name = "visit_id", nullable = false, foreignKey = @ForeignKey(name = "fk_visit_diagnostic_item_visit"))
     private VisitJpaEntity visit;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "agrilibrary_id", nullable = false, foreignKey = @ForeignKey(name = "fk_visit_diagnostic_item_agrilibrary"))
-    private AgriculturalLibraryJpaEntity agriLibrary;
+    /** Referência por id ao item da biblioteca (outro módulo): sem associação JPA e sem chave estrangeira. */
+    @Column(name = "agrilibrary_id", nullable = false)
+    private Long agriLibraryId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "nivel", nullable = false, length = 20)

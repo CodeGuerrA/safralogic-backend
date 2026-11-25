@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.field.domain.port.FieldSavePort;
 import com.safralogic.backend.modules.field.domain.port.FieldRestorePort;
 import com.safralogic.backend.modules.field.domain.port.FieldUpdatePort;
 import com.safralogic.backend.modules.field.infrastructure.repository.FieldRepository;
+import com.safralogic.backend.modules.farm.domain.port.FarmOwnershipReader;
 import com.safralogic.backend.modules.field.infrastructure.repository.entity.FieldJpaEntity;
 import com.safralogic.backend.modules.field.infrastructure.repository.mapper.FieldPersistenceMapper;
 
@@ -40,6 +41,7 @@ public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort, 
     private final FieldRepository repository;
     private final FieldPersistenceMapper mapper;
     private final IfMatchPrecondition ifMatch;
+    private final FarmOwnershipReader farmOwnership;
 
     @Override
     @Transactional
@@ -93,7 +95,9 @@ public class FieldPersistenceAdapter implements FieldSavePort, FieldUpdatePort, 
     @Override
     @Transactional
     public Optional<Field> restore(Long id, String userId) {
-        if (repository.countRestorable(id, userId) == 0) {
+        // Só o talhão excluído, de uma fazenda ativa que é do usuário (a fazenda é conferida no módulo dela).
+        Long farmId = repository.findInactiveFarmId(id);
+        if (farmId == null || !farmOwnership.isFarmOwnedBy(farmId, userId)) {
             return Optional.empty();
         }
         repository.reactivate(id, BrazilDateTime.nowDateTime());

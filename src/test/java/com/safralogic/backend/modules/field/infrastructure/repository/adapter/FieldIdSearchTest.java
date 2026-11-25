@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.field.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -24,7 +25,7 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.entity.
  * acentos, curinga do LIKE vale como letra, e talhão de outra pessoa ou excluído nunca entra.
  */
 @DataJpaTest
-@Import({ FieldQueryAdapter.class, FieldPersistenceMapperImpl.class, FieldMapperDetailsImpl.class })
+@Import({ CrossModulePortsTestConfig.class, FieldQueryAdapter.class, FieldPersistenceMapperImpl.class, FieldMapperDetailsImpl.class })
 class FieldIdSearchTest {
 
     @Autowired private FieldQueryAdapter adapter;
@@ -51,8 +52,8 @@ class FieldIdSearchTest {
         producer.setDocument("doc-" + java.util.UUID.randomUUID());
         producer = em.persistAndFlush(producer);
         FarmJpaEntity farm = em.persistAndFlush(FarmJpaEntity.builder().name("Fazenda").city("C").state("ST")
-                .producer(producer).userId(userId).active(true).build());
-        return em.persistAndFlush(FieldJpaEntity.builder().farm(farm).identification(identification)
+                .producerId(producer.getId()).userId(userId).active(true).build());
+        return em.persistAndFlush(FieldJpaEntity.builder().farmId(farm.getId()).identification(identification)
                 .area(BigDecimal.TEN).soilType("S").active(active).build());
     }
 

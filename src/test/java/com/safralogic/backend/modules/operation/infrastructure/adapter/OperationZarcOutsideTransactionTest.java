@@ -1,6 +1,8 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
+import com.safralogic.backend.shared.testsupport.ModuleSchemas;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
@@ -67,7 +69,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers(disabledWithoutDocker = true)
-@Import({ UpdateOperationService.class, RescheduleOperationService.class, FinalizeOperationService.class,
+@Import({ CrossModulePortsTestConfig.class, UpdateOperationService.class, RescheduleOperationService.class, FinalizeOperationService.class,
         FindOperationService.class, OperationPersistenceAdapter.class, OperationQueryAdapter.class,
         OperationPersistenceMapperImpl.class, OperationDetailsMapperImpl.class, OperationAIMapperImpl.class,
         IfMatchPrecondition.class, PlantingProofRecorder.class, OperationZarcOutsideTransactionTest.TestBeans.class })
@@ -79,7 +81,7 @@ class OperationZarcOutsideTransactionTest {
 
     @DynamicPropertySource
     static void postgres(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.url", () -> ModuleSchemas.jdbcUrl(POSTGRES));
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");

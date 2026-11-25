@@ -5,15 +5,11 @@ import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
-import java.util.ArrayList;
-import java.util.List;
 
 import jakarta.persistence.*;
 
 import org.hibernate.annotations.SQLRestriction;
 
-import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
-import com.safralogic.backend.modules.operation.infrastructure.repository.entity.OperationJpaEntity;
 import com.safralogic.backend.shared.sync.ChangeTracked;
 
 import lombok.*;
@@ -31,7 +27,7 @@ import lombok.*;
  * O índice abaixo resolve isso, reduzindo o custo de O(n) para O(log n).
  */
 @Entity
-@Table(name = "fields", indexes = {
+@Table(schema = "field", name = "fields", indexes = {
         @Index(name = "idx_fields_farm_id_active", columnList = "farm_id, active")
 }, uniqueConstraints = {
         // NULLs não colidem no Postgres: talhão sem clientRequestId (web) segue livre.
@@ -50,21 +46,13 @@ public class FieldJpaEntity implements ChangeTracked {
     @Column(name = "id", nullable = false, updatable = false)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "farm_id", nullable = false)
-    private FarmJpaEntity farm;
-
     /**
-     * A chave do fazenda lida direto da coluna, sem junção. O Hibernate 7 não confia na chave estrangeira de um
-     * alvo com @SQLRestriction: o caminho farm.id faz a junção, e o fazenda desativado some da consulta (e a
-     * associação vira null ao carregar). As consultas de cascata usam esta coluna.
+     * Referência por id à fazenda (outro módulo): sem associação JPA e sem chave estrangeira. Quem grava
+     * confere na aplicação que a fazenda existe e é do usuário (CreateFieldService); o dono do talhão é o da
+     * fazenda, lido pela porta do módulo dela.
      */
-    @Column(name = "farm_id", nullable = false, insertable = false, updatable = false)
+    @Column(name = "farm_id", nullable = false)
     private Long farmId;
-
-    @Builder.Default
-    @OneToMany(mappedBy = "field", fetch = FetchType.LAZY)
-    private List<OperationJpaEntity> operations = new ArrayList<>();
 
     @Column(name = "identification", nullable = false)
     private String identification;
@@ -113,10 +101,5 @@ public class FieldJpaEntity implements ChangeTracked {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = nowDateTime();
-    }
-
-    /** A da associação quando ela existe (acabou de ser gravada ou foi carregada); a da coluna quando o fazenda está desativado. */
-    public Long getFarmId() {
-        return farm != null ? farm.getId() : farmId;
     }
 }

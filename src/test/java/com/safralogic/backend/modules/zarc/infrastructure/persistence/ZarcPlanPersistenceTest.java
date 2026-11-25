@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.zarc.infrastructure.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.safralogic.backend.shared.testsupport.ModuleSchemas;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
@@ -41,7 +42,7 @@ class ZarcPlanPersistenceTest {
 
     @DynamicPropertySource
     static void postgres(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.url", () -> ModuleSchemas.jdbcUrl(POSTGRES));
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
