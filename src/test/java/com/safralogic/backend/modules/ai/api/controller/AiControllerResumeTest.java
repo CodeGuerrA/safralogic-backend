@@ -51,6 +51,7 @@ class AiControllerResumeTest {
         MvcResult started = mockMvc.perform(post("/api/v1/ai/suspended-task/resume").with(csrf())
                 .with(jwt().jwt(t -> t.subject("user-1"))))
                 .andExpect(request().asyncStarted()).andReturn();
+        started.getAsyncResult(5000); // espera o fluxo terminar: o emissor escreve em outra thread
         mockMvc.perform(asyncDispatch(started)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("{\"delta\":\"Qual a medida?\"}")))
                 .andExpect(content().string(containsString("{\"event\":\"done\"}")));
@@ -65,6 +66,7 @@ class AiControllerResumeTest {
         MvcResult started = mockMvc.perform(delete("/api/v1/ai/suspended-task").with(csrf())
                 .with(jwt().jwt(t -> t.subject("user-1"))).accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted()).andReturn();
+        started.getAsyncResult(5000); // espera o fluxo terminar: o emissor escreve em outra thread
         mockMvc.perform(asyncDispatch(started)).andExpect(status().isOk())
                 .andExpect(content()
                         .string(containsString("{\"delta\":\"Tarefa descartada.\"}")))
