@@ -10,7 +10,7 @@
 -- se alguma migração tiver rodado com outro usuário (FLYWAY_USER vazio cai no do datasource): a tabela criada por
 -- ele não recebe o grant padrão do migrator, e a aplicação daria "permission denied" nela.
 -- Fonte: ~/ClaudeBrain/principios/database-isolation.md, itens 1 e 2 da receita; referência emater-api.
--- Por enquanto há um schema só (public); o schema por módulo é a Fase 3.
+-- Fase 3a: um schema por módulo, com um usuário de aplicação só; usuário e pool por módulo são a Fase 3b.
 
 \set ON_ERROR_STOP on
 -- O ALTER ROLE ... PASSWORD abaixo iria em texto claro para o log do servidor com log_statement = ddl ou all.
@@ -80,7 +80,9 @@ BEGIN
     FOR item IN
         SELECT format('ALTER TABLE %I.%I OWNER TO safralogic_migrator', schemaname, tablename) AS command
         FROM pg_tables
-        WHERE schemaname = 'public' AND tableowner <> 'safralogic_migrator'
+        WHERE schemaname IN ('public', 'agrilibrary', 'agrocalculator', 'alert', 'cycle', 'farm', 'field', 'inventory',
+                'operation', 'producer', 'reports', 'soilanalysis', 'sync', 'account', 'visit', 'zarc')
+          AND tableowner <> 'safralogic_migrator'
     LOOP
         EXECUTE item.command;
     END LOOP;
