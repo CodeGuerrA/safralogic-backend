@@ -40,7 +40,7 @@ class BoundedSessionRepositoryTest {
     }
 
     @Test
-    void creatingOneOverTheCeiling_dropsTheLeastRecentlyUsed_andNeverRefusesTheNewOne() {
+    void saveIfAbsent_sessionOverTheCeiling_apagaAMenosUsadaESemRecusarANova() {
         use("a", "1");
         use("b", "1");
         use("c", "1");
@@ -55,7 +55,7 @@ class BoundedSessionRepositoryTest {
     }
 
     @Test
-    void sweptConversations_doNotCountAgainstTheCeiling() {
+    void deleteExpiredSessions_expiredSession_naoContaNoTeto() {
         use("a", "1");
         use("b", "1");
         sessions.create(CreateSessionRequest.builder().id("old").timeToLive(Duration.ofMillis(-1)).build());
@@ -67,7 +67,7 @@ class BoundedSessionRepositoryTest {
     }
 
     @Test
-    void passingTheEventCeiling_restartsTheConversationEmpty_keepingTheNewEvent() {
+    void appendEvent_eventCeilingReached_recomecaVaziaComOEventoNovo() {
         for (int i = 1; i <= MAX_EVENTS; i++) {
             use("a", "m" + i);
         }
@@ -79,7 +79,7 @@ class BoundedSessionRepositoryTest {
     }
 
     @Test
-    void belowTheEventCeiling_nothingIsLost() {
+    void appendEvent_belowTheEventCeiling_naoPerdeNada() {
         for (int i = 1; i < MAX_EVENTS; i++) {
             use("a", "m" + i);
         }
@@ -88,7 +88,7 @@ class BoundedSessionRepositoryTest {
     }
 
     @Test
-    void concurrentCreation_neverPassesTheCeiling() throws Exception {
+    void saveIfAbsent_concurrentCreation_nuncaPassaDoTeto() throws Exception {
         SessionService concurrent = serviceWith(50, 200);
         int users = 400;
         ExecutorService pool = Executors.newFixedThreadPool(16);

@@ -44,7 +44,7 @@ class SessionConversationMemoryAdapterTest {
     }
 
     @Test
-    void refusedExchange_afterForgetting_neverReachesTheNextPrompt_butTheEarlierOneDoes() {
+    void forgetUnansweredQuestion_refusedExchange_naoVoltaAoPromptMasATrocaAnteriorVolta() {
         ask(new CapturingChatModel("Uma visita, em 12/05."), "u1", "quais visitas o talhão 3 teve?");
         ask(new CapturingChatModel("[[FORA_", "DO_ESCOPO]]"), "u1", "agende uma pulverização");
 
@@ -55,14 +55,14 @@ class SessionConversationMemoryAdapterTest {
     }
 
     @Test
-    void refusalMarker_isNeverStored_evenBeforeForgetting() {
+    void advisors_refusalMarker_nuncaEGravadoNemAntesDeEsquecer() {
         ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u1", "agende uma pulverização");
 
         assertThat(sessions.getMessages("u1")).extracting(Message::getText).doesNotContain(OutOfScope.MARKER);
     }
 
     @Test
-    void forget_whenTheRefusalWasTheOnlyExchange_leavesNothingForTheNextPrompt() {
+    void forgetUnansweredQuestion_refusalWasTheOnlyExchange_naoDeixaNadaNoPromptSeguinte() {
         ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u1", "agende uma pulverização");
 
         adapter.forgetUnansweredQuestion("u1");
@@ -71,7 +71,7 @@ class SessionConversationMemoryAdapterTest {
     }
 
     @Test
-    void forget_whenTheLastQuestionWasAnswered_changesNothing() {
+    void forgetUnansweredQuestion_lastQuestionAnswered_naoMudaNada() {
         ask(new CapturingChatModel("olá"), "u1", "oi");
 
         adapter.forgetUnansweredQuestion("u1");
@@ -80,14 +80,14 @@ class SessionConversationMemoryAdapterTest {
     }
 
     @Test
-    void forget_withoutAConversation_changesNothingAndDoesNotFail() {
+    void forgetUnansweredQuestion_withoutAConversation_naoMudaNadaESemFalhar() {
         adapter.forgetUnansweredQuestion("ninguem");
 
         assertThat(sessions.findById("ninguem")).isNull();
     }
 
     @Test
-    void forget_touchesOnlyThatConversation() {
+    void forgetUnansweredQuestion_twoConversations_mexeSoNaIndicada() {
         ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u2", "agende uma pulverização");
         ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u1", "agende uma pulverização");
 
@@ -98,14 +98,14 @@ class SessionConversationMemoryAdapterTest {
     }
 
     @Test
-    void conversations_doNotShareHistory() {
+    void advisors_twoConversations_naoCompartilhamHistorico() {
         ask(new CapturingChatModel("segredo do usuário 1"), "u1", "minha senha é X");
 
         assertThat(ask(new CapturingChatModel("ok"), "u2", "oi")).containsExactly("oi");
     }
 
     @Test
-    void window_keepsOnlyTheLast20Messages_withoutCuttingATurnInTheMiddle() {
+    void advisors_moreThanTheWindow_mantemSoAsUltimas20SemCortarUmTurno() {
         for (int i = 1; i <= 12; i++) {
             ask(new CapturingChatModel("r" + i), "u1", "p" + i);
         }

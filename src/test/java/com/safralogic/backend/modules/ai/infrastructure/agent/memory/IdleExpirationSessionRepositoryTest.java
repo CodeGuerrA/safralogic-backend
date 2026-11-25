@@ -54,7 +54,7 @@ class IdleExpirationSessionRepositoryTest {
     }
 
     @Test
-    void eachUse_pushesTheExpirationToThirtyMinutesAfterIt() {
+    void appendEvent_conversationUsedAgain_empurraVencimentoParaTrintaMinutosDepoisDoUso() {
         useAt(Duration.ZERO);
         useAt(Duration.ofMinutes(20));
 
@@ -62,7 +62,7 @@ class IdleExpirationSessionRepositoryTest {
     }
 
     @Test
-    void sweep_keepsTheConversationUsedWithinThirtyMinutes_andDropsTheIdleOne() {
+    void sweep_conversaParadaEConversaUsada_apagaSoAParada() {
         useAt("idle", Duration.ZERO);
         useAt(Duration.ZERO);
         useAt(Duration.ofMinutes(20));
@@ -75,7 +75,7 @@ class IdleExpirationSessionRepositoryTest {
     }
 
     @Test
-    void absoluteLife_capsTheExpiration_evenForAConversationNeverIdle() {
+    void appendEvent_conversationNeverIdle_limitaVencimentoNaVidaMaxima() {
         useAt(Duration.ZERO);
         for (int minutes = 20; minutes <= 8 * 60; minutes += 20) {
             useAt(Duration.ofMinutes(minutes));
