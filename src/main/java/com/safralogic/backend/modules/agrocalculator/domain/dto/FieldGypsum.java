@@ -12,10 +12,9 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommen
  */
 public record FieldGypsum(SoilCalculationSource source, AgronomicMethod method, GypsumRecommendation recommendation,
         String recommendationReason, BigDecimal dosePerHectareKg, BigDecimal totalKg, BigDecimal areaHectares,
-        List<LabeledAmount> inputs, List<String> warnings) {
+        List<LabeledAmount> inputs) {
 
     public FieldGypsum {
         inputs = List.copyOf(inputs);
-        warnings = List.copyOf(warnings);
     }
 }

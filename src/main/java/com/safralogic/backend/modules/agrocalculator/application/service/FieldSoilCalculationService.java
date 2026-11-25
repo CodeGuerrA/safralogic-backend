@@ -305,7 +305,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
                 new SoilCalculationSource(picked.report().getFileName(), picked.layerName(), field.getCurrentCrop(),
                         context.region()),
                 method, result.recommendation(), result.recommendationReason(), result.dosePerHectareKg(),
-                result.totalKg(), field.getArea(), inputs, List.of());
+                result.totalKg(), field.getArea(), inputs);
     }
 
     /** O talhão do dono com a região da fazenda e o que a cultura dá de alvo; exige cultura e UF. */
