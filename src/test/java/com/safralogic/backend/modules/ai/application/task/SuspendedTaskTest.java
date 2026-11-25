@@ -35,6 +35,18 @@ class SuspendedTaskTest {
     }
 
     @Test
+    void rejectsNullRoute() {
+        assertThatThrownBy(() -> new SuspendedTask(FlowState.FARM_ACTIVE, null,
+                "Fazenda", COLLECTED, MISSING)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void rejectsNullCollected() {
+        assertThatThrownBy(() -> new SuspendedTask(FlowState.FARM_ACTIVE, RouteDecision.FARM,
+                "Fazenda", null, MISSING)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void copiesLists() {
         List<CollectedItem> collected = new ArrayList<>(COLLECTED);
         List<String> missing = new ArrayList<>(MISSING);

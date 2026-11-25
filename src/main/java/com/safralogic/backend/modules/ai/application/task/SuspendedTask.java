@@ -31,6 +31,12 @@ public record SuspendedTask(
         if (!isCollectionFlow(flow)) {
             throw new IllegalArgumentException("Fluxo que não é de coleta: " + flow);
         }
+        if (route == null) {
+            throw new IllegalArgumentException("A tarefa em espera precisa do especialista que cuidava dela");
+        }
+        if (collected == null) {
+            throw new IllegalArgumentException("A tarefa em espera precisa da lista do que já foi informado");
+        }
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("A tarefa em espera precisa de título");
         }
