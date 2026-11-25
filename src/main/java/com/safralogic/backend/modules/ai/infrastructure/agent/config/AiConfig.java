@@ -153,8 +153,7 @@ public class AiConfig {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
-                                                .maxTokens(512)
-                                                .temperature(0.0))
+                                                .maxTokens(512))
                                 .defaultSystem(
                                                 """
                                                                 You read the end of a conversation between a person and an agricultural assistant and report
