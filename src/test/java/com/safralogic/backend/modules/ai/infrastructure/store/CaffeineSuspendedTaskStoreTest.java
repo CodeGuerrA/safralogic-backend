@@ -66,6 +66,24 @@ class CaffeineSuspendedTaskStoreTest {
     }
 
     @Test
+    void takeAfterExpiryIsEmpty() {
+        store.put("u1", task("Fazenda"));
+
+        nanos.addAndGet(Duration.ofMinutes(30).plusSeconds(1).toNanos());
+
+        assertThat(store.take("u1")).isEmpty();
+    }
+
+    @Test
+    void stillPresentJustBefore30Minutes() {
+        store.put("u1", task("Fazenda"));
+
+        nanos.addAndGet(Duration.ofMinutes(30).minusSeconds(1).toNanos());
+
+        assertThat(store.find("u1")).isPresent();
+    }
+
+    @Test
     void concurrentTakeReturnsOnce() throws Exception {
         store.put("u1", task("Fazenda"));
         CountDownLatch start = new CountDownLatch(1);
