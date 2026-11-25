@@ -21,7 +21,7 @@ class RouterWorkerTest {
 
     private static RouteDecision routeFor(String modelAnswer) {
         return new RouterWorker(ChatClient.create(new CapturingChatModel(modelAnswer)))
-                .classify("mensagem", FlowState.NONE, null).block();
+                .classify("mensagem", FlowState.NONE, FlowState.NONE, null).block();
     }
 
     @Test
@@ -58,7 +58,7 @@ class RouterWorkerTest {
         };
 
         RouteDecision route = new RouterWorker(ChatClient.create(failing))
-                .classify("mensagem", FlowState.NONE, null).block();
+                .classify("mensagem", FlowState.NONE, FlowState.NONE, null).block();
 
         assertThat(route).isEqualTo(RouteDecision.SIMPLE_AGRO);
     }
@@ -67,7 +67,7 @@ class RouterWorkerTest {
     void theClassifierSeesTheActiveFlowAndTheMessage() {
         CapturingChatModel model = new CapturingChatModel("FARM");
 
-        new RouterWorker(ChatClient.create(model)).classify("a Esperança, em Sorriso", FlowState.FARM_ACTIVE, null)
+        new RouterWorker(ChatClient.create(model)).classify("a Esperança, em Sorriso", FlowState.FARM_ACTIVE, FlowState.NONE, null)
                 .block();
 
         List<Prompt> prompts = model.prompts();
@@ -80,7 +80,7 @@ class RouterWorkerTest {
     void noActiveFlow_isSentAsNone() {
         CapturingChatModel model = new CapturingChatModel("SIMPLE_AGRO");
 
-        new RouterWorker(ChatClient.create(model)).classify("oi", null, null).block();
+        new RouterWorker(ChatClient.create(model)).classify("oi", null, FlowState.NONE, null).block();
 
         assertThat(model.prompts().get(0).getUserMessage().getText()).startsWith("Current Flow: NONE\n");
     }
@@ -90,10 +90,37 @@ class RouterWorkerTest {
         CapturingChatModel model = new CapturingChatModel("OPERATION");
 
         RouteDecision route = new RouterWorker(ChatClient.create(model))
-                .classify("agende uma visita amanhã", FlowState.NONE, RouteDecision.VISIT).block();
+                .classify("agende uma visita amanhã", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT).block();
 
         assertThat(route).isEqualTo(RouteDecision.OPERATION);
         assertThat(model.prompts().get(0).getUserMessage().getText()).isEqualTo(
                 "Current Flow: NONE\nExcluded Category: VISIT\nUser Message: agende uma visita amanhã");
+    }
+
+    @Test
+    void parseResume() {
+        assertThat(routeFor("RESUME")).isEqualTo(RouteDecision.RESUME);
+        assertThat(routeFor("  resume \n")).isEqualTo(RouteDecision.RESUME);
+    }
+
+    @Test
+    void promptCarriesSuspendedTask() {
+        CapturingChatModel model = new CapturingChatModel("RESUME");
+
+        RouteDecision route = new RouterWorker(ChatClient.create(model))
+                .classify("volta para o talhão", FlowState.SIMPLE_AGRO_ACTIVE, FlowState.FIELD_ACTIVE, null).block();
+
+        assertThat(route).isEqualTo(RouteDecision.RESUME);
+        assertThat(model.prompts().get(0).getUserMessage().getText()).isEqualTo(
+                "Current Flow: SIMPLE_AGRO_ACTIVE\nSuspended Task: FIELD_ACTIVE\nUser Message: volta para o talhão");
+    }
+
+    @Test
+    void promptOmitsSuspendedTaskWhenThereIsNone() {
+        CapturingChatModel model = new CapturingChatModel("FARM");
+
+        new RouterWorker(ChatClient.create(model)).classify("oi", FlowState.NONE, FlowState.NONE, null).block();
+
+        assertThat(model.prompts().get(0).getUserMessage().getText()).doesNotContain("Suspended Task");
     }
 }

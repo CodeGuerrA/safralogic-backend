@@ -9,8 +9,11 @@ import reactor.core.publisher.Mono;
 public interface IntentClassifier {
 
     /**
+     * @param suspendedFlow o fluxo da tarefa em espera, ou {@link FlowState#NONE} se não há; só com ela o
+     *                      classificador pode devolver {@link RouteDecision#RESUME}
      * @param excluded a rota cujo especialista acabou de recusar o pedido, ou {@code null}; o classificador é
      *                 avisado dela, mas quem garante que ela não volta é a aplicação
      */
-    Mono<RouteDecision> classify(String message, FlowState currentFlow, RouteDecision excluded);
+    Mono<RouteDecision> classify(String message, FlowState currentFlow, FlowState suspendedFlow,
+            RouteDecision excluded);
 }

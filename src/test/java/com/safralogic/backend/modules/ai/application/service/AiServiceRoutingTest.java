@@ -115,7 +115,7 @@ class AiServiceRoutingTest {
 
     private List<String> send(RouteDecision decision, FlowState current) {
         when(flowStateService.getFlow("u1")).thenReturn(current);
-        when(classifier.classify("msg", current, null)).thenReturn(Mono.just(decision));
+        when(classifier.classify("msg", current, FlowState.NONE, null)).thenReturn(Mono.just(decision));
         return service.sendMessage("msg", null, null, "u1").collectList().block();
     }
 
@@ -187,7 +187,7 @@ class AiServiceRoutingTest {
     void sendMessage_activeFlow_isPassedToTheClassifier() {
         send(RouteDecision.SIMPLE_AGRO, FlowState.FARM_ACTIVE);
 
-        verify(classifier).classify("msg", FlowState.FARM_ACTIVE, null);
+        verify(classifier).classify("msg", FlowState.FARM_ACTIVE, FlowState.NONE, null);
     }
 
     @Test
@@ -203,7 +203,7 @@ class AiServiceRoutingTest {
     @Test
     void sendMessage_emptyAttachment_isTreatedAsAPlainMessage() {
         when(flowStateService.getFlow("u1")).thenReturn(FlowState.NONE);
-        when(classifier.classify(any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+        when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 
         List<String> out = service.sendMessage("msg", "", "application/pdf", "u1").collectList().block();
 
@@ -217,7 +217,7 @@ class AiServiceRoutingTest {
     void sendMessage_specialistRefuses_flowEndsAndTheClassifierPicksAnother_withoutTheMarkerOnScreen() {
         FakeSpecialist refusing = new FakeSpecialist(RouteDecision.VISIT, FlowState.VISIT_ACTIVE, REFUSAL);
         service = newService(producer, farm, field, operation, soil, refusing, season, simpleAgro);
-        when(classifier.classify("msg", FlowState.NONE, RouteDecision.VISIT))
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT))
                 .thenReturn(Mono.just(RouteDecision.OPERATION));
 
         assertThat(send(RouteDecision.VISIT, FlowState.VISIT_ACTIVE)).containsExactly(THINKING, "o", DONE);
@@ -232,13 +232,13 @@ class AiServiceRoutingTest {
         FakeSpecialist refusingOperation = new FakeSpecialist(RouteDecision.OPERATION, FlowState.OPERATION_ACTIVE,
                 REFUSAL);
         service = newService(producer, farm, field, refusingOperation, soil, refusingVisit, season, simpleAgro);
-        when(classifier.classify("msg", FlowState.NONE, RouteDecision.VISIT))
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT))
                 .thenReturn(Mono.just(RouteDecision.OPERATION));
 
         assertThat(send(RouteDecision.VISIT, FlowState.NONE)).containsExactly(THINKING, "a", DONE);
 
-        verify(classifier, times(1)).classify("msg", FlowState.NONE, RouteDecision.VISIT);
-        verify(classifier, never()).classify("msg", FlowState.NONE, RouteDecision.OPERATION);
+        verify(classifier, times(1)).classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT);
+        verify(classifier, never()).classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.OPERATION);
         verify(flowStateService).setFlow("u1", FlowState.SIMPLE_AGRO_ACTIVE);
     }
 
@@ -246,7 +246,7 @@ class AiServiceRoutingTest {
     void sendMessage_classifierInsistsOnTheRefusedRoute_goesToTheGeneralAssistant() {
         FakeSpecialist refusing = new FakeSpecialist(RouteDecision.VISIT, FlowState.VISIT_ACTIVE, REFUSAL);
         service = newService(producer, farm, field, operation, soil, refusing, season, simpleAgro);
-        when(classifier.classify("msg", FlowState.NONE, RouteDecision.VISIT))
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT))
                 .thenReturn(Mono.just(RouteDecision.VISIT));
 
         assertThat(send(RouteDecision.VISIT, FlowState.NONE)).containsExactly(THINKING, "a", DONE);
@@ -260,7 +260,7 @@ class AiServiceRoutingTest {
         FakeSpecialist refusingGeneral = new FakeSpecialist(RouteDecision.SIMPLE_AGRO, FlowState.SIMPLE_AGRO_ACTIVE,
                 REFUSAL).withOwnMemory("SIMPLE_AGRO_");
         service = newService(producer, farm, field, operation, soil, visit, season, refusingGeneral);
-        when(classifier.classify("msg", FlowState.NONE, RouteDecision.SIMPLE_AGRO))
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.SIMPLE_AGRO))
                 .thenReturn(Mono.just(RouteDecision.VISIT));
 
         assertThat(send(RouteDecision.SIMPLE_AGRO, FlowState.NONE)).containsExactly(THINKING, "v", DONE);
@@ -273,7 +273,7 @@ class AiServiceRoutingTest {
         FakeSpecialist refusingGeneral = new FakeSpecialist(RouteDecision.SIMPLE_AGRO, FlowState.SIMPLE_AGRO_ACTIVE,
                 REFUSAL);
         service = newService(producer, farm, field, operation, soil, visit, season, refusingGeneral);
-        when(classifier.classify("msg", FlowState.NONE, RouteDecision.SIMPLE_AGRO))
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.SIMPLE_AGRO))
                 .thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 
         assertThat(send(RouteDecision.SIMPLE_AGRO, FlowState.NONE))
@@ -290,7 +290,7 @@ class AiServiceRoutingTest {
         FakeSpecialist refusingGeneral = new FakeSpecialist(RouteDecision.SIMPLE_AGRO, FlowState.SIMPLE_AGRO_ACTIVE,
                 REFUSAL);
         service = newService(producer, farm, field, refusingOperation, soil, refusingVisit, season, refusingGeneral);
-        when(classifier.classify("msg", FlowState.NONE, RouteDecision.VISIT))
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT))
                 .thenReturn(Mono.just(RouteDecision.OPERATION));
 
         assertThat(send(RouteDecision.VISIT, FlowState.NONE))

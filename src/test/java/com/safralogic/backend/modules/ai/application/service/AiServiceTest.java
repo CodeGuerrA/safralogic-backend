@@ -64,7 +64,7 @@ class AiServiceTest {
     void sendMessage_doesNotPrintTheUserMessageToStdout() {
         String message = "cadastre o produtor João, CPF 123.456.789-09";
         when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
-        when(classifier.classify(any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+        when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 
         PrintStream original = System.out;
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
@@ -115,7 +115,7 @@ class AiServiceTest {
                 new RefusalHandback((conversationId, marker) -> {
                 }));
         when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
-        when(classifier.classify(any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+        when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 
         var out = withEmojiWriter.sendMessage("manchas na soja", null, null, "kc-dono").collectList().block();
 
@@ -147,7 +147,7 @@ class AiServiceTest {
                 new RefusalHandback((conversationId, marker) -> {
                 }));
         when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
-        when(classifier.classify(any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+        when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 
         var out = withSpoofer.sendMessage("oi", null, null, "kc-dono").collectList().block();
 

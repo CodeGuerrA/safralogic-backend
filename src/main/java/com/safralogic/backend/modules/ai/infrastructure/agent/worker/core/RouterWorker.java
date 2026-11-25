@@ -21,15 +21,19 @@ public class RouterWorker implements IntentClassifier {
     }
 
     /**
-     * Classifica a mensagem. {@code excluded} só vai no prompt, como aviso ao modelo; a regra de que a rota que
+     * Classifica a mensagem. {@code suspendedFlow} e {@code excluded} só vão no prompt, como aviso ao modelo; a regra de que a rota que
      * recusou não volta é da aplicação (AiService).
      */
     @Override
-    public Mono<RouteDecision> classify(String message, FlowState currentFlow, RouteDecision excluded) {
+    public Mono<RouteDecision> classify(String message, FlowState currentFlow, FlowState suspendedFlow,
+            RouteDecision excluded) {
         return Mono.fromCallable(() -> {
             String prompt = String.format(
-                    "Current Flow: %s\n%sUser Message: %s",
+                    "Current Flow: %s\n%s%sUser Message: %s",
                     currentFlow != null ? currentFlow.name() : "NONE",
+                    suspendedFlow != null && suspendedFlow != FlowState.NONE
+                            ? "Suspended Task: " + suspendedFlow.name() + "\n"
+                            : "",
                     excluded != null ? "Excluded Category: " + excluded.name() + "\n" : "",
                     message);
             return parse(routerAgent.prompt().user(prompt).call().content());
@@ -43,6 +47,7 @@ public class RouterWorker implements IntentClassifier {
             return RouteDecision.SIMPLE_AGRO;
         String trimmed = content.trim().toUpperCase();
         return switch (trimmed) {
+            case String s when s.contains("RESUME") -> RouteDecision.RESUME;
             case String s when s.contains("PRODUCER") -> RouteDecision.PRODUCER;
             case String s when s.contains("FARM") -> RouteDecision.FARM;
             case String s when s.contains("FIELD") -> RouteDecision.FIELD;

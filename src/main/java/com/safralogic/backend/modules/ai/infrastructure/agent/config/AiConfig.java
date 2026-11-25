@@ -107,6 +107,7 @@ public class AiConfig {
                                                                     - VISIT: user asks about technical visits (visita, visita tecnica) of a field, or wants to schedule, register ("agendar", "marcar", "registrar") or edit one. It must name a visit/vistoria: "marque uma visita no talhão 3" or "agende uma vistoria" is VISIT, while "agende o plantio no talhão 3" is OPERATION.
                                                                     - SEASON_RESULT: user asks for the result of a crop season (safra) of a field: cost, profit, productivity, revenue, break-even, "deu lucro", "quanto gastei"
                                                                     - SIMPLE_AGRO: general agronomic questions (pests, diseases, management, technical terms, product registration, chemicals/agrofit)
+                                                                    - RESUME: ONLY when the input has a "Suspended Task: [STATE]" line AND the message asks to go back to that unfinished task ("volta para o talhão", "continua o cadastro de antes", "retomar"). A NEW request of the same kind ("cadastre outro talhão") is NOT a resume: use the normal category. Without a "Suspended Task" line, NEVER answer RESUME.
 
 
                                                                     CAPABILITY AND GREETING OVERRIDE (HIGHEST PRIORITY):
@@ -135,6 +136,11 @@ public class AiConfig {
                                                                       - EXCEPTION: this whole section loses to the CAPABILITY AND GREETING
                                                                         OVERRIDE above. A capability question is never a continuation of a flow,
                                                                         no matter how short it is.
+
+
+                                                                    SUSPENDED TASK:
+                                                                    The input may contain "Suspended Task: [STATE]": an unfinished data collection the person
+                                                                    left earlier and can resume. It never changes the other rules; it only makes RESUME possible.
 
 
                                                                     EXCLUDED CATEGORY:

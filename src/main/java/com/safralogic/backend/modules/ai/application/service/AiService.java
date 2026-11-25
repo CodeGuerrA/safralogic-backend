@@ -81,7 +81,7 @@ public class AiService {
         FlowState currentFlow = flowStateService.getFlow(userId);
         return Flux.concat(
                 Flux.just("{\"event\":\"thinking\"}"),
-                intentClassifier.classify(message, currentFlow, null)
+                intentClassifier.classify(message, currentFlow, FlowState.NONE, null)
                         // Sem o texto da mensagem: ela pode trazer CPF/CNPJ do cadastro de produtor.
                         // INFO: a rota é decisão de negócio e explica a resposta que a pessoa recebeu.
                         .doOnNext(decision -> log.info("AI router: flow={} decision={}", currentFlow, decision))
@@ -96,7 +96,7 @@ public class AiService {
      */
     private Flux<String> handOff(RouteDecision refused, String message, String userId) {
         flowStateService.clearFlow(userId);
-        return intentClassifier.classify(message, FlowState.NONE, refused)
+        return intentClassifier.classify(message, FlowState.NONE, FlowState.NONE, refused)
                 .map(next -> next == refused ? RouteDecision.SIMPLE_AGRO : next)
                 .doOnNext(next -> log.info("AI handback: from={} to={}", refused, next))
                 .flatMapMany(next -> next == refused
