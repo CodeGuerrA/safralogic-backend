@@ -117,6 +117,8 @@ class FlywayBaselineSchemaTest {
         registry.add("spring.flyway.password", () -> MIGRATOR_PASSWORD);
         registry.add("spring.flyway.baseline-on-migrate", () -> "true");
         registry.add("spring.flyway.baseline-version", () -> "1");
+        // A V4 usa CREATE INDEX CONCURRENTLY (fora de transação): sem isto o Flyway segura a trava na própria transação.
+        registry.add("spring.flyway.postgresql.transactional-lock", () -> "false");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registry.add("spring.jpa.properties.hibernate.dialect",
                 () -> "com.safralogic.backend.shared.infrastructure.persistence.ConvertedEnumWithoutCheckPostgreSQLDialect");
@@ -126,17 +128,29 @@ class FlywayBaselineSchemaTest {
     private JdbcTemplate jdbc;
 
     @Test
-    @DisplayName("Banco vazio: a V1 e a V2 rodam pelo migrator e as entidades batem com o schema (validate)")
+    @DisplayName("Banco vazio: a V1 a V4 rodam pelo migrator e as entidades batem com o schema (validate)")
     void emptyDatabase_migrationsCreateTheSchema_andEntitiesValidate() throws SQLException {
         try (Connection connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), "safralogic_migrator",
                 MIGRATOR_PASSWORD); Statement statement = connection.createStatement()) {
             assertThat(single(statement, "SELECT string_agg(version || ':' || installed_by, ',' ORDER BY installed_rank) "
                     + "FROM flyway_schema_history WHERE success"))
-                    .isEqualTo("1:safralogic_migrator,2:safralogic_migrator");
+                    .isEqualTo("1:safralogic_migrator,2:safralogic_migrator,3:safralogic_migrator,4:safralogic_migrator");
         }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_tables WHERE schemaname = 'public' "
                 + "AND tablename <> 'flyway_schema_history' AND tableowner = 'safralogic_migrator'", Integer.class))
                 .isEqualTo(23);
+    }
+
+    @Test
+    @DisplayName("Banco vazio: nenhuma chave estrangeira entre módulos (a da visita com o item diagnóstico, do mesmo módulo, fica)")
+    void emptyDatabase_hasNoCrossModuleForeignKeys() {
+        assertThat(jdbc.queryForObject(CROSS_MODULE_FOREIGN_KEYS, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_constraint WHERE conname = 'fk_visit_diagnostic_item_visit'",
+                Integer.class)).isEqualTo(1);
+        // O ID que deixou de ser chave estrangeira continua com índice (V4, criado sem travar a escrita).
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
+                + "WHERE c.relname = 'idx_visit_diagnostic_item_agrilibrary_id' AND i.indisvalid", Integer.class))
+                .isEqualTo(1);
     }
 
     @Test
@@ -195,21 +209,22 @@ class FlywayBaselineSchemaTest {
     }
 
     @Test
-    @DisplayName("Banco que já tem dados e nenhum histórico: linha de base na V1, só a V2 roda, o dado fica e os CHECK antigos saem")
-    void existingDatabase_isBaselined_andOnlyV2Runs() throws SQLException {
+    @DisplayName("Banco que já tem dados e nenhum histórico: linha de base na V1, só a V2 a V4 rodam, o dado fica e os CHECK antigos saem")
+    void existingDatabase_isBaselined_andOnlyLaterMigrationsRun() throws SQLException {
         MigrateResult result = migrate(LEGACY_DB);
 
-        assertThat(result.migrationsExecuted).isEqualTo(1);
+        assertThat(result.migrationsExecuted).isEqualTo(3);
         try (Connection connection = DriverManager.getConnection(url(LEGACY_DB), "safralogic_app", APP_PASSWORD);
                 Statement statement = connection.createStatement()) {
             assertThat(single(statement, "SELECT name FROM agricultural_library WHERE user_id = 'user-legado'"))
                     .isEqualTo("Ferrugem asiática");
             assertThat(single(statement, MISSING_INDEXES)).isEqualTo("0");
+            assertThat(single(statement, CROSS_MODULE_FOREIGN_KEYS)).isEqualTo("0");
             assertThat(single(statement, "SELECT count(*) FROM pg_constraint WHERE conname IN "
                     + "('soil_calculations_method_check', 'soil_analysis_layers_consistency_status_check', "
                     + "'alerts_type_check')")).isEqualTo("0");
         }
-        assertThat(history(LEGACY_DB)).isEqualTo("BASELINE:1,SQL:2");
+        assertThat(history(LEGACY_DB)).isEqualTo("BASELINE:1,SQL:2,SQL:3,SQL:4");
     }
 
     @Test
@@ -217,13 +232,18 @@ class FlywayBaselineSchemaTest {
     void databaseWithManualScripts_v2IsIdempotent() throws SQLException {
         MigrateResult result = migrate(LEGACY_WITH_SCRIPTS_DB);
 
-        assertThat(result.migrationsExecuted).isEqualTo(1);
+        assertThat(result.migrationsExecuted).isEqualTo(3);
         try (Connection connection = DriverManager.getConnection(url(LEGACY_WITH_SCRIPTS_DB), "safralogic_app",
                 APP_PASSWORD); Statement statement = connection.createStatement()) {
             assertThat(single(statement, MISSING_INDEXES)).isEqualTo("0");
         }
-        assertThat(history(LEGACY_WITH_SCRIPTS_DB)).isEqualTo("BASELINE:1,SQL:2");
+        assertThat(history(LEGACY_WITH_SCRIPTS_DB)).isEqualTo("BASELINE:1,SQL:2,SQL:3,SQL:4");
     }
+
+    /** As FKs entre módulos (a V3 as derruba); a visit_diagnostic_item.visit_id é do mesmo módulo e fica. */
+    private static final String CROSS_MODULE_FOREIGN_KEYS = "SELECT count(*) FROM pg_constraint c "
+            + "JOIN pg_class t ON t.oid = c.conrelid WHERE c.contype = 'f' AND t.relname IN "
+            + "('operations', 'cycles', 'fields', 'farms') OR c.conname = 'fk_visit_diagnostic_item_agrilibrary'";
 
     private static final String HISTORY =
             "SELECT string_agg(type || ':' || version, ',' ORDER BY installed_rank) FROM flyway_schema_history";
@@ -236,6 +256,7 @@ class FlywayBaselineSchemaTest {
                 .dataSource(url(database), "safralogic_migrator", MIGRATOR_PASSWORD)
                 .baselineOnMigrate(true)
                 .baselineVersion("1")
+                .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .load()
                 .migrate();
     }

@@ -8,6 +8,9 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.farm.domain.port.FarmIdsByProducerReader;
+import com.safralogic.backend.modules.field.domain.port.FieldIdsByFarmsReader;
+import com.safralogic.backend.modules.field.domain.port.FieldOwnershipReader;
 import com.safralogic.backend.modules.cycle.application.exception.CycleBusinessException;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.enums.CycleErrorCode;
@@ -30,6 +33,9 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort, CycleIdS
 
     private final CycleRepository repository;
     private final CyclePersistenceMapper mapper;
+    private final FieldIdsByFarmsReader fieldIdsReader;
+    private final FarmIdsByProducerReader farmIdsByProducer;
+    private final FieldOwnershipReader ownedFields;
 
     @Override
     @Transactional(readOnly = true)
@@ -87,7 +93,7 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort, CycleIdS
     @Transactional(readOnly = true)
     public boolean existsActiveByFarmId(Long farmId) {
         try {
-            return repository.existsByFarmIdAndStatus(farmId, CycleStatus.ACTIVE);
+            return existsActiveOnFields(fieldIdsReader.findFieldIdsByFarmIds(List.of(farmId)));
         } catch (DataAccessException e) {
             log.error("Erro ao conferir safra ativa da fazenda: farmId={}, erro={}", farmId, e.getMessage(), e);
             throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
@@ -99,12 +105,17 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort, CycleIdS
     @Transactional(readOnly = true)
     public boolean existsActiveByProducerId(Long producerId) {
         try {
-            return repository.existsByProducerIdAndStatus(producerId, CycleStatus.ACTIVE);
+            return existsActiveOnFields(
+                    fieldIdsReader.findFieldIdsByFarmIds(farmIdsByProducer.findIdsByProducerId(producerId)));
         } catch (DataAccessException e) {
             log.error("Erro ao conferir safra ativa do produtor: producerId={}, erro={}", producerId, e.getMessage(), e);
             throw new CycleBusinessException(CycleErrorCode.CYCLE_READ_FAILED,
                     "Erro ao conferir safra ativa do produtor", e);
         }
+    }
+
+    private boolean existsActiveOnFields(List<Long> fieldIds) {
+        return !fieldIds.isEmpty() && repository.existsByFieldIdInAndStatus(fieldIds, CycleStatus.ACTIVE);
     }
 
     @Override
@@ -126,7 +137,12 @@ public class CycleQueryAdapter implements CycleFindPort, CycleListPort, CycleIdS
     @Transactional(readOnly = true)
     public List<Long> findIdsByOwnerAndName(String userId, String term) {
         try {
-            return repository.findIdsByUserIdAndNameLike(userId, LikeSearchPattern.of(term),
+            // O dono da safra é o do talhão: os talhões dele vêm do módulo de talhões.
+            List<Long> fieldIds = ownedFields.findOwnedFieldIds(userId);
+            if (fieldIds.isEmpty()) {
+                return List.of();
+            }
+            return repository.findIdsByFieldIdInAndNameLike(fieldIds, LikeSearchPattern.of(term),
                     LikeSearchPattern.ACCENTS, LikeSearchPattern.PLAIN);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar safras pelo nome: erro={}", e.getMessage(), e);

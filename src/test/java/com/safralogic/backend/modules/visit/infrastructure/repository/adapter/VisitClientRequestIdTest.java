@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -30,7 +31,7 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.Vis
  * barra a duplicata, a busca é sempre do usuário (IDOR) e visita sem o campo não colide.
  */
 @DataJpaTest
-@Import({ VisitQueryAdapter.class, VisitPersistenceAdapter.class, VisitPersistenceMapperImpl.class,
+@Import({ CrossModulePortsTestConfig.class, VisitQueryAdapter.class, VisitPersistenceAdapter.class, VisitPersistenceMapperImpl.class,
         VisitDiagnosticItemPersistenceMapperImpl.class, AgriculturalLibraryPersistenceMapperImpl.class,
         IfMatchPrecondition.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED) // cada save() abre a própria transação, como em produção

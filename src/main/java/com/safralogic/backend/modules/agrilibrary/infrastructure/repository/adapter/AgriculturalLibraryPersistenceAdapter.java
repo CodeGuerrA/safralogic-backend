@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.agrilibrary.infrastructure.repository.ada
 import java.util.UUID;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -127,6 +128,21 @@ public class AgriculturalLibraryPersistenceAdapter
             log.error("Erro na busca de item da biblioteca por clientRequestId: erro={}", e.getMessage(), e);
             throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,
                     "Erro ao buscar item na biblioteca por identificador de envio", null, e);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AgriculturalLibrary> findAllByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        try {
+            return repository.findAllById(ids).stream().map(persistenceMapper::toDomainEntity).toList();
+        } catch (DataAccessException e) {
+            log.error("Erro ao buscar itens da biblioteca por ids: erro={}", e.getMessage(), e);
+            throw new AgriLibraryBusinessException(AgriLibraryErrorCode.AGRILIBRARY_READ_FAILED,
+                    "Erro ao buscar itens da biblioteca por ids", null, e);
         }
     }
 

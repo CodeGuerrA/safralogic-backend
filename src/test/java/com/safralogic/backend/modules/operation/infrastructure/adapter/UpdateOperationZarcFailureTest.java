@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
@@ -68,7 +69,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers(disabledWithoutDocker = true)
-@Import({ UpdateOperationService.class, FindOperationService.class, OperationPersistenceAdapter.class,
+@Import({ CrossModulePortsTestConfig.class, UpdateOperationService.class, FindOperationService.class, OperationPersistenceAdapter.class,
         OperationQueryAdapter.class, OperationPersistenceMapperImpl.class, OperationDetailsMapperImpl.class,
         OperationAIMapperImpl.class, IfMatchPrecondition.class, PlantingProofRecorder.class,
         ZarcPlantingFacade.class, FieldZarcContextResolver.class, ZarcFieldProfileJpaAdapter.class,

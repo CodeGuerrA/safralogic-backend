@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.cycle.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
@@ -22,7 +23,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
  * não pode aplicar a restrição de talhão ativo (nada de junção com o talhão).
  */
 @DataJpaTest
-@Import({ CyclePersistenceAdapter.class, CycleQueryAdapter.class, CyclePersistenceMapperImpl.class })
+@Import({ CrossModulePortsTestConfig.class, CyclePersistenceAdapter.class, CycleQueryAdapter.class, CyclePersistenceMapperImpl.class })
 class CycleActiveOfDeactivatedFieldTest {
 
     @Autowired private CyclePersistenceAdapter persistence;

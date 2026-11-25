@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.agrilibrary.domain.port;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +25,12 @@ public interface FindAgriLibraryPort {
      *         outro usuário
      */
     Optional<AgriculturalLibrary> findByIdAndUserId(Long id, String userId);
+
+    /**
+     * Os itens ativos dos ids dados, em lote, sem conferir o dono: quem pergunta (a visita, montando o nome de
+     * cada item diagnóstico) já tem o item guardado, e item excluído simplesmente não volta.
+     */
+    List<AgriculturalLibrary> findAllByIds(Collection<Long> ids);
 
     /**
      * Retorna todos os itens da biblioteca de um usuário (sem paginação).

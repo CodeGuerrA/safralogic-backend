@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.infrastructure.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -40,7 +41,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
  * usuário), e a finalização do outro não grava nada.
  */
 @DataJpaTest
-@Import({ FinalizeOperationService.class, FindOperationService.class, OperationPersistenceAdapter.class,
+@Import({ CrossModulePortsTestConfig.class, FinalizeOperationService.class, FindOperationService.class, OperationPersistenceAdapter.class,
         OperationQueryAdapter.class, OperationPersistenceMapperImpl.class, OperationDetailsMapperImpl.class,
         OperationAIMapperImpl.class, IfMatchPrecondition.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -78,8 +79,8 @@ class OperationLockOwnershipTest {
     void lockByIdAndUserId_returnsTheOperationToTheOwnerOnly() {
         TransactionTemplate tx = new TransactionTemplate(tm);
 
-        java.util.Optional<?> owner = tx.execute(s -> repository.lockByIdAndUserId(anasOperation, "ana").map(e -> e.getId()));
-        java.util.Optional<?> stranger = tx.execute(s -> repository.lockByIdAndUserId(anasOperation, "bruno").map(e -> e.getId()));
+        java.util.Optional<?> owner = tx.execute(s -> query.findByIdAndUserIdForUpdate(anasOperation, "ana").map(e -> e.getId()));
+        java.util.Optional<?> stranger = tx.execute(s -> query.findByIdAndUserIdForUpdate(anasOperation, "bruno").map(e -> e.getId()));
         assertThat(owner).isPresent();
         assertThat(stranger).isEmpty();
     }

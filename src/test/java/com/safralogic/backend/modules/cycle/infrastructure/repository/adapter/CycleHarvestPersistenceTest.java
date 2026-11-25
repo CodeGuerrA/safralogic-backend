@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.cycle.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -24,7 +25,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 
 /** A colheita da safra (sacas, área colhida e preço) é gravada e lida de volta. */
 @DataJpaTest
-@Import({ CyclePersistenceAdapter.class, CycleQueryAdapter.class, CyclePersistenceMapperImpl.class })
+@Import({ CrossModulePortsTestConfig.class, CyclePersistenceAdapter.class, CycleQueryAdapter.class, CyclePersistenceMapperImpl.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class CycleHarvestPersistenceTest {
 

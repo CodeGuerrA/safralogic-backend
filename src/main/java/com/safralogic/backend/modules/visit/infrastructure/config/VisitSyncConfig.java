@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.sync.domain.port.SyncItemLoader;
 import com.safralogic.backend.modules.visit.api.mapper.VisitApiMapper;
 import com.safralogic.backend.modules.visit.infrastructure.repository.VisitRepository;
 import com.safralogic.backend.modules.visit.infrastructure.repository.entity.VisitJpaEntity;
+import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitLibraryNameEnricher;
 import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitPersistenceMapper;
 
 /**
@@ -22,8 +23,9 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.Vis
 public class VisitSyncConfig {
 
     @Bean
-    SyncItemLoader visitSyncLoader(VisitRepository repository, VisitPersistenceMapper persistenceMapper, VisitApiMapper apiMapper) {
+    SyncItemLoader visitSyncLoader(VisitRepository repository, VisitPersistenceMapper persistenceMapper, VisitApiMapper apiMapper,
+            VisitLibraryNameEnricher libraryNames) {
         return new SyncLoader<>(SyncEntity.VISIT, ids -> repository.fetchDiagnosticItems(List.copyOf(ids)), VisitJpaEntity::getId,
-                row -> apiMapper.toResponse(persistenceMapper.toDomainEntity(row)));
+                row -> apiMapper.toResponse(libraryNames.enrich(persistenceMapper.toDomainEntity(row))));
     }
 }

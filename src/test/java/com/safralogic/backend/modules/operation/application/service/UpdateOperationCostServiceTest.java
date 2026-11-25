@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.operation.application.service;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -55,7 +56,7 @@ import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
  */
 @DataJpaTest
 @RecordApplicationEvents
-@Import({ UpdateOperationCostService.class, FindOperationService.class, OperationPersistenceAdapter.class,
+@Import({ CrossModulePortsTestConfig.class, UpdateOperationCostService.class, FindOperationService.class, OperationPersistenceAdapter.class,
         OperationQueryAdapter.class, OperationCostQueryAdapter.class, OperationPersistenceMapperImpl.class,
         OperationDetailsMapperImpl.class, OperationAIMapperImpl.class, IfMatchPrecondition.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED) // a transação é a do serviço, como em produção

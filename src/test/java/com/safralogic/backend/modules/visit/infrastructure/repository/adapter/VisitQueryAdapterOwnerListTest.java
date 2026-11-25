@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.visit.infrastructure.repository.adapter;
 
+import com.safralogic.backend.shared.CrossModulePortsTestConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -38,7 +39,7 @@ import com.safralogic.backend.shared.pagination.SortOrder;
  * talhão e período, ordem total e consultas em número constante (sem N+1).
  */
 @DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
-@Import({ VisitQueryAdapter.class, VisitPersistenceMapperImpl.class,
+@Import({ CrossModulePortsTestConfig.class, VisitQueryAdapter.class, VisitPersistenceMapperImpl.class,
         VisitDiagnosticItemPersistenceMapperImpl.class, AgriculturalLibraryPersistenceMapperImpl.class })
 class VisitQueryAdapterOwnerListTest {
 
@@ -70,14 +71,14 @@ class VisitQueryAdapterOwnerListTest {
         producer.setDocument("doc-" + userId + "-" + identification); // documento é único
         producer = em.persistAndFlush(producer);
         FarmJpaEntity farm = em.persistAndFlush(FarmJpaEntity.builder().name("Fazenda " + userId).city("C")
-                .state("ST").producer(producer).userId(userId).active(true).build());
-        return em.persistAndFlush(FieldJpaEntity.builder().farm(farm).identification(identification)
+                .state("ST").producerId(producer.getId()).userId(userId).active(true).build());
+        return em.persistAndFlush(FieldJpaEntity.builder().farmId(farm.getId()).identification(identification)
                 .area(BigDecimal.TEN).soilType("S").active(true).build());
     }
 
     private void visit(FieldJpaEntity field, LocalDate date) {
         repository.saveAndFlush(VisitJpaEntity.builder().fieldId(field.getId()).cycleId(1L).title("V " + date)
-                .date(date).startTime(LocalTime.NOON).userId(field.getFarm().getUserId())
+                .date(date).startTime(LocalTime.NOON).userId(em.find(FarmJpaEntity.class, field.getFarmId()).getUserId())
                 .status(VisitStatus.OPEN).build());
     }
 
@@ -138,7 +139,8 @@ class VisitQueryAdapterOwnerListTest {
 
         assertThat(first.totalElements()).isEqualTo(25);
         assertThat(first.content()).hasSize(20);
-        // página + contagem + itens diagnósticos em lote: constante, não 20 + 2.
-        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(3);
+        // fazendas do dono + talhões do dono (o dono vem dos outros módulos, pelas portas) + página + contagem +
+        // itens diagnósticos em lote: constante, não 20 + 4.
+        assertThat(statistics.getPrepareStatementCount()).isLessThanOrEqualTo(5);
     }
 }

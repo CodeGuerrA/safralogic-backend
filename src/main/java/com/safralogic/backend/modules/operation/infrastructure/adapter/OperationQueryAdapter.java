@@ -4,19 +4,26 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.field.domain.dto.response.FieldContext;
+import com.safralogic.backend.modules.field.domain.port.FieldContextReader;
+import com.safralogic.backend.modules.field.domain.port.FieldOwnershipReader;
 import com.safralogic.backend.modules.operation.application.exception.OperationBusinessException;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationAIPendingResponse;
 import com.safralogic.backend.modules.operation.domain.dto.response.OperationResponseDetails;
@@ -64,6 +71,10 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     private final EntityManager entityManager;
     private final OperationDetailsMapper detailsMapper;
     private final OperationAIMapper aiMapper;
+    // O dono de uma operação é o do talhão dela (talhão -> fazenda), que mora em outros módulos: sem junção,
+    // o módulo de talhões informa o dono e os nomes.
+    private final FieldOwnershipReader fieldOwnership;
+    private final FieldContextReader fieldReader;
 
     @Override
     @Transactional(readOnly = true)
@@ -95,7 +106,8 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     public Optional<Operation> findByIdAndUserId(Long id, String userId) {
         log.debug("Buscando operacao por id e dono na base de dados: id={}, userId={}", id, userId);
         try {
-            return repository.findByIdAndUserId(id, userId).map(mapper::toDomain);
+            return repository.findById(id).filter(op -> fieldOwnership.isFieldOwnedBy(op.getFieldId(), userId))
+                    .map(mapper::toDomain);
         } catch (DataAccessException e) {
             log.error("Erro na busca de operacao: id={}, userId={}, erro={}", id, userId, e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED, "Erro ao buscar operacao",
@@ -108,7 +120,9 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     public Optional<Operation> findByIdAndUserIdForUpdate(Long id, String userId) {
         log.debug("Buscando operacao com trava por id e dono: id={}, userId={}", id, userId);
         try {
-            return repository.lockByIdAndUserId(id, userId)
+            // O dono é conferido antes da trava: a linha de outro usuário nem chega a ser travada.
+            return repository.findById(id).filter(op -> fieldOwnership.isFieldOwnedBy(op.getFieldId(), userId))
+                    .flatMap(op -> repository.lockById(id))
                     .map(this::reloadLocked)
                     .map(mapper::toDomain);
         } catch (DataAccessException e) {
@@ -152,7 +166,11 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
         Pageable pageable = SpringPages.toPageable(pageQuery);
         log.debug("Listando operacoes do usuario paginadas: userId={}, page={}", userId, pageable.getPageNumber());
         try {
-            return SpringPages.toResult(repository.findAllByUserId(userId, pageable).map(mapper::toDomain));
+            List<Long> fieldIds = fieldOwnership.findOwnedFieldIds(userId);
+            if (fieldIds.isEmpty()) {
+                return SpringPages.toResult(Page.<OperationJpaEntity>empty(pageable).map(mapper::toDomain));
+            }
+            return SpringPages.toResult(repository.findAllByFieldIdIn(fieldIds, pageable).map(mapper::toDomain));
         } catch (DataAccessException e) {
             log.error("Erro na listagem paginada de operacoes por usuario: userId={}, erro={}", userId, e.getMessage(),
                     e);
@@ -207,9 +225,13 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     public List<OperationResponseDetails> listDetailsByFieldNameAndUserId(String fieldName, String userId) {
         log.debug("Listando detalhes de operacoes por nome de talhao: fieldName={}, userId={}", fieldName, userId);
         try {
-            return repository.findAllByFieldNameAndUserId(fieldName, userId)
+            Map<Long, FieldContext> fields = byId(fieldReader.findContextsByOwnerAndIdentification(userId, fieldName));
+            if (fields.isEmpty()) {
+                return List.of();
+            }
+            return repository.findAllByFieldIdIn(fields.keySet())
                     .stream()
-                    .map(detailsMapper::toDetails)
+                    .map(op -> detailsMapper.toDetails(op, fields.get(op.getFieldId())))
                     .toList();
         } catch (DataAccessException e) {
             log.error("Erro ao listar detalhes de operacoes por nome de talhao: fieldName={}, erro={}", fieldName,
@@ -224,9 +246,13 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     public List<OperationResponseDetails> listScheduledDetailsByUserId(String userId) {
         log.debug("Listando detalhes de operacoes agendadas para usuario: userId={}", userId);
         try {
-            return repository.findAllScheduledByUserId(userId, LocalDate.now())
+            Map<Long, FieldContext> fields = byId(fieldReader.findContextsByOwner(userId));
+            if (fields.isEmpty()) {
+                return List.of();
+            }
+            return repository.findAllScheduledByFieldIdIn(fields.keySet(), LocalDate.now())
                     .stream()
-                    .map(detailsMapper::toDetails)
+                    .map(op -> detailsMapper.toDetails(op, fields.get(op.getFieldId())))
                     .toList();
         } catch (DataAccessException e) {
             log.error("Erro ao listar detalhes de operacoes agendadas: userId={}, erro={}", userId, e.getMessage(), e);
@@ -240,9 +266,13 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     public List<OperationAIPendingResponse> findPendingByFieldNameAndUserId(String fieldName, String userId) {
         log.debug("Buscando operacoes pendentes por talhao: fieldName={}, userId={}", fieldName, userId);
         try {
-            return repository.findPendingByFieldNameAndUserId(fieldName, userId)
+            Map<Long, FieldContext> fields = byId(fieldReader.findContextsByOwnerAndIdentification(userId, fieldName));
+            if (fields.isEmpty()) {
+                return List.of();
+            }
+            return repository.findPendingByFieldIdIn(fields.keySet())
                     .stream()
-                    .map(aiMapper::toPendingResponse)
+                    .map(op -> aiMapper.toPendingResponse(op, fields.get(op.getFieldId())))
                     .toList();
         } catch (DataAccessException e) {
             log.error("Erro ao buscar operacoes pendentes por talhao: fieldName={}, userId={}, erro={}", fieldName,
@@ -256,7 +286,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     @Transactional(readOnly = true)
     public List<PendingOperationSummary> listPendingSummariesBetween(LocalDate from, LocalDate until) {
         try {
-            return repository.findPendingBetween(from, until).stream().map(this::toSummary).toList();
+            return toSummaries(repository.findPendingBetween(from, until));
         } catch (DataAccessException e) {
             log.error("Erro ao listar operacoes pendentes por janela: erro={}", e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
@@ -268,7 +298,11 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
     @Transactional(readOnly = true)
     public List<PendingOperationSummary> listPendingSummariesBetween(String userId, LocalDate from, LocalDate until) {
         try {
-            return repository.findPendingBetweenByUserId(userId, from, until).stream().map(this::toSummary).toList();
+            List<Long> fieldIds = fieldOwnership.findOwnedFieldIds(userId);
+            if (fieldIds.isEmpty()) {
+                return List.of();
+            }
+            return toSummaries(repository.findPendingBetweenByFieldIdIn(fieldIds, from, until));
         } catch (DataAccessException e) {
             log.error("Erro ao listar operacoes pendentes do usuario por janela: erro={}", e.getMessage(), e);
             throw new OperationBusinessException(OperationErrorCode.OPERATION_READ_FAILED,
@@ -287,8 +321,8 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
             List<Long> ids = List.copyOf(operationIds);
             List<PendingOperationSummary> result = new ArrayList<>();
             for (int from = 0; from < ids.size(); from += IN_BATCH) {
-                repository.findPendingByIds(ids.subList(from, Math.min(from + IN_BATCH, ids.size()))).stream()
-                        .map(this::toSummary).forEach(result::add);
+                result.addAll(toSummaries(
+                        repository.findPendingByIds(ids.subList(from, Math.min(from + IN_BATCH, ids.size())))));
             }
             return result;
         } catch (DataAccessException e) {
@@ -309,11 +343,17 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
             List<Long> ids = List.copyOf(operationIds);
             List<OperationSummary> result = new ArrayList<>();
             for (int from = 0; from < ids.size(); from += IN_BATCH) {
-                repository.findSummariesByIdsAndUserId(ids.subList(from, Math.min(from + IN_BATCH, ids.size())), userId)
-                        .stream()
-                        .map(op -> new OperationSummary(op.getId(), op.getType(), op.getDate(), op.getField().getId(),
-                                op.getField().getIdentification()))
-                        .forEach(result::add);
+                List<OperationJpaEntity> operations = repository
+                        .findAllById(ids.subList(from, Math.min(from + IN_BATCH, ids.size())));
+                Map<Long, FieldContext> fields = fieldsOf(operations);
+                for (OperationJpaEntity op : operations) {
+                    FieldContext field = fields.get(op.getFieldId());
+                    // Operação de outro usuário, ou de talhão desativado, não aparece.
+                    if (field != null && userId.equals(field.userId())) {
+                        result.add(new OperationSummary(op.getId(), op.getType(), op.getDate(), field.fieldId(),
+                                field.fieldName()));
+                    }
+                }
             }
             return result;
         } catch (DataAccessException e) {
@@ -323,10 +363,28 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
         }
     }
 
-    private PendingOperationSummary toSummary(OperationJpaEntity op) {
-        return new PendingOperationSummary(op.getId(), op.getField().getFarm().getUserId(), op.getField().getId(),
-                op.getField().getIdentification(), op.getField().getFarm().getId(), op.getField().getFarm().getName(),
-                op.getType(), op.getDate(), op.getType() == OperationType.PLANTING && op.getZarcProof() != null
+    /** O talhão desativado (ou de fazenda desativada) fica de fora: era a junção interna que a associação fazia. */
+    private List<PendingOperationSummary> toSummaries(List<OperationJpaEntity> operations) {
+        Map<Long, FieldContext> fields = fieldsOf(operations);
+        return operations.stream()
+                .filter(op -> fields.containsKey(op.getFieldId()))
+                .map(op -> toSummary(op, fields.get(op.getFieldId())))
+                .toList();
+    }
+
+    private Map<Long, FieldContext> fieldsOf(List<OperationJpaEntity> operations) {
+        return byId(fieldReader.findContextsByIds(
+                operations.stream().map(OperationJpaEntity::getFieldId).distinct().toList()));
+    }
+
+    private static Map<Long, FieldContext> byId(List<FieldContext> fields) {
+        return fields.stream().collect(Collectors.toMap(FieldContext::fieldId, Function.identity()));
+    }
+
+    private PendingOperationSummary toSummary(OperationJpaEntity op, FieldContext field) {
+        return new PendingOperationSummary(op.getId(), field.userId(), field.fieldId(), field.fieldName(),
+                field.farmId(), field.farmName(), op.getType(), op.getDate(),
+                op.getType() == OperationType.PLANTING && op.getZarcProof() != null
                         && ZarcPlantingProof.isOutOfWindow(op.getZarcProof().getStatus()));
     }
 }
