@@ -37,7 +37,9 @@ public class ConversationSessionConfig {
     public SessionRepository conversationSessionRepository(Clock clock) {
         SessionRepository lifetime = new IdleExpirationSessionRepository(InMemorySessionRepository.builder().build(),
                 IDLE, MAX_LIFE, clock);
-        return new BoundedSessionRepository(lifetime, MAX_SESSIONS, MAX_EVENTS_PER_SESSION, IDLE, clock);
+        SessionRepository bounded = new BoundedSessionRepository(lifetime, MAX_SESSIONS, MAX_EVENTS_PER_SESSION,
+                IDLE, clock);
+        return new ToolExchangeSkippingSessionRepository(bounded);
     }
 
     @Bean

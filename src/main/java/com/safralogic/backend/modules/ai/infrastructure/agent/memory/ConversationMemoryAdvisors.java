@@ -14,7 +14,11 @@ import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 /** Os advisors de memória que todo agente com conversa usa: a janela do que volta ao prompt e o que nunca se guarda. */
 public final class ConversationMemoryAdvisors {
 
-    /** O que volta ao prompt: as últimas 20 mensagens, como o {@code maxMessages(20)} de antes, sem cortar turno ao meio. */
+    /**
+     * O que volta ao prompt: as últimas 20 mensagens, como o {@code maxMessages(20)} de antes, sem cortar turno ao
+     * meio. Vale como mensagens porque o log só guarda pergunta e resposta
+     * ({@link ToolExchangeSkippingSessionRepository}).
+     */
     static final int WINDOW = 20;
 
     /** Resposta de recusa de escopo ({@link OutOfScope#MARKER}) nunca entra no log: não ensina o "não se faz aqui". */
