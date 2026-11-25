@@ -116,8 +116,12 @@ services:
         condition: service_completed_successfully
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/safralogic
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}
+      # Com o bootstrap feito (db/bootstrap), o backend conecta como safralogic_app e o Flyway como
+      # safralogic_migrator. Sem DB_APP_USER e FLYWAY_USER no .env, os dois usam POSTGRES_USER, como antes.
+      SPRING_DATASOURCE_USERNAME: ${DB_APP_USER:-${POSTGRES_USER:-postgres}}
+      SPRING_DATASOURCE_PASSWORD: ${DB_APP_PASSWORD:-${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}}
+      FLYWAY_USER: ${FLYWAY_USER:-${POSTGRES_USER:-postgres}}
+      FLYWAY_PASSWORD: ${DB_MIGRATOR_PASSWORD:-${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (veja .env.example)}}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       KEYCLOAK_SERVER_URL: http://keycloak:8080

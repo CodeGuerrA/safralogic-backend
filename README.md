@@ -412,31 +412,27 @@ quando a consulta falha; nesses casos a ausência de risco **não** significa op
 
 ### Banco de dados
 
-O PostgreSQL é mantido pelo Hibernate com **`spring.jpa.hibernate.ddl-auto=update`**
-(`application.properties`): as tabelas e colunas novas são criadas na subida da aplicação. Não
-há Flyway nem Liquibase neste repositório. O que o `update` não faz (remover constraint antiga,
-criar índice com expressão, preencher dados antigos, limpar lápides) fica em scripts SQL manuais
-em [`docs/sql/`](docs/sql/), que devem ser executados à mão em cada banco já existente (a
-ordem e o momento de cada um estão em [`docs/README.md`](docs/README.md)):
+O schema muda só por **migração versionada do Flyway**, em
+[`src/main/resources/db/migration`](src/main/resources/db/migration), e o Hibernate apenas confere as
+entidades (`spring.jpa.hibernate.ddl-auto=validate`): entidade que mudou sem migração impede a subida.
 
-| Script | Para que serve |
-|---|---|
-| `2026-11-report-status.sql` | colunas de status do relatório assíncrono e índice do feed |
-| `2026-11-producer-unique-per-account.sql` | CPF/CNPJ e e-mail do produtor únicos por conta |
-| `2026-11-producer-unique-among-active.sql` | a mesma unicidade só entre os produtores ativos (o excluído libera o CPF/CNPJ) |
-| `2026-11-cycle-one-active-per-field.sql` | no máximo uma safra ativa por talhão, garantido pelo banco |
-| `2026-11-agri-library-unique-name.sql` | nome do item da biblioteca único por conta, entre os ativos |
-| `2026-11-sync-backfill-created-at.sql` | datas das linhas antigas para o feed de sincronização |
-| `2026-11-sync-feed-indexes.sql` | índices do feed `/sync/changes/{entity}` |
-| `2026-11-sync-tombstones-purge.sql` | limpeza manual das lápides com mais de 180 dias (a rotina diária da aplicação já faz o mesmo) |
-| `2026-11-orphan-operations-and-legacy-diagnosis.sql` | correção de dados deixados por bugs já corrigidos |
+- `V1__baseline.sql` é o schema de 25/11/2026. Banco que já tem dados e não tem histórico do Flyway recebe a
+  linha de base na versão 1 (`spring.flyway.baseline-on-migrate`), sem rodar a V1; banco vazio é criado por ela.
+- `V2__scripts_manuais_pendentes.sql` aplica, de forma idempotente, o que os scripts de
+  [`docs/sql/`](docs/sql/) faziam e nem todo banco tinha: as unicidades parciais, o índice do feed dos
+  relatórios e a retirada dos CHECK antigos de enum.
+- Mudança nova de banco é um arquivo `V3__...` em diante. Migração aplicada não se edita.
 
-Bancos criados antes de 18/09/2026 também carregam uma `CHECK` antiga na coluna
-`soil_calculations.method` que o `update` não remove; rode uma vez:
+**Usuários separados** ([`db/bootstrap`](db/bootstrap)): o bootstrap cria `safralogic_migrator`, dono da
+estrutura e usado só pelo Flyway, e `safralogic_app`, que só lê e grava dados, com `search_path` fixo e
+tempos-limite. Rode uma vez, com o superusuário, e preencha as variáveis do `.env` (veja `.env.example`):
 
-```sql
-ALTER TABLE soil_calculations DROP CONSTRAINT soil_calculations_method_check;
+```bash
+DB_MIGRATOR_PASSWORD=... DB_APP_PASSWORD=... POSTGRES_PASSWORD=... ./db/bootstrap/bootstrap.sh
 ```
+
+Sem `FLYWAY_USER` e `DB_APP_USER`, o backend continua conectando como `POSTGRES_USER`. Os scripts de
+[`docs/sql/`](docs/sql/) ficam como histórico.
 
 ### Testes
 
@@ -488,9 +484,8 @@ Planos e decisões de projeto ficam em [`docs/plans/`](docs/plans/) e
 
 ## Limitações conhecidas
 
-- O schema depende de `ddl-auto=update` mais scripts manuais; não há migração versionada. As
-  unicidades por conta (CPF e e-mail do produtor, um ciclo ativo por talhão, nome na biblioteca
-  agronômica) só existem no banco depois dos scripts de [`docs/sql/`](docs/sql/).
+- Um schema só (`public`) para todos os módulos, com FKs e associações JPA entre módulos: o schema
+  por módulo, com um usuário por módulo, é a próxima fase da migração do banco.
 - O rate limit e o teto de três relatórios em geração por pessoa são conferidos em memória, por
   instância: com mais de uma réplica, cada uma conta separado. Atrás de um proxy, o limite por
   IP só separa os clientes se `TRUSTED_PROXIES` apontar o endereço do proxy.
