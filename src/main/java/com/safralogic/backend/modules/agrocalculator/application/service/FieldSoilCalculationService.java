@@ -5,20 +5,21 @@ import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.safralogic.backend.modules.agrocalculator.application.exception.SoilCalculationUnavailableException;
-import com.safralogic.backend.modules.agrocalculator.application.facade.AgroCalculatorModuleFacade;
+import com.safralogic.backend.modules.agrocalculator.application.exception.SoilChoiceRequiredException;
+import com.safralogic.backend.modules.agrocalculator.application.facade.SoilAmendmentCalculator;
 import com.safralogic.backend.modules.agrocalculator.application.facade.SoilCalculationReader;
+import com.safralogic.backend.modules.agrocalculator.application.service.FieldSoilContextResolver.Context;
 import com.safralogic.backend.modules.agrocalculator.application.service.InterpretSoilLayerService.LayerAnalysis;
+import com.safralogic.backend.modules.agrocalculator.application.service.SoilReportPicker.Depth;
+import com.safralogic.backend.modules.agrocalculator.application.service.SoilReportPicker.Picked;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.AluminumCalciumMagnesiumLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.Boletim100GypsumDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldFertilization;
@@ -30,10 +31,13 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.LabeledAmount;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationSource;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.ClayUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.InterpretationStatus;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.LimingMethodLabel;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilChoicePhase;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.agrocalculator.domain.model.AluminumCalciumMagnesiumLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.model.CropDefaults;
@@ -43,23 +47,16 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplicatio
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpretation;
-import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrigin;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
-import com.safralogic.backend.modules.farm.application.facade.FarmReader;
-import com.safralogic.backend.modules.farm.domain.entity.Farm;
-import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
-import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
-import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
-import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
-import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
 
 import lombok.RequiredArgsConstructor;
 
 /**
- * Os cálculos do laudo de um talhão, só de leitura (nada é gravado no histórico). Parte do talhão do dono, escolhe
- * o laudo lido mais recente que tem camada do talhão e usa as mesmas regras do diagnóstico automático: calagem
+ * Os cálculos do laudo de um talhão, só de leitura (nada é gravado no histórico). Parte do talhão do dono e das
+ * fases da calculadora da tela (o laudo e a camada que a pessoa escolheu; na calagem, o método quando a região aceita
+ * mais de um) e usa as mesmas regras do diagnóstico automático: calagem
  * na camada de 0 a 20 cm, gesso na de 20 a 40 cm, PRNT 100% (o do calcário comprado nunca é presumido) e alvo
  * pela cultura e região. O que falta vira {@link SoilCalculationUnavailableException} com o que fazer na tela.
  */
@@ -79,40 +76,22 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
             RoundingMode.CEILING);
     private static final BigDecimal MAX_YIELD_BAGS = MAX_YIELD_TONS.multiply(KG_PER_TON).divide(BAG_KG, 0,
             RoundingMode.FLOOR);
+    /** A mesma faixa em t/ha, pelo piso em sacas inteiras: 2 sacas de 60 kg são 0,12 t/ha. */
+    private static final BigDecimal MIN_YIELD_BAGS_IN_TONS = MIN_YIELD_BAGS.multiply(BAG_KG).divide(KG_PER_TON, 2,
+            RoundingMode.UNNECESSARY);
     private static final int MAX_YIELD_SCALE = 10;
 
-    private final SoilAnalysisModuleFacade soilAnalysis;
-    private final OwnedFieldFinder fieldFinder;
-    private final FarmReader farmReader;
+    private final FieldSoilContextResolver contextResolver;
+    private final SoilReportPicker reportPicker;
     private final InterpretSoilLayerService interpretService;
     private final RecommendFertilizationService fertilizationService;
-    private final AgroCalculatorModuleFacade calculators;
-
-    /** A camada de que a conta parte. */
-    private enum Depth {
-        /** A de 0 a 20 cm; sem ela, a primeira do talhão. */
-        ANY,
-        /** A de 0 a 20 cm, que a calagem usa. */
-        SURFACE,
-        /** A de 20 a 40 cm, que o gesso usa. */
-        SUBSURFACE
-    }
-
-    private record Picked(SoilAnalysis report, SoilAnalysisLayer layer) {
-        String layerName() {
-            return SoilReportOrigin.describeLayer(layer.getDepthFromCm(), layer.getDepthToCm(),
-                    layer.getSampleLabel(), layer.getRowIndex());
-        }
-    }
-
-    private record Context(Field field, SoilRegion region, CropDefaults defaults) {
-    }
+    private final SoilAmendmentCalculator calculators;
 
     @Override
     @Transactional(readOnly = true)
-    public FieldSoilInterpretation interpret(Long fieldId, String userId) {
-        Field field = fieldFinder.findFieldById(fieldId, userId);
-        Picked picked = pick(field, userId, Depth.ANY);
+    public FieldSoilInterpretation interpret(Long fieldId, SoilSelection selection, String userId) {
+        Field field = contextResolver.ownedField(fieldId, userId);
+        Picked picked = reportPicker.pick(field, userId, Depth.ANY, selection);
         LayerAnalysis analysis = interpretService.analyze(picked.report().getId(), picked.layer().getId(), userId);
         SoilInterpretation interpretation = analysis.interpretation();
         List<FieldSoilInterpretation.AttributeClass> attributes = interpretation.attributes().stream()
@@ -130,11 +109,39 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
     @Override
     @Transactional(readOnly = true)
     public FieldFertilization recommendFertilization(Long fieldId, BigDecimal expectedYieldBagsPerHectare,
+            SoilSelection selection, String userId) {
+        return recommend(contextResolver.ownedField(fieldId, userId), expectedYieldBagsPerHectare, selection, userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FieldFertilization recommendFertilizationInTons(Long fieldId, BigDecimal expectedYieldTonsPerHectare,
+            SoilSelection selection, String userId) {
+        Field field = contextResolver.ownedField(fieldId, userId);
+        if (expectedYieldTonsPerHectare == null || expectedYieldTonsPerHectare.signum() <= 0) {
+            throw missingYield(field);
+        }
+        // Faixa conferida no valor cru em t/ha, antes de qualquer conta: escala extrema não vira aritmética nem texto.
+        if (Math.abs(expectedYieldTonsPerHectare.scale()) > MAX_YIELD_SCALE
+                || expectedYieldTonsPerHectare.compareTo(MIN_YIELD_BAGS_IN_TONS) < 0
+                || expectedYieldTonsPerHectare.compareTo(MAX_YIELD_TONS) > 0) {
+            throw new SoilCalculationUnavailableException("A produtividade esperada informada está fora do que a "
+                    + "calculadora aceita. Informe um valor entre " + ptBr(MIN_YIELD_BAGS_IN_TONS) + " e "
+                    + ptBr(MAX_YIELD_TONS) + " toneladas por hectare.");
+        }
+        BigDecimal bags = expectedYieldTonsPerHectare.multiply(KG_PER_TON).divide(BAG_KG, 4, RoundingMode.HALF_UP);
+        return recommend(field, bags, selection, userId);
+    }
+
+    private SoilCalculationUnavailableException missingYield(Field field) {
+        return new SoilCalculationUnavailableException("Informe a produtividade esperada do talhão "
+                + field.getIdentification() + " (em sacas por hectare) para calcular a adubação.");
+    }
+
+    private FieldFertilization recommend(Field field, BigDecimal expectedYieldBagsPerHectare, SoilSelection selection,
             String userId) {
-        Field field = fieldFinder.findFieldById(fieldId, userId);
         if (expectedYieldBagsPerHectare == null || expectedYieldBagsPerHectare.signum() <= 0) {
-            throw new SoilCalculationUnavailableException("Informe a produtividade esperada do talhão "
-                    + field.getIdentification() + " (em sacas por hectare) para calcular a adubação.");
+            throw missingYield(field);
         }
         // Faixa conferida no valor cru, antes de qualquer conta: escala extrema (1E+1000) não vira aritmética nem texto.
         if (Math.abs(expectedYieldBagsPerHectare.scale()) > MAX_YIELD_SCALE
@@ -147,8 +154,8 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
         // O domínio trabalha em t/ha; a saca é de 60 kg (soja e milho), e a conversão é feita aqui, nunca pelo modelo.
         BigDecimal expectedYield = expectedYieldBagsPerHectare.multiply(BAG_KG).divide(KG_PER_TON, 4,
                 RoundingMode.HALF_UP);
-        requireCrop(field);
-        Picked picked = pick(field, userId, Depth.ANY);
+        FieldSoilContextResolver.requireCrop(field);
+        Picked picked = reportPicker.pick(field, userId, Depth.ANY, selection);
         FertilizationRecommendation recommendation = fertilizationService.recommend(picked.report().getId(),
                 picked.layer().getId(),
                 new RecommendFertilizationService.Input(expectedYield, null, null, List.of()), userId);
@@ -178,18 +185,19 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
 
     @Override
     @Transactional(readOnly = true)
-    public FieldLiming calculateLiming(Long fieldId, AgronomicMethod requested, String userId) {
-        Context context = context(fieldId, userId);
+    public FieldLiming calculateLiming(Long fieldId, AgronomicMethod requested, SoilSelection selection,
+            String userId) {
+        Context context = contextResolver.context(fieldId, userId);
         Field field = context.field();
         SoilRegion region = context.region();
-        AgronomicMethod method = requested == null ? region.getLimingMethod() : requested;
-        if (!region.getAcceptedLimingMethods().contains(method)) {
-            String indicated = region.getAcceptedLimingMethods().stream().map(AgronomicMethod::getMethodName)
-                    .collect(Collectors.joining(" ou "));
-            throw new SoilCalculationUnavailableException("Para a região da fazenda do talhão "
-                    + field.getIdentification() + " o manual indica " + indicated + ", e não o método pedido.");
+        // Método pedido que a região não aceita é recusado antes de a pessoa escolher o laudo.
+        if (requested != null) {
+            requireAccepted(region, requested, field);
         }
-        Picked picked = pick(field, userId, Depth.SURFACE);
+        // Laudo e camada antes do método, na ordem da calculadora da tela.
+        Picked picked = reportPicker.pick(field, userId, Depth.SURFACE, selection);
+        AgronomicMethod method = requested == null ? regionMethod(region, field) : requested;
+        requireAccepted(region, method, field);
         SoilSample sample = sample(picked, field);
         CropDefaults.LimingTarget target = context.defaults().liming();
         SoilCalculationSource source = new SoilCalculationSource(picked.report().getFileName(), picked.layerName(),
@@ -198,7 +206,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
         return switch (method) {
             case LIMING_BASE_SATURATION -> {
                 if (target == null || target.targetBaseSaturation() == null) {
-                    throw noTarget(context);
+                    throw context.noTarget();
                 }
                 LimingRequirement result = calculators.calculateLimingRequirement(new LimingRequirementDomainRequest(
                         sample, BigDecimal.valueOf(target.targetBaseSaturation()), MANUAL_PRNT, field.getArea(),
@@ -214,7 +222,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
             }
             case LIMING_SMP_INDEX -> {
                 if (target == null || target.targetPh() == null) {
-                    throw noTarget(context);
+                    throw context.noTarget();
                 }
                 if (picked.layer().getSmpIndex() == null) {
                     throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo do talhão "
@@ -235,7 +243,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
             }
             case LIMING_ALUMINUM_CALCIUM_MAGNESIUM -> {
                 if (target == null || target.limingCrop() == null) {
-                    throw noTarget(context);
+                    throw context.noTarget();
                 }
                 if (picked.layer().getAluminum() == null || picked.layer().getClayPercent() == null) {
                     throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo do talhão "
@@ -261,15 +269,15 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
 
     @Override
     @Transactional(readOnly = true)
-    public FieldGypsum calculateGypsum(Long fieldId, String userId) {
-        Context context = context(fieldId, userId);
+    public FieldGypsum calculateGypsum(Long fieldId, SoilSelection selection, String userId) {
+        Context context = contextResolver.context(fieldId, userId);
         Field field = context.field();
         AgronomicMethod method = context.region().getGypsumMethod();
         if (method == null) {
             throw new SoilCalculationUnavailableException("A região da fazenda do talhão "
                     + field.getIdentification() + " não tem método de gesso calibrado na calculadora.");
         }
-        Picked picked = pick(field, userId, Depth.SUBSURFACE);
+        Picked picked = reportPicker.pick(field, userId, Depth.SUBSURFACE, selection);
         SoilSample sample = sample(picked, field);
         SoilAnalysisLayer layer = picked.layer();
         if (layer.getClayPercent() == null) {
@@ -279,7 +287,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
         }
         CropDefaults.GypsumCrop crop = context.defaults().gypsum();
         if (crop == null) {
-            throw noTarget(context);
+            throw context.noTarget();
         }
         BigDecimal aluminumSaturation = calculators.calculateFertilityIndices(sample).aluminumSaturation();
         GypsumRequirement result;
@@ -308,32 +316,34 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
                 result.totalKg(), field.getArea(), inputs);
     }
 
-    /** O talhão do dono com a região da fazenda e o que a cultura dá de alvo; exige cultura e UF. */
-    private Context context(Long fieldId, String userId) {
-        Field field = fieldFinder.findFieldById(fieldId, userId);
-        requireCrop(field);
-        Farm farm = farmReader.findFarmById(field.getFarmId(), userId);
-        SoilRegion region = SoilRegion.ofUf(farm.getState());
-        if (region == SoilRegion.UNDEFINED) {
-            throw new SoilCalculationUnavailableException("A fazenda do talhão " + field.getIdentification()
-                    + " não tem o estado (UF) informado, e o método de cálculo depende da região. "
-                    + "Informe o estado na ficha da fazenda.");
-        }
-        return new Context(field, region, calculators.resolveCropDefaults(region, field.getCurrentCrop()));
-    }
-
-    private static void requireCrop(Field field) {
-        if (field.getCurrentCrop() == null || field.getCurrentCrop().isBlank()) {
-            throw new SoilCalculationUnavailableException("O talhão " + field.getIdentification()
-                    + " não tem cultura informada. Informe a cultura na ficha do talhão.");
+    private static void requireAccepted(SoilRegion region, AgronomicMethod method, Field field) {
+        if (!region.getAcceptedLimingMethods().contains(method)) {
+            String indicated = region.getAcceptedLimingMethods().stream().map(AgronomicMethod::getMethodName)
+                    .collect(Collectors.joining(" ou "));
+            throw new SoilCalculationUnavailableException("Para a região da fazenda do talhão "
+                    + field.getIdentification() + " o manual indica " + indicated + ", e não o método pedido.");
         }
     }
 
-    private static SoilCalculationUnavailableException noTarget(Context context) {
-        String reason = context.defaults().limingReason();
-        return new SoilCalculationUnavailableException("Para o talhão " + context.field().getIdentification() + ": "
-                + (reason != null ? reason : "a cultura do talhão não dá alvo para esta região.")
-                + " Confira a cultura na ficha do talhão.");
+    /**
+     * O método da região quando ela aceita um só. Com mais de um (MG), a pessoa escolhe, como nas teclas da tela, com
+     * o padrão da região primeiro e marcado.
+     */
+    private static AgronomicMethod regionMethod(SoilRegion region, Field field) {
+        if (region.getAcceptedLimingMethods().size() <= 1) {
+            return region.getLimingMethod();
+        }
+        List<AgronomicMethod> methods = new ArrayList<>();
+        methods.add(region.getLimingMethod());
+        region.getAcceptedLimingMethods().stream().filter(m -> m != region.getLimingMethod()).sorted()
+                .forEach(methods::add);
+        List<String> options = new ArrayList<>();
+        for (int i = 0; i < methods.size(); i++) {
+            options.add((i + 1) + ". " + LimingMethodLabel.of(methods.get(i))
+                    + (i == 0 ? " (padrão da região)" : ""));
+        }
+        throw new SoilChoiceRequiredException(SoilChoicePhase.METHOD,
+                "Qual método de calagem para o talhão " + field.getIdentification() + "?", options);
     }
 
     /** Ca, Mg, K e H+Al lidos, em cmolc/dm³; sem eles a camada não serve de base para a conta. */
@@ -342,59 +352,5 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
                 () -> new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo do talhão "
                         + field.getIdentification() + " não tem Ca, Mg, K e H+Al lidos. Complete o laudo na "
                         + "revisão da análise de solo."));
-    }
-
-    /**
-     * O laudo lido mais recente que tem camada do talhão na profundidade pedida. O talhão vem sempre do dono (a
-     * facade do laudo confere); id de laudo ou de camada nunca vem de fora.
-     */
-    private Picked pick(Field field, String userId, Depth depth) {
-        String name = field.getIdentification();
-        List<SoilAnalysis> reports = soilAnalysis.listByField(field.getId(), Pageable.unpaged(), userId).getContent()
-                .stream()
-                .filter(r -> r.getExtractionStatus() == ExtractionStatus.EXTRACTED
-                        || r.getExtractionStatus() == ExtractionStatus.REVIEWED)
-                .sorted(Comparator.comparing(SoilAnalysis::getCreatedAt,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .toList();
-        if (reports.isEmpty()) {
-            throw new SoilCalculationUnavailableException("O talhão " + name + " ainda não tem laudo de solo lido. "
-                    + "Envie o laudo na aba Análises de solo do talhão.");
-        }
-        boolean anyLinked = false;
-        for (SoilAnalysis report : reports) {
-            List<SoilAnalysisLayer> layers = soilAnalysis.listLayers(report.getId(), userId);
-            boolean multiSample = SampleField.isMultiSample(layers);
-            List<SoilAnalysisLayer> ofField = layers.stream()
-                    .filter(l -> field.getId().equals(SampleField.of(report, l, multiSample))).toList();
-            anyLinked |= !ofField.isEmpty();
-            Optional<SoilAnalysisLayer> chosen = switch (depth) {
-                case ANY -> ofField.stream().filter(l -> l.isDepth(0, 20)).findFirst()
-                        .or(() -> ofField.stream().findFirst());
-                case SURFACE -> ofField.stream().filter(l -> l.isDepth(0, 20)).findFirst();
-                case SUBSURFACE -> ofField.stream().filter(l -> l.isDepth(20, 40)).findFirst();
-            };
-            if (chosen.isPresent()) {
-                Picked picked = new Picked(report, chosen.get());
-                requireConsistent(picked, name);
-                return picked;
-            }
-        }
-        if (!anyLinked) {
-            throw new SoilCalculationUnavailableException("O laudo do talhão " + name + " tem amostras que ainda "
-                    + "não foram ligadas a um talhão. Ligue a amostra na revisão da análise de solo.");
-        }
-        throw new SoilCalculationUnavailableException("O laudo do talhão " + name + " não tem a camada de "
-                + (depth == Depth.SUBSURFACE ? "20 a 40 cm que o gesso usa" : "0 a 20 cm que a calagem usa")
-                + ". Informe a profundidade da amostra na revisão da análise de solo.");
-    }
-
-    private static void requireConsistent(Picked picked, String fieldName) {
-        ConsistencyStatus status = picked.layer().getConsistencyStatus();
-        if (status != null && status != ConsistencyStatus.OK && status != ConsistencyStatus.NOT_POSSIBLE) {
-            throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo do talhão "
-                    + fieldName + " tem teores que não batem com o laudo ou fora do plausível. Revise a camada "
-                    + "na revisão da análise de solo antes de calcular.");
-        }
     }
 }
