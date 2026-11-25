@@ -22,8 +22,6 @@ import com.safralogic.backend.modules.ai.application.service.ChatRetention;
  */
 public class CaffeineChatMemoryRepository implements ChatMemoryRepository {
 
-    static final long MAX_CONVERSATIONS = 5_000;
-
     private final Cache<String, List<Message>> conversations;
 
     public CaffeineChatMemoryRepository() {
@@ -33,7 +31,7 @@ public class CaffeineChatMemoryRepository implements ChatMemoryRepository {
     CaffeineChatMemoryRepository(Ticker ticker) {
         this.conversations = Caffeine.newBuilder()
                 .expireAfterAccess(ChatRetention.IDLE)
-                .maximumSize(MAX_CONVERSATIONS)
+                .maximumSize(ChatRetention.MAX_CONVERSATIONS)
                 .ticker(ticker)
                 .build();
     }
