@@ -44,6 +44,8 @@ class OperationToolsFieldLookupTest {
     private OperationAssistantAccess operationAssistant;
     @Mock
     private OwnedFieldFinder fieldFinder;
+    @Mock
+    private com.safralogic.backend.modules.ai.application.port.FlowCloser flowCloser;
     private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
     @Spy
     private com.safralogic.backend.modules.ai.application.service.PendingActionService pendingActionService = actions.service;
