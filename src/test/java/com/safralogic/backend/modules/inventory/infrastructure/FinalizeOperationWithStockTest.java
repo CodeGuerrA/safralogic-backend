@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -81,13 +81,13 @@ class FinalizeOperationWithStockTest {
     @Autowired private TestEntityManager em;
     @Autowired private PlatformTransactionManager tm;
     @Autowired private javax.sql.DataSource dataSource;
-    @MockBean private InventoryAccessGuard accessGuard;
+    @MockitoBean private InventoryAccessGuard accessGuard;
     /** Stub da consulta "a safra aceita gravar?": sem efeito = safra em andamento. A recusa da encerrada
      *  tem testes próprios (OperationReadOnlyCycleHttpTest); aqui o assunto é a baixa do estoque. */
-    @MockBean private OperationAccessGuard operationAccessGuard;
+    @MockitoBean private OperationAccessGuard operationAccessGuard;
 
     /** O carimbo do ZARC só vale em plantio; aqui a finalização é de insumo e o carimbo fica de fora. */
-    @MockBean private PlantingProofRecorder plantingProofRecorder;
+    @MockitoBean private PlantingProofRecorder plantingProofRecorder;
 
     private Hierarchy hierarchy;
 

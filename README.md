@@ -139,7 +139,7 @@ limpeza remota (`POST /users/{id}/remote-wipe`) só pode ser pedida pelo dono da
 
 ## Assistente de IA
 
-Sistema multiagente construído com **Spring AI 1.1.3 e Anthropic Claude**. A resposta é
+Sistema multiagente construído com **Spring AI 1.1.8 e Anthropic Claude**. A resposta é
 transmitida por **Server-Sent Events** (`Flux<String>`, WebFlux). Além do texto, o fluxo envia
 os eventos `{"event":"thinking"}` e `{"event":"done"}` e, a cada ferramenta chamada,
 `tool_start` seguido de `tool_done` ou `tool_error` (`ToolCalls`, a fonte única desse protocolo).
@@ -320,8 +320,8 @@ quando a consulta falha; nesses casos a ausência de risco **não** significa op
 
 | Camada | Tecnologia |
 |---|---|
-| Linguagem / framework | Java 21 · Spring Boot 3.5.8 (Web, WebFlux, Data JPA, Security, OAuth2 Resource Server, Validation, Actuator, Mail, Thymeleaf, Retry) |
-| IA | Spring AI 1.1.3 · Anthropic Claude (`claude-haiku-4-5-20251001` e `claude-sonnet-4-6`) |
+| Linguagem / framework | Java 21 · Spring Boot 3.5.16 (Web, WebFlux, Data JPA, Security, OAuth2 Resource Server, Validation, Actuator, Mail, Thymeleaf, Retry) |
+| IA | Spring AI 1.1.8 · Anthropic Claude (`claude-haiku-4-5-20251001` e `claude-sonnet-4-6`) |
 | Identidade | Keycloak 26.0.7 (OAuth2 / OpenID Connect) + Keycloak Admin Client 26.0.7 |
 | Persistência | PostgreSQL 16 (aplicação) · MySQL 8.4 (Keycloak) · Redis 7.4 (códigos de recuperação) · Caffeine (estado do chat, baldes do rate limit) |
 | Arquivos | SeaweedFS (API S3, acessado pelo SDK do MinIO 8.5.9) · Apache PDFBox 3.0.7 |

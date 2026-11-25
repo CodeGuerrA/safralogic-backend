@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.storage.infrastructure.minio.exception;
+package com.safralogic.backend.modules.storage.infrastructure.s3.exception;
 
 import org.springframework.http.HttpStatus;
 
