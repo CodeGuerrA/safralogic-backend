@@ -421,7 +421,10 @@ entidades (`spring.jpa.hibernate.ddl-auto=validate`): entidade que mudou sem mig
 - `V2__scripts_manuais_pendentes.sql` aplica, de forma idempotente, o que os scripts de
   [`docs/sql/`](docs/sql/) faziam e nem todo banco tinha: as unicidades parciais, o índice do feed dos
   relatórios e a retirada dos CHECK antigos de enum.
-- Mudança nova de banco é um arquivo `V3__...` em diante. Migração aplicada não se edita.
+- `V3__sem_chaves_estrangeiras_entre_modulos.sql` derruba as cinco chaves estrangeiras que ligavam um módulo
+  a outro, e `V4__indice_agrilibrary_no_item_diagnostico.sql` cria, sem travar a tabela, o índice da coluna que
+  perdeu a chave (`spring.flyway.postgresql.transactional-lock=false` é o que deixa a V4 rodar fora de transação).
+- Mudança nova de banco é um arquivo `V5__...` em diante. Migração aplicada não se edita.
 
 **Usuários separados** ([`db/bootstrap`](db/bootstrap)): o bootstrap cria `safralogic_migrator`, dono da
 estrutura e usado só pelo Flyway, e `safralogic_app`, que só lê e grava dados, com `search_path` fixo e
@@ -433,6 +436,36 @@ DB_MIGRATOR_PASSWORD=... DB_APP_PASSWORD=... POSTGRES_PASSWORD=... ./db/bootstra
 
 Sem `FLYWAY_USER` e `DB_APP_USER`, o backend continua conectando como `POSTGRES_USER`. Os scripts de
 [`docs/sql/`](docs/sql/) ficam como histórico.
+
+#### Decisões e limitações do isolamento entre módulos (Fase 2)
+
+Um módulo não tem associação JPA nem chave estrangeira para a tabela de outro: guarda só o id (`producerId`,
+`farmId`, `fieldId`, `agriLibraryId`) e a aplicação confere a referência pelas portas do módulo dono, nunca
+pelo repositório JPA dele. Cada consumidor recebe a porta estreita do papel que usa (`FarmOwnershipReader`,
+`OwnedFieldIdsReader`, `FieldContextReader`, `AgriLibraryByIdsReader`, entre outras) e cada porta devolve um
+registro do contrato (`FarmContext`, `FieldContext`, `ProducerRef`, `AgriLibraryRef`), não a entidade do dono.
+O que as chaves garantiam passou a ser conferido na criação (`CreateFarmService`, `CreateFieldService` e as
+guardas de operação, safra e visita), e o `CrossModuleIntegrityWithoutForeignKeysTest` prova isso contra o
+PostgreSQL: o banco aceita a linha órfã, a aplicação recusa antes de gravar.
+
+- **Leituras que ainda cruzam módulos por SQL (decisão):** os dois `@Formula` de contagem
+  (`FarmJpaEntity.fieldCount`, que conta `fields`, e `ProducerJpaEntity.farmCount`, que conta `farms`) e o SQL
+  do feed de sincronização (`SyncFeedSource`, que junta `farms`, `fields` e `soil_analyses`). Funcionam enquanto
+  houver um usuário de banco só e um `search_path` com todos os schemas (é o que a Fase 3a usa). Viram porta ou
+  evento só na Fase 3b, que espera decisão do Carlos. A regra "o dono do talhão é o dono da fazenda" tem duas
+  escritas, em Java (`FieldOwnershipAdapter`) e em SQL (`SyncFeedSource`), e o `FieldOwnershipRuleMatchesFeedTest`
+  roda as duas no PostgreSQL e falha se divergirem. O feed fica em SQL porque pagina por data de alteração
+  na junção; trocar pela porta traria o conjunto inteiro do usuário para a memória a cada página.
+- **Mais consultas por requisição (troca consciente):** sem a junção, o dono do talhão vem de consultas
+  separadas às portas dos outros módulos. Medido no `FieldOwnershipQueryCountTest`, com três fazendas e seis
+  talhões, e o número não cresce com a quantidade deles: `findOwnedFieldIds` 2 consultas (ids das fazendas, ids
+  dos talhões), `isFieldOwnedBy` 2 (talhão, fazenda), contexto de talhões do dono ou por ids 3 (talhões,
+  fazendas, produtores). A lista de visitas do dono fez 5 (`VisitQueryAdapterOwnerListTest`; eram 3 com a
+  junção), e o feed de visitas faz uma consulta à biblioteca por página, não por visita.
+- **Nome de arquivo de migração em português** (`V3__sem_chaves_estrangeiras_entre_modulos`,
+  `V4__indice_agrilibrary_no_item_diagnostico`): exceção consciente ao inglês técnico, no padrão do repositório
+  (a `V2__scripts_manuais_pendentes` já era assim). A descrição da migração é texto para quem lê o histórico do
+  Flyway, não identificador de código.
 
 ### Testes
 
@@ -484,8 +517,9 @@ Planos e decisões de projeto ficam em [`docs/plans/`](docs/plans/) e
 
 ## Limitações conhecidas
 
-- Um schema só (`public`) para todos os módulos, com FKs e associações JPA entre módulos: o schema
-  por módulo, com um usuário por módulo, é a próxima fase da migração do banco.
+- Um schema só (`public`) para todos os módulos. Já não há FK nem associação JPA entre módulos (Fase 2), mas
+  ainda há leitura por SQL entre eles (dois `@Formula` e o feed do sync; veja "Decisões e limitações do
+  isolamento entre módulos"). O schema por módulo, com um usuário por módulo, é a fase seguinte da migração.
 - O rate limit e o teto de três relatórios em geração por pessoa são conferidos em memória, por
   instância: com mais de uma réplica, cada uma conta separado. Atrás de um proxy, o limite por
   IP só separa os clientes se `TRUSTED_PROXIES` apontar o endereço do proxy.
