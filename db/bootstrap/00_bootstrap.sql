@@ -6,7 +6,9 @@
 --   safralogic_app       o da aplicação (spring.datasource.username): só lê e grava dados, sem DDL.
 -- Assim, SQL injection na aplicação não apaga tabela, e a senha do Flyway vazada não cria usuário.
 --
--- Idempotente: pode rodar de novo a qualquer momento (troca as senhas e reaplica os grants).
+-- Idempotente: pode rodar de novo a qualquer momento (troca as senhas e reaplica os grants). Rode de novo também
+-- se alguma migração tiver rodado com outro usuário (FLYWAY_USER vazio cai no do datasource): a tabela criada por
+-- ele não recebe o grant padrão do migrator, e a aplicação daria "permission denied" nela.
 -- Fonte: ~/ClaudeBrain/principios/database-isolation.md, itens 1 e 2 da receita; referência emater-api.
 -- Por enquanto há um schema só (public); o schema por módulo é a Fase 3.
 
