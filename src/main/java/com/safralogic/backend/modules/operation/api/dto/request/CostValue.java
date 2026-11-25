@@ -1,12 +1,11 @@
 package com.safralogic.backend.modules.operation.api.dto.request;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.deser.std.StdDeserializer;
 
 /**
  * Custo do corpo da edição, para distinguir três casos que um {@code BigDecimal} nulo confunde: campo ausente
@@ -16,6 +15,10 @@ import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
  * <p>
  * Sem dependência nova: o desserializador devolve o marcador no {@code getNullValue} e deixa o ausente em
  * {@code null}. {@code Optional} não serve, porque o Jackson mapeia ausente e nulo explícito para o mesmo vazio.
+ *
+ * <p>
+ * Anotação e desserializador do Jackson 3 ({@code tools.jackson}): no Boot 4 é ele que lê o corpo HTTP, e a
+ * anotação do pacote do Jackson 2 seria ignorada (o custo voltava 400 e o {@code null} não limpava).
  */
 @JsonDeserialize(using = CostValue.Deserializer.class)
 public record CostValue(
@@ -23,14 +26,12 @@ public record CostValue(
 
     static final class Deserializer extends StdDeserializer<CostValue> {
 
-        private static final long serialVersionUID = 1L;
-
         Deserializer() {
             super(CostValue.class);
         }
 
         @Override
-        public CostValue deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+        public CostValue deserialize(JsonParser parser, DeserializationContext context) {
             return new CostValue(context.readValue(parser, BigDecimal.class));
         }
 
