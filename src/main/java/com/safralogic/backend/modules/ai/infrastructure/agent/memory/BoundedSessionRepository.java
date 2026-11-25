@@ -18,20 +18,20 @@ import org.springframework.ai.session.SessionRepository;
  *
  * <p>
  * <b>Esta classe substitui de propósito o invariante do repositório de sessão.</b> A documentação da session memory
- * diz que o log só recebe eventos ("Existing events never move, change or disappear"). Aqui, ao passar de
- * {@code maxEvents}, a conversa é apagada e recomeçada: eventos somem. A troca é uma decisão do módulo (README do
- * módulo {@code ai}, decisão 6): sem teto, o log de um usuário que não para de conversar cresceria sem limite no
- * servidor.
+ * diz que o log só recebe eventos ("Existing events never move, change or disappear"). Aqui, ao chegar em
+ * {@code maxEvents}, os eventos mais antigos saem: eventos somem. A troca é uma decisão do módulo (README do módulo
+ * {@code ai}, decisão 6): sem teto, o log de um usuário que não para de conversar cresceria sem limite no servidor.
  *
  * <ul>
  * <li><b>Conversas:</b> ao criar a que passa de {@code maxSessions}, sai a menos usada recentemente (a de gravação
  * mais antiga). Nunca recusa a criação: ninguém fica sem chat.
- * <li><b>Eventos por conversa:</b> ao chegar em {@code maxEvents}, a conversa recomeça vazia (mesmo id, mesmos
- * metadados) e o evento novo é o primeiro do log novo.
+ * <li><b>Eventos por conversa:</b> ao chegar em {@code maxEvents}, ficam só os mais recentes (cerca de metade do
+ * teto), cortando sempre num começo de turno do usuário, para nenhum turno ficar sem a pergunta. A conversa mantém
+ * o mesmo id, a data de criação e os metadados.
  * </ul>
  *
  * <p>
- * As gravações andam sob uma trava só: são operações em memória, e a ordem "ver o tamanho, recomeçar, gravar" não
+ * As gravações andam sob uma trava só: são operações em memória, e a ordem "ver o tamanho, aparar, gravar" não
  * pode ser cortada por outra gravação da mesma conversa. A leitura não toma a trava.
  */
 final class BoundedSessionRepository implements SessionRepository {
@@ -96,24 +96,46 @@ final class BoundedSessionRepository implements SessionRepository {
     }
 
     /**
-     * Recomeça a conversa cheia. Se a conversa saiu entre a criação e a gravação (a menos usada, com o teto cheio),
-     * ela volta vazia: o pedido em andamento não pode falhar por causa do teto.
+     * Apara a conversa cheia, mantendo os eventos mais recentes a partir de um começo de turno. Se a conversa saiu
+     * entre a criação e a gravação (a menos usada, com o teto cheio), ela volta vazia: o pedido em andamento não
+     * pode falhar por causa do teto.
      */
     private void prepareForAppend(String sessionId) {
         Session session = delegate.findById(sessionId);
-        if (session != null && delegate.findEvents(sessionId, EventFilter.all()).size() < maxEvents) {
+        List<SessionEvent> events = session == null ? List.of() : delegate.findEvents(sessionId, EventFilter.all());
+        if (session != null && events.size() < maxEvents) {
             return;
         }
-        delegate.delete(sessionId);
         Instant now = Instant.now(clock);
+        delegate.delete(sessionId);
         delegate.saveIfAbsent(Session.builder()
                 .id(sessionId)
-                .createdAt(now)
-                .expiresAt(now.plus(idle))
+                .createdAt(session == null ? now : session.createdAt())
+                .expiresAt(session == null ? now.plus(idle) : session.expiresAt())
                 .metadata(session == null ? Map.of() : session.metadata())
                 .build());
+        List<SessionEvent> kept = events.subList(firstKept(events), events.size());
+        if (!kept.isEmpty()) {
+            delegate.appendEvents(sessionId, kept, delegate.getEventVersion(sessionId));
+        }
         markUsed(sessionId);
         evictLeastRecentlyUsed();
+    }
+
+    /** O primeiro evento que fica: o começo de turno mais próximo do que cabe na metade do teto. */
+    private int firstKept(List<SessionEvent> events) {
+        int from = Math.max(0, events.size() - maxEvents / 2);
+        for (int i = from; i < events.size(); i++) {
+            if (events.get(i).isTurnStart()) {
+                return i;
+            }
+        }
+        for (int i = events.size() - 1; i >= 0; i--) {
+            if (events.get(i).isTurnStart()) {
+                return i;
+            }
+        }
+        return events.size();
     }
 
     private void markUsed(String sessionId) {

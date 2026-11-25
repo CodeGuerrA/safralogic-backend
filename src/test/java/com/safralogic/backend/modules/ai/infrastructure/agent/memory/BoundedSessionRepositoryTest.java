@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -12,7 +14,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.session.CreateSessionRequest;
 import org.springframework.ai.session.DefaultSessionService;
@@ -67,15 +71,44 @@ class BoundedSessionRepositoryTest {
     }
 
     @Test
-    void appendEvent_eventCeilingReached_recomecaVaziaComOEventoNovo() {
-        for (int i = 1; i <= MAX_EVENTS; i++) {
+    void appendEvent_eventCeilingReached_mantemOsRecentesComecandoNumTurnoCompleto() {
+        for (int i = 1; i <= MAX_EVENTS / 2; i++) {
             use("a", "m" + i);
+            sessions.appendMessage("a", new AssistantMessage("r" + i));
         }
 
         use("a", "novo");
 
-        assertThat(sessions.findById("a")).isNotNull();
-        assertThat(sessions.getMessages("a")).extracting(Message::getText).containsExactly("novo");
+        assertThat(sessions.getMessages("a")).extracting(Message::getText)
+                .containsExactly("m2", "r2", "novo");
+        assertThat(sessions.getMessages("a").get(0).getMessageType()).isEqualTo(MessageType.USER);
+    }
+
+    @Test
+    void appendEvent_eventCeilingReachedMidTurn_naoDeixaOTurnoEmAndamentoSemAPergunta() {
+        use("a", "m1");
+        sessions.appendMessage("a", new AssistantMessage("r1"));
+        use("a", "m2");
+        sessions.appendMessage("a", new AssistantMessage("r2"));
+
+        sessions.appendMessage("a", new AssistantMessage("resposta do turno em andamento"));
+
+        assertThat(sessions.getMessages("a")).extracting(Message::getText)
+                .containsExactly("m2", "r2", "resposta do turno em andamento");
+    }
+
+    @Test
+    void appendEvent_eventCeilingReached_preservaCriacaoEMetadadosDaConversa() {
+        Instant created = sessions.findOrCreate(CreateSessionRequest.builder().id("a").metadata(Map.of("dono", "u1"))
+                .build()).createdAt();
+        for (int i = 1; i <= MAX_EVENTS; i++) {
+            sessions.appendMessage("a", new UserMessage("m" + i));
+        }
+
+        sessions.appendMessage("a", new UserMessage("novo"));
+
+        assertThat(sessions.findById("a").createdAt()).isEqualTo(created);
+        assertThat(sessions.findById("a").metadata()).containsEntry("dono", "u1");
     }
 
     @Test

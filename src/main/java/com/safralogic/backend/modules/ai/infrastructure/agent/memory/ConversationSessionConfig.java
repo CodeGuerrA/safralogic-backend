@@ -28,8 +28,8 @@ public class ConversationSessionConfig {
     static final int MAX_SESSIONS = 5_000;
 
     /**
-     * Teto de eventos por conversa: 10 vezes a janela de 20 mensagens que volta ao prompt. O log só recebe eventos
-     * (nada se apaga nem se trunca), então o único jeito de limitá-lo é recomeçar a conversa.
+     * Teto de eventos por conversa: 10 vezes a janela de 20 mensagens que volta ao prompt. Ao chegar nele, saem os
+     * eventos mais antigos, sempre num começo de turno ({@link BoundedSessionRepository}).
      */
     static final int MAX_EVENTS_PER_SESSION = 200;
 
