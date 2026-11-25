@@ -72,7 +72,7 @@ public class FarmJpaEntity implements ChangeTracked {
      * alvo com @SQLRestriction: o caminho producer.id faz a junção, e o produtor desativado some da consulta (e a
      * associação vira null ao carregar). As consultas de cascata usam esta coluna.
      */
-    @Column(name = "producer_id", insertable = false, updatable = false)
+    @Column(name = "producer_id", nullable = false, insertable = false, updatable = false)
     private Long producerId;
 
     @Column(nullable = false, name = "user_id")

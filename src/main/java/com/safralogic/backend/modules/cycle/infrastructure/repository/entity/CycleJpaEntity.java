@@ -52,7 +52,7 @@ public class CycleJpaEntity {
      * alvo com @SQLRestriction: o caminho field.id faz a junção, e o talhão desativado some da consulta (e a
      * associação vira null ao carregar). As consultas de cascata usam esta coluna.
      */
-    @Column(name = "field_id", insertable = false, updatable = false)
+    @Column(name = "field_id", nullable = false, insertable = false, updatable = false)
     private Long fieldId;
 
     @Column(name = "name", nullable = false)

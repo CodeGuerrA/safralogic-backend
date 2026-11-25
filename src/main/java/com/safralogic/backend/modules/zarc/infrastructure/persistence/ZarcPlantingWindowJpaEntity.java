@@ -9,6 +9,9 @@ import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -51,7 +54,11 @@ public class ZarcPlantingWindowJpaEntity {
     @Column(name = "ibge_code", nullable = false)
     private Long ibgeCode;
 
-    @Column(name = "uf", nullable = false, columnDefinition = "char(2)")
+    // char(n) pelo código de tipo, não por columnDefinition: com columnDefinition o Hibernate 7 compara VARCHAR (do
+    // String) com o bpchar do banco, e o ddl-auto=update emitia um ALTER ... SET DATA TYPE inútil a cada subida, com
+    // trava exclusiva nesta tabela de mais de 1 milhão de linhas (medido na cópia do banco, etapa 2 da migração).
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "uf", nullable = false, length = 2)
     private String uf;
 
     @Column(name = "municipality_name", nullable = false, length = 120)
@@ -80,6 +87,7 @@ public class ZarcPlantingWindowJpaEntity {
     @Column(name = "ordinance", nullable = false, length = 100)
     private String ordinance;
 
-    @Column(name = "risks", nullable = false, columnDefinition = "char(36)")
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "risks", nullable = false, length = 36)
     private String risks;
 }

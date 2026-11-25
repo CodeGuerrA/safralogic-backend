@@ -59,7 +59,7 @@ public class FieldJpaEntity implements ChangeTracked {
      * alvo com @SQLRestriction: o caminho farm.id faz a junção, e o fazenda desativado some da consulta (e a
      * associação vira null ao carregar). As consultas de cascata usam esta coluna.
      */
-    @Column(name = "farm_id", insertable = false, updatable = false)
+    @Column(name = "farm_id", nullable = false, insertable = false, updatable = false)
     private Long farmId;
 
     @Builder.Default
