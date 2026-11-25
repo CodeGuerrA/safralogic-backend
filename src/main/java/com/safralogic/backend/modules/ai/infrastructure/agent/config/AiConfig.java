@@ -73,8 +73,7 @@ public class AiConfig {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
-                                                .maxTokens(256)
-                                                .temperature(0.0))
+                                                .maxTokens(256))
                                 .defaultSystem(
                                                 """
                                                                    You are a request classifier. Classify the user message into exactly one category.
@@ -213,7 +212,6 @@ public class AiConfig {
                                                                 """)
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-sonnet-4-6")
-                                                .temperature(0.0)
                                                 .maxTokens(4096))
                                 .defaultTools(tools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
@@ -227,8 +225,7 @@ public class AiConfig {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
-                                                .maxTokens(4096)
-                                                .temperature(0.0))
+                                                .maxTokens(4096))
                                 .defaultTools(agrofitTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
@@ -241,8 +238,7 @@ public class AiConfig {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
-                                                .maxTokens(8192)
-                                                .temperature(0.0))
+                                                .maxTokens(8192))
                                 .defaultTools(respondeAgroApiTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
@@ -255,7 +251,6 @@ public class AiConfig {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-sonnet-4-6")
-                                                .temperature(0.0)
                                                 .maxTokens(4096))
                                 .defaultTools(simpleAgroTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
@@ -300,7 +295,6 @@ public class AiConfig {
                                                                 """)
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-sonnet-4-6")
-                                                .temperature(0.0)
                                                 .maxTokens(4096))
                                 // Valida a resposta contra o schema de AiReportResponseDTO e,
                                 // se não for JSON válido, devolve o erro ao modelo e tenta de
