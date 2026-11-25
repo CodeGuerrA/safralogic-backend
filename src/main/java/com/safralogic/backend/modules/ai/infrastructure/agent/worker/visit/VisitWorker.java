@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.CardConfirmation;
+import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
@@ -88,7 +89,7 @@ public class VisitWorker implements Specialist {
 
   @Override
   public Flux<String> answer(String userMessage, String userId) {
-    String prompt = CardConfirmation.withRule(OutOfScope.withRule(SYSTEM_PROMPT))
+    String prompt = CardConfirmation.withRule(OutOfScope.withRule(AnswerFormat.withRule(SYSTEM_PROMPT)))
         .replace("{currentDate}", LocalDate.now(clock).toString());
     return toolCallEventBus.streamWithToolEvents(
         requestId -> toolsAgent.prompt()

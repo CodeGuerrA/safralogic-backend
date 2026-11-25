@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
@@ -153,7 +154,7 @@ public class SimpleAgroWorker implements Specialist {
 
     @Override
     public Flux<String> answer(String message, String userId) {
-        String prompt = SYSTEM_PROMPT;
+        String prompt = AnswerFormat.withRule(SYSTEM_PROMPT);
         KnowledgeSearchTally tally = new KnowledgeSearchTally();
         return toolCallEventBus.streamWithToolEvents(
                 requestId -> withoutUngroundedText(simpleAgroAgent.prompt()

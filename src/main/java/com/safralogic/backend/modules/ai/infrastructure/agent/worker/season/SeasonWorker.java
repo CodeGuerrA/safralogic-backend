@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
@@ -66,7 +67,7 @@ public class SeasonWorker implements Specialist {
 
   @Override
   public Flux<String> answer(String userMessage, String userId) {
-    String prompt = OutOfScope.withRule(SYSTEM_PROMPT);
+    String prompt = OutOfScope.withRule(AnswerFormat.withRule(SYSTEM_PROMPT));
     return toolCallEventBus.streamWithToolEvents(
         requestId -> toolsAgent.prompt()
             .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
