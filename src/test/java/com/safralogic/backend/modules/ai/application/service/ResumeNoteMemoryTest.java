@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.ai.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -76,8 +77,8 @@ class ResumeNoteMemoryTest {
         suspended = mock(SuspendedTaskService.class);
         flowStateService = mock(FlowStateService.class);
         when(suspended.take(USER)).thenReturn(Optional.of(fieldTask));
-        when(suspended.suspendIfPending(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any())).thenReturn(Mono.empty());
+        when(suspended.suspendIfPending(any(), any(),
+                any())).thenReturn(Mono.empty());
         when(flowStateService.getFlow(USER)).thenReturn(FlowState.NONE);
         RefusalHandback handback = new RefusalHandback((conversationId, marker) -> {
         });

@@ -22,7 +22,9 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class SuspendResumeCycle {
 
-    /** A tarefa em espera some com a conversa parada ({@link ChatRetention#IDLE}); o botão ou o pedido chegou tarde. */
+    /**
+     * A tarefa em espera some com a conversa parada ({@link ChatRetention#IDLE}); o botão ou o pedido chegou tarde.
+     */
     static final String EXPIRED = "Essa tarefa expirou. Me diga de novo o que quer fazer.";
 
     private final SuspendedTaskService suspendedTasks;
@@ -54,12 +56,13 @@ public class SuspendResumeCycle {
     }
 
     /**
-     * Devolve a tarefa em espera ao especialista dela: o retrato vai para a memória da conversa, como nota do assistente, e a fala da pessoa
-     * (ou o pedido fixo de retomar, no botão) como mensagem. Primeiro tira a tarefa
+     * Devolve a tarefa em espera ao especialista dela: o retrato vai para a memória da conversa, como nota do
+     * assistente, e a fala da pessoa (ou o pedido fixo de retomar, no botão) como mensagem. Primeiro tira a tarefa
      * do cofre, depois guarda a coleta que a pessoa tinha aberta (a troca, mesmo que seja da mesma rota: a coleta
      * atual não pode se perder nem ser misturada com a retomada) e só então o especialista responde. Sem tarefa
      * (expirou, ou já foi retomada), avisa. {@code currentMessage} é o que a pessoa acabou de dizer na retomada
-     * por texto (vai junto, para o dado não se perder); o botão não tem mensagem.
+     * por texto (vai junto, para o dado não se perder); o botão não tem mensagem. Se o especialista recusar, a
+     * recusa sai da memória e a nota fica: o fluxo dele continua marcado, então a próxima mensagem retoma pela nota.
      */
     Flux<String> resumeTask(String userId, String currentMessage) {
         return Flux.defer(() -> {
@@ -75,7 +78,10 @@ public class SuspendResumeCycle {
         });
     }
 
-    /** Guarda a coleta aberta, seja qual for a rota dela; fluxo sem especialista dono (como NONE) não tem o que guardar. */
+    /**
+     * Guarda a coleta aberta, seja qual for a rota dela; fluxo sem especialista dono (como NONE) não tem o que
+     * guardar.
+     */
     private Mono<Void> suspendCurrentCollection(String userId, FlowState currentFlow) {
         return specialists.owningFlow(currentFlow)
                 .map(leaving -> suspendedTasks.suspendIfPending(userId, currentFlow, leaving.route()))
