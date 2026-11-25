@@ -38,7 +38,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.service.LayerRangeChec
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReconciler;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReviewer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReadingConverter;
 
 @ExtendWith(MockitoExtension.class)

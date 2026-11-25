@@ -24,7 +24,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisLayerRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.SoilAnalysisRepository;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.repository.adapter.SoilAnalysisPersistenceAdapter;

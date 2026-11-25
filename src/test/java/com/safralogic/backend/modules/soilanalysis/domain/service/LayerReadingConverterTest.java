@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 
 /**
  * A revisão na unidade do laudo (EXT-08): o agrônomo corrige o número como está

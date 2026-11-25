@@ -25,13 +25,13 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.ExchangeableCati
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.model.DeclaredIndices;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LabDivergenceWindow;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerContents;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReconciliation;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionMetricsPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionQualityPort;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReadingConverter;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSavePort;

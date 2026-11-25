@@ -1,7 +1,7 @@
 package com.safralogic.backend.modules.ai.api.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.safralogic.backend.modules.soilanalysis.application.validator.SoilAnalysisPdfValidator;
+import com.safralogic.backend.modules.soilanalysis.domain.util.SoilAnalysisPdfLimits;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Size;
@@ -16,7 +16,7 @@ public record ChatRequest(
         String mimeType) {
 
     public static final int MAX_MESSAGE_CHARS = 4000;
-    public static final int MAX_BASE64_CHARS = (int) (((SoilAnalysisPdfValidator.MAX_BYTES + 2) / 3) * 4);
+    public static final int MAX_BASE64_CHARS = (int) (((SoilAnalysisPdfLimits.MAX_BYTES + 2) / 3) * 4);
 
     @JsonIgnore
     @AssertTrue(message = "Informe a mensagem.")

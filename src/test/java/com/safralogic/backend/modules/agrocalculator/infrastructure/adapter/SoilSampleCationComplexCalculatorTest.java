@@ -6,8 +6,8 @@ import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
-import com.safralogic.backend.modules.soilanalysis.domain.model.CationComplex;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.CationComplex;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerContents;
 
 /**
  * O módulo de laudos pede as fórmulas pela porta dele; aqui se prova que a calculadora as entrega

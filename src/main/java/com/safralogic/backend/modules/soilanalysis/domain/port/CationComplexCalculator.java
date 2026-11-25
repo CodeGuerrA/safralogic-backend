@@ -2,8 +2,8 @@ package com.safralogic.backend.modules.soilanalysis.domain.port;
 
 import java.util.Optional;
 
-import com.safralogic.backend.modules.soilanalysis.domain.model.CationComplex;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.CationComplex;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerContents;
 
 /**
  * Fórmulas do complexo sortivo (SB, T, V%, m%) de que a conferência do laudo precisa. A fonte única

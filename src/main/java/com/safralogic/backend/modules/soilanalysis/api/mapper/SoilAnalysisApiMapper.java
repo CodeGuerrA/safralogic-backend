@@ -16,7 +16,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLay
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.api.dto.response.LayerReadingResponse;
 import org.mapstruct.Mapping;
 

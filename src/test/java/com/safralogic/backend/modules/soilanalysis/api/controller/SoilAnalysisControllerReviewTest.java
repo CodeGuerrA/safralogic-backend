@@ -40,7 +40,7 @@ import com.safralogic.backend.shared.config.security.JwtAuthConverter;
 import com.safralogic.backend.shared.config.security.SecurityConfig;
 import com.safralogic.backend.shared.exception.handler.AdvancedGlobalExceptionHandler;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 
 /**
  * A borda da revisão (EXT-08) com os tratadores de erro reais: o que interessa

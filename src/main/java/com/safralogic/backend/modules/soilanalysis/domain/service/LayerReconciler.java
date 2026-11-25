@@ -7,10 +7,10 @@ import java.util.List;
 
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReconciledIndex;
-import com.safralogic.backend.modules.soilanalysis.domain.model.CationComplex;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.CationComplex;
 import com.safralogic.backend.modules.soilanalysis.domain.model.DeclaredIndices;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerContents;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReconciliation;
 import com.safralogic.backend.modules.soilanalysis.domain.port.CationComplexCalculator;
 

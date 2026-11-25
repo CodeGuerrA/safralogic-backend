@@ -17,7 +17,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSaveP
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReviewer;
 import com.safralogic.backend.shared.util.BrazilDateTime;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReadingConverter;
 import java.util.EnumMap;
 import java.util.HashMap;

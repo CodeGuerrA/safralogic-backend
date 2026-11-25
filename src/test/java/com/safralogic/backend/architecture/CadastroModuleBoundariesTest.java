@@ -15,7 +15,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Fronteiras dos módulos de cadastro e campo (producer, farm, field, cycle, operation, visit, zarc), lidas dos
+ * Fronteiras dos módulos de cadastro e campo (producer, farm, field, cycle, operation, visit, zarc) e dos que
+ * leem deles (ai e agrocalculator), lidas dos
  * imports de src/main (sem biblioteca nova). A regra: um módulo só fala com outro pela facade ou por porta
  * pública do outro. Cada regra abaixo trava o que já está limpo e lista como dívida, em conjunto fechado, o
  * que ainda não está: uma dependência nova falha aqui em vez de passar calada.
@@ -23,7 +24,7 @@ import org.junit.jupiter.api.Test;
 class CadastroModuleBoundariesTest {
 
     private static final Path MAIN = Path.of("src/main/java/com/safralogic/backend/modules");
-    private static final Set<String> MODULES = Set.of("producer", "farm", "field", "cycle", "operation", "visit", "zarc");
+    private static final Set<String> MODULES = Set.of("producer", "farm", "field", "cycle", "operation", "visit", "zarc", "ai", "agrocalculator");
     private static final Pattern IMPORT = Pattern.compile(
             "^import (?:static )?com\\.safralogic\\.backend\\.modules\\.([a-z]+)\\.([a-z]+)(?:\\.([a-z]+))?", Pattern.MULTILINE);
 
