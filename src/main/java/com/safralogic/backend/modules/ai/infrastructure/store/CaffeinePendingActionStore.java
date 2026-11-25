@@ -11,13 +11,14 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.safralogic.backend.modules.ai.domain.enums.PendingActionKind;
 import com.safralogic.backend.modules.ai.domain.model.PendingAction;
 import com.safralogic.backend.modules.ai.domain.port.PendingActionPort;
+import com.safralogic.backend.modules.ai.domain.port.PendingActionQuery;
 
 /**
  * Guarda em memória, como o {@code FlowStateService}. A chave é o DONO: uma ação por pessoa por construção
  * (a nova troca a anterior) e o id de outra pessoa nunca alcança a ação de quem chama.
  */
 @Component
-public class CaffeinePendingActionStore implements PendingActionPort {
+public class CaffeinePendingActionStore implements PendingActionPort, PendingActionQuery {
 
     private final Cache<String, PendingAction> byOwner = Caffeine.newBuilder()
             .expireAfterWrite(PendingAction.VALIDITY)

@@ -22,7 +22,7 @@ import com.safralogic.backend.modules.ai.application.task.CollectedItem;
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
-import com.safralogic.backend.modules.ai.domain.port.PendingActionPort;
+import com.safralogic.backend.modules.ai.domain.port.PendingActionQuery;
 
 import reactor.core.publisher.Mono;
 
@@ -30,7 +30,7 @@ class SuspendedTaskServiceTest {
 
     private final TaskSnapshotter snapshotter = mock(TaskSnapshotter.class);
     private final SuspendedTaskStore store = mock(SuspendedTaskStore.class);
-    private final PendingActionPort pending = mock(PendingActionPort.class);
+    private final PendingActionQuery pending = mock(PendingActionQuery.class);
     private final SuspendedTaskNotice notice = mock(SuspendedTaskNotice.class);
     private final SuspendedTaskService service = new SuspendedTaskService(snapshotter, store, pending, notice);
 

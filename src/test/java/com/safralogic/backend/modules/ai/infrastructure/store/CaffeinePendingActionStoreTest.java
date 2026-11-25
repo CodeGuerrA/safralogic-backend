@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.enums.PendingActionKind;
 import com.safralogic.backend.modules.ai.domain.model.PendingAction;
+import com.safralogic.backend.modules.ai.domain.port.PendingActionPort;
+import com.safralogic.backend.modules.ai.domain.port.PendingActionQuery;
 
 class CaffeinePendingActionStoreTest {
 
@@ -27,6 +29,17 @@ class CaffeinePendingActionStoreTest {
 
         assertThat(store.hasPendingFor("u1")).isTrue();
         assertThat(store.hasPendingFor("u2")).isFalse();
+    }
+
+    @Test
+    void hasPendingFor_throughTheNarrowQueryPort_seesWhatTheStoragePortSaved() {
+        PendingActionPort storage = store;
+        PendingActionQuery query = store;
+
+        storage.save(proposalOf("u1"));
+
+        assertThat(query.hasPendingFor("u1")).isTrue();
+        assertThat(query.hasPendingFor("u2")).isFalse();
     }
 
     @Test

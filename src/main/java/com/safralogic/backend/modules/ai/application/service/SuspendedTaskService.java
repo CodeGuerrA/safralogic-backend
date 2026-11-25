@@ -12,7 +12,7 @@ import com.safralogic.backend.modules.ai.application.port.TaskSnapshotter;
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
-import com.safralogic.backend.modules.ai.domain.port.PendingActionPort;
+import com.safralogic.backend.modules.ai.domain.port.PendingActionQuery;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +30,7 @@ public class SuspendedTaskService {
 
     private final TaskSnapshotter snapshotter;
     private final SuspendedTaskStore store;
-    private final PendingActionPort pendingActions;
+    private final PendingActionQuery pendingActions;
     private final SuspendedTaskNotice notice;
 
     private static final String OPEN_TAG = "<tarefa_em_espera>";
