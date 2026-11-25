@@ -279,6 +279,11 @@ Fontes: `~/ClaudeBrain/principios/database-isolation.md` (itens 3, 4, 5 e 8); `e
 
 **Feito na 3a (branch `chore/fase3a-schemas`):** bootstrap cria os 15 schemas com o `safralogic_migrator` como dono e dá ao `safralogic_app` só CRUD em cada um; `search_path` das duas roles com os 16 schemas; migração V4 move as 23 tabelas com `ALTER TABLE ... SET SCHEMA` (idempotente, `lock_timeout` 5 s); as 23 entidades com `@Table(schema=...)`. Ensaio num PostgreSQL 16 descartável com as roles reais: bootstrap e V4 rodados duas vezes, 23 tabelas em 15 schemas, a aplicação grava e faz JOIN entre schemas pelo `search_path` e recebe "permission denied for schema farm" ao tentar DDL. A 3b fica para decisão do Carlos.
 
+**Revisão do Opus da 3a (25/11/2026), dois achados altos reproduzidos e corrigidos:**
+- O SQL nativo e os `@Formula` achavam a tabela só pelo `search_path` da role; banco sem bootstrap (o docker-compose de desenvolvimento conecta como `postgres`) dava 500 com `relation "fields" does not exist`. Correção: `spring.datasource.hikari.connection-init-sql` com o `SET search_path` em toda conexão do pool (Context7 `/spring-projects/spring-boot`, `DataSourceConfiguration`, que liga `spring.datasource.hikari.*` aos setters do HikariCP). Descartados: qualificar todo SQL nativo (consulta nova esqueceria) e `currentSchema` na URL (a URL vem de cada ambiente).
+- Banco migrado pelo superusuário antes do bootstrap ficava com os schemas do superusuário; o migrator recebia "permission denied for schema" na migração seguinte. Correção: `ALTER SCHEMA ... OWNER TO safralogic_migrator` no laço do bootstrap.
+- A migração dos schemas virou V5, depois da V3 e da V4 da Fase 2; a branch `chore/fase3a-schemas` (com V4) foi substituída por `chore/fase3a-sobre-fase2` e não entra no main. Migração depois da V5 escreve o schema, porque o Flyway não usa o caminho do pool.
+
 ## Fontes
 
 - [Guia de migração do Spring Boot 4.0](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)

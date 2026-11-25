@@ -421,7 +421,10 @@ entidades (`spring.jpa.hibernate.ddl-auto=validate`): entidade que mudou sem mig
 - `V2__scripts_manuais_pendentes.sql` aplica, de forma idempotente, o que os scripts de
   [`docs/sql/`](docs/sql/) faziam e nem todo banco tinha: as unicidades parciais, o índice do feed dos
   relatórios e a retirada dos CHECK antigos de enum.
-- Mudança nova de banco é um arquivo `V3__...` em diante. Migração aplicada não se edita.
+- `V3` e `V4` (Fase 2) tiram as chaves estrangeiras entre módulos e criam o índice de `agrilibrary_id`; `V5`
+  (Fase 3a) move cada tabela para o schema do seu módulo.
+- Mudança nova de banco é um arquivo `V6__...` em diante, com o schema escrito (`farm.farms`, não `farms`): o
+  Flyway tem conexão própria, sem o caminho dos schemas da aplicação. Migração aplicada não se edita.
 
 **Usuários separados** ([`db/bootstrap`](db/bootstrap)): o bootstrap cria `safralogic_migrator`, dono da
 estrutura e usado só pelo Flyway, e `safralogic_app`, que só lê e grava dados, com `search_path` fixo e
@@ -431,7 +434,13 @@ tempos-limite. Rode uma vez, com o superusuário, e preencha as variáveis do `.
 DB_MIGRATOR_PASSWORD=... DB_APP_PASSWORD=... POSTGRES_PASSWORD=... ./db/bootstrap/bootstrap.sh
 ```
 
-Sem `FLYWAY_USER` e `DB_APP_USER`, o backend continua conectando como `POSTGRES_USER`. Os scripts de
+Sem `FLYWAY_USER` e `DB_APP_USER`, o backend continua conectando como `POSTGRES_USER`.
+
+**Um schema por módulo** (Fase 3a): o bootstrap cria os 15 schemas com o `safralogic_migrator` como dono (e passa
+a ele o schema que o Flyway já tenha criado como superusuário). O SQL nativo e os `@Formula` não levam schema:
+cada conexão do pool recebe o `SET search_path` de `spring.datasource.hikari.connection-init-sql`, qualquer
+que seja o usuário, e a role `safralogic_app` tem o mesmo caminho. Módulo novo com tabela entra nos dois lugares e
+no bootstrap. Os scripts de
 [`docs/sql/`](docs/sql/) ficam como histórico.
 
 ### Testes
