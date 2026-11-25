@@ -6,6 +6,21 @@
 
 Cada ponto traz o **fato** (arquivo e linha, ou o comando rodado) e a **fonte** da regra. O que é estimativa está marcado como estimativa: não medi tempo de trabalho.
 
+> **Correção de 25/11/2026, mesma data:** a primeira versão deste plano dizia que a 2.1 não tinha GA. Estava errado.
+>
+> - O [Spring AI 2.1.0 GA saiu em 20/11/2026](https://spring.io/blog/2026/11/20/spring-ai-2-1-0-GA-available-now/), junto com a 2.0.3. Os artefatos estão no Maven Central desde 19/11 (cabeçalho `last-modified` do `spring-ai-bom-2.1.0.pom`).
+> - O anúncio diz que a 2.1 "is built on Spring Boot 4.2", e as notas de atualização dizem que a 2.0 roda no Boot 4.1.
+> - A 2.1.0 e a 2.0.3 corrigem 13 CVEs.
+> - Na documentação da 2.1, a session memory continua só de acréscimo. O filtro de eventos atua só na leitura: o evento excluído "stays in the log".
+>
+> A ordem passa a ser esta, com uma mudança de comportamento por vez:
+>
+> 1. **Etapa 1:** Boot 4.1.3 + Spring AI 2.0.3. A temperatura continua valendo, então o comportamento do assistente não muda.
+> 2. **Etapa 1b:** Boot 4.2.0 + Spring AI 2.1.0. Aqui entram a temperatura descartada, o SDK Anthropic 3.8 e as opções do prompt sem mescla com os padrões do modelo. A suíte `llm` mede o efeito.
+> 3. **Etapa 4:** a session memory, com o spike do `RefusalHandback` antes.
+>
+> O texto abaixo segue como foi escrito. Onde ele disser "2.1 em RC", vale esta correção.
+
 ---
 
 ## 1. Resposta curta
