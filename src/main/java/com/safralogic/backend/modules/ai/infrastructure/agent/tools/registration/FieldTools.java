@@ -80,7 +80,8 @@ public class FieldTools {
             summary.add("Solo: " + request.soilType());
 
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.CREATE, summary, null, () -> {
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.CREATE, summary, null, () -> {
                 Field created = fieldRegistrar.createField(new CreateFieldDomainRequest(farmId,
                         request.identification(), columnScale(request.area()), request.currentCrop(), request.soilType(), userId));
                 return ActionResult.saved("Talhão " + request.identification() + " cadastrado na fazenda "
@@ -130,7 +131,8 @@ public class FieldTools {
             Long id = current.getId();
             String link = "/talhoes/" + id;
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.UPDATE, summary, link,
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.UPDATE, summary, link,
                     ReversibleEdit.<Field>of(
                             () -> fieldRegistrar.findFieldById(id, userId), current, fields,
                             (base, values) -> fieldRegistrar.updateField(new UpdateFieldDomainRequest(id,

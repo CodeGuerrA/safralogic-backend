@@ -103,7 +103,8 @@ public class OperationTools {
                         Edits.value("date", "Data", Operation::getDate, date),
                         Edits.value("time", "Hora", Operation::getTime, time));
                 String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                        () -> pendingActionService.propose(userId, ActionType.RESCHEDULE, summary, link,
+                        () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.RESCHEDULE, summary, link,
                         ReversibleEdit.<Operation>of(
                                 () -> operationAssistant.findOperationById(operationId, userId), current, fields,
                                 (base, values) -> operationAssistant.rescheduleOperation(operationId, userId,
@@ -219,7 +220,8 @@ public class OperationTools {
                 String when = whenOf(opDate, opTime);
                 String link = operationsLink(field.getId());
                 String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                        () -> pendingActionService.propose(userId, ActionType.SCHEDULE,
+                        () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.SCHEDULE,
                         scheduleSummary(request, field, activeCycle, when), link, () -> {
                             operationAssistant.createOperation(domainRequest);
                             return ActionResult.saved(String.format("Operação de %s agendada no talhão %s para %s.",

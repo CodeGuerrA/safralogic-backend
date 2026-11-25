@@ -115,7 +115,8 @@ public class VisitTools {
             Long id = current.getId();
             String link = "/talhoes/" + current.getFieldId() + "?aba=visitas";
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.UPDATE, summary, link,
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.UPDATE, summary, link,
                     ReversibleEdit.<Visit>of(
                             () -> visitAssistant.findById(id, userId), current, fields,
                             // Itens diagnósticos e fotos nulos: a fachada não mexe neles.
@@ -195,7 +196,8 @@ public class VisitTools {
             summary.add("Safra: " + cycle.getName());
             summary.add("Data: " + when);
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.SCHEDULE, summary, link, () -> {
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.SCHEDULE, summary, link, () -> {
                         visitAssistant.createVisit(create);
                         return ActionResult.saved("Visita " + title + " agendada no talhão "
                                 + field.getIdentification() + " para " + when + ".", link);

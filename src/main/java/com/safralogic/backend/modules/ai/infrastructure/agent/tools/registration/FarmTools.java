@@ -68,7 +68,8 @@ public class FarmTools {
                     "Estado: " + request.state(), "Produtor: " + producer.getName());
 
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.CREATE, summary, null, () -> {
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.CREATE, summary, null, () -> {
                 Farm created = farmFacade.createFarm(new CreateFarmDomainRequest(request.farmName(), request.city(),
                         request.state(), producerId, userId));
                 return ActionResult.saved("Fazenda " + request.farmName() + " cadastrada para " + producer.getName()
@@ -117,7 +118,8 @@ public class FarmTools {
             Long id = current.getId();
             String link = "/fazendas/" + id;
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.UPDATE, summary, link,
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.UPDATE, summary, link,
                     ReversibleEdit.<Farm>of(
                             () -> farmFacade.findFarmById(id, userId), current, fields,
                             (base, values) -> farmFacade.updateFarm(new UpdateFarmDomainRequest(id,

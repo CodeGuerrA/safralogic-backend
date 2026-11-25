@@ -100,7 +100,9 @@ class PendingActionServiceTest {
         PendingAction action = propose(OWNER, writes);
         // Mesmo armazenamento, relógio 10 minutos depois: a validade vale no serviço, não só no cache.
         PendingActionService later = new PendingActionService(setup.store,
-                Clock.fixed(PendingActionFixtures.NOW.plus(Duration.ofMinutes(10)), ZoneOffset.UTC));
+                Clock.fixed(PendingActionFixtures.NOW.plus(Duration.ofMinutes(10)), ZoneOffset.UTC),
+                (conversationId, text) -> {
+                });
 
         assertThatThrownBy(() -> later.confirm(action.id(), OWNER)).isInstanceOf(PendingActionNotFoundException.class);
 
@@ -112,7 +114,9 @@ class PendingActionServiceTest {
         AtomicInteger writes = new AtomicInteger();
         PendingAction action = propose(OWNER, writes);
         PendingActionService almost = new PendingActionService(setup.store,
-                Clock.fixed(PendingActionFixtures.NOW.plus(Duration.ofMinutes(10)).minusSeconds(1), ZoneOffset.UTC));
+                Clock.fixed(PendingActionFixtures.NOW.plus(Duration.ofMinutes(10)).minusSeconds(1), ZoneOffset.UTC),
+                (conversationId, text) -> {
+                });
 
         assertThat(almost.confirm(action.id(), OWNER).status()).isEqualTo(ActionStatus.SAVED);
     }
