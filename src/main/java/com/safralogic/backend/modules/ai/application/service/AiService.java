@@ -118,6 +118,6 @@ public class AiService {
         Specialist specialist = specialists.getOrDefault(decision, specialists.get(RouteDecision.SIMPLE_AGRO));
         flowStateService.setFlow(userId, specialist.flow());
         return refusalHandback.guard(specialist.answer(message, userId), specialist.conversationId(userId),
-                onRefusal);
+                message, onRefusal);
     }
 }

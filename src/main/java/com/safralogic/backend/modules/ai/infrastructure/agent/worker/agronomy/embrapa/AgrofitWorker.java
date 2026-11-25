@@ -3,7 +3,7 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy.e
 import java.util.Map;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
@@ -58,7 +58,7 @@ public class AgrofitWorker {
 
   public Flux<String> queryAsSubAgent(String message, String userId, String parentRequestId) {
     return agrofitAgent.prompt()
-        .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "AGROFIT_" + userId))
+        .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, "AGROFIT_" + userId))
         .system(SYSTEM_PROMPT)
         .user(message)
         .toolContext(Map.of("requestId", parentRequestId))

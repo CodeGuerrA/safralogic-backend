@@ -7,8 +7,11 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
+import org.springframework.ai.session.DefaultSessionService;
+import org.springframework.ai.session.InMemorySessionRepository;
+import org.springframework.ai.session.SessionService;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationTools;
@@ -27,12 +30,15 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitT
 class AiConfigToolPrivilegeTest {
 
     private final AiConfig config = new AiConfig();
+    private final SessionService sessionService = DefaultSessionService.builder()
+            .sessionRepository(InMemorySessionRepository.builder().build())
+            .build();
 
     private static List<String> toolNamesSentTo(ChatClient agent, CapturingChatModel model) {
-        // Desde o Spring AI 1.1.6 o advisor de memória exige o id da conversa, como os workers já passam.
+        // O advisor de memória exige o id da conversa, como os workers já passam.
         agent.prompt()
                 .user("oi")
-                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "u1"))
+                .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, "u1"))
                 .call()
                 .content();
         return ((ToolCallingChatOptions) model.prompts().get(0).getOptions()).getToolCallbacks().stream()
@@ -44,7 +50,7 @@ class AiConfigToolPrivilegeTest {
     @Test
     void farmAgent_hasOnlyFarmTools() {
         var model = new CapturingChatModel("ok");
-        var agent = config.farmAgent(ChatClient.builder(model), mock(FarmTools.class));
+        var agent = config.farmAgent(ChatClient.builder(model), mock(FarmTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("createFarm", "getFarms", "updateFarm");
     }
@@ -52,7 +58,7 @@ class AiConfigToolPrivilegeTest {
     @Test
     void fieldAgent_hasOnlyFieldTools() {
         var model = new CapturingChatModel("ok");
-        var agent = config.fieldAgent(ChatClient.builder(model), mock(FieldTools.class));
+        var agent = config.fieldAgent(ChatClient.builder(model), mock(FieldTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("createField", "listFields", "updateField");
     }
@@ -60,7 +66,7 @@ class AiConfigToolPrivilegeTest {
     @Test
     void producerAgent_hasOnlyProducerTools() {
         var model = new CapturingChatModel("ok");
-        var agent = config.producerAgent(ChatClient.builder(model), mock(ProducerTools.class));
+        var agent = config.producerAgent(ChatClient.builder(model), mock(ProducerTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("createProducer", "listProducers", "updateProducer");
     }
@@ -68,7 +74,7 @@ class AiConfigToolPrivilegeTest {
     @Test
     void soilAnalysisAgent_cannotWriteAnything() {
         var model = new CapturingChatModel("ok");
-        var agent = config.soilAnalysisAgent(ChatClient.builder(model), mock(SoilAnalysisTools.class));
+        var agent = config.soilAnalysisAgent(ChatClient.builder(model), mock(SoilAnalysisTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model))
                 .containsExactly("extractSoilAnalysisData", "listSoilAnalysesByField");
@@ -77,7 +83,7 @@ class AiConfigToolPrivilegeTest {
     @Test
     void visitAgent_canOnlyListVisits_andProposeSchedulingOrEditing() {
         var model = new CapturingChatModel("ok");
-        var agent = config.visitAgent(ChatClient.builder(model), mock(VisitTools.class));
+        var agent = config.visitAgent(ChatClient.builder(model), mock(VisitTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("editVisit", "listVisitsByField", "scheduleVisit");
     }
@@ -85,7 +91,7 @@ class AiConfigToolPrivilegeTest {
     @Test
     void seasonAgent_isReadOnly() {
         var model = new CapturingChatModel("ok");
-        var agent = config.seasonAgent(ChatClient.builder(model), mock(SeasonTools.class));
+        var agent = config.seasonAgent(ChatClient.builder(model), mock(SeasonTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("getSeasonResult");
     }
@@ -93,7 +99,7 @@ class AiConfigToolPrivilegeTest {
     @Test
     void operationAgent_hasNoRegistrationOrSoilAnalysisTools() {
         var model = new CapturingChatModel("ok");
-        var agent = config.operationAgent(ChatClient.builder(model), mock(OperationTools.class));
+        var agent = config.operationAgent(ChatClient.builder(model), mock(OperationTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model))
                 .contains("createOperationByFieldName", "rescheduleOperation")
