@@ -135,6 +135,26 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
+    void noticeStaysSilentWhileAConfirmCardIsOpen() {
+        when(pending.hasPendingFor("u1")).thenReturn(true);
+        when(store.find("u1")).thenReturn(Optional.of(task(List.of())));
+
+        assertThat(service.notice("u1").collectList().block()).isEmpty();
+        verifyNoInteractions(notice);
+    }
+
+    @Test
+    void noticeComesBackOnceTheConfirmCardIsResolved() {
+        SuspendedTask task = task(List.of());
+        when(pending.hasPendingFor("u1")).thenReturn(true, false);
+        when(store.find("u1")).thenReturn(Optional.of(task));
+        when(notice.toEvent(task)).thenReturn("{\"event\":\"suspended_task\"}");
+
+        assertThat(service.notice("u1").collectList().block()).isEmpty();
+        assertThat(service.notice("u1").collectList().block()).containsExactly("{\"event\":\"suspended_task\"}");
+    }
+
+    @Test
     void resumeMessageExact() {
         SuspendedTask task = task(List.of(new CollectedItem("Fazenda", "Esperança"),
                 new CollectedItem("Nome", "Boa Vista")));

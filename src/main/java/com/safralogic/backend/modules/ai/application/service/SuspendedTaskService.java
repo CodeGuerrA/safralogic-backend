@@ -47,9 +47,15 @@ public class SuspendedTaskService {
         });
     }
 
-    /** O evento da tarefa guardada (lido na hora da assinatura), ou nada. */
+    /**
+     * O evento da tarefa guardada (lido na hora da assinatura), ou nada. Com um cartão de Confirmar aberto ele
+     * fica calado: o front encerra o cartão de retomar em qualquer resposta sem o aviso, e o cartão de Confirmar
+     * é o ponto de volta. O aviso reaparece na resposta seguinte à resolução do cartão.
+     */
     public Flux<String> notice(String userId) {
-        return Flux.defer(() -> store.find(userId).map(notice::toEvent).map(Flux::just).orElseGet(Flux::empty));
+        return Flux.defer(() -> pendingActions.hasPendingFor(userId)
+                ? Flux.<String>empty()
+                : store.find(userId).map(notice::toEvent).map(Flux::just).orElseGet(Flux::empty));
     }
 
     /** Olha a tarefa guardada sem retirá-la. */
