@@ -54,7 +54,8 @@ public class SuspendResumeCycle {
     }
 
     /**
-     * Devolve a tarefa em espera ao especialista dela, com o pedido montado pelo servidor. Primeiro tira a tarefa
+     * Devolve a tarefa em espera ao especialista dela: o retrato vai como contexto de sistema e a fala da pessoa
+     * (ou o pedido fixo de retomar, no botão) como mensagem. Primeiro tira a tarefa
      * do cofre, depois guarda a coleta que a pessoa tinha aberta (a troca, mesmo que seja da mesma rota: a coleta
      * atual não pode se perder nem ser misturada com a retomada) e só então o especialista responde. Sem tarefa
      * (expirou, ou já foi retomada), avisa. {@code currentMessage} é o que a pessoa acabou de dizer na retomada
@@ -69,7 +70,7 @@ public class SuspendResumeCycle {
             SuspendedTask task = taken.get();
             return suspendCurrentCollection(userId, flowStateService.getFlow(userId))
                     .thenMany(Flux.defer(() -> specialists.answer(task.route(),
-                            SuspendedTaskService.resumeMessage(task, currentMessage), userId,
+                            ResumeContext.userMessage(currentMessage), userId, ResumeContext.systemContext(task),
                             () -> Flux.just(SpecialistDispatcher.NOBODY_ANSWERS))));
         });
     }

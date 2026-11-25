@@ -53,6 +53,7 @@ class AiServiceResumeTest {
         private final RouteDecision route;
         private final FlowState flow;
         private final List<String> messages = new ArrayList<>();
+        private final List<String> contexts = new ArrayList<>();
 
         Fake(RouteDecision route, FlowState flow) {
             this.route = route;
@@ -67,6 +68,12 @@ class AiServiceResumeTest {
         @Override
         public FlowState flow() {
             return flow;
+        }
+
+        @Override
+        public Flux<String> answer(String message, String userId, String systemContext) {
+            contexts.add(systemContext);
+            return answer(message, userId);
         }
 
         @Override
@@ -241,7 +248,8 @@ class AiServiceResumeTest {
         List<String> out = service.sendMessage("volta para o talhão", null, null, "u1").collectList().block();
 
         assertThat(out).containsExactly(THINKING, "field", DONE);
-        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask, "volta para o talhão"));
+        assertThat(field.messages).containsExactly("volta para o talhão");
+        assertThat(field.contexts).containsExactly(ResumeContext.systemContext(fieldTask));
         verify(flowStateService).setFlow("u1", FlowState.FIELD_ACTIVE);
     }
 
@@ -255,8 +263,8 @@ class AiServiceResumeTest {
 
         service.sendMessage("12 hectares", null, null, "u1").collectList().block();
 
-        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask, "12 hectares"));
-        assertThat(field.messages.get(0)).endsWith("12 hectares");
+        assertThat(field.messages).containsExactly("12 hectares");
+        assertThat(field.contexts).containsExactly(ResumeContext.systemContext(fieldTask));
     }
 
     @Test
@@ -269,7 +277,8 @@ class AiServiceResumeTest {
 
         send("12 hectares", RouteDecision.VISIT, FlowState.VISIT_ACTIVE, FlowState.FIELD_ACTIVE);
 
-        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask, "12 hectares"));
+        assertThat(field.messages).containsExactly("12 hectares");
+        assertThat(field.contexts).containsExactly(ResumeContext.systemContext(fieldTask));
     }
 
     @Test

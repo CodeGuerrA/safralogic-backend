@@ -70,9 +70,15 @@ public class SpecialistDispatcher {
 
     /** Chama o especialista da rota, marca o fluxo dele e vigia a recusa; rota sem especialista cai no geral. */
     Flux<String> answer(RouteDecision decision, String message, String userId, Supplier<Flux<String>> onRefusal) {
+        return answer(decision, message, userId, null, onRefusal);
+    }
+
+    /** Como o outro {@code answer}, com o contexto de sistema da tarefa retomada ({@code null} quando não há). */
+    Flux<String> answer(RouteDecision decision, String message, String userId, String systemContext,
+            Supplier<Flux<String>> onRefusal) {
         Specialist specialist = byRoute.getOrDefault(decision, byRoute.get(RouteDecision.SIMPLE_AGRO));
         flowStateService.setFlow(userId, specialist.flow());
-        return refusalHandback.guard(specialist.answer(message, userId), specialist.conversationId(userId),
-                onRefusal);
+        return refusalHandback.guard(specialist.answer(message, userId, systemContext),
+                specialist.conversationId(userId), onRefusal);
     }
 }

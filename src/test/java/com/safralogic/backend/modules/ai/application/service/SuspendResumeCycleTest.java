@@ -47,6 +47,7 @@ class SuspendResumeCycleTest {
         private final FlowState flow;
         private final boolean refuses;
         private final List<String> messages = new ArrayList<>();
+        private final List<String> contexts = new ArrayList<>();
 
         Fake(RouteDecision route, FlowState flow, boolean refuses) {
             this.route = route;
@@ -62,6 +63,12 @@ class SuspendResumeCycleTest {
         @Override
         public FlowState flow() {
             return flow;
+        }
+
+        @Override
+        public Flux<String> answer(String message, String userId, String systemContext) {
+            contexts.add(systemContext);
+            return answer(message, userId);
         }
 
         @Override
@@ -140,14 +147,16 @@ class SuspendResumeCycleTest {
     }
 
     @Test
-    void resumeTask_task_restoresTheFlowAndCallsItsSpecialistWithTheResumeMessage() {
+    void resumeTask_task_restoresTheFlowAndHandsTheSnapshotToTheSpecialistAsSystemContext() {
         when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
         when(flowStateService.getFlow("u1")).thenReturn(FlowState.NONE);
 
         assertThat(cycle.resumeTask("u1", null).collectList().block()).containsExactly("field");
 
         verify(flowStateService).setFlow("u1", FlowState.FIELD_ACTIVE);
-        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask));
+        assertThat(field.contexts).containsExactly(ResumeContext.systemContext(fieldTask));
+        assertThat(field.messages).containsExactly(ResumeContext.BUTTON_MESSAGE);
+        assertThat(field.messages.get(0)).doesNotContain("Esperança").doesNotContain("Área");
         verify(suspended, never()).suspendIfPending(any(), any(), any());
     }
 
@@ -186,24 +195,25 @@ class SuspendResumeCycleTest {
     }
 
     @Test
-    void resumeTask_withWhatThePersonJustSaid_carriesItToTheSpecialist() {
+    void resumeTask_withWhatThePersonJustSaid_keepsItAloneInTheUserTurn() {
         when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
         when(flowStateService.getFlow("u1")).thenReturn(FlowState.SIMPLE_AGRO_ACTIVE);
 
         cycle.resumeTask("u1", "12 hectares").collectList().block();
 
-        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask, "12 hectares"));
-        assertThat(field.messages.get(0)).endsWith("12 hectares");
+        assertThat(field.messages).containsExactly("12 hectares");
+        assertThat(field.contexts).containsExactly(ResumeContext.systemContext(fieldTask));
+        assertThat(field.contexts.get(0)).doesNotContain("12 hectares");
     }
 
     @Test
-    void resumeTask_buttonWithoutAMessage_carriesNoPersonLine() {
+    void resumeTask_buttonWithoutAMessage_sendsTheFixedResumeRequestAsTheUserTurn() {
         when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
         when(flowStateService.getFlow("u1")).thenReturn(FlowState.NONE);
 
         cycle.resumeTask("u1", null).collectList().block();
 
-        assertThat(field.messages.get(0)).doesNotContain("A pessoa acabou de dizer");
+        assertThat(field.messages).containsExactly("Retomar a tarefa em espera.");
     }
 
     @Test

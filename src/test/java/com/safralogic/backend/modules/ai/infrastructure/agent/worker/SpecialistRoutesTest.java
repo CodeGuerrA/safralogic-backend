@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 
 import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
@@ -63,6 +64,17 @@ class SpecialistRoutesTest {
         assertThat(specialists()).extracting(Specialist::route)
                 .doesNotHaveDuplicates()
                 .containsExactlyInAnyOrderElementsOf(expectedFlows().keySet());
+    }
+
+    /** O padrão da porta ignora o contexto: quem retoma uma coleta e não o usa perderia o retrato sem aviso. */
+    @Test
+    void answer_everyCollectionSpecialist_usesTheSystemContext() {
+        List<Specialist> collection = specialists().stream()
+                .filter(specialist -> SuspendedTask.isCollectionFlow(specialist.flow())).toList();
+
+        assertThat(collection).hasSize(6).allSatisfy(specialist -> assertThat(
+                specialist.getClass().getMethod("answer", String.class, String.class, String.class)
+                        .getDeclaringClass()).isEqualTo(specialist.getClass()));
     }
 
     @Test
