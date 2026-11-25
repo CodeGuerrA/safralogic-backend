@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.memory;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
 
@@ -20,10 +21,11 @@ import lombok.extern.slf4j.Slf4j;
 class ConversationSessionSweeper {
 
     private final SessionService sessionService;
+    private final Clock clock;
 
     @Scheduled(fixedDelay = 1, timeUnit = TimeUnit.MINUTES)
     void sweep() {
-        int deleted = sessionService.deleteExpiredSessions(Instant.now());
+        int deleted = sessionService.deleteExpiredSessions(Instant.now(clock));
         if (deleted > 0) {
             log.debug("Conversas do assistente vencidas apagadas: {}", deleted);
         }

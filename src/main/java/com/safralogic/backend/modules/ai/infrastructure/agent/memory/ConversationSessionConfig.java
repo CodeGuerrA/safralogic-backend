@@ -34,8 +34,7 @@ public class ConversationSessionConfig {
     static final int MAX_EVENTS_PER_SESSION = 200;
 
     @Bean
-    public SessionRepository conversationSessionRepository() {
-        Clock clock = Clock.systemUTC();
+    public SessionRepository conversationSessionRepository(Clock clock) {
         SessionRepository lifetime = new IdleExpirationSessionRepository(InMemorySessionRepository.builder().build(),
                 IDLE, MAX_LIFE, clock);
         return new BoundedSessionRepository(lifetime, MAX_SESSIONS, MAX_EVENTS_PER_SESSION, IDLE, clock);

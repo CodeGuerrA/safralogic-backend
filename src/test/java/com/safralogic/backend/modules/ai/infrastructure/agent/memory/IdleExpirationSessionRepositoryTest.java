@@ -41,12 +41,16 @@ class IdleExpirationSessionRepositoryTest {
                     ConversationSessionConfig.IDLE, ConversationSessionConfig.MAX_LIFE, clock))
             .defaultTimeToLive(ConversationSessionConfig.IDLE)
             .build();
-    private final ConversationSessionSweeper sweeper = new ConversationSessionSweeper(sessions);
+    private final ConversationSessionSweeper sweeper = new ConversationSessionSweeper(sessions, clock);
 
     private void useAt(Duration afterStart) {
+        useAt("u1", afterStart);
+    }
+
+    private void useAt(String id, Duration afterStart) {
         now = START.plus(afterStart);
-        sessions.findOrCreate(CreateSessionRequest.builder().id("u1").build());
-        sessions.appendMessage("u1", new UserMessage("oi"));
+        sessions.findOrCreate(CreateSessionRequest.builder().id(id).build());
+        sessions.appendMessage(id, new UserMessage("oi"));
     }
 
     @Test
@@ -59,9 +63,10 @@ class IdleExpirationSessionRepositoryTest {
 
     @Test
     void sweep_keepsTheConversationUsedWithinThirtyMinutes_andDropsTheIdleOne() {
+        useAt("idle", Duration.ZERO);
         useAt(Duration.ZERO);
         useAt(Duration.ofMinutes(20));
-        sessions.create(CreateSessionRequest.builder().id("idle").timeToLive(Duration.ofMillis(-1)).build());
+        now = START.plus(Duration.ofMinutes(40));
 
         sweeper.sweep();
 
