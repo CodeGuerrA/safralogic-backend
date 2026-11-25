@@ -36,6 +36,7 @@ class RouterWorkerTest {
         assertThat(routeFor("SOIL_ANALYSIS")).isEqualTo(RouteDecision.SOIL_ANALYSIS);
         assertThat(routeFor("VISIT")).isEqualTo(RouteDecision.VISIT);
         assertThat(routeFor("SEASON_RESULT")).isEqualTo(RouteDecision.SEASON_RESULT);
+        assertThat(routeFor("SOIL_CALCULATION")).isEqualTo(RouteDecision.SOIL_CALCULATION);
         assertThat(routeFor("SIMPLE_AGRO")).isEqualTo(RouteDecision.SIMPLE_AGRO);
     }
 
@@ -55,6 +56,25 @@ class RouterWorkerTest {
     @Test
     void answerNamingTwoRoutes_keepsTheFirstOfTheEnumOrder() {
         assertThat(routeFor("SEASON_RESULT or VISIT")).isEqualTo(RouteDecision.VISIT);
+    }
+
+    @Test
+    void answerNamingTheCalculationRouteAndANeighbour_keepsTheNeighbourWhenItComesFirstInTheEnum() {
+        // Desempate pela ordem do enum: a rota nova vem depois das de laudo, operação e safra, e antes do geral.
+        assertThat(routeFor("SOIL_CALCULATION or SOIL_ANALYSIS")).isEqualTo(RouteDecision.SOIL_ANALYSIS);
+        assertThat(routeFor("SOIL_CALCULATION or SEASON_RESULT")).isEqualTo(RouteDecision.SEASON_RESULT);
+        assertThat(routeFor("OPERATION or SOIL_CALCULATION")).isEqualTo(RouteDecision.OPERATION);
+    }
+
+    @Test
+    void answerNamingTheCalculationRouteAndTheGeneralOne_keepsTheCalculation() {
+        assertThat(routeFor("SIMPLE_AGRO or SOIL_CALCULATION")).isEqualTo(RouteDecision.SOIL_CALCULATION);
+    }
+
+    @Test
+    void answerWithTheCalculationFlowName_mapsToTheCalculationRoute_notToAnotherArea() {
+        assertThat(routeFor("SOIL_CALCULATION_ACTIVE")).isEqualTo(RouteDecision.SOIL_CALCULATION);
+        assertThat(routeFor("Route: soil_calculation")).isEqualTo(RouteDecision.SOIL_CALCULATION);
     }
 
     @Test
@@ -217,7 +237,7 @@ class RouterWorkerTest {
         String prompt = routerSystemPrompt();
         String flows = SuspendedTask.COLLECTION_FLOWS.stream().map(Enum::name).collect(Collectors.joining(", "));
 
-        assertThat(prompt).contains("If [STATE] is " + flows + ", or SEASON_ACTIVE:");
+        assertThat(prompt).contains("If [STATE] is " + flows + ", or SEASON_ACTIVE, or SOIL_CALCULATION_ACTIVE:");
         assertThat(prompt).contains("active collection (" + flows + "), a message that only supplies data");
     }
 
@@ -227,5 +247,56 @@ class RouterWorkerTest {
 
         assertThat(prompt).contains("A NEW request of the same kind (\"cadastre outro talhão\") is NOT a resume");
         assertThat(prompt).contains("Without a \"Suspended Task\" line, NEVER answer RESUME");
+    }
+
+    @Test
+    void routerSystemPrompt_describesTheCalculationRouteWithItsFieldBasedExamples() {
+        String prompt = routerSystemPrompt();
+
+        assertThat(prompt).contains("- SOIL_CALCULATION:");
+        assertThat(prompt).contains("\"quanto calcário o talhão 2 precisa\"");
+        assertThat(prompt).contains("\"preciso de gesso no talhão 2\"");
+        assertThat(prompt).contains("\"posso plantar soja dia 10/10 no talhão 1\"");
+    }
+
+    @Test
+    void routerSystemPrompt_boundaryWithSoilAnalysis_readingTheReportIsNotCalculating() {
+        String prompt = routerSystemPrompt();
+
+        assertThat(prompt).contains("\"extraia a análise 2\" or \"quais análises o talhão 1 tem\" is SOIL_ANALYSIS");
+        assertThat(prompt).contains("\"interprete a análise do talhão 1\" is SOIL_CALCULATION");
+    }
+
+    @Test
+    void routerSystemPrompt_boundaryWithSeasonResult_expectedYieldIsNotTheSeasonResult() {
+        String prompt = routerSystemPrompt();
+
+        assertThat(prompt).contains("\"adubação para 60 sacas por hectare no talhão 1\" is SOIL_CALCULATION");
+        assertThat(prompt).contains("\"quanto produzi no talhão 1\" or \"deu lucro na safra do talhão 1\" is SEASON_RESULT");
+    }
+
+    @Test
+    void routerSystemPrompt_boundaryWithOperation_askingHowMuchIsNotSchedulingTheWork() {
+        String prompt = routerSystemPrompt();
+
+        assertThat(prompt).contains("\"quanto calcário aplicar no talhão 2\" is SOIL_CALCULATION");
+        assertThat(prompt).contains("\"agende a calagem do talhão 2 para sexta\" is OPERATION");
+        assertThat(prompt).contains("\"agende o plantio para 10/10\" is OPERATION");
+    }
+
+    @Test
+    void routerSystemPrompt_boundaryWithSimpleAgro_aQuestionWithoutAFieldIsGeneralAgronomy() {
+        String prompt = routerSystemPrompt();
+
+        assertThat(prompt).contains("\"o que é calagem\" or \"qual a melhor época de plantar soja\" is SIMPLE_AGRO");
+    }
+
+    @Test
+    void routerSystemPrompt_calculationFlow_behavesLikeTheSeasonFlow_notLikeACollection() {
+        String prompt = routerSystemPrompt();
+
+        assertThat(prompt).contains("(NONE, SIMPLE_AGRO_ACTIVE, SEASON_ACTIVE, SOIL_CALCULATION_ACTIVE)");
+        assertThat(prompt).contains("Current Flow SOIL_CALCULATION_ACTIVE + \"agende a calagem para amanhã\" -> OPERATION");
+        assertThat(prompt).contains("Current Flow OPERATION_ACTIVE + \"quanto calcário o talhão 2 precisa?\" -> SOIL_CALCULATION");
     }
 }
