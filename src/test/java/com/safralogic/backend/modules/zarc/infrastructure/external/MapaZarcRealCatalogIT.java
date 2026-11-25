@@ -18,7 +18,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.zarc.application.service.ImportZarcService;
 import com.safralogic.backend.modules.zarc.infrastructure.persistence.ZarcWindowStoreProperties;
 import com.safralogic.backend.modules.zarc.infrastructure.persistence.JdbcZarcWindowAdapter;
@@ -51,7 +51,7 @@ class MapaZarcRealCatalogIT {
         ZarcHttpConfig config = new ZarcHttpConfig();
         ZarcUrlPolicy policy = config.zarcUrlPolicy(properties);
         source = config.mapaZarcSourceAdapter(properties, config.zarcHttpFetcher(properties, policy), policy,
-                new ObjectMapper());
+                JsonMapper.builder().build());
         database = new JdbcZarcWindowAdapter(jdbc, new TransactionTemplate(new DataSourceTransactionManager(dataSource)),
                 new ZarcWindowStoreProperties(2000));
     }

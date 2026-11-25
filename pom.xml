@@ -180,14 +180,10 @@
 			<version>8.5.9</version>
 		</dependency>
 
-		<!-- Ponte da migração para o Boot 4 (etapa 1); saem na etapa 3, depois do Jackson 3 por módulo. -->
+		<!-- RestTemplateBuilder do cliente do Keycloak (módulo user): no Boot 4 mora no starter próprio, não mais no web. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-classic</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-jackson2</artifactId>
+			<artifactId>spring-boot-starter-restclient</artifactId>
 		</dependency>
 
 		<!-- Test -->

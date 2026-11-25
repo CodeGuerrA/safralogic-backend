@@ -9,8 +9,8 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.reports.domain.dto.ReportEmailDelivery;
 import com.safralogic.backend.modules.reports.domain.port.ReportEmailIdempotencyPort;
 
@@ -72,7 +72,7 @@ public class RedisReportEmailIdempotencyAdapter implements ReportEmailIdempotenc
         try {
             return Optional.of(objectMapper.readValue(value.substring(fingerprintEnd(value) + 1),
                     ReportEmailDelivery.class));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("Resultado da chave de idempotência ilegível: {}", e.getClass().getSimpleName());
             return Optional.empty();
         }
@@ -84,7 +84,7 @@ public class RedisReportEmailIdempotencyAdapter implements ReportEmailIdempotenc
         try {
             redis.opsForValue().set(redisKey(userId, reportId, key),
                     DONE_MARK + fingerprint + ":" + objectMapper.writeValueAsString(delivery), RESULT_TTL);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // O e-mail já saiu; sem o resultado guardado, a chave segue como "em andamento" até expirar (2 minutos).
             log.warn("Não foi possível guardar o resultado da chave de idempotência: {}",
                     e.getClass().getSimpleName());

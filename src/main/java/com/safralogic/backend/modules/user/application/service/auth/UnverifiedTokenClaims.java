@@ -5,8 +5,9 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Optional;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Lê {@code sub} e {@code iat} do refresh token SEM verificar a assinatura.
@@ -24,7 +25,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public final class UnverifiedTokenClaims {
 
     private static final int MAX_TOKEN_LENGTH = 16_384;
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
     public record Claims(String subject, Instant issuedAt) {
     }
@@ -51,7 +52,7 @@ public final class UnverifiedTokenClaims {
             }
             // iat é época em segundos, sempre UTC (RFC 7519, NumericDate).
             return Optional.of(new Claims(sub.asText(), Instant.ofEpochSecond(iat.asLong())));
-        } catch (RuntimeException | java.io.IOException e) {
+        } catch (RuntimeException e) {
             return Optional.empty();
         }
     }
