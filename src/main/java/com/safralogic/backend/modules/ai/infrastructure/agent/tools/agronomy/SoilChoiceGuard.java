@@ -1,15 +1,18 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy;
 
 import java.util.Arrays;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Ticker;
+
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceToken;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
+import com.safralogic.backend.modules.ai.application.service.ChatRetention;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 
 /**
@@ -25,11 +28,25 @@ public class SoilChoiceGuard {
     private record InProgress(long fieldId, SoilSelection chosen) {
     }
 
-    private final Map<String, InProgress> inProgress = new ConcurrentHashMap<>();
+    /** Some com a conversa: escolha abandonada não fica guardada para sempre, e o total tem teto. */
+    private final Cache<String, InProgress> inProgress;
+
+    public SoilChoiceGuard() {
+        this(Ticker.systemTicker());
+    }
+
+    /** Construtor de teste: o relógio entra por fora para o teste avançar o tempo. */
+    SoilChoiceGuard(Ticker ticker) {
+        this.inProgress = Caffeine.newBuilder()
+                .expireAfterWrite(ChatRetention.IDLE)
+                .maximumSize(ChatRetention.MAX_CONVERSATIONS)
+                .ticker(ticker)
+                .build();
+    }
 
     /** Só o que a pessoa escolheu para esta conta; o resto volta vazio, e a calculadora pergunta. */
     public SoilSelection admit(String userId, long fieldId, String message, SoilSelection asked) {
-        InProgress current = inProgress.get(userId);
+        InProgress current = inProgress.getIfPresent(userId);
         SoilSelection pending = current != null && current.fieldId() == fieldId ? current.chosen() : SoilSelection.NONE;
         return new SoilSelection(admit(asked.report(), pending.report(), message),
                 admit(asked.layer(), pending.layer(), message), admit(asked.method(), pending.method(), message));
@@ -42,7 +59,7 @@ public class SoilChoiceGuard {
 
     /** A conta saiu, ou parou sem pergunta: o próximo pedido começa do laudo. */
     public void finish(String userId) {
-        inProgress.remove(userId);
+        inProgress.invalidate(userId);
     }
 
     private static String admit(String value, String pending, String message) {

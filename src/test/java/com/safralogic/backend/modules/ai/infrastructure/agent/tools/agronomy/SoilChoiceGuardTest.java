@@ -2,9 +2,13 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+
 import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
+import com.safralogic.backend.modules.ai.application.service.ChatRetention;
 
 /**
  * Só vale a escolha que a pessoa fez para a conta em andamento: o modelo pode copiar o laudo de um cálculo anterior
@@ -15,7 +19,8 @@ class SoilChoiceGuardTest {
     private static final String USER = "kc-dono";
     private static final long FIELD = 3L;
 
-    private final SoilChoiceGuard guard = new SoilChoiceGuard();
+    private final AtomicLong nanos = new AtomicLong();
+    private final SoilChoiceGuard guard = new SoilChoiceGuard(nanos::get);
 
     @Test
     void admit_newRequestWithAReportCopiedFromAnEarlierCalculation_dropsTheReport() {
@@ -85,6 +90,15 @@ class SoilChoiceGuardTest {
     @Test
     void admit_withoutTheCurrentMessage_keepsNothingNewAndTheCalculatorAsks() {
         assertThat(guard.admit(USER, FIELD, null, new SoilSelection("laudo.pdf", "camada de 0 a 20 cm")))
+                .isEqualTo(SoilSelection.NONE);
+    }
+
+    @Test
+    void admit_choiceLeftWaitingLongerThanTheConversation_noLongerCounts() {
+        guard.waitForNextChoice(USER, FIELD, new SoilSelection("1", null));
+        nanos.addAndGet(ChatRetention.IDLE.toNanos() + TimeUnit.SECONDS.toNanos(1));
+
+        assertThat(guard.admit(USER, FIELD, "calcule a calagem", new SoilSelection("1", null)))
                 .isEqualTo(SoilSelection.NONE);
     }
 }
