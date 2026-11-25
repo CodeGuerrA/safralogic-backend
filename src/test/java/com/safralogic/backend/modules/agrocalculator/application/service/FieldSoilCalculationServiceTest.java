@@ -246,7 +246,7 @@ class FieldSoilCalculationServiceTest {
     }
 
     @Test
-    void anyCalculation_fieldWithoutCrop_saysToFillTheCropInTheFieldForm() {
+    void calculateLiming_fieldWithoutCrop_saysToFillTheCropInTheFieldForm() {
         field("GO", " ");
 
         assertThatThrownBy(() -> service.calculateLiming(1L, null, USER))
@@ -256,7 +256,7 @@ class FieldSoilCalculationServiceTest {
     }
 
     @Test
-    void anyCalculation_fieldWithoutReadReport_saysToSendTheReport() {
+    void calculateLiming_fieldWithoutReadReport_saysToSendTheReport() {
         field("GO", "Soja");
         reports();
 
@@ -266,7 +266,7 @@ class FieldSoilCalculationServiceTest {
     }
 
     @Test
-    void anyCalculation_reportStillNotReadByTheExtraction_isIgnored() {
+    void calculateLiming_reportStillNotReadByTheExtraction_isIgnored() {
         field("GO", "Soja");
         reports(SoilAnalysis.builder().id(14L).fieldId(1L).fileName("x.pdf")
                 .extractionStatus(ExtractionStatus.PENDING).build());
@@ -277,7 +277,7 @@ class FieldSoilCalculationServiceTest {
     }
 
     @Test
-    void anyCalculation_multiSampleReportWithNoSampleLinkedToTheField_saysToLinkTheSample() {
+    void calculateLiming_multiSampleReportWithNoSampleLinkedToTheField_saysToLinkTheSample() {
         field("GO", "Soja");
         reports(report(14L, "laudo.pdf", LocalDateTime.of(2026, 10, 1, 8, 0)));
         layers(14L, layer(11L, 14L, 0, null, null), layer(12L, 14L, 1, null, null));

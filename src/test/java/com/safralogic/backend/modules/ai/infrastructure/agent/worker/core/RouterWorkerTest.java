@@ -59,7 +59,7 @@ class RouterWorkerTest {
     }
 
     @Test
-    void answerNamingTheCalculationRouteAndANeighbour_keepsTheNeighbourWhenItComesFirstInTheEnum() {
+    void classify_answerNamingTheCalculationRouteAndANeighbour_keepsTheNeighbourWhenItComesFirstInTheEnum() {
         // Desempate pela ordem do enum: a rota nova vem depois das de laudo, operação e safra, e antes do geral.
         assertThat(routeFor("SOIL_CALCULATION or SOIL_ANALYSIS")).isEqualTo(RouteDecision.SOIL_ANALYSIS);
         assertThat(routeFor("SOIL_CALCULATION or SEASON_RESULT")).isEqualTo(RouteDecision.SEASON_RESULT);
@@ -67,12 +67,12 @@ class RouterWorkerTest {
     }
 
     @Test
-    void answerNamingTheCalculationRouteAndTheGeneralOne_keepsTheCalculation() {
+    void classify_answerNamingTheCalculationRouteAndTheGeneralOne_keepsTheCalculation() {
         assertThat(routeFor("SIMPLE_AGRO or SOIL_CALCULATION")).isEqualTo(RouteDecision.SOIL_CALCULATION);
     }
 
     @Test
-    void answerWithTheCalculationFlowName_mapsToTheCalculationRoute_notToAnotherArea() {
+    void classify_answerWithTheCalculationFlowName_mapsToTheCalculationRoute_notToAnotherArea() {
         assertThat(routeFor("SOIL_CALCULATION_ACTIVE")).isEqualTo(RouteDecision.SOIL_CALCULATION);
         assertThat(routeFor("Route: soil_calculation")).isEqualTo(RouteDecision.SOIL_CALCULATION);
     }

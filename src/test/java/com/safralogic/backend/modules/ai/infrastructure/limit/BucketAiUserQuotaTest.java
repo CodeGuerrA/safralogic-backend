@@ -29,7 +29,7 @@ class BucketAiUserQuotaTest {
     }
 
     @Test
-    void properties_withoutConfiguration_defaultToSixtyMessagesPerHour() {
+    void aiLimitProperties_withoutConfiguration_defaultsToSixtyMessagesPerHour() {
         assertThat(new AiLimitProperties(null).messagesPerHourPerUser()).isEqualTo(60);
 
         BucketAiUserQuota quota = new BucketAiUserQuota(new AiLimitProperties(null));
