@@ -122,7 +122,9 @@ class FieldSoilCalculationServiceTest {
         assertThat(liming.method()).isEqualTo(AgronomicMethod.LIMING_BASE_SATURATION);
         assertThat(liming.source().layerName()).isEqualTo("camada de 0 a 20 cm");
         assertThat(liming.source().reportName()).isEqualTo("laudo.pdf");
-        assertThat(liming.dosePerHectareTons()).isPositive();
+        // NC = T x (V2 - V1) / 100 = 8,73 x (50 - 33,6) / 100 = 1,43 t/ha (PRNT 100); total = 1,43 x 120,5 = 172,32 t.
+        assertThat(liming.dosePerHectareTons()).isEqualByComparingTo("1.43");
+        assertThat(liming.totalTons()).isEqualByComparingTo("172.32");
         assertThat(liming.totalTons())
                 .isCloseTo(liming.dosePerHectareTons().multiply(d("120.5")), org.assertj.core.data.Offset.offset(d("0.01")));
         assertThat(liming.inputs()).extracting(input -> input.label())
@@ -171,7 +173,17 @@ class FieldSoilCalculationServiceTest {
 
         FieldSoilInterpretation interpretation = service.interpret(1L, USER);
 
-        assertThat(interpretation.attributes()).isNotEmpty();
+        // Ca 1,95 cmolc/dm3 (Adequado); K 0,2404 cmolc x 391 = 94 mg/dm3 (Alto), conversão do manual.
+        assertThat(interpretation.attributes()).anySatisfy(attribute -> {
+            assertThat(attribute.label()).startsWith("Cálcio");
+            assertThat(attribute.value()).isEqualByComparingTo("1.95");
+            assertThat(attribute.className()).isEqualTo("Adequado");
+        });
+        assertThat(interpretation.attributes()).anySatisfy(attribute -> {
+            assertThat(attribute.label()).startsWith("Potássio");
+            assertThat(attribute.value()).isCloseTo(d("94"), org.assertj.core.data.Offset.offset(d("0.1")));
+            assertThat(attribute.className()).isEqualTo("Alto");
+        });
         assertThat(interpretation.source().layerName()).isEqualTo("camada de 0 a 20 cm");
     }
 
@@ -184,8 +196,28 @@ class FieldSoilCalculationServiceTest {
 
         FieldFertilization fertilization = service.recommendFertilization(1L, d("60"), USER);
 
-        assertThat(fertilization.doses()).isNotEmpty();
-        assertThat(fertilization.manual()).isNotBlank();
+        // Manual (Embrapa Cerrados, Tabela 5): K 94 mg/dm3 e classe Alta, então 50% da manutenção de 20 kg de K2O
+        // por tonelada de soja. 60 sc/ha de 60 kg = 3,6 t/ha: 20 x 3,6 x 0,5 = 36 kg/ha. Com 60 tratado como t/ha
+        // a dose seria 600 kg/ha (16,7 vezes maior).
+        FieldFertilization.Dose potassium = fertilization.doses().stream()
+                .filter(dose -> dose.nutrient().startsWith("K")).findFirst().orElseThrow();
+        assertThat(potassium.minimum()).isEqualByComparingTo("36");
+        assertThat(potassium.maximum()).isEqualByComparingTo("36");
+        assertThat(fertilization.assumptions()).anySatisfy(text -> assertThat(text)
+                .contains("60 sc/ha").contains("3,6 t/ha").contains("saca de 60 kg"));
+    }
+
+    @Test
+    void recommendFertilization_yieldOutOfTheApiRange_saysWhatToFix() {
+        cerradoSoy();
+
+        // 0,1 a 30 t/ha equivale a 1,67 a 500 sc/ha de 60 kg.
+        assertThatThrownBy(() -> service.recommendFertilization(1L, d("1000"), USER))
+                .isInstanceOf(SoilCalculationUnavailableException.class)
+                .hasMessageContaining("entre 2 e 500 sacas por hectare");
+        assertThatThrownBy(() -> service.recommendFertilization(1L, d("1"), USER))
+                .isInstanceOf(SoilCalculationUnavailableException.class)
+                .hasMessageContaining("entre 2 e 500 sacas por hectare");
     }
 
     @Test
@@ -262,7 +294,7 @@ class FieldSoilCalculationServiceTest {
     }
 
     @Test
-    void calculateLiming_fieldOfAnotherPerson_isAsksTheOwnerCheckAndNothingIsRead() {
+    void calculateLiming_fieldOfAnotherPerson_failsTheOwnerCheckAndReadsNothing() {
         when(fieldFinder.findFieldById(1L, "intruso")).thenThrow(new IllegalArgumentException("não encontrado"));
 
         assertThatThrownBy(() -> service.calculateLiming(1L, null, "intruso"))

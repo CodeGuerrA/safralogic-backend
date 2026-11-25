@@ -19,8 +19,11 @@ public interface SoilCalculationReader {
     /** As classes de fertilidade da camada do laudo mais recente do talhão. */
     FieldSoilInterpretation interpret(Long fieldId, String userId);
 
-    /** A adubação para a produtividade esperada (sacas por hectare). */
-    FieldFertilization recommendFertilization(Long fieldId, BigDecimal expectedYield, String userId);
+    /**
+     * A adubação para a produtividade esperada em sacas de 60 kg por hectare. A conversão para t/ha, que o domínio
+     * usa, é feita aqui (0,1 a 30 t/ha, como na API); fora da faixa, recusa dizendo o que corrigir.
+     */
+    FieldFertilization recommendFertilization(Long fieldId, BigDecimal expectedYieldBagsPerHectare, String userId);
 
     /** A calagem pelo método pedido; {@code null} usa o padrão da região da fazenda. */
     FieldLiming calculateLiming(Long fieldId, AgronomicMethod method, String userId);

@@ -1,9 +1,13 @@
 package com.safralogic.backend.modules.agrocalculator.application.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -65,6 +69,11 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
 
     /** A NC do manual é para PRNT 100%; o PRNT do calcário comprado nunca é presumido. */
     private static final BigDecimal MANUAL_PRNT = new BigDecimal("100");
+    /** A saca de soja e de milho tem 60 kg; o domínio da adubação trabalha em t/ha, de 0,1 a 30 (a faixa da API). */
+    private static final BigDecimal BAG_KG = new BigDecimal("60");
+    private static final BigDecimal KG_PER_TON = new BigDecimal("1000");
+    private static final BigDecimal MIN_YIELD_TONS = new BigDecimal("0.1");
+    private static final BigDecimal MAX_YIELD_TONS = new BigDecimal("30");
 
     private final SoilAnalysisModuleFacade soilAnalysis;
     private final OwnedFieldFinder fieldFinder;
@@ -114,11 +123,20 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
 
     @Override
     @Transactional(readOnly = true)
-    public FieldFertilization recommendFertilization(Long fieldId, BigDecimal expectedYield, String userId) {
+    public FieldFertilization recommendFertilization(Long fieldId, BigDecimal expectedYieldBagsPerHectare,
+            String userId) {
         Field field = fieldFinder.findFieldById(fieldId, userId);
-        if (expectedYield == null || expectedYield.signum() <= 0) {
+        if (expectedYieldBagsPerHectare == null || expectedYieldBagsPerHectare.signum() <= 0) {
             throw new SoilCalculationUnavailableException("Informe a produtividade esperada do talhão "
                     + field.getIdentification() + " (em sacas por hectare) para calcular a adubação.");
+        }
+        // O domínio trabalha em t/ha; a saca é de 60 kg (soja e milho), e a conversão é feita aqui, nunca pelo modelo.
+        BigDecimal expectedYield = expectedYieldBagsPerHectare.multiply(BAG_KG).divide(KG_PER_TON, 4,
+                RoundingMode.HALF_UP);
+        if (expectedYield.compareTo(MIN_YIELD_TONS) < 0 || expectedYield.compareTo(MAX_YIELD_TONS) > 0) {
+            throw new SoilCalculationUnavailableException("A produtividade esperada de "
+                    + expectedYieldBagsPerHectare.stripTrailingZeros().toPlainString() + " sacas por hectare está fora "
+                    + "do que a calculadora aceita. Informe um valor entre 2 e 500 sacas por hectare.");
         }
         requireCrop(field);
         Picked picked = pick(field, userId, Depth.ANY);
@@ -134,7 +152,19 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
                         recommendation.region()),
                 recommendation.manual(),
                 recommendation.crop() == null ? field.getCurrentCrop() : recommendation.crop().getLabel(), doses,
-                recommendation.assumptions());
+                withYieldPremise(expectedYieldBagsPerHectare, expectedYield, recommendation.assumptions()));
+    }
+
+    /** Instância nova a cada uso: DecimalFormat não é thread-safe. */
+    private static String ptBr(BigDecimal value) {
+        return new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.of("pt", "BR"))).format(value);
+    }
+
+    private static List<String> withYieldPremise(BigDecimal bags, BigDecimal tons, List<String> assumptions) {
+        List<String> all = new ArrayList<>();
+        all.add(ptBr(bags) + " sc/ha, " + ptBr(tons) + " t/ha com saca de 60 kg.");
+        all.addAll(assumptions);
+        return all;
     }
 
     @Override
