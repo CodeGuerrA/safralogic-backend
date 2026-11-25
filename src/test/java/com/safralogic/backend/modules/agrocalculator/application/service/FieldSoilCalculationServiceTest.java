@@ -38,6 +38,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.SmpLimingCal
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.agrocalculator.domain.service.SoilInterpretationService;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -60,6 +61,7 @@ class FieldSoilCalculationServiceTest {
     @Mock private SoilAnalysisModuleFacade soilAnalysisFacade;
     @Mock private OwnedFieldFinder fieldFinder;
     @Mock private FarmModuleFacade farmFacade;
+    @Mock private FarmReader farmReader;
 
     private FieldSoilCalculationService service;
 
@@ -76,7 +78,7 @@ class FieldSoilCalculationServiceTest {
                 new CationBalanceCalculator(), new SmpLimingCalculator(), new LimingRequirementCalculator(),
                 new GypsumRequirementCalculator(), new Boletim100GypsumCalculator(),
                 new AluminumCalciumMagnesiumLimingCalculator(), new CropDefaultsResolver());
-        service = new FieldSoilCalculationService(soilAnalysisFacade, fieldFinder, farmFacade, interpret,
+        service = new FieldSoilCalculationService(soilAnalysisFacade, fieldFinder, farmReader, interpret,
                 new RecommendFertilizationService(interpret, new FertilizationRecommender()), calculators);
     }
 
@@ -95,7 +97,9 @@ class FieldSoilCalculationServiceTest {
     private void field(String uf, String crop) {
         when(fieldFinder.findFieldById(1L, USER)).thenReturn(Field.builder().id(1L).farmId(3L)
                 .identification("Talhão 1").area(d("120.5")).currentCrop(crop).build());
-        when(farmFacade.findFarmById(3L, USER)).thenReturn(Farm.builder().id(3L).state(uf).build());
+        Farm farm = Farm.builder().id(3L).state(uf).build();
+        when(farmFacade.findFarmById(3L, USER)).thenReturn(farm);
+        when(farmReader.findFarmById(3L, USER)).thenReturn(farm);
     }
 
     private void reports(SoilAnalysis... reports) {

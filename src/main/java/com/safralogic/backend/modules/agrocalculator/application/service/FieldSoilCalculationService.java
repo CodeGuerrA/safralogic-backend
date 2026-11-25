@@ -45,7 +45,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpretation;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrigin;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
+import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -83,7 +83,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
 
     private final SoilAnalysisModuleFacade soilAnalysis;
     private final OwnedFieldFinder fieldFinder;
-    private final FarmModuleFacade farmFacade;
+    private final FarmReader farmReader;
     private final InterpretSoilLayerService interpretService;
     private final RecommendFertilizationService fertilizationService;
     private final AgroCalculatorModuleFacade calculators;
@@ -312,7 +312,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
     private Context context(Long fieldId, String userId) {
         Field field = fieldFinder.findFieldById(fieldId, userId);
         requireCrop(field);
-        Farm farm = farmFacade.findFarmById(field.getFarmId(), userId);
+        Farm farm = farmReader.findFarmById(field.getFarmId(), userId);
         SoilRegion region = SoilRegion.ofUf(farm.getState());
         if (region == SoilRegion.UNDEFINED) {
             throw new SoilCalculationUnavailableException("A fazenda do talhão " + field.getIdentification()
