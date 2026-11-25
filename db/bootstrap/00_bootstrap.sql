@@ -13,6 +13,9 @@
 \set ON_ERROR_STOP on
 \getenv migrator_password DB_MIGRATOR_PASSWORD
 \getenv app_password DB_APP_PASSWORD
+-- O ALTER ROLE ... PASSWORD abaixo iria em texto claro para o log do servidor com log_statement = ddl ou all.
+-- Só nesta sessão (precisa de superusuário, que é quem roda o bootstrap).
+SET log_statement = 'none';
 \if :{?migrator_password}
 \else
 \echo 'Defina DB_MIGRATOR_PASSWORD no ambiente.'
