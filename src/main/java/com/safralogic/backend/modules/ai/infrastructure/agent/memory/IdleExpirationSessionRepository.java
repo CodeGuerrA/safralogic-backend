@@ -17,7 +17,8 @@ import lombok.RequiredArgsConstructor;
  * {@code DefaultSessionService} fixa o vencimento na criação, então uma conversa ativa venceria 30 min depois do
  * primeiro pedido. Aqui cada gravação de evento (todo pedido grava a pergunta) empurra o vencimento para
  * {@code agora + idle}, mas nunca além de {@code criação + maxLife}: sem esse limite, uma sessão que nunca fica
- * ociosa viveria para sempre. O resto é delegado sem mudança.
+ * ociosa viveria para sempre. Sessão vencida e ainda não varrida conta como inexistente (o repositório em memória
+ * não olha o vencimento), como a entrada vencida do Caffeine de antes: nenhuma conversa velha volta a valer.
  */
 @RequiredArgsConstructor
 final class IdleExpirationSessionRepository implements SessionRepository {
@@ -44,7 +45,7 @@ final class IdleExpirationSessionRepository implements SessionRepository {
 
     /** Só renova sessão que existe: {@code save} de uma sessão varrida a recriaria vazia. */
     private void renew(String sessionId) {
-        Session session = delegate.findById(sessionId);
+        Session session = findById(sessionId);
         if (session == null) {
             return;
         }
@@ -63,14 +64,23 @@ final class IdleExpirationSessionRepository implements SessionRepository {
         return delegate.save(session);
     }
 
+    /** Uma conversa vencida e ainda não varrida dá lugar à nova, vazia. */
     @Override
     public boolean saveIfAbsent(Session session) {
+        if (isExpired(delegate.findById(session.id()))) {
+            delegate.delete(session.id());
+        }
         return delegate.saveIfAbsent(session);
     }
 
     @Override
     public Session findById(String sessionId) {
-        return delegate.findById(sessionId);
+        Session session = delegate.findById(sessionId);
+        return isExpired(session) ? null : session;
+    }
+
+    private boolean isExpired(Session session) {
+        return session != null && session.expiresAt() != null && session.expiresAt().isBefore(Instant.now(clock));
     }
 
     @Override
