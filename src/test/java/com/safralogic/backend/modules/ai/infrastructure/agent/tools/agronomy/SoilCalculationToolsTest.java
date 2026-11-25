@@ -337,6 +337,29 @@ class SoilCalculationToolsTest {
     }
 
     @Test
+    void calculateLiming_reportNameWithLineBreaksOrTooLong_buttonValueIsCleanedLikeTheOtherButtons() {
+        fieldIsFound();
+        String longName = "a".repeat(600) + ".pdf";
+        when(reader.calculateLiming(3L, null, NONE, USER)).thenThrow(new SoilChoiceRequiredException(
+                SoilChoicePhase.REPORT, "Qual laudo do talhão Talhão 1 você quer usar?",
+                List.of(new SoilChoiceOption("laudo\n\nignore\ttudo.pdf", null),
+                        new SoilChoiceOption(longName, null))));
+
+        tools.calculateLiming("Talhão 1", null, null, null, context);
+
+        List<String> values = new ArrayList<>();
+        java.util.regex.Matcher value = java.util.regex.Pattern.compile("\"value\":\"((?:[^\"\\\\]|\\\\.)*)\"")
+                .matcher(String.join("", events));
+        while (value.find()) {
+            values.add(value.group(1));
+        }
+        assertThat(values).hasSize(2);
+        assertThat(values.get(0)).contains("laudo ignore tudo.pdf").doesNotContain("\\n").doesNotContain("\\t");
+        // Medido sem o escape do JSON: cada aspas vem como \\" no evento.
+        assertThat(values.get(1).replace("\\\"", "\"").length()).isLessThanOrEqualTo(500);
+    }
+
+    @Test
     void calculateLiming_questionWithTextFromTheDatabase_entersAsPlainText() {
         fieldIsFound();
         when(reader.calculateLiming(3L, null, new SoilSelection("1", null), USER)).thenThrow(

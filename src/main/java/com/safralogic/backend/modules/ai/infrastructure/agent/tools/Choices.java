@@ -110,7 +110,7 @@ public final class Choices {
     }
 
     /** Espaços colapsados e tamanho limitado: o valor do botão vira mensagem do chat. */
-    private static String normalized(String text) {
+    public static String normalized(String text) {
         String single = text.replaceAll("\\s+", " ").strip();
         return single.length() <= MAX_REQUEST_LENGTH ? single : single.substring(0, MAX_REQUEST_LENGTH).strip();
     }

@@ -231,7 +231,8 @@ public class SoilCalculationTools {
                     List<SoilChoiceOption> options = choice.options();
                     toolCallEventBus.emitChoices(requestId, IntStream.range(0, options.size())
                             .mapToObj(i -> new Choice(options.get(i).title(),
-                                    current.withChoice(field, choice.phase(), SoilChoiceToken.of(options, i)),
+                                    Choices.normalized(current.withChoice(field, choice.phase(),
+                                            SoilChoiceToken.of(options, i))),
                                     options.get(i).detail()))
                             .toList());
                     return formatter.choice(choice.question());
