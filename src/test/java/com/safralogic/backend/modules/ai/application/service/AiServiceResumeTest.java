@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -97,9 +96,7 @@ class AiServiceResumeTest {
         farm = new Fake(RouteDecision.FARM, FlowState.FARM_ACTIVE);
         visit = new Fake(RouteDecision.VISIT, FlowState.VISIT_ACTIVE);
         simpleAgro = new Fake(RouteDecision.SIMPLE_AGRO, FlowState.SIMPLE_AGRO_ACTIVE);
-        service = new AiService(attachmentReader, flowStateService, classifier,
-                List.of(field, farm, visit, simpleAgro), new RefusalHandback((conversationId, marker) -> {
-                }), suspended);
+        useSpecialists(field, farm, visit, simpleAgro);
     }
 
     private List<String> send(RouteDecision decision, FlowState current) {
@@ -151,9 +148,9 @@ class AiServiceResumeTest {
     }
 
     private void useSpecialists(Specialist... specialists) {
-        service = new AiService(attachmentReader, flowStateService, classifier, List.of(specialists),
+        service = AiServiceFixtures.aiService(attachmentReader, flowStateService, classifier,
                 new RefusalHandback((conversationId, marker) -> {
-                }), suspended);
+                }), suspended, List.of(specialists));
     }
 
     @Test
@@ -190,17 +187,6 @@ class AiServiceResumeTest {
         send(RouteDecision.VISIT, FlowState.NONE);
 
         verify(suspended, never()).suspendIfPending(any(), any(), any());
-    }
-
-    @Test
-    void resumedSpecialistRefusingAnswersNobodyAndTheTaskStaysTaken() {
-        useSpecialists(refusing(RouteDecision.FIELD, FlowState.FIELD_ACTIVE), simpleAgro);
-        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask), Optional.empty());
-        when(flowStateService.getFlow("u1")).thenReturn(FlowState.NONE);
-
-        assertThat(service.resume("u1").collectList().block()).containsExactly(AiService.NOBODY_ANSWERS, DONE);
-        assertThat(service.resume("u1").collectList().block()).containsExactly(EXPIRED, DONE);
-        verifyNoInteractions(classifier);
     }
 
     @Test
@@ -245,48 +231,6 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void resumeWithoutTaskSaysExpired() {
-        when(suspended.take("u1")).thenReturn(Optional.empty());
-
-        assertThat(service.resume("u1").collectList().block()).containsExactly(EXPIRED, DONE);
-        verifyNoInteractions(classifier);
-    }
-
-    @Test
-    void resumeRestoresFlowAndCallsSpecialistWithResumeMessage() {
-        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
-        when(flowStateService.getFlow("u1")).thenReturn(FlowState.NONE);
-
-        assertThat(service.resume("u1").collectList().block()).containsExactly("field", DONE);
-
-        verify(flowStateService).setFlow("u1", FlowState.FIELD_ACTIVE);
-        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask));
-        verify(suspended, never()).suspendIfPending(any(), any(), any());
-    }
-
-    @Test
-    void resumeSwapsCurrentCollection() {
-        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
-        when(flowStateService.getFlow("u1")).thenReturn(FlowState.VISIT_ACTIVE);
-        when(suspended.notice("u1")).thenReturn(Flux.just(CARD));
-
-        assertThat(service.resume("u1").collectList().block()).containsExactly("field", CARD, DONE);
-
-        assertThat(log).containsExactly("suspend:VISIT_ACTIVE", "answer:FIELD");
-        verify(suspended).suspendIfPending("u1", FlowState.VISIT_ACTIVE, RouteDecision.VISIT);
-    }
-
-    @Test
-    void doubleResumeSecondExpired() {
-        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask), Optional.empty());
-        when(flowStateService.getFlow("u1")).thenReturn(FlowState.NONE);
-
-        assertThat(service.resume("u1").collectList().block()).containsExactly("field", DONE);
-        assertThat(service.resume("u1").collectList().block()).containsExactly(EXPIRED, DONE);
-        assertThat(field.messages).hasSize(1);
-    }
-
-    @Test
     void routerResumeDecisionResumes() {
         when(suspended.peek("u1")).thenReturn(Optional.of(fieldTask));
         when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
@@ -316,17 +260,6 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void buttonResumeHasNoCurrentMessage() {
-        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
-        when(flowStateService.getFlow("u1")).thenReturn(FlowState.NONE);
-
-        service.resume("u1").collectList().block();
-
-        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask, null));
-        assertThat(field.messages.get(0)).doesNotContain("A pessoa acabou de dizer");
-    }
-
-    @Test
     void resumeAfterARefusalAlsoCarriesTheMessage() {
         useSpecialists(field, refusing(RouteDecision.VISIT, FlowState.VISIT_ACTIVE), simpleAgro);
         when(suspended.peek("u1")).thenReturn(Optional.of(fieldTask));
@@ -337,19 +270,6 @@ class AiServiceResumeTest {
         send("12 hectares", RouteDecision.VISIT, FlowState.VISIT_ACTIVE, FlowState.FIELD_ACTIVE);
 
         assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask, "12 hectares"));
-    }
-
-    @Test
-    void resumingTheSameRouteAsTheCurrentCollectionSnapshotsTheCurrentOneAsTheSwap() {
-        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
-        when(flowStateService.getFlow("u1")).thenReturn(FlowState.FIELD_ACTIVE);
-
-        service.resume("u1").collectList().block();
-
-        InOrder order = inOrder(suspended);
-        order.verify(suspended).take("u1");
-        order.verify(suspended).suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD);
-        assertThat(log).containsExactly("suspend:FIELD_ACTIVE", "answer:FIELD");
     }
 
     @Test

@@ -110,8 +110,8 @@ class AiServiceRoutingTest {
     }
 
     private AiService newService(Specialist... specialists) {
-        return new AiService(attachmentReader, flowStateService, classifier, List.of(specialists), refusalHandback,
-                AiServiceTest.idleSuspendedTasks());
+        return AiServiceFixtures.aiService(attachmentReader, flowStateService, classifier, refusalHandback,
+                AiServiceTest.idleSuspendedTasks(), List.of(specialists));
     }
 
     private List<String> send(RouteDecision decision, FlowState current) {
@@ -278,7 +278,7 @@ class AiServiceRoutingTest {
                 .thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 
         assertThat(send(RouteDecision.SIMPLE_AGRO, FlowState.NONE))
-                .containsExactly(THINKING, AiService.NOBODY_ANSWERS, DONE);
+                .containsExactly(THINKING, SpecialistDispatcher.NOBODY_ANSWERS, DONE);
 
         assertThat(refusingGeneral.calls).hasSize(1);
     }
@@ -295,7 +295,7 @@ class AiServiceRoutingTest {
                 .thenReturn(Mono.just(RouteDecision.OPERATION));
 
         assertThat(send(RouteDecision.VISIT, FlowState.NONE))
-                .containsExactly(THINKING, AiService.NOBODY_ANSWERS, DONE);
+                .containsExactly(THINKING, SpecialistDispatcher.NOBODY_ANSWERS, DONE);
 
         assertThat(refusingVisit.calls).hasSize(1);
         assertThat(refusingOperation.calls).hasSize(1);
