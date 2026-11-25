@@ -19,8 +19,8 @@ import lombok.extern.slf4j.Slf4j;
  * montaria vivia na memória do servidor que parou. Sem isto, a tela mostraria "gerando" para sempre.
  *
  * <p>Só os de mais de 10 minutos: num deploy com duas instâncias no ar ao mesmo tempo, o pedido recente
- * pode estar sendo montado pela outra (ou por esta mesma instância, na varredura periódica). A pior montagem esperada é a com IA presa no prazo de leitura do
- * cliente HTTP (spring.http.client.read-timeout=300s): 10 minutos ficam acima disso com folga.
+ * pode estar sendo montado pela outra (ou por esta mesma instância, na varredura periódica). A pior montagem esperada é a com IA presa no prazo do
+ * cliente da Anthropic (spring.ai.anthropic.timeout=300s): 10 minutos ficam acima disso com folga.
  */
 @Slf4j
 @Component

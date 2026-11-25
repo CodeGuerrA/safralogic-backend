@@ -8,8 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.JsonTest;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A escala do número faz parte da recomendação: a calculadora arredonda a dose
@@ -17,20 +16,24 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Número JSON perde a escala no JSON.parse do navegador; texto não. Por isso
  * todo BigDecimal das respostas da calculadora sai como texto.
  *
- * Usa o ObjectMapper da aplicação (@JsonTest).
+ * Usa o JsonMapper da aplicação (@JsonTest), o mesmo do conversor HTTP no Boot 4 (Jackson 3).
  */
-@JsonTest
+@JsonTest(properties = "spring.autoconfigure.exclude="
+        // O spring-boot-starter-classic (ponte da migração) traz os módulos Gson e Jsonb sem as bibliotecas: sem o
+        // Gson/Jsonb de verdade no classpath, os testers deles quebram a criação do contexto. Só o Jackson interessa aqui.
+        + "org.springframework.boot.gson.autoconfigure.GsonTesterTestAutoConfiguration,"
+        + "org.springframework.boot.jsonb.autoconfigure.JsonbTesterTestAutoConfiguration")
 class CalculationResponseScaleJsonTest {
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
-    private String json(Object value) throws JsonProcessingException {
+    private String json(Object value) {
         return objectMapper.writeValueAsString(value);
     }
 
     @Test
-    void liming_keepsTheScaleOfEveryNumber() throws JsonProcessingException {
+    void liming_keepsTheScaleOfEveryNumber() {
         LimingRequirementResponse response = new LimingRequirementResponse(
                 new BigDecimal("40.0"), new BigDecimal("70.0"), new BigDecimal("10.00"),
                 new BigDecimal("1.18"), new BigDecimal("3.00"),
@@ -52,7 +55,7 @@ class CalculationResponseScaleJsonTest {
     }
 
     @Test
-    void smpLiming_keepsTheScaleOfEveryNumber() throws JsonProcessingException {
+    void smpLiming_keepsTheScaleOfEveryNumber() {
         SmpLimingResponse response = new SmpLimingResponse(
                 new BigDecimal("5.7"), "6,0", new BigDecimal("4.0"), new BigDecimal("80"),
                 new BigDecimal("1.25"), new BigDecimal("5.00"), null,
@@ -71,7 +74,7 @@ class CalculationResponseScaleJsonTest {
     }
 
     @Test
-    void gypsum_keepsTheScaleOfEveryNumber() throws JsonProcessingException {
+    void gypsum_keepsTheScaleOfEveryNumber() {
         GypsumRequirementResponse response = new GypsumRequirementResponse(
                 new BigDecimal("1750.00"), new BigDecimal("14000.00"), "RECOMMENDED", "motivo",
                 null, null, null, null);
@@ -82,7 +85,7 @@ class CalculationResponseScaleJsonTest {
     }
 
     @Test
-    void indices_keepTheScaleOfEveryNumber() throws JsonProcessingException {
+    void indices_keepTheScaleOfEveryNumber() {
         SoilFertilityIndicesResponse response = new SoilFertilityIndicesResponse(
                 new BigDecimal("4.00"), null, new BigDecimal("10.00"), new BigDecimal("40.0"),
                 null, null, null, null, null, null, null, null);
@@ -93,7 +96,7 @@ class CalculationResponseScaleJsonTest {
     }
 
     @Test
-    void cationBalanceIndicator_keepsTheScaleOfValueAndRange() throws JsonProcessingException {
+    void cationBalanceIndicator_keepsTheScaleOfValueAndRange() {
         CationBalanceIndicatorResponse response = new CationBalanceIndicatorResponse(
                 new BigDecimal("4.0"), "ADEQUATE", "Dentro da faixa adequada",
                 new BigDecimal("2"), new BigDecimal("10"), null, null);

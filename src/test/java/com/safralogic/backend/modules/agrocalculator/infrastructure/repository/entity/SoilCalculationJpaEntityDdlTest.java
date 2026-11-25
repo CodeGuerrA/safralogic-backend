@@ -28,7 +28,7 @@ class SoilCalculationJpaEntityDdlTest {
     void ddl_methodColumn_naoGeraCheckComListaDeMetodos(@TempDir Path tempDir) throws IOException {
         Path script = tempDir.resolve("soil_calculations.sql");
         Map<String, Object> settings = Map.of(
-                "hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect",
+                "hibernate.dialect", "com.safralogic.backend.shared.infrastructure.persistence.ConvertedEnumWithoutCheckPostgreSQLDialect",
                 "hibernate.boot.allow_jdbc_metadata_access", "false",
                 "jakarta.persistence.schema-generation.scripts.action", "create",
                 "jakarta.persistence.schema-generation.scripts.create-target", script.toString());

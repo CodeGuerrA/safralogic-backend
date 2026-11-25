@@ -1,7 +1,5 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.config;
 
-import java.time.Duration;
-
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ai.chat.client.ChatClient;
@@ -10,12 +8,10 @@ import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvi
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.web.reactive.function.client.WebClientCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.memory.CaffeineChatMemoryRepository;
@@ -32,22 +28,9 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.reports.Repo
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitTools;
 
-import reactor.netty.http.client.HttpClient;
-import reactor.netty.resources.ConnectionProvider;
-
 @Configuration
 @EnableConfigurationProperties(AgroApiProperties.class)
 public class AiConfig {
-
-        @Bean
-        public WebClientCustomizer reactorNettyConnectionPoolCustomizer() {
-                ConnectionProvider provider = ConnectionProvider.builder("anthropic")
-                                .maxIdleTime(Duration.ofSeconds(20))
-                                .evictInBackground(Duration.ofSeconds(60))
-                                .build();
-                HttpClient httpClient = HttpClient.create(provider);
-                return builder -> builder.clientConnector(new ReactorClientHttpConnector(httpClient));
-        }
 
         /**
          * Cliente da Embrapa (token, RespondeAgro e AGROFIT). Era um RestClient.create(), sem prazo, e os
@@ -91,8 +74,7 @@ public class AiConfig {
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
                                                 .maxTokens(256)
-                                                .temperature(0.0)
-                                                .build())
+                                                .temperature(0.0))
                                 .defaultSystem(
                                                 """
                                                                    You are a request classifier. Classify the user message into exactly one category.
@@ -154,8 +136,7 @@ public class AiConfig {
                 // de entrada multimodal em PDF, suportada pelo modulo Anthropic.
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
-                                                .model(ocrModel)
-                                                .build())
+                                                .model(ocrModel))
                                 .build();
         }
 
@@ -164,8 +145,7 @@ public class AiConfig {
                         @Value("${safralogic.ai.normalization-model}") String normalizationModel) {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
-                                                .model(normalizationModel)
-                                                .build())
+                                                .model(normalizationModel))
                                 .build();
         }
 
@@ -234,8 +214,7 @@ public class AiConfig {
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-sonnet-4-6")
                                                 .temperature(0.0)
-                                                .maxTokens(4096)
-                                                .build())
+                                                .maxTokens(4096))
                                 .defaultTools(tools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
@@ -249,8 +228,7 @@ public class AiConfig {
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
                                                 .maxTokens(4096)
-                                                .temperature(0.0)
-                                                .build())
+                                                .temperature(0.0))
                                 .defaultTools(agrofitTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
@@ -264,8 +242,7 @@ public class AiConfig {
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
                                                 .maxTokens(8192)
-                                                .temperature(0.0)
-                                                .build())
+                                                .temperature(0.0))
                                 .defaultTools(respondeAgroApiTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
@@ -279,8 +256,7 @@ public class AiConfig {
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-sonnet-4-6")
                                                 .temperature(0.0)
-                                                .maxTokens(4096)
-                                                .build())
+                                                .maxTokens(4096))
                                 .defaultTools(simpleAgroTools)
                                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory()).build())
                                 .build();
@@ -325,8 +301,7 @@ public class AiConfig {
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-sonnet-4-6")
                                                 .temperature(0.0)
-                                                .maxTokens(4096)
-                                                .build())
+                                                .maxTokens(4096))
                                 // Valida a resposta contra o schema de AiReportResponseDTO e,
                                 // se não for JSON válido, devolve o erro ao modelo e tenta de
                                 // novo. Sem isto o prompt só PEDE JSON: depois de várias

@@ -9,7 +9,6 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -20,12 +19,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.anthropic.AnthropicChatModel;
 import org.springframework.ai.anthropic.AnthropicChatOptions;
-import org.springframework.ai.anthropic.api.AnthropicApi;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.boot.convert.DurationStyle;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.retry.support.RetryTemplate;
-import org.springframework.web.client.RestClient;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
@@ -93,24 +88,20 @@ class SoilReportExtractionAccuracyTest {
 
     /**
      * O mesmo cliente do bean ocrAgent (AiConfig): o modelo de safralogic.ai.ocr-model com as
-     * opções globais do chat e o timeout de leitura de spring.http.client.read-timeout — sem
-     * ele, o cliente montado à mão cai em ~10 s, a leitura do PDF estoura e o Spring AI reenvia
-     * o laudo (e cobra) a cada tentativa. Montado à mão para não subir o contexto inteiro.
+     * opções globais do chat e o prazo de spring.ai.anthropic.timeout. Desde o Spring AI 2.0 a chamada
+     * passa pelo SDK oficial da Anthropic, que tem prazo próprio: sem ele, a leitura do PDF estoura
+     * e o laudo é reenviado (e cobrado) a cada tentativa. Montado à mão para não subir o contexto inteiro.
      */
     private static ChatClient ocrAgent(String apiKey, String model, Properties config) {
-        JdkClientHttpRequestFactory http = new JdkClientHttpRequestFactory();
-        http.setReadTimeout(DurationStyle.detectAndParse(config.getProperty("spring.http.client.read-timeout")));
         AnthropicChatModel chatModel = AnthropicChatModel.builder()
-                .anthropicApi(AnthropicApi.builder()
+                .options(AnthropicChatOptions.builder()
                         .apiKey(apiKey)
-                        .restClientBuilder(RestClient.builder().requestFactory(http))
-                        .build())
-                // Uma retentativa só: numa avaliação, falha de rede deve parar, não multiplicar o custo.
-                .retryTemplate(RetryTemplate.builder().maxAttempts(2).fixedBackoff(Duration.ofSeconds(5)).build())
-                .defaultOptions(AnthropicChatOptions.builder()
+                        .timeout(DurationStyle.detectAndParse(config.getProperty("spring.ai.anthropic.timeout")))
+                        // Uma retentativa só: numa avaliação, falha de rede deve parar, não multiplicar o custo.
+                        .maxRetries(1)
                         .model(model)
-                        .maxTokens(Integer.valueOf(config.getProperty("spring.ai.anthropic.chat.options.max-tokens")))
-                        .temperature(Double.valueOf(config.getProperty("spring.ai.anthropic.chat.options.temperature")))
+                        .maxTokens(Integer.valueOf(config.getProperty("spring.ai.anthropic.chat.max-tokens")))
+                        .temperature(Double.valueOf(config.getProperty("spring.ai.anthropic.chat.temperature")))
                         .build())
                 .build();
         return ChatClient.builder(chatModel).build();

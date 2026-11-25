@@ -5,7 +5,6 @@ import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.content.Media;
-import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Component;
@@ -13,7 +12,9 @@ import org.springframework.util.MimeType;
 
 import java.util.List;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import com.anthropic.errors.BadRequestException;
+
+import tools.jackson.core.JacksonException;
 
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
@@ -92,14 +93,15 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
     /**
      * A leitura em PDF falhou por causa do arquivo: a API devolveu 400 (requisição inválida, é como ela
      * recusa um PDF) ou a resposta seguiu fora do contrato depois das retentativas (falha de parse).
-     * O Spring AI classifica todo 4xx como NonTransientAiException com a mensagem "<status> - <corpo>".
+     * Desde o Spring AI 2.0 a chamada passa pelo SDK oficial da Anthropic, que devolve o 400 como
+     * {@link BadRequestException}; o conversor de saída usa Jackson 3 e a {@link JacksonException} chega direta ou embrulhada.
      */
     private static boolean fileRejectedOrUnreadable(RuntimeException failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
-            if (cause instanceof JsonProcessingException) {
+            if (cause instanceof JacksonException) {
                 return true;
             }
-            if (cause instanceof NonTransientAiException && String.valueOf(cause.getMessage()).startsWith("400")) {
+            if (cause instanceof BadRequestException) {
                 return true;
             }
         }

@@ -11,8 +11,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
-import org.springframework.data.util.TypeInformation;
-import org.springframework.data.mapping.PropertyReferenceException;
+import org.springframework.data.core.TypeInformation;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.context.request.WebRequest;
 

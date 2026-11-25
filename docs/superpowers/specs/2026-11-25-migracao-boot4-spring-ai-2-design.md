@@ -221,6 +221,18 @@ Cada etapa numa branch própria, com a suíte verde antes da próxima. **Nada va
 - Não confirmei a compatibilidade do `keycloak-admin-client` 26.0.7 com o Jakarta EE 11 do Boot 4.
 - Os dias são estimativa.
 
+## 8. O que a Etapa 1 encontrou na prática (25/11/2026)
+
+Achados que o levantamento não previu, cada um com a fonte da decisão:
+
+1. **CHECK em enum com conversor (Hibernate 7.0).** O Hibernate passou a gerar `CHECK (... IN (...))` também para enum gravado por `AttributeConverter`, e não há opção para desligar ("What's new" do 7.0, "Converted Enums and Check Constraints"). Com `ddl-auto=update`, cada valor novo do enum quebraria o insert. Decisão: o dialeto `ConvertedEnumWithoutCheckPostgreSQLDialect` (e o equivalente H2 nos testes) devolve `null` em `getCheckCondition`. Sai na Etapa 2, com a migração versionada.
+2. **Junção com o pai restrito.** Num caminho `filho.pai.id`, o Hibernate 7 não confia mais na chave estrangeira quando o pai tem `@SQLRestriction`: faz a junção e aplica o filtro. Ao carregar, a associação com pai escondido vira `null` (guia de associações, seção do `@NotFound`; teste `RestrictedToOneTest` do hibernate-orm). Na cascata de exclusão, os filhos de um pai já desativado sumiam. Decisão: coluna somente leitura da chave estrangeira (`fieldId`, `farmId`, `producerId`) nas consultas de cascata e no mapeamento para o domínio. As consultas pelo dono continuam com a junção, porque nelas o pai desativado deve sumir.
+3. **Erros do Spring AI 2.0.** Os erros passam a vir do SDK oficial (`com.anthropic.errors.*`) e do Jackson 3 (`tools.jackson.core.JacksonException`). O adaptador do laudo e o advisor de validação foram ajustados.
+4. **Starters de teste por tecnologia.** O `spring-boot-starter-test-classic` trazia auto-configurações de Gson e JSON-B sem as bibliotecas, e o `@JsonTest` não subia. Ele foi trocado por `webmvc-test`, `data-jpa-test` e `security-test`.
+5. **Padrões do Jackson 3.** O `FAIL_ON_NULL_FOR_PRIMITIVES` passou a valer `true` (databind #4858). Com o DTO criado pelo construtor, campo ausente vira nulo (#5734), e um corpo sem `useAi` dava 400 no `/reports/generate`. O mantenedor diz que não existe lista completa das mudanças de padrão. Decisão: `spring.jackson.use-jackson2-defaults=true`, que chama `configureForJackson2()` e mantém o contrato HTTP do app e do web (how-to do Spring MVC, "Customize the Jackson JsonMapper"), mais a linha explícita do campo nulo. A revisão flag por flag fica para a etapa 3. Observação: o `application.properties` de teste esconde o de produção, então a regra precisa estar nos dois.
+6. **Data em SQL nativo.** O Hibernate 7 devolve `LocalDateTime` onde o 6 devolvia `java.sql.Timestamp` (observado no log, sem documentação encontrada). O feed de sincronização dava 500 com `ClassCastException`. O `NativeSyncChangeFeedAdapter` passou a aceitar os dois tipos.
+7. **OpenRewrite não rodou:** a execução do plugin foi negada pela permissão do ambiente, e a migração foi feita à mão. Para usar o plugin, é preciso uma regra de permissão para `./mvnw rewrite:*`.
+
 ## Fontes
 
 - [Guia de migração do Spring Boot 4.0](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)

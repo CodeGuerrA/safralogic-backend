@@ -61,6 +61,12 @@ class WorkerToolEventStreamTest {
             throw new UnsupportedOperationException("o worker de chat usa stream");
         }
 
+        /** Desde o Spring AI 2.0 o ChatClient parte de getOptions(); sem opções de ferramenta, o toolContext é recusado. */
+        @Override
+        public ChatOptions getOptions() {
+            return ToolCallingChatOptions.builder().build();
+        }
+
         @Override
         public ChatOptions getDefaultOptions() {
             return ToolCallingChatOptions.builder().build();

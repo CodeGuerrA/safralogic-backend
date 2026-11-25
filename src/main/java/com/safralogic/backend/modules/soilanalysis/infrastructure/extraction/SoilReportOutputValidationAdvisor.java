@@ -8,10 +8,10 @@ import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.converter.BeanOutputConverter;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
 
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.core.JacksonException;
 
 /**
  * Confere se a resposta do modelo vira um ExtractedSoilReport e, se não virar,
@@ -86,8 +86,12 @@ public class SoilReportOutputValidationAdvisor implements CallAdvisor {
             ExtractedSoilReport report = converter.convert(text);
             return report.layers() == null ? "the \"layers\" array is missing" : null;
         } catch (RuntimeException e) {
-            if (e.getCause() instanceof JsonProcessingException parse) {
-                return parse.getOriginalMessage();
+            // Desde o Spring AI 2.0 o conversor usa Jackson 3: a falha de leitura chega como JacksonException,
+            // direta ou embrulhada.
+            for (Throwable cause = e; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+                if (cause instanceof JacksonException parse) {
+                    return parse.getOriginalMessage();
+                }
             }
             throw e;
         }

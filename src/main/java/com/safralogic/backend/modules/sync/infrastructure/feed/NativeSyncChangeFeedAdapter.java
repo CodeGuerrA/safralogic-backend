@@ -63,8 +63,13 @@ class NativeSyncChangeFeedAdapter implements SyncChangeFeedPort {
                 + ") x ORDER BY x.changed_at, x.id";
     }
 
-    // O Hibernate devolve timestamp de SQL nativo como java.sql.Timestamp (provado no SyncFeedPostgresTest).
+    // O Hibernate 6 devolvia timestamp de SQL nativo como java.sql.Timestamp; o 7 devolve java.time.LocalDateTime.
+    // Aceita os dois para o adapter não depender da versão do Hibernate.
     private static LocalDateTime toLocalDateTime(Object value) {
-        return Timestamp.class.cast(value).toLocalDateTime();
+        return switch (value) {
+            case LocalDateTime localDateTime -> localDateTime;
+            case Timestamp timestamp -> timestamp.toLocalDateTime();
+            default -> throw new IllegalStateException("Tipo de data inesperado no feed: " + value.getClass().getName());
+        };
     }
 }

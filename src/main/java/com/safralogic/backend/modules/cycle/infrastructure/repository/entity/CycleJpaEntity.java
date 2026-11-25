@@ -47,6 +47,14 @@ public class CycleJpaEntity {
     @JoinColumn(name = "field_id", nullable = false)
     private FieldJpaEntity field;
 
+    /**
+     * A chave do talhão lida direto da coluna, sem junção. O Hibernate 7 não confia na chave estrangeira de um
+     * alvo com @SQLRestriction: o caminho field.id faz a junção, e o talhão desativado some da consulta (e a
+     * associação vira null ao carregar). As consultas de cascata usam esta coluna.
+     */
+    @Column(name = "field_id", insertable = false, updatable = false)
+    private Long fieldId;
+
     @Column(name = "name", nullable = false)
     private String name;
 
@@ -98,5 +106,10 @@ public class CycleJpaEntity {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = nowDateTime();
+    }
+
+    /** A da associação quando ela existe (acabou de ser gravada ou foi carregada); a da coluna quando o talhão está desativado. */
+    public Long getFieldId() {
+        return field != null ? field.getId() : fieldId;
     }
 }

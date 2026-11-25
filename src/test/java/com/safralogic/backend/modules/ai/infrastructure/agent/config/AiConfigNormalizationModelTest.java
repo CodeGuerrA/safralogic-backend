@@ -35,6 +35,6 @@ class AiConfigNormalizationModelTest {
     }
 
     assertThat(props.getProperty("safralogic.ai.normalization-model")).isEqualTo(HAIKU_4_5);
-    assertThat(props.getProperty("spring.ai.anthropic.chat.options.model")).isEqualTo(HAIKU_4_5);
+    assertThat(props.getProperty("spring.ai.anthropic.chat.model")).isEqualTo(HAIKU_4_5);
   }
 }

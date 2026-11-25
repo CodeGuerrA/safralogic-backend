@@ -15,24 +15,24 @@ import com.safralogic.backend.modules.cycle.infrastructure.repository.entity.Cyc
 @Repository
 public interface CycleRepository extends JpaRepository<CycleJpaEntity, Long> {
 
-    @Query("SELECT c FROM CycleJpaEntity c WHERE c.field.id = :fieldId AND c.status = :status")
+    @Query("SELECT c FROM CycleJpaEntity c WHERE c.fieldId = :fieldId AND c.status = :status")
     Optional<CycleJpaEntity> findByFieldIdAndStatus(
             @Param("fieldId") Long fieldId,
             @Param("status") CycleStatus status);
 
-    @Query("SELECT COUNT(c) > 0 FROM CycleJpaEntity c WHERE c.field.id = :fieldId AND c.status = :status")
+    @Query("SELECT COUNT(c) > 0 FROM CycleJpaEntity c WHERE c.fieldId = :fieldId AND c.status = :status")
     boolean existsByFieldIdAndStatus(@Param("fieldId") Long fieldId, @Param("status") CycleStatus status);
 
-    @Query("SELECT COUNT(c) > 0 FROM CycleJpaEntity c WHERE c.field.farm.id = :farmId AND c.status = :status")
+    @Query("SELECT COUNT(c) > 0 FROM CycleJpaEntity c WHERE c.field.farmId = :farmId AND c.status = :status")
     boolean existsByFarmIdAndStatus(@Param("farmId") Long farmId, @Param("status") CycleStatus status);
 
-    @Query("SELECT COUNT(c) > 0 FROM CycleJpaEntity c WHERE c.field.farm.producer.id = :producerId AND c.status = :status")
+    @Query("SELECT COUNT(c) > 0 FROM CycleJpaEntity c WHERE c.field.farm.producerId = :producerId AND c.status = :status")
     boolean existsByProducerIdAndStatus(@Param("producerId") Long producerId, @Param("status") CycleStatus status);
 
     /** Sempre restrita a quem enviou: o UUID sozinho nunca localiza a safra de outra pessoa. */
     Optional<CycleJpaEntity> findByCreatedByAndClientRequestId(String createdBy, UUID clientRequestId);
 
-    @Query("SELECT c FROM CycleJpaEntity c WHERE c.field.id = :fieldId ORDER BY c.startDate DESC")
+    @Query("SELECT c FROM CycleJpaEntity c WHERE c.fieldId = :fieldId ORDER BY c.startDate DESC")
     List<CycleJpaEntity> findAllByFieldId(@Param("fieldId") Long fieldId);
 
     /**

@@ -31,7 +31,7 @@ public interface FarmPersistenceMapper {
      * @param entity entidade JPA
      * @return entidade de domínio
      */
-    @Mapping(target = "producerId", source = "entity.producer.id")
+    @Mapping(target = "producerId", source = "entity.producerId")
     Farm toDomain(FarmJpaEntity entity);
 
     /**

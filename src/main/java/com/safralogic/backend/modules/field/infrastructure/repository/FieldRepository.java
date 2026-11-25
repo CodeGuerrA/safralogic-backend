@@ -79,7 +79,7 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
          * @param pageable parâmetros de paginação e ordenação
          * @return página de talhões ativos
          */
-        @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId AND fi.farm.userId = :userId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId AND fi.farm.userId = :userId")
+        @Query(value = "SELECT fi FROM FieldJpaEntity fi WHERE fi.farmId = :farmId AND fi.farm.userId = :userId", countQuery = "SELECT COUNT(fi) FROM FieldJpaEntity fi WHERE fi.farmId = :farmId AND fi.farm.userId = :userId")
         Page<FieldJpaEntity> findAllByFarmIdAndFarmUserId(@Param("farmId") Long farmId, @Param("userId") String userId,
                         Pageable pageable);
 
@@ -95,7 +95,7 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
 
         // Lista todos os talhões ativos de uma fazenda (sem paginação — usado na
         // cascata de soft delete)
-        @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farm.id = :farmId")
+        @Query("SELECT fi FROM FieldJpaEntity fi WHERE fi.farmId = :farmId")
         List<FieldJpaEntity> findByFarmId(@Param("farmId") Long farmId);
 
         /**
