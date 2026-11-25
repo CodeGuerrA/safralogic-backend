@@ -425,6 +425,7 @@ entidades (`spring.jpa.hibernate.ddl-auto=validate`): entidade que mudou sem mig
   (Fase 3a) move cada tabela para o schema do seu módulo.
 - Mudança nova de banco é um arquivo `V6__...` em diante, com o schema escrito (`farm.farms`, não `farms`): o
   Flyway tem conexão própria, sem o caminho dos schemas da aplicação. Migração aplicada não se edita.
+- Deploy e reversão de V3 a V5 (ensaiada): [`db/rollback/README.md`](db/rollback/README.md).
 
 **Usuários separados** ([`db/bootstrap`](db/bootstrap)): o bootstrap cria `safralogic_migrator`, dono da
 estrutura e usado só pelo Flyway, e `safralogic_app`, que só lê e grava dados, com `search_path` fixo e
