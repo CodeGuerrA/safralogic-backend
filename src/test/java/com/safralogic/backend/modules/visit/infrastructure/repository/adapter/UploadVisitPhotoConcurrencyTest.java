@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.mapper.AgriculturalLibraryPersistenceMapperImpl;
 import com.safralogic.backend.modules.storage.domain.port.StorageUploadPort;
 import com.safralogic.backend.modules.visit.application.service.UploadVisitPhotoService;

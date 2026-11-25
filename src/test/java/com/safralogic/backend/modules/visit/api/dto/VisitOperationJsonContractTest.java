@@ -6,10 +6,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.introspect.BeanPropertyDefinition;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.operation.api.dto.request.CreateOperationRequest;
 import com.safralogic.backend.modules.operation.api.dto.request.UpdateOperationRequest;
 import com.safralogic.backend.modules.operation.api.dto.response.OperationResponse;
@@ -28,14 +28,17 @@ import com.safralogic.backend.modules.visit.domain.enums.SeverityLevel;
  */
 class VisitOperationJsonContractTest {
 
-    private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ObjectMapper mapper = JsonMapper.builder().build();
     /** Recusa chave desconhecida: se a requisição só aceitasse o nome novo, a chave antiga estouraria aqui. */
-    private final ObjectMapper strict = new ObjectMapper().registerModule(new JavaTimeModule())
-            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+    private final ObjectMapper strict = JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
     private List<String> responseKeys(Class<?> type) {
-        return mapper.getSerializationConfig().introspect(mapper.constructType(type)).findProperties().stream()
-                .map(BeanPropertyDefinition::getName).toList();
+        var config = mapper.serializationConfig();
+        var introspector = config.classIntrospectorInstance().forOperation(config);
+        var javaType = mapper.constructType(type);
+        return introspector.introspectForSerialization(javaType, introspector.introspectClassAnnotations(javaType))
+                .findProperties().stream().map(BeanPropertyDefinition::getName).toList();
     }
 
     @Test

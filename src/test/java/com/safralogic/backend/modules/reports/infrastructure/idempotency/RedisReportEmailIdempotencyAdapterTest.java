@@ -20,7 +20,7 @@ import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.reports.domain.dto.ReportEmailDelivery;
 import com.safralogic.backend.modules.reports.domain.port.ReportEmailIdempotencyPort.Claim;
 
@@ -54,7 +54,7 @@ class RedisReportEmailIdempotencyAdapterTest {
             reachable = false;
         }
         assumeTrue(reachable, "Redis indisponível em " + host + ":" + port);
-        adapter = new RedisReportEmailIdempotencyAdapter(redis, new ObjectMapper());
+        adapter = new RedisReportEmailIdempotencyAdapter(redis, JsonMapper.builder().build());
         user = "teste-" + UUID.randomUUID();
     }
 

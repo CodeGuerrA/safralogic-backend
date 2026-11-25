@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedClay;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;

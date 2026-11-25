@@ -22,8 +22,8 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.zarc.domain.model.MunicipalityWindow;
 import com.safralogic.backend.modules.zarc.domain.model.PlantingManagement;
 import com.safralogic.backend.modules.zarc.domain.model.PlantingWindow;
@@ -109,12 +109,7 @@ public class MapaZarcSourceAdapter implements ZarcSourcePort {
     private List<JsonNode> csvResources() {
         URI catalog = urlPolicy.require(portalUrl + "/api/3/action/package_show?id=" + datasetId);
         String body = fetcher.getString(catalog);
-        JsonNode resources;
-        try {
-            resources = objectMapper.readTree(body).path("result").path("resources");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        JsonNode resources = objectMapper.readTree(body).path("result").path("resources");
         List<JsonNode> csv = new ArrayList<>();
         for (JsonNode resource : resources) {
             if ("CSV".equalsIgnoreCase(resource.path("format").asText())) {

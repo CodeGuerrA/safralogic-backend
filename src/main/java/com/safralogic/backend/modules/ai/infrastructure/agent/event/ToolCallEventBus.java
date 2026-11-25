@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.json.JsonMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.domain.model.PendingAction;
 
@@ -120,7 +120,7 @@ public class ToolCallEventBus {
     private static String toJson(Object event) {
         try {
             return JSON.writeValueAsString(event);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Evento do chat não serializável", e);
         }
     }

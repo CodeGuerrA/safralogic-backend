@@ -12,7 +12,6 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,11 +34,12 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.safralogic.backend.SafraLogicBackendApplication;
 import com.safralogic.backend.modules.agrilibrary.domain.enums.AgriculturalLibraryType;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.entity.AgriculturalLibraryJpaEntity;
@@ -85,7 +85,7 @@ abstract class OsivEquivalenceSupport {
 
     private static final String OWNER = "oracle-user";
     private static final Path SNAPSHOT = Path.of("src/test/resources/osiv/equivalence-snapshot.json");
-    private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+    private static final ObjectMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
     @Autowired private MockMvc mvc;
     @Autowired private PlatformTransactionManager transactionManager;
@@ -137,7 +137,7 @@ abstract class OsivEquivalenceSupport {
             return;
         }
         JsonNode expected = JSON.readTree(Files.readString(SNAPSHOT));
-        assertThat(actual.keySet()).containsExactlyElementsOf(iterable(expected.fieldNames()));
+        assertThat(actual.keySet()).containsExactlyElementsOf(List.copyOf(expected.propertyNames()));
         actual.forEach((path, node) -> assertThat(pretty(node)).as("JSON de %s", path).isEqualTo(pretty(expected.get(path))));
     }
 
@@ -360,9 +360,7 @@ abstract class OsivEquivalenceSupport {
     private static JsonNode normalize(JsonNode node) {
         if (node.isObject()) {
             ObjectNode copy = JSON.createObjectNode();
-            Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
-            while (fields.hasNext()) {
-                Map.Entry<String, JsonNode> field = fields.next();
+            for (Map.Entry<String, JsonNode> field : node.properties()) {
                 String name = field.getKey();
                 if (name.endsWith("At") || name.equals("cursor") || name.equals("nextCursor")) {
                     continue;
@@ -370,7 +368,7 @@ abstract class OsivEquivalenceSupport {
                 if (name.equals("etags")) {
                     // O valor do ETag é derivado do timestamp de auditoria; ficam só os ids que o têm.
                     ArrayNode etagged = JSON.createArrayNode();
-                    field.getValue().fieldNames().forEachRemaining(etagged::add);
+                    field.getValue().propertyNames().forEach(etagged::add);
                     copy.set("etaggedIds", etagged);
                     continue;
                 }
@@ -395,16 +393,7 @@ abstract class OsivEquivalenceSupport {
     }
 
     private static String pretty(JsonNode node) {
-        try {
-            return JSON.writeValueAsString(node);
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
+        return JSON.writeValueAsString(node);
     }
 
-    private static List<String> iterable(Iterator<String> iterator) {
-        List<String> list = new ArrayList<>();
-        iterator.forEachRemaining(list::add);
-        return list;
-    }
 }

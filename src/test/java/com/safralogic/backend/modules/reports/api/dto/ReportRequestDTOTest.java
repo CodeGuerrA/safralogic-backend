@@ -16,8 +16,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.reports.domain.enums.ReportType;
 
 /**
@@ -32,8 +33,10 @@ class ReportRequestDTOTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper().registerModule(new JavaTimeModule())
-                .addMixIn(ReportType.class, ReportTypeJsonMixin.class);
+        objectMapper = JsonMapper.builder()
+                // Igual ao application.properties: campo ausente num DTO de construtor vira o padrão do primitivo, não 400.
+                .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .addMixIn(ReportType.class, ReportTypeJsonMixin.class).build();
     }
 
     @Test
