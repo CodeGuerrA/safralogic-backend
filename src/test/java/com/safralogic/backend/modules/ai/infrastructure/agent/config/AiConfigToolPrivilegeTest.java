@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
@@ -41,7 +42,9 @@ class AiConfigToolPrivilegeTest {
                 .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, "u1"))
                 .call()
                 .content();
-        return ((ToolCallingChatOptions) model.prompts().get(0).getOptions()).getToolCallbacks().stream()
+        // No Spring AI 2 o agente sem ferramentas manda a lista nula, não vazia.
+        var callbacks = ((ToolCallingChatOptions) model.prompts().get(0).getOptions()).getToolCallbacks();
+        return Optional.ofNullable(callbacks).orElse(List.of()).stream()
                 .map(callback -> callback.getToolDefinition().name())
                 .sorted()
                 .toList();
@@ -94,6 +97,14 @@ class AiConfigToolPrivilegeTest {
         var agent = config.seasonAgent(ChatClient.builder(model), mock(SeasonTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("getSeasonResult");
+    }
+
+    @Test
+    void taskSnapshotAgent_hasNoTools() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.taskSnapshotAgent(ChatClient.builder(model));
+
+        assertThat(toolNamesSentTo(agent, model)).isEmpty();
     }
 
     @Test

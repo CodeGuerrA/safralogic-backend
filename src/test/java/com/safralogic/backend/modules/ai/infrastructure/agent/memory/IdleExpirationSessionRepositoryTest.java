@@ -18,6 +18,8 @@ import org.springframework.ai.session.Session;
 import org.springframework.ai.session.SessionEvent;
 import org.springframework.ai.session.SessionService;
 
+import com.safralogic.backend.modules.ai.application.service.ChatRetention;
+
 /** O prazo conta do último uso (como o expireAfterAccess de antes), e a varredura apaga só o que venceu. */
 class IdleExpirationSessionRepositoryTest {
 
@@ -42,8 +44,8 @@ class IdleExpirationSessionRepositoryTest {
     };
     private final SessionService sessions = DefaultSessionService.builder()
             .sessionRepository(new IdleExpirationSessionRepository(InMemorySessionRepository.builder().build(),
-                    ConversationSessionConfig.IDLE, ConversationSessionConfig.MAX_LIFE, clock))
-            .defaultTimeToLive(ConversationSessionConfig.IDLE)
+                    ChatRetention.IDLE, ConversationSessionConfig.MAX_LIFE, clock))
+            .defaultTimeToLive(ChatRetention.IDLE)
             .build();
     private final ConversationSessionSweeper sweeper = new ConversationSessionSweeper(sessions, clock);
 
@@ -99,14 +101,14 @@ class IdleExpirationSessionRepositoryTest {
     @Test
     void saveIfAbsent_expiredAndNotYetSwept_replacesItWithAnEmptyConversation() {
         IdleExpirationSessionRepository repository = new IdleExpirationSessionRepository(
-                InMemorySessionRepository.builder().build(), ConversationSessionConfig.IDLE,
+                InMemorySessionRepository.builder().build(), ChatRetention.IDLE,
                 ConversationSessionConfig.MAX_LIFE, clock);
         now = START;
-        repository.saveIfAbsent(Session.builder().id("u1").createdAt(START).expiresAt(START.plus(ConversationSessionConfig.IDLE)).build());
+        repository.saveIfAbsent(Session.builder().id("u1").createdAt(START).expiresAt(START.plus(ChatRetention.IDLE)).build());
         repository.appendEvent(SessionEvent.builder().sessionId("u1").type(EventType.MESSAGE).message(new UserMessage("velha")).build());
         now = START.plus(Duration.ofMinutes(31));
 
-        boolean created = repository.saveIfAbsent(Session.builder().id("u1").createdAt(now).expiresAt(now.plus(ConversationSessionConfig.IDLE)).build());
+        boolean created = repository.saveIfAbsent(Session.builder().id("u1").createdAt(now).expiresAt(now.plus(ChatRetention.IDLE)).build());
 
         assertThat(created).isTrue();
         assertThat(repository.findEvents("u1", EventFilter.all())).isEmpty();

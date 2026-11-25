@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.port.ActionProposer;
+import com.safralogic.backend.modules.ai.application.port.FlowCloser;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
@@ -58,6 +59,7 @@ public class VisitTools {
     private final ToolCallEventBus toolCallEventBus;
     private final ActionProposer pendingActionService;
     private final ActiveCycleLookup activeCycleLookup;
+    private final FlowCloser flowStateService;
 
     @Tool(description = "Lists the technical visits (visitas técnicas) of a field given its name, with title, date, status (OPEN or FINALIZED) and the texts of the visit. The ID is for internal use by the AI and should NEVER be shown to the user. Use it before proposing an edit, to find the visit. If the field name matches none or several, the options are shown to the user as buttons.")
     public VisitSearchResult listVisitsByField(String fieldName, ToolContext toolContext) {
@@ -201,6 +203,8 @@ public class VisitTools {
             if (refused != null) {
                 return refused;
             }
+            // A coleta do agendamento acaba aqui: o que falta é o clique, sem depender do texto do modelo.
+            flowStateService.clearFlow(userId);
             return ToolReplies.awaitingConfirmation("agendamento da visita " + title + " no talhão "
                     + field.getIdentification());
         });

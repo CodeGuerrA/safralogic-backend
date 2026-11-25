@@ -31,6 +31,7 @@ import com.safralogic.backend.modules.field.application.facade.FieldQueryFacade;
 import com.safralogic.backend.modules.producer.application.facade.ProducerQueryFacade;
 import com.safralogic.backend.modules.farm.application.facade.FarmQueryFacade;
 import com.safralogic.backend.modules.ai.application.service.FlowStateService;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.service.PendingActionFixtures;
 import com.safralogic.backend.modules.ai.domain.enums.ActionStatus;
 import com.safralogic.backend.modules.ai.domain.model.ActionOutcome;
@@ -107,7 +108,7 @@ class ProposalToolsTest {
             resolver, actions.service);
     private final ActiveCycleLookup activeCycleLookup = mock(ActiveCycleLookup.class);
     private final VisitTools visitTools = new VisitTools(visitFacade, resolver, bus, actions.service,
-            activeCycleLookup);
+            activeCycleLookup, flow);
 
     // ---------- produtor
 
@@ -679,6 +680,28 @@ class ProposalToolsTest {
         assertThat(write.startedAt()).isNull();
         assertThat(saved.message()).contains("agendada", "Talhão 3", "20/11/2026");
         assertThat(saved.link()).isEqualTo("/talhoes/3?aba=visitas");
+    }
+
+    @Test
+    void scheduleVisit_proposal_endsTheVisitFlow() {
+        talhao3WithSeasonInProgress();
+        when(resolver.farmNameOf(USER, TALHAO_3)).thenReturn(Optional.empty());
+        flow.setFlow(USER, FlowState.VISIT_ACTIVE);
+
+        visitTools.scheduleVisit(new VisitScheduleRequest("talhão 3", "Visita técnica", "2026-11-20"), context);
+
+        assertThat(flow.getFlow(USER)).isEqualTo(FlowState.NONE);
+    }
+
+    @Test
+    void scheduleVisit_noSeasonInProgress_keepsTheVisitFlowToAskAgain() {
+        when(resolver.resolve(USER, "talhão 3")).thenReturn(new FieldNameResolver.Resolution(TALHAO_3, null));
+        when(activeCycleLookup.findActiveCycle(3L, USER)).thenReturn(Optional.empty());
+        flow.setFlow(USER, FlowState.VISIT_ACTIVE);
+
+        visitTools.scheduleVisit(new VisitScheduleRequest("talhão 3", "Visita técnica", "2026-11-20"), context);
+
+        assertThat(flow.getFlow(USER)).isEqualTo(FlowState.VISIT_ACTIVE);
     }
 
     @Test

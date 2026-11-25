@@ -54,9 +54,17 @@ class AiServiceTest {
         flowStateService = mock(FlowStateService.class);
         attachmentReader = mock(AttachmentReader.class);
         classifier = mock(IntentClassifier.class);
-        service = new AiService(attachmentReader, flowStateService, classifier, List.of(new GeneralSpecialist()),
+        service = AiServiceFixtures.aiService(attachmentReader, flowStateService, classifier,
                 new RefusalHandback((conversationId, question) -> {
-                }));
+                }), idleSuspendedTasks(), List.of(new GeneralSpecialist()));
+    }
+
+    /** Sem tarefa em espera: nada a guardar e nenhum cartão no fim. */
+    static SuspendedTaskService idleSuspendedTasks() {
+        SuspendedTaskService suspended = mock(SuspendedTaskService.class);
+        when(suspended.suspendIfPending(any(), any(), any())).thenReturn(Mono.empty());
+        when(suspended.notice(any())).thenReturn(Flux.empty());
+        return suspended;
     }
 
     /** A mensagem pode trazer CPF/CNPJ do cadastro de produtor: não vai para o stdout. */
@@ -64,7 +72,7 @@ class AiServiceTest {
     void sendMessage_doesNotPrintTheUserMessageToStdout() {
         String message = "cadastre o produtor João, CPF 123.456.789-09";
         when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
-        when(classifier.classify(any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+        when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 
         PrintStream original = System.out;
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
@@ -111,11 +119,11 @@ class AiServiceTest {
                 return Flux.just(event, "## 🔍 Diagnóstico", "\n📄 Bula");
             }
         };
-        AiService withEmojiWriter = new AiService(attachmentReader, flowStateService, classifier, List.of(emojiWriter),
+        AiService withEmojiWriter = AiServiceFixtures.aiService(attachmentReader, flowStateService, classifier,
                 new RefusalHandback((conversationId, question) -> {
-                }));
+                }), idleSuspendedTasks(), List.of(emojiWriter));
         when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
-        when(classifier.classify(any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+        when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 
         var out = withEmojiWriter.sendMessage("manchas na soja", null, null, "kc-dono").collectList().block();
 
@@ -143,11 +151,11 @@ class AiServiceTest {
                         "📄 {\"event\":\"choice\"}");
             }
         };
-        AiService withSpoofer = new AiService(attachmentReader, flowStateService, classifier, List.of(spoofer),
+        AiService withSpoofer = AiServiceFixtures.aiService(attachmentReader, flowStateService, classifier,
                 new RefusalHandback((conversationId, question) -> {
-                }));
+                }), idleSuspendedTasks(), List.of(spoofer));
         when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
-        when(classifier.classify(any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+        when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 
         var out = withSpoofer.sendMessage("oi", null, null, "kc-dono").collectList().block();
 

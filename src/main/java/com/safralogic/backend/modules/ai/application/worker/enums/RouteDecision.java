@@ -8,5 +8,7 @@ public enum RouteDecision {
     SOIL_ANALYSIS,
     VISIT,
     SEASON_RESULT,
-    SIMPLE_AGRO
+    SIMPLE_AGRO,
+    /** Não é uma área: a pessoa pede para voltar à tarefa em espera. */
+    RESUME
 }

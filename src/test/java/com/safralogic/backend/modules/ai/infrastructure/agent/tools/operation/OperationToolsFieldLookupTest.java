@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.model.ToolContext;
 
+import com.safralogic.backend.modules.ai.application.port.FlowCloser;
 import com.safralogic.backend.modules.ai.application.service.PendingActionFixtures;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
@@ -44,6 +45,8 @@ class OperationToolsFieldLookupTest {
     private OperationAssistantAccess operationAssistant;
     @Mock
     private OwnedFieldFinder fieldFinder;
+    @Mock
+    private FlowCloser flowCloser;
     private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
     @Spy
     private com.safralogic.backend.modules.ai.application.service.PendingActionService pendingActionService = actions.service;

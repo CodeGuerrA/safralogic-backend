@@ -124,7 +124,7 @@ class ToolCallEventsProtocolTest {
 
     private OperationTools operationTools(OperationModuleFacade operations, FieldModuleFacade fields) {
         return new OperationTools(bus, operations, mock(FieldNameResolver.class), mock(CycleQueryFacade.class), fields,
-                actions.service);
+                actions.service, new FlowStateService());
     }
 
     private static Producer producer() {

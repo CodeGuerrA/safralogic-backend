@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.port.ActionProposer;
+import com.safralogic.backend.modules.ai.application.port.FlowCloser;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
@@ -53,6 +54,7 @@ public class OperationTools {
     private final ActiveCycleLookup activeCycleLookup;
     private final OwnedFieldFinder fieldFinder;
     private final ActionProposer pendingActionService;
+    private final FlowCloser flowStateService;
 
     @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
     public List<OperationAIPendingResponse> searchPendingOperationsByField(
@@ -226,6 +228,8 @@ public class OperationTools {
                 if (refused != null) {
                     return refused;
                 }
+                // A coleta do agendamento acaba aqui: o que falta é o clique, sem depender do texto do modelo.
+                flowStateService.clearFlow(userId);
                 return ToolReplies.awaitingConfirmation("agendamento de " + request.type().getDescription()
                         + " no talhão " + field.getIdentification());
             });

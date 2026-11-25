@@ -6,7 +6,10 @@ import java.util.UUID;
 import com.safralogic.backend.modules.ai.domain.enums.PendingActionKind;
 import com.safralogic.backend.modules.ai.domain.model.PendingAction;
 
-/** Onde as ações propostas esperam o clique. Cada pessoa tem no máximo uma. */
+/**
+ * Onde as ações propostas esperam o clique. Cada pessoa tem no máximo uma. Quem só consulta usa o
+ * {@link PendingActionQuery}.
+ */
 public interface PendingActionPort {
 
     /** Guarda a ação e descarta a anterior do mesmo dono. */
