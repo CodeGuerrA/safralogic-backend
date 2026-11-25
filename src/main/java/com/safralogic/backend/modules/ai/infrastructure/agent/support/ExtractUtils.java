@@ -48,7 +48,7 @@ public class ExtractUtils {
 
     /** A conversa onde o especialista guarda as trocas; sem ela no contexto, a do usuário. */
     public static String conversationId(ToolContext toolContext, String userId) {
-        Object conversationId = toolContext == null ? null : toolContext.getContext().get(CONVERSATION_ID);
-        return conversationId instanceof String s && !s.isBlank() ? s : userId;
+        Object fromContext = toolContext == null ? null : toolContext.getContext().get(CONVERSATION_ID);
+        return fromContext instanceof String s && !s.isBlank() ? s : userId;
     }
 }
