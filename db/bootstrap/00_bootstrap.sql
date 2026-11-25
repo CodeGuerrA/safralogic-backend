@@ -48,6 +48,30 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE, CREATE ON SCHEMA public TO safralogic_migrator;
 GRANT USAGE ON SCHEMA public TO safralogic_app;
 
+-- 3b. Um schema por módulo (Fase 3a), com o migrator como dono e a aplicação só com USAGE. O PUBLIC não cria
+--     nada neles: o dono de um schema novo é o único com CREATE. O módulo "user" usa o schema "account", porque
+--     "user" é palavra reservada no PostgreSQL. AO CRIAR UM MÓDULO COM TABELA: incluir o schema nesta lista, no
+--     search_path do passo 6 e na migração que move as tabelas.
+DO $$
+DECLARE
+    module_schema text;
+BEGIN
+    FOREACH module_schema IN ARRAY ARRAY['agrilibrary', 'agrocalculator', 'alert', 'cycle', 'farm', 'field',
+            'inventory', 'operation', 'producer', 'reports', 'soilanalysis', 'sync', 'account', 'visit', 'zarc']
+    LOOP
+        EXECUTE format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION safralogic_migrator', module_schema);
+        EXECUTE format('GRANT USAGE ON SCHEMA %I TO safralogic_app', module_schema);
+        EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO safralogic_app',
+                module_schema);
+        EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO safralogic_app', module_schema);
+        EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE safralogic_migrator IN SCHEMA %I '
+                'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO safralogic_app', module_schema);
+        EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE safralogic_migrator IN SCHEMA %I '
+                'GRANT USAGE, SELECT ON SEQUENCES TO safralogic_app', module_schema);
+    END LOOP;
+END
+$$;
+
 -- 4. O que já existe passa a ser do migrator. As sequências de identity acompanham a tabela.
 DO $$
 DECLARE
@@ -78,10 +102,12 @@ WHERE to_regclass('public.flyway_schema_history') IS NOT NULL \gexec
 -- 6. Defesa em profundidade por usuário: search_path fixo (CVE-2018-1058) e tempos-limite.
 --    30 s por instrução: a maior medida, o DELETE de uma safra do ZARC (542.105 linhas), levou 455 ms.
 --    Sem idle_session_timeout: ele derrubaria as conexões paradas do pool.
-ALTER ROLE safralogic_app SET search_path = public;
+ALTER ROLE safralogic_app SET search_path = public, agrilibrary, agrocalculator, alert, cycle, farm, field, inventory,
+    operation, producer, reports, soilanalysis, sync, account, visit, zarc;
 ALTER ROLE safralogic_app SET statement_timeout = '30s';
 ALTER ROLE safralogic_app SET idle_in_transaction_session_timeout = '60s';
 ALTER ROLE safralogic_app SET lock_timeout = '10s';
 -- O migrator não tem limite por instrução (índice grande pode demorar), mas não espera trava para sempre.
-ALTER ROLE safralogic_migrator SET search_path = public;
+ALTER ROLE safralogic_migrator SET search_path = public, agrilibrary, agrocalculator, alert, cycle, farm, field,
+    inventory, operation, producer, reports, soilanalysis, sync, account, visit, zarc;
 ALTER ROLE safralogic_migrator SET lock_timeout = '10s';
