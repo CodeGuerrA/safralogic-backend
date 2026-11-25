@@ -97,7 +97,7 @@ public class AiService {
 
     /** O botão "Retomar": devolve a tarefa em espera ao especialista dela, ou diz que expirou. */
     public Flux<String> resume(String userId) {
-        return finish(withNotice(resumeTask(userId), userId));
+        return finish(withNotice(resumeTask(userId, null), userId));
     }
 
     /** O botão "Descartar": esquece a tarefa em espera. */
@@ -134,7 +134,7 @@ public class AiService {
                         // INFO: a rota é decisão de negócio e explica a resposta que a pessoa recebeu.
                         .doOnNext(decision -> log.info("AI router: flow={} decision={}", currentFlow, decision))
                         .flatMapMany(decision -> decision == RouteDecision.RESUME
-                                ? resumeTask(userId)
+                                ? resumeTask(userId, message)
                                 : suspendOnRouteChange(userId, currentFlow, decision)
                                         .thenMany(Flux.defer(() -> answer(decision, message, userId,
                                                 () -> handOff(decision, message, userId, currentFlow))))));
@@ -161,10 +161,13 @@ public class AiService {
     }
 
     /**
-     * Devolve a tarefa em espera ao especialista dela, com o pedido montado pelo servidor. Se a pessoa estava
-     * noutra coleta, esta fica em espera no lugar (a troca). Sem tarefa (expirou, ou já foi retomada), avisa.
+     * Devolve a tarefa em espera ao especialista dela, com o pedido montado pelo servidor. Primeiro tira a tarefa
+     * do cofre, depois guarda a coleta que a pessoa tinha aberta (a troca, mesmo que seja da mesma rota: a coleta
+     * atual não pode se perder nem ser misturada com a retomada) e só então o especialista responde. Sem tarefa
+     * (expirou, ou já foi retomada), avisa. {@code currentMessage} é o que a pessoa acabou de dizer na retomada
+     * por texto (vai junto, para o dado não se perder); o botão não tem mensagem.
      */
-    private Flux<String> resumeTask(String userId) {
+    private Flux<String> resumeTask(String userId, String currentMessage) {
         return Flux.defer(() -> {
             Optional<SuspendedTask> taken = suspendedTaskService.take(userId);
             if (taken.isEmpty()) {
@@ -172,7 +175,8 @@ public class AiService {
             }
             SuspendedTask task = taken.get();
             return suspendOnRouteChange(userId, flowStateService.getFlow(userId), task.route())
-                    .thenMany(Flux.defer(() -> answer(task.route(), SuspendedTaskService.resumeMessage(task), userId,
+                    .thenMany(Flux.defer(() -> answer(task.route(),
+                            SuspendedTaskService.resumeMessage(task, currentMessage), userId,
                             () -> Flux.just(NOBODY_ANSWERS))));
         });
     }
@@ -193,7 +197,7 @@ public class AiService {
                 .map(next -> next == refused ? RouteDecision.SIMPLE_AGRO : next)
                 .doOnNext(next -> log.info("AI handback: from={} to={}", refused, next))
                 .flatMapMany(next -> next == RouteDecision.RESUME
-                        ? resumeTask(userId)
+                        ? resumeTask(userId, message)
                         : next == refused
                                 ? Flux.just(NOBODY_ANSWERS)
                                 : answer(next, message, userId, () -> lastResort(next, message, userId)));

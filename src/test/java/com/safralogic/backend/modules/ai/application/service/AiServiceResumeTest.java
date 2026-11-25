@@ -108,6 +108,12 @@ class AiServiceResumeTest {
         return service.sendMessage("msg", null, null, "u1").collectList().block();
     }
 
+    private List<String> send(String message, RouteDecision decision, FlowState current, FlowState suspendedFlow) {
+        when(flowStateService.getFlow("u1")).thenReturn(current);
+        when(classifier.classify(message, current, suspendedFlow, null)).thenReturn(Mono.just(decision));
+        return service.sendMessage(message, null, null, "u1").collectList().block();
+    }
+
     @Test
     void routeChangeFromCollectionSuspends() {
         send(RouteDecision.FARM, FlowState.FIELD_ACTIVE);
@@ -291,8 +297,46 @@ class AiServiceResumeTest {
         List<String> out = service.sendMessage("volta para o talhão", null, null, "u1").collectList().block();
 
         assertThat(out).containsExactly(THINKING, "field", DONE);
-        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask));
+        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask, "volta para o talhão"));
         verify(flowStateService).setFlow("u1", FlowState.FIELD_ACTIVE);
+    }
+
+    @Test
+    void textResumeCarriesWhatThePersonJustSaid() {
+        when(suspended.peek("u1")).thenReturn(Optional.of(fieldTask));
+        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
+        when(flowStateService.getFlow("u1")).thenReturn(FlowState.SIMPLE_AGRO_ACTIVE);
+        when(classifier.classify("12 hectares", FlowState.SIMPLE_AGRO_ACTIVE, FlowState.FIELD_ACTIVE, null))
+                .thenReturn(Mono.just(RouteDecision.RESUME));
+
+        service.sendMessage("12 hectares", null, null, "u1").collectList().block();
+
+        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask, "12 hectares"));
+        assertThat(field.messages.get(0)).endsWith("12 hectares");
+    }
+
+    @Test
+    void buttonResumeHasNoCurrentMessage() {
+        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
+        when(flowStateService.getFlow("u1")).thenReturn(FlowState.NONE);
+
+        service.resume("u1").collectList().block();
+
+        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask, null));
+        assertThat(field.messages.get(0)).doesNotContain("A pessoa acabou de dizer");
+    }
+
+    @Test
+    void resumeAfterARefusalAlsoCarriesTheMessage() {
+        useSpecialists(field, refusing(RouteDecision.VISIT, FlowState.VISIT_ACTIVE), simpleAgro);
+        when(suspended.peek("u1")).thenReturn(Optional.of(fieldTask));
+        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
+        when(classifier.classify("12 hectares", FlowState.NONE, FlowState.FIELD_ACTIVE, RouteDecision.VISIT))
+                .thenReturn(Mono.just(RouteDecision.RESUME));
+
+        send("12 hectares", RouteDecision.VISIT, FlowState.VISIT_ACTIVE, FlowState.FIELD_ACTIVE);
+
+        assertThat(field.messages).containsExactly(SuspendedTaskService.resumeMessage(fieldTask, "12 hectares"));
     }
 
     @Test
