@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
@@ -28,8 +30,15 @@ class AiConfigToolPrivilegeTest {
     private final AiConfig config = new AiConfig();
 
     private static List<String> toolNamesSentTo(ChatClient agent, CapturingChatModel model) {
-        agent.prompt().user("oi").call().content();
-        return ((ToolCallingChatOptions) model.prompts().get(0).getOptions()).getToolCallbacks().stream()
+        // Desde o Spring AI 1.1.6 o advisor de memória exige o id da conversa, como os workers já passam.
+        agent.prompt()
+                .user("oi")
+                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, "u1"))
+                .call()
+                .content();
+        // No Spring AI 2 o agente sem ferramentas manda a lista nula, não vazia.
+        var callbacks = ((ToolCallingChatOptions) model.prompts().get(0).getOptions()).getToolCallbacks();
+        return Optional.ofNullable(callbacks).orElse(List.of()).stream()
                 .map(callback -> callback.getToolDefinition().name())
                 .sorted()
                 .toList();

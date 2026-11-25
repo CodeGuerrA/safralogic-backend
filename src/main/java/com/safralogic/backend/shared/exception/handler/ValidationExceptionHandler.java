@@ -3,7 +3,7 @@ package com.safralogic.backend.shared.exception.handler;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.data.mapping.PropertyReferenceException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;

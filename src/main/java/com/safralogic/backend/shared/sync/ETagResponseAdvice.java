@@ -27,7 +27,7 @@ public class ETagResponseAdvice implements ResponseBodyAdvice<Object> {
         boolean readOrUpdate = HttpMethod.GET.equals(method) || HttpMethod.PUT.equals(method)
                 || HttpMethod.PATCH.equals(method);
         if (readOrUpdate && body instanceof Versioned versioned
-                && !response.getHeaders().containsKey(HttpHeaders.ETAG)) {
+                && !response.getHeaders().containsHeader(HttpHeaders.ETAG)) {
             ETags.of(versioned.createdAt(), versioned.updatedAt())
                     .ifPresent(tag -> response.getHeaders().setETag(tag));
         }

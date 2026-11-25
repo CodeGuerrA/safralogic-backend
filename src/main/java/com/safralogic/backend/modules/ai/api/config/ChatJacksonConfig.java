@@ -1,30 +1,28 @@
 package com.safralogic.backend.modules.ai.api.config;
 
-import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
+import org.springframework.boot.jackson.autoconfigure.JsonFactoryBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.safralogic.backend.modules.ai.api.dto.request.ChatRequest;
 
+import tools.jackson.core.StreamReadConstraints;
+
 /**
- * O Jackson recusa string acima de 20.000.000 caracteres por padrão ({@code StreamReadConstraints.maxStringLength}).
+ * Limite de tamanho de string na leitura do corpo HTTP, que no Boot 4 é feita pelo Jackson 3.
  * O anexo do chat vai em base64 e o {@link ChatRequest} aceita até {@link ChatRequest#MAX_BASE64_CHARS}
- * (20.971.520): sem este ajuste, anexo entre os dois valores falharia na leitura do JSON com erro genérico,
- * antes da validação do próprio DTO. O limite sobe só até o teto do anexo, sem abri-lo além disso.
+ * (20.971.520). O padrão do Boot 4.1 é 100.000.000 ({@code spring.jackson.factory.constraints.read.max-string-length}):
+ * aqui o limite fica no teto do anexo, sem abri-lo além disso. Roda depois do customizador padrão do Boot (ordem 0).
  */
 @Configuration
 public class ChatJacksonConfig {
 
     @Bean
-    Jackson2ObjectMapperBuilderCustomizer attachmentStringLengthCustomizer() {
-        return builder -> builder.postConfigurer(mapper -> {
-            JsonFactory factory = mapper.getFactory();
-            StreamReadConstraints current = factory.streamReadConstraints();
-            factory.setStreamReadConstraints(current.rebuild()
-                    .maxStringLength(Math.max(current.getMaxStringLength(), ChatRequest.MAX_BASE64_CHARS))
-                    .build());
-        });
+    @Order(1)
+    JsonFactoryBuilderCustomizer attachmentStringLengthCustomizer() {
+        return builder -> builder.streamReadConstraints(StreamReadConstraints.builder()
+                .maxStringLength(ChatRequest.MAX_BASE64_CHARS)
+                .build());
     }
 }

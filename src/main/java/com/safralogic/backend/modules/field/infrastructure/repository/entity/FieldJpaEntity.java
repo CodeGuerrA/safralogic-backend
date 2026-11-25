@@ -54,6 +54,14 @@ public class FieldJpaEntity implements ChangeTracked {
     @JoinColumn(name = "farm_id", nullable = false)
     private FarmJpaEntity farm;
 
+    /**
+     * A chave do fazenda lida direto da coluna, sem junção. O Hibernate 7 não confia na chave estrangeira de um
+     * alvo com @SQLRestriction: o caminho farm.id faz a junção, e o fazenda desativado some da consulta (e a
+     * associação vira null ao carregar). As consultas de cascata usam esta coluna.
+     */
+    @Column(name = "farm_id", nullable = false, insertable = false, updatable = false)
+    private Long farmId;
+
     @Builder.Default
     @OneToMany(mappedBy = "field", fetch = FetchType.LAZY)
     private List<OperationJpaEntity> operations = new ArrayList<>();
@@ -105,5 +113,10 @@ public class FieldJpaEntity implements ChangeTracked {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = nowDateTime();
+    }
+
+    /** A da associação quando ela existe (acabou de ser gravada ou foi carregada); a da coluna quando o fazenda está desativado. */
+    public Long getFarmId() {
+        return farm != null ? farm.getId() : farmId;
     }
 }

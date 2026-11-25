@@ -12,8 +12,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,7 +51,7 @@ class UploadVisitPhotoConcurrencyTest {
     @Autowired private VisitQueryAdapter query;
     @Autowired private VisitRepository repository;
     @Autowired private ObjectMapper objectMapper;
-    @MockBean private StorageUploadPort storage;
+    @MockitoBean private StorageUploadPort storage;
 
     @BeforeEach
     void setUp() {

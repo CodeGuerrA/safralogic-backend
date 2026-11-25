@@ -46,8 +46,9 @@ class CardConfirmationPromptTest {
             throw new UnsupportedOperationException("o worker de chat usa stream");
         }
 
+        /** Desde o Spring AI 2.0 o ChatClient parte de getOptions(); opções que aceitam ferramenta, como as do modelo real. */
         @Override
-        public ChatOptions getDefaultOptions() {
+        public ChatOptions getOptions() {
             return ToolCallingChatOptions.builder().build();
         }
 

@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.storage.infrastructure.minio.config;
+package com.safralogic.backend.modules.storage.infrastructure.s3.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -16,21 +16,21 @@ import io.minio.BucketExistsArgs;
 import io.minio.MinioClient;
 
 /**
- * A subida não cai se o MinIO estiver fora (o restante do sistema segue de pé), mas a falha tem de aparecer
+ * A subida não cai se o storage estiver fora (o restante do sistema segue de pé), mas a falha tem de aparecer
  * no log com o que ela causa, em vez de o primeiro upload ser a primeira notícia.
  */
-class MinioConfigTest {
+class S3StorageConfigTest {
 
     @Test
     void bucketCheckFailure_isLoggedAsAnError_namingTheBucketAndTheConsequence() throws Exception {
         MinioClient client = mock(MinioClient.class);
         when(client.bucketExists(any(BucketExistsArgs.class))).thenThrow(new IllegalStateException("conexão recusada"));
-        Logger logger = (Logger) LoggerFactory.getLogger(MinioConfig.class);
+        Logger logger = (Logger) LoggerFactory.getLogger(S3StorageConfig.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
         logger.addAppender(appender);
         try {
-            new MinioConfig(new MinioProperties("http://minio.test:9000", "key", "secret", "safralogic"))
+            new S3StorageConfig(new S3StorageProperties("http://storage.test:9000", "key", "secret", "safralogic"))
                     .createBucketIfNotExists(client);
         } finally {
             logger.detachAppender(appender);
@@ -39,6 +39,6 @@ class MinioConfigTest {
         assertThat(appender.list).hasSize(1);
         ILoggingEvent event = appender.list.get(0);
         assertThat(event.getLevel()).isEqualTo(Level.ERROR);
-        assertThat(event.getFormattedMessage()).contains("safralogic").contains("upload").contains("minio.test:9000");
+        assertThat(event.getFormattedMessage()).contains("safralogic").contains("upload").contains("storage.test:9000");
     }
 }

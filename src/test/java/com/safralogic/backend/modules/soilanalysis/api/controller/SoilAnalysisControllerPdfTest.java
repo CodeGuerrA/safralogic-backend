@@ -11,7 +11,7 @@ import java.io.ByteArrayInputStream;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -23,7 +23,7 @@ import com.safralogic.backend.modules.soilanalysis.api.mapper.SoilAnalysisApiMap
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisNotFoundException;
 import com.safralogic.backend.modules.soilanalysis.application.facade.SoilAnalysisModuleFacade;
 import com.safralogic.backend.modules.storage.domain.exception.StorageException;
-import com.safralogic.backend.modules.storage.infrastructure.minio.exception.StorageObjectNotFoundException;
+import com.safralogic.backend.modules.storage.infrastructure.s3.exception.StorageObjectNotFoundException;
 import com.safralogic.backend.shared.config.security.JwtAuthConverter;
 import com.safralogic.backend.shared.config.security.SecurityConfig;
 import com.safralogic.backend.shared.exception.handler.AdvancedGlobalExceptionHandler;
