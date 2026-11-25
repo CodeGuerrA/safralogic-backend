@@ -98,10 +98,26 @@ class RouterWorkerTest {
                 "Current Flow: NONE\nExcluded Category: VISIT\nUser Message: agende uma visita amanhã");
     }
 
+    private static RouteDecision routeFor(String modelAnswer, FlowState suspendedFlow) {
+        return new RouterWorker(ChatClient.create(new CapturingChatModel(modelAnswer)))
+                .classify("mensagem", FlowState.NONE, suspendedFlow, null).block();
+    }
+
     @Test
     void parseResume() {
-        assertThat(routeFor("RESUME")).isEqualTo(RouteDecision.RESUME);
-        assertThat(routeFor("  resume \n")).isEqualTo(RouteDecision.RESUME);
+        assertThat(routeFor("RESUME", FlowState.FIELD_ACTIVE)).isEqualTo(RouteDecision.RESUME);
+        assertThat(routeFor("  resume \n", FlowState.FIELD_ACTIVE)).isEqualTo(RouteDecision.RESUME);
+    }
+
+    @Test
+    void classify_resumeWithoutSuspendedTask_goesToTheGeneralAssistant() {
+        assertThat(routeFor("RESUME", FlowState.NONE)).isEqualTo(RouteDecision.SIMPLE_AGRO);
+        assertThat(routeFor("RESUME", null)).isEqualTo(RouteDecision.SIMPLE_AGRO);
+    }
+
+    @Test
+    void classify_resumeWithoutSuspendedTask_keepsTheOtherRoutes() {
+        assertThat(routeFor("FARM", FlowState.NONE)).isEqualTo(RouteDecision.FARM);
     }
 
     @Test

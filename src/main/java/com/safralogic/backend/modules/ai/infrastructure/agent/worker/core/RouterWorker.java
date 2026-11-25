@@ -21,8 +21,9 @@ public class RouterWorker implements IntentClassifier {
     }
 
     /**
-     * Classifica a mensagem. {@code suspendedFlow} e {@code excluded} só vão no prompt, como aviso ao modelo; a
-     * regra de que a rota que recusou não volta é da aplicação (AiService).
+     * Classifica a mensagem. {@code suspendedFlow} e {@code excluded} vão no prompt, como aviso ao modelo; a regra
+     * de que a rota que recusou não volta é da aplicação. RESUME sem tarefa em espera é engano do modelo e é
+     * corrigido aqui, para a porta cumprir o que promete: só devolve RESUME quando há o que retomar.
      */
     @Override
     public Mono<RouteDecision> classify(String message, FlowState currentFlow, FlowState suspendedFlow,
@@ -36,10 +37,16 @@ public class RouterWorker implements IntentClassifier {
                             : "",
                     excluded != null ? "Excluded Category: " + excluded.name() + "\n" : "",
                     message);
-            return parse(routerAgent.prompt().user(prompt).call().content());
+            return withoutOrphanResume(parse(routerAgent.prompt().user(prompt).call().content()), suspendedFlow);
         })
                 .subscribeOn(Schedulers.boundedElastic())
                 .onErrorReturn(RouteDecision.SIMPLE_AGRO);
+    }
+
+    /** RESUME sem tarefa em espera vai para o assistente geral, sem "expirou". */
+    private static RouteDecision withoutOrphanResume(RouteDecision decision, FlowState suspendedFlow) {
+        boolean hasSuspendedTask = suspendedFlow != null && suspendedFlow != FlowState.NONE;
+        return decision == RouteDecision.RESUME && !hasSuspendedTask ? RouteDecision.SIMPLE_AGRO : decision;
     }
 
     private static RouteDecision parse(String content) {

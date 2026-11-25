@@ -340,32 +340,6 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void resumeWithNoSuspendedTaskIsTreatedAsGeneralAssistant() {
-        when(flowStateService.getFlow("u1")).thenReturn(FlowState.NONE);
-        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, null))
-                .thenReturn(Mono.just(RouteDecision.RESUME));
-
-        List<String> out = service.sendMessage("msg", null, null, "u1").collectList().block();
-
-        assertThat(out).containsExactly(THINKING, "simple_agro", DONE);
-        verify(suspended, never()).take(any());
-        assertThat(out).doesNotContain(EXPIRED);
-    }
-
-    @Test
-    void resumeAfterARefusalWithNoSuspendedTaskIsTreatedAsGeneralAssistant() {
-        useSpecialists(field, refusing(RouteDecision.VISIT, FlowState.VISIT_ACTIVE), simpleAgro);
-        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT))
-                .thenReturn(Mono.just(RouteDecision.RESUME));
-
-        List<String> out = send(RouteDecision.VISIT, FlowState.VISIT_ACTIVE);
-
-        assertThat(out).doesNotContain(EXPIRED);
-        assertThat(simpleAgro.messages).containsExactly("msg");
-        verify(suspended, never()).take(any());
-    }
-
-    @Test
     void resumingTheSameRouteAsTheCurrentCollectionSnapshotsTheCurrentOneAsTheSwap() {
         when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
         when(flowStateService.getFlow("u1")).thenReturn(FlowState.FIELD_ACTIVE);
