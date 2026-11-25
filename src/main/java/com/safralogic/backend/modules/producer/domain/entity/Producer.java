@@ -78,4 +78,9 @@ public class Producer {
         this.deactivatedAt = nowDateTime();
     }
 
+
+    /** Totalizador vindo de outro módulo, preenchido pelo adaptador depois de ler: não é coluna deste módulo. */
+    public void assignFarmCount(int farmCount) {
+        this.farmCount = farmCount;
+    }
 }

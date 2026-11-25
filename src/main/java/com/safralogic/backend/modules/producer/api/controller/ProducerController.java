@@ -94,7 +94,7 @@ public class ProducerController {
 
                 log.info("Recebida requisicao de busca de produtor: id={}, usuario={}", id, userId);
 
-                Producer producer = producerModuleFacade.findProducerById(id, userId);
+                Producer producer = producerModuleFacade.findProducerWithFarmCount(id, userId);
                 ProducerResponse response = producerApiMapper.toResponse(producer);
 
                 log.info("Produtor encontrado: id={}", id);

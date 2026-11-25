@@ -19,6 +19,9 @@ public interface ProducerFindPort {
      */
     Optional<Producer> findById(Long id, String userId);
 
+    /** Como {@link #findById}, mas com a quantidade de fazendas preenchida: só para quem devolve o produtor na resposta. */
+    Optional<Producer> findByIdWithFarmCount(Long id, String userId);
+
     /** Reenvio do app: o produtor que ESTE usuário criou com este clientRequestId (nunca só pelo UUID). */
     Optional<Producer> findByUserIdAndClientRequestId(String userId, UUID clientRequestId);
 

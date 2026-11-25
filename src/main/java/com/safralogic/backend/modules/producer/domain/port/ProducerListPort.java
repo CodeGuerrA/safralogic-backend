@@ -24,7 +24,8 @@ public interface ProducerListPort {
     PageResult<Producer> findAll(String userId, PageQuery pageQuery);
 
     /**
-     * Lista todos os produtores de um usuário (sem paginação).
+     * Lista todos os produtores de um usuário (sem paginação), sem a quantidade de fazendas: serve a quem só
+     * carrega os produtores para agir sobre eles.
      */
     List<Producer> findByUserId(String userId);
 

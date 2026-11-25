@@ -20,9 +20,11 @@ import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
 import com.safralogic.backend.shared.pagination.PageQuery;
 import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmFieldCountEnricher;
+import com.safralogic.backend.modules.field.infrastructure.repository.adapter.FieldCountsByFarmAdapter;
 
 @DataJpaTest
-@Import({ FarmPersistenceAdapter.class, FarmQueryAdapter.class, FarmPersistenceMapperImpl.class,
+@Import({ FarmFieldCountEnricher.class, FieldCountsByFarmAdapter.class, FarmPersistenceAdapter.class, FarmQueryAdapter.class, FarmPersistenceMapperImpl.class,
         FarmDetailsMapperImpl.class, com.safralogic.backend.shared.sync.IfMatchPrecondition.class })
 class FarmPersistenceAdapterTest {
 

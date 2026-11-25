@@ -83,4 +83,27 @@ class FindFarmServiceTest {
         verify(findPort, times(1)).findById(1L, "user-test");
         verify(producerFindPort, times(1)).findById(farm.getProducerId(), "user-test");
     }
+
+    @Test
+    @DisplayName("Deve buscar com a contagem de talhões só no caminho que responde, e sem ela no que apenas confere")
+    void should_ask_for_field_count_only_on_the_response_path() {
+        Farm farm = FarmFixture.validFarmWithId();
+        when(findPort.findByIdWithFieldCount(1L, "user-test")).thenReturn(Optional.of(farm));
+        when(producerFindPort.findById(farm.getProducerId(), "user-test"))
+                .thenReturn(Optional.of(ProducerFixture.validProducerWithId()));
+
+        Farm result = findFarmService.executeWithFieldCount(1L, "user-test");
+
+        assertSame(farm, result);
+        verify(findPort, never()).findById(any(), any());
+    }
+
+    @Test
+    @DisplayName("Deve lançar FarmNotFoundException na busca com contagem quando a fazenda não existe")
+    void should_throw_farm_not_found_on_count_path_too() {
+        when(findPort.findByIdWithFieldCount(99L, "user-test")).thenReturn(Optional.empty());
+
+        assertThrows(FarmNotFoundException.class, () -> findFarmService.executeWithFieldCount(99L, "user-test"));
+        verify(producerFindPort, never()).findById(any(), any());
+    }
 }

@@ -74,7 +74,7 @@ class FarmControllerTest {
         FarmResponse response = FarmFixture.validResponse();
 
         when(jwt.getSubject()).thenReturn("user-test");
-        when(facade.findFarmById(1L, "user-test")).thenReturn(farm);
+        when(facade.findFarmWithFieldCount(1L, "user-test")).thenReturn(farm);
         when(mapper.toResponse(any())).thenReturn(response);
 
         // Act
@@ -84,7 +84,7 @@ class FarmControllerTest {
         assertEquals(HttpStatus.OK, result.getStatusCode());
         assertNotNull(result.getBody());
         assertEquals(response.id(), java.util.Objects.requireNonNull(result.getBody()).id());
-        verify(facade, times(1)).findFarmById(1L, "user-test");
+        verify(facade, times(1)).findFarmWithFieldCount(1L, "user-test");
     }
 
     @Test

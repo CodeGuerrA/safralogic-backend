@@ -7,7 +7,6 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 
-import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
@@ -84,10 +83,6 @@ public class ProducerJpaEntity implements ChangeTracked {
     @Builder.Default
     @Column(name = "active", nullable = false)
     private boolean active = true;
-
-    // Quantidade de fazendas ativas do produtor, calculada pelo banco a cada leitura (não é coluna).
-    @Formula("(SELECT COUNT(f.id) FROM farms f WHERE f.producer_id = id AND f.active = true)")
-    private Integer farmCount;
 
     // updatable=false: o createdAt é definido uma vez no @PrePersist e nunca mais
     // alterado.

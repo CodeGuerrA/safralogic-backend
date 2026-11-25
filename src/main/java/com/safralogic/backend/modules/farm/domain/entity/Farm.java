@@ -115,4 +115,9 @@ public class Farm {
         this.active = false;
         this.deactivatedAt = nowDateTime();
     }
+
+    /** Totalizador vindo de outro módulo, preenchido pelo adaptador depois de ler: não é coluna deste módulo. */
+    public void assignFieldCount(int fieldCount) {
+        this.fieldCount = fieldCount;
+    }
 }

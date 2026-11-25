@@ -43,6 +43,12 @@ public class FarmModuleFacadeImpl implements FarmModuleFacade {
     }
 
     @Override
+    public Farm findFarmWithFieldCount(Long id, String userId) {
+        log.debug("Facade: delegando busca de fazenda com a contagem de talhões: id={}, userId={}", id, userId);
+        return findFarmService.executeWithFieldCount(id, userId);
+    }
+
+    @Override
     public Page<Farm> listFarms(Long producerId, String userId, Pageable pageable) {
         log.debug("Facade: delegando listagem de fazendas: producerId={}, userId={}", producerId, userId);
         return listFarmService.execute(producerId, userId, pageable);

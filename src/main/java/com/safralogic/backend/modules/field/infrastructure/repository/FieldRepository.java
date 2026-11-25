@@ -104,4 +104,12 @@ public interface FieldRepository extends JpaRepository<FieldJpaEntity, Long> {
         List<Long> findIdsByFarmIdInAndIdentificationLike(@Param("farmIds") Collection<Long> farmIds,
                         @Param("pattern") String pattern, @Param("accents") String accents,
                         @Param("plain") String plain);
+
+        /**
+         * Quantos talhões ativos cada fazenda dada tem (o @SQLRestriction da entidade já tira os inativos).
+         * Fazenda sem talhão não aparece no resultado.
+         */
+        @Query("SELECT new com.safralogic.backend.modules.field.infrastructure.repository.FieldCountByFarm(fi.farmId, COUNT(fi)) "
+                        + "FROM FieldJpaEntity fi WHERE fi.farmId IN :farmIds GROUP BY fi.farmId")
+        List<FieldCountByFarm> countActiveByFarmIds(@Param("farmIds") Collection<Long> farmIds);
 }

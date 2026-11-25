@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.Lock;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -72,4 +73,10 @@ public interface FarmRepository extends JpaRepository<FarmJpaEntity, Long> {
     // Lista todas as fazendas ativas do usuário logado (sem paginação)
     @Query("SELECT f FROM FarmJpaEntity f WHERE f.userId = :userId")
     List<FarmJpaEntity> findByUserId(@Param("userId") String userId);
+
+    // Quantas fazendas ativas cada produtor dado tem (o @SQLRestriction da entidade já tira as inativas).
+    // Produtor sem fazenda não aparece no resultado.
+    @Query("SELECT new com.safralogic.backend.modules.farm.infrastructure.repository.FarmCountByProducer(f.producerId, COUNT(f)) "
+            + "FROM FarmJpaEntity f WHERE f.producerId IN :producerIds GROUP BY f.producerId")
+    List<FarmCountByProducer> countActiveByProducerIds(@Param("producerIds") Collection<Long> producerIds);
 }

@@ -2,9 +2,11 @@ package com.safralogic.backend.modules.farm.infrastructure.repository.adapter;
 
 import java.util.UUID;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +18,9 @@ import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.farm.domain.port.FarmFindPort;
 import com.safralogic.backend.modules.farm.domain.port.FarmListPort;
 import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmDetailsMapper;
+import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmFieldCountEnricher;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
 import com.safralogic.backend.shared.pagination.PageQuery;
 import com.safralogic.backend.shared.pagination.PageResult;
@@ -46,13 +50,15 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
     private final FarmRepository farmRepository;
     private final FarmPersistenceMapper mapper;
     private final FarmDetailsMapper farmDetailsMapper;
+    private final FarmFieldCountEnricher fieldCounts;
 
     /** Fazenda ativa que este usuário criou com este identificador de envio (idempotência do app offline). */
     @Override
     public Optional<Farm> findByUserIdAndClientRequestId(String userId, UUID clientRequestId) {
         log.debug("Buscando fazenda por clientRequestId, userId={}", userId);
         try {
-            return farmRepository.findByUserIdAndClientRequestId(userId, clientRequestId).map(mapper::toDomain);
+            return farmRepository.findByUserIdAndClientRequestId(userId, clientRequestId).map(mapper::toDomain)
+                    .map(fieldCounts::enrich);
         } catch (DataAccessException e) {
             log.error("Erro ao buscar fazenda por clientRequestId: {}", e.getMessage(), e);
             throw new FarmBusinessException(FarmErrorCode.FARM_READ_FAILED,
@@ -73,6 +79,11 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
                     id,
                     e);
         }
+    }
+
+    @Override
+    public Optional<Farm> findByIdWithFieldCount(Long id, String userId) {
+        return findById(id, userId).map(fieldCounts::enrich);
     }
 
     @Override
@@ -97,9 +108,9 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
     public List<Farm> findByName(String name, String userId) {
         log.debug("Buscando fazendas por nome: name={}, userId={}", name, userId);
         try {
-            return farmRepository.findByNameAndUserId(name, userId).stream()
+            return fieldCounts.enrichAll(farmRepository.findByNameAndUserId(name, userId).stream()
                     .map(mapper::toDomain)
-                    .toList();
+                    .toList());
         } catch (DataAccessException e) {
             log.error("Erro ao buscar fazendas por nome: name={}, erro={}", name, e.getMessage(), e);
             throw new FarmBusinessException(
@@ -121,11 +132,10 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
         try {
             // Se o producerId for enviado, filtra por Produtor + Usuário
             if (producerId != null) {
-                return SpringPages.toResult(
-                        farmRepository.findAllByProducerIdAndUserId(producerId, userId, pageable).map(mapper::toDomain));
+                return toResult(farmRepository.findAllByProducerIdAndUserId(producerId, userId, pageable));
             }
             // Se o producerId for nulo, busca todas as fazendas do usuario.
-            return SpringPages.toResult(farmRepository.findAllByUserId(userId, pageable).map(mapper::toDomain));
+            return toResult(farmRepository.findAllByUserId(userId, pageable));
         } catch (DataAccessException e) {
             log.error("Erro ao listar fazendas: producerId={}, userId={}, erro={}", producerId, userId, e.getMessage(),
                     e);
@@ -142,8 +152,10 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
     public List<FarmResponseDetails> findByUserId(String userId) {
 
         try {
-            return farmRepository.findByUserId(userId).stream()
-                    .map(farmDetailsMapper::toDetails)
+            List<FarmJpaEntity> farms = farmRepository.findByUserId(userId);
+            Map<Long, Integer> counts = fieldCounts.countsByFarmId(farms.stream().map(FarmJpaEntity::getId).toList());
+            return farms.stream()
+                    .map(farm -> farmDetailsMapper.toDetails(farm, counts.getOrDefault(farm.getId(), 0)))
                     .toList();
 
         } catch (DataAccessException e) {
@@ -154,5 +166,12 @@ public class FarmQueryAdapter implements FarmFindPort, FarmListPort {
                     null,
                     e);
         }
+    }
+
+    /** Mapeia a página para o domínio e preenche a contagem de talhões da página inteira de uma vez. */
+    private PageResult<Farm> toResult(Page<FarmJpaEntity> page) {
+        Page<Farm> farms = page.map(mapper::toDomain);
+        fieldCounts.enrichAll(farms.getContent());
+        return SpringPages.toResult(farms);
     }
 }

@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.producer.domain.port.ProducerSavePort;
 import com.safralogic.backend.modules.producer.domain.port.ProducerUpdatePort;
 import com.safralogic.backend.modules.producer.infrastructure.repository.ProducerRepository;
 import com.safralogic.backend.modules.producer.infrastructure.repository.entity.ProducerJpaEntity;
+import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerFarmCountEnricher;
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapper;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
@@ -47,6 +48,7 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
     private final ProducerRepository producerRepository;
     private final ProducerPersistenceMapper mapper;
     private final IfMatchPrecondition ifMatch;
+    private final ProducerFarmCountEnricher farmCounts;
 
     /**
      * O banco barrou uma duplicata que o validador não viu: outra escrita simultânea, ou a unicidade
@@ -77,7 +79,9 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
             ProducerJpaEntity entity = mapper.toJpaEntity(producer);
             ProducerJpaEntity saved = producerRepository.saveAndFlush(entity); // a constraint estoura aqui
             log.info("Produtor salvo no banco com sucesso: id={}", saved.getId());
-            return mapper.toDomain(saved);
+            Producer result = mapper.toDomain(saved);
+            // Produtor novo segue sem contagem na resposta (como antes); o que já existia volta com ela.
+            return producer.getId() == null ? result : farmCounts.enrich(result);
         } catch (ObjectOptimisticLockingFailureException gone) {
             throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
@@ -109,7 +113,7 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
             // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
             ProducerJpaEntity updated = producerRepository.saveAndFlush(entity);
             log.info("Produtor atualizado no banco com sucesso: id={}", updated.getId());
-            return mapper.toDomain(updated);
+            return farmCounts.enrich(mapper.toDomain(updated));
         } catch (ObjectOptimisticLockingFailureException gone) {
             throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
@@ -133,6 +137,7 @@ public class ProducerPersistenceAdapter implements ProducerSavePort, ProducerUpd
             List<ProducerJpaEntity> entities = producers.stream()
                     .map(mapper::toJpaEntity)
                     .toList();
+            // Sem contagem de fazendas: o lote só serve à cascata de exclusão, nada sai na resposta.
             return producerRepository.saveAll(entities).stream()
                     .map(mapper::toDomain)
                     .toList();

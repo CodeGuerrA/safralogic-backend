@@ -32,12 +32,12 @@ class DocumentMaskTest {
     @Test
     void cpfIsMaskedLikeACpf_inBothResponses() {
         assertThat(apiMapper.toResponse(producer(DocumentType.CPF)).document()).isEqualTo("***.***.***-**");
-        assertThat(detailsMapper.toDetails(entity(DocumentType.CPF)).document()).isEqualTo("***.***.***-**");
+        assertThat(detailsMapper.toDetails(entity(DocumentType.CPF), 0).document()).isEqualTo("***.***.***-**");
     }
 
     @Test
     void cnpjIsMaskedLikeACnpj_inBothResponses() {
         assertThat(apiMapper.toResponse(producer(DocumentType.CNPJ)).document()).isEqualTo("**.***.***/****-**");
-        assertThat(detailsMapper.toDetails(entity(DocumentType.CNPJ)).document()).isEqualTo("**.***.***/****-**");
+        assertThat(detailsMapper.toDetails(entity(DocumentType.CNPJ), 0).document()).isEqualTo("**.***.***/****-**");
     }
 }

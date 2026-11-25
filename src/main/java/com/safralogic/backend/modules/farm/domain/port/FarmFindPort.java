@@ -23,9 +23,13 @@ public interface FarmFindPort {
      */
     Optional<Farm> findById(Long id, String userId);
 
+    /** Como {@link #findById}, mas com a quantidade de talhões preenchida: só para quem devolve a fazenda na resposta. */
+    Optional<Farm> findByIdWithFieldCount(Long id, String userId);
+
     /** Reenvio do app: a fazenda que ESTE usuário criou com este clientRequestId (nunca só pelo UUID). */
     Optional<Farm> findByUserIdAndClientRequestId(String userId, UUID clientRequestId);
 
+    /** Sem a quantidade de talhões: serve a quem só carrega as fazendas para agir sobre elas. */
     List<Farm> findByProducerId(Long producerId, String userId);
 
     List<Farm> findByName(String name, String userId);

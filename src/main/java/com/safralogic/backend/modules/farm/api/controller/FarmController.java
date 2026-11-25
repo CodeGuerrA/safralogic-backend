@@ -93,7 +93,7 @@ public class FarmController {
 
                 log.debug("Recebida requisicao de busca de fazenda: id={}, userId={}", id, userId);
 
-                Farm farm = farmModuleFacade.findFarmById(id, userId);
+                Farm farm = farmModuleFacade.findFarmWithFieldCount(id, userId);
                 FarmResponse response = farmApiMapper.toResponse(farm);
 
                 log.debug("Fazenda encontrada: id={}", id);
