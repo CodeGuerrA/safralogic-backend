@@ -13,11 +13,11 @@
 -- Por enquanto há um schema só (public); o schema por módulo é a Fase 3.
 
 \set ON_ERROR_STOP on
-\getenv migrator_password DB_MIGRATOR_PASSWORD
-\getenv app_password DB_APP_PASSWORD
 -- O ALTER ROLE ... PASSWORD abaixo iria em texto claro para o log do servidor com log_statement = ddl ou all.
 -- Só nesta sessão (precisa de superusuário, que é quem roda o bootstrap).
 SET log_statement = 'none';
+\getenv migrator_password DB_MIGRATOR_PASSWORD
+\getenv app_password DB_APP_PASSWORD
 \if :{?migrator_password}
 \else
 \echo 'Defina DB_MIGRATOR_PASSWORD no ambiente.'
@@ -70,6 +70,10 @@ ALTER DEFAULT PRIVILEGES FOR ROLE safralogic_migrator IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO safralogic_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE safralogic_migrator IN SCHEMA public
     GRANT USAGE, SELECT ON SEQUENCES TO safralogic_app;
+-- Menos o histórico do Flyway, que a aplicação não usa (o callback db/migration/afterMigrate.sql repete isto a cada
+-- migrate, para o banco em que a tabela nasce depois do bootstrap).
+SELECT 'REVOKE ALL ON public.flyway_schema_history FROM safralogic_app'
+WHERE to_regclass('public.flyway_schema_history') IS NOT NULL \gexec
 
 -- 6. Defesa em profundidade por usuário: search_path fixo (CVE-2018-1058) e tempos-limite.
 --    30 s por instrução: a maior medida, o DELETE de uma safra do ZARC (542.105 linhas), levou 455 ms.

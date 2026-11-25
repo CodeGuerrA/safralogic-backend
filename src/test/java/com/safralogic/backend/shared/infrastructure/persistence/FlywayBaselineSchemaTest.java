@@ -127,10 +127,13 @@ class FlywayBaselineSchemaTest {
 
     @Test
     @DisplayName("Banco vazio: a V1 e a V2 rodam pelo migrator e as entidades batem com o schema (validate)")
-    void emptyDatabase_migrationsCreateTheSchema_andEntitiesValidate() {
-        assertThat(jdbc.queryForObject("SELECT string_agg(version || ':' || installed_by, ',' ORDER BY installed_rank) "
-                + "FROM flyway_schema_history WHERE success", String.class))
-                .isEqualTo("1:safralogic_migrator,2:safralogic_migrator");
+    void emptyDatabase_migrationsCreateTheSchema_andEntitiesValidate() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), "safralogic_migrator",
+                MIGRATOR_PASSWORD); Statement statement = connection.createStatement()) {
+            assertThat(single(statement, "SELECT string_agg(version || ':' || installed_by, ',' ORDER BY installed_rank) "
+                    + "FROM flyway_schema_history WHERE success"))
+                    .isEqualTo("1:safralogic_migrator,2:safralogic_migrator");
+        }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_tables WHERE schemaname = 'public' "
                 + "AND tablename <> 'flyway_schema_history' AND tableowner = 'safralogic_migrator'", Integer.class))
                 .isEqualTo(23);
@@ -173,6 +176,15 @@ class FlywayBaselineSchemaTest {
     }
 
     @Test
+    @DisplayName("A aplicação não lê nem apaga o histórico do Flyway (callback afterMigrate)")
+    void app_cannotTouchFlywayHistory() {
+        assertThatThrownBy(() -> jdbc.queryForList("SELECT * FROM flyway_schema_history"))
+                .rootCause().hasMessageContaining("permission denied");
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM flyway_schema_history"))
+                .rootCause().hasMessageContaining("permission denied");
+    }
+
+    @Test
     @DisplayName("A aplicação não é superusuário e tem search_path e tempos-limite fixos")
     void app_isNotSuperuser_andHasDefenceInDepthSettings() {
         assertThat(jdbc.queryForObject("SELECT rolsuper FROM pg_roles WHERE rolname = current_user", Boolean.class))
@@ -190,7 +202,6 @@ class FlywayBaselineSchemaTest {
         assertThat(result.migrationsExecuted).isEqualTo(1);
         try (Connection connection = DriverManager.getConnection(url(LEGACY_DB), "safralogic_app", APP_PASSWORD);
                 Statement statement = connection.createStatement()) {
-            assertThat(single(statement, HISTORY)).isEqualTo("BASELINE:1,SQL:2");
             assertThat(single(statement, "SELECT name FROM agricultural_library WHERE user_id = 'user-legado'"))
                     .isEqualTo("Ferrugem asiática");
             assertThat(single(statement, MISSING_INDEXES)).isEqualTo("0");
@@ -198,6 +209,7 @@ class FlywayBaselineSchemaTest {
                     + "('soil_calculations_method_check', 'soil_analysis_layers_consistency_status_check', "
                     + "'alerts_type_check')")).isEqualTo("0");
         }
+        assertThat(history(LEGACY_DB)).isEqualTo("BASELINE:1,SQL:2");
     }
 
     @Test
@@ -208,9 +220,9 @@ class FlywayBaselineSchemaTest {
         assertThat(result.migrationsExecuted).isEqualTo(1);
         try (Connection connection = DriverManager.getConnection(url(LEGACY_WITH_SCRIPTS_DB), "safralogic_app",
                 APP_PASSWORD); Statement statement = connection.createStatement()) {
-            assertThat(single(statement, HISTORY)).isEqualTo("BASELINE:1,SQL:2");
             assertThat(single(statement, MISSING_INDEXES)).isEqualTo("0");
         }
+        assertThat(history(LEGACY_WITH_SCRIPTS_DB)).isEqualTo("BASELINE:1,SQL:2");
     }
 
     private static final String HISTORY =
@@ -226,6 +238,14 @@ class FlywayBaselineSchemaTest {
                 .baselineVersion("1")
                 .load()
                 .migrate();
+    }
+
+    /** O histórico só o migrator lê: a aplicação perde o acesso no afterMigrate.sql. */
+    private static String history(String database) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(url(database), "safralogic_migrator", MIGRATOR_PASSWORD);
+                Statement statement = connection.createStatement()) {
+            return single(statement, HISTORY);
+        }
     }
 
     private static String url(String database) {
