@@ -46,4 +46,9 @@ public class CaffeinePendingActionStore implements PendingActionPort {
         });
         return Optional.ofNullable(taken.get());
     }
+
+    @Override
+    public boolean hasPendingFor(String ownerId) {
+        return byOwner.getIfPresent(ownerId) != null;
+    }
 }

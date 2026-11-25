@@ -1,0 +1,41 @@
+package com.safralogic.backend.modules.ai.infrastructure.store;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.safralogic.backend.modules.ai.domain.enums.ActionType;
+import com.safralogic.backend.modules.ai.domain.enums.PendingActionKind;
+import com.safralogic.backend.modules.ai.domain.model.PendingAction;
+
+class CaffeinePendingActionStoreTest {
+
+    private final CaffeinePendingActionStore store = new CaffeinePendingActionStore();
+
+    private static PendingAction proposalOf(String ownerId) {
+        return PendingAction.proposal(ownerId, ActionType.CREATE, List.of("Criar fazenda"), null, () -> null,
+                Instant.parse("2026-11-16T12:00:00Z"), Duration.ofMinutes(10));
+    }
+
+    @Test
+    void hasPendingForOwnerOnly() {
+        store.save(proposalOf("u1"));
+
+        assertThat(store.hasPendingFor("u1")).isTrue();
+        assertThat(store.hasPendingFor("u2")).isFalse();
+    }
+
+    @Test
+    void hasPendingFalseAfterTake() {
+        PendingAction action = proposalOf("u1");
+        store.save(action);
+
+        store.takeIfOwner(action.id(), "u1", PendingActionKind.PROPOSAL);
+
+        assertThat(store.hasPendingFor("u1")).isFalse();
+    }
+}

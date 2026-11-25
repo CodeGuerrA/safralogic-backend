@@ -24,4 +24,7 @@ public interface PendingActionPort {
      * chama duas vezes (duplo clique) recebe a ação uma vez só.
      */
     Optional<PendingAction> takeIfOwner(UUID id, String ownerId, PendingActionKind kind);
+
+    /** Se o dono tem uma ação esperando o clique. */
+    boolean hasPendingFor(String ownerId);
 }
