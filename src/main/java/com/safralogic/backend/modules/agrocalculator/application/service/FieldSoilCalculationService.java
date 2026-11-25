@@ -74,6 +74,12 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
     private static final BigDecimal KG_PER_TON = new BigDecimal("1000");
     private static final BigDecimal MIN_YIELD_TONS = new BigDecimal("0.1");
     private static final BigDecimal MAX_YIELD_TONS = new BigDecimal("30");
+    /** A mesma faixa em sacas inteiras (2 a 500), derivada das constantes em t/ha: arredonda para dentro. */
+    private static final BigDecimal MIN_YIELD_BAGS = MIN_YIELD_TONS.multiply(KG_PER_TON).divide(BAG_KG, 0,
+            RoundingMode.CEILING);
+    private static final BigDecimal MAX_YIELD_BAGS = MAX_YIELD_TONS.multiply(KG_PER_TON).divide(BAG_KG, 0,
+            RoundingMode.FLOOR);
+    private static final int MAX_YIELD_SCALE = 10;
 
     private final SoilAnalysisModuleFacade soilAnalysis;
     private final OwnedFieldFinder fieldFinder;
@@ -130,14 +136,17 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
             throw new SoilCalculationUnavailableException("Informe a produtividade esperada do talhão "
                     + field.getIdentification() + " (em sacas por hectare) para calcular a adubação.");
         }
+        // Faixa conferida no valor cru, antes de qualquer conta: escala extrema (1E+1000) não vira aritmética nem texto.
+        if (Math.abs(expectedYieldBagsPerHectare.scale()) > MAX_YIELD_SCALE
+                || expectedYieldBagsPerHectare.compareTo(MIN_YIELD_BAGS) < 0
+                || expectedYieldBagsPerHectare.compareTo(MAX_YIELD_BAGS) > 0) {
+            throw new SoilCalculationUnavailableException("A produtividade esperada informada está fora do que a "
+                    + "calculadora aceita. Informe um valor entre " + MIN_YIELD_BAGS + " e " + MAX_YIELD_BAGS
+                    + " sacas por hectare.");
+        }
         // O domínio trabalha em t/ha; a saca é de 60 kg (soja e milho), e a conversão é feita aqui, nunca pelo modelo.
         BigDecimal expectedYield = expectedYieldBagsPerHectare.multiply(BAG_KG).divide(KG_PER_TON, 4,
                 RoundingMode.HALF_UP);
-        if (expectedYield.compareTo(MIN_YIELD_TONS) < 0 || expectedYield.compareTo(MAX_YIELD_TONS) > 0) {
-            throw new SoilCalculationUnavailableException("A produtividade esperada de "
-                    + expectedYieldBagsPerHectare.stripTrailingZeros().toPlainString() + " sacas por hectare está fora "
-                    + "do que a calculadora aceita. Informe um valor entre 2 e 500 sacas por hectare.");
-        }
         requireCrop(field);
         Picked picked = pick(field, userId, Depth.ANY);
         FertilizationRecommendation recommendation = fertilizationService.recommend(picked.report().getId(),

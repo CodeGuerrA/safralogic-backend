@@ -221,6 +221,18 @@ class FieldSoilCalculationServiceTest {
     }
 
     @Test
+    void recommendFertilization_extremeScaleYield_isRefusedBeforeAnyArithmetic() {
+        cerradoSoy();
+
+        for (String extreme : new String[] {"1E+1000", "1E-1000"}) {
+            assertThatThrownBy(() -> service.recommendFertilization(1L, new BigDecimal(extreme), USER))
+                    .isInstanceOf(SoilCalculationUnavailableException.class)
+                    .hasMessageContaining("entre 2 e 500 sacas por hectare")
+                    .satisfies(error -> assertThat(error.getMessage()).hasSizeLessThan(300));
+        }
+    }
+
+    @Test
     void recommendFertilization_withoutTheExpectedYield_asksForIt() {
         cerradoSoy();
 
