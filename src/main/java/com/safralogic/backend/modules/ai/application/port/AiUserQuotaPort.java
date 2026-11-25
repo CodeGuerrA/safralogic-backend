@@ -11,7 +11,5 @@ public interface AiUserQuotaPort {
     boolean tryConsume(String userId);
 
     /** Quantas mensagens a pessoa pode mandar por hora; entra no aviso de limite. */
-    default int messagesPerHour() {
-        return 60;
-    }
+    int messagesPerHour();
 }
