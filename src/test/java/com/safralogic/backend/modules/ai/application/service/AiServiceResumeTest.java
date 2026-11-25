@@ -187,6 +187,17 @@ class AiServiceResumeTest {
     }
 
     @Test
+    void resumedSpecialistRefusingAnswersNobodyAndTheTaskStaysTaken() {
+        useSpecialists(refusing(RouteDecision.FIELD, FlowState.FIELD_ACTIVE), simpleAgro);
+        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask), Optional.empty());
+        when(flowStateService.getFlow("u1")).thenReturn(FlowState.NONE);
+
+        assertThat(service.resume("u1").collectList().block()).containsExactly(AiService.NOBODY_ANSWERS, DONE);
+        assertThat(service.resume("u1").collectList().block()).containsExactly(EXPIRED, DONE);
+        verifyNoInteractions(classifier);
+    }
+
+    @Test
     void attachmentDoesNotSuspend() {
         when(attachmentReader.read("QUJD", "application/pdf")).thenReturn(Flux.just("tabela"));
 

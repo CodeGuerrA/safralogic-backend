@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.ai.api.controller;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -51,8 +52,8 @@ class AiControllerResumeTest {
                 .with(jwt().jwt(t -> t.subject("user-1"))))
                 .andExpect(request().asyncStarted()).andReturn();
         mockMvc.perform(asyncDispatch(started)).andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("{\"delta\":\"Qual a medida?\"}")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("{\"event\":\"done\"}")));
+                .andExpect(content().string(containsString("{\"delta\":\"Qual a medida?\"}")))
+                .andExpect(content().string(containsString("{\"event\":\"done\"}")));
 
         verify(aiService).resume("user-1");
     }
@@ -65,8 +66,9 @@ class AiControllerResumeTest {
                 .with(jwt().jwt(t -> t.subject("user-1"))).accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted()).andReturn();
         mockMvc.perform(asyncDispatch(started)).andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("{\"delta\":\"Tarefa descartada.\"}")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("{\"event\":\"done\"}")));
+                .andExpect(content()
+                        .string(containsString("{\"delta\":\"Tarefa descartada.\"}")))
+                .andExpect(content().string(containsString("{\"event\":\"done\"}")));
 
         verify(aiService).discard("user-1");
     }

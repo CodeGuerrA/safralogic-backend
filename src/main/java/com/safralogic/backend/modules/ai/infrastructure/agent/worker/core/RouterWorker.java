@@ -21,8 +21,8 @@ public class RouterWorker implements IntentClassifier {
     }
 
     /**
-     * Classifica a mensagem. {@code suspendedFlow} e {@code excluded} só vão no prompt, como aviso ao modelo; a regra de que a rota que
-     * recusou não volta é da aplicação (AiService).
+     * Classifica a mensagem. {@code suspendedFlow} e {@code excluded} só vão no prompt, como aviso ao modelo; a
+     * regra de que a rota que recusou não volta é da aplicação (AiService).
      */
     @Override
     public Mono<RouteDecision> classify(String message, FlowState currentFlow, FlowState suspendedFlow,
