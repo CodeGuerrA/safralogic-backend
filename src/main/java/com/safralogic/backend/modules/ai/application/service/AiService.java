@@ -1,12 +1,9 @@
 package com.safralogic.backend.modules.ai.application.service;
 
-import java.util.function.Supplier;
-
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
-import com.safralogic.backend.modules.ai.application.port.AiUserQuotaPort;
 import com.safralogic.backend.modules.ai.application.port.AttachmentReader;
 import com.safralogic.backend.modules.ai.application.port.IntentClassifier;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
@@ -27,8 +24,6 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class AiService {
 
-    private static final String DONE = "{\"event\":\"done\"}";
-
     static final String DISCARDED = "Tarefa descartada.";
 
     private final AttachmentReader attachmentReader;
@@ -36,24 +31,8 @@ public class AiService {
     private final IntentClassifier intentClassifier;
     private final SpecialistDispatcher specialists;
     private final SuspendResumeCycle suspendResumeCycle;
-    private final AiUserQuotaPort quota;
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
-        return withinQuota(userId, () -> answerMessage(message, fileBase64, mimeType, userId));
-    }
-
-    /**
-     * O limite por pessoa vale antes de qualquer modelo (roteador, leitor de anexo ou especialista): a recusa sai
-     * como os outros erros do chat, um texto e o "pronto", e não gasta nada.
-     */
-    private Flux<String> withinQuota(String userId, Supplier<Flux<String>> answer) {
-        return Flux.defer(() -> quota.tryConsume(userId)
-                ? answer.get()
-                : finish(Flux.just("Você chegou ao limite de " + quota.messagesPerHour()
-                        + " mensagens por hora no assistente. Tente de novo em alguns minutos.")));
-    }
-
-    private Flux<String> answerMessage(String message, String fileBase64, String mimeType, String userId) {
         // O anexo não toca na tarefa em espera (ler o cofre não suspende nada), mas o cartão precisa vir no fim:
         // o front encerra o cartão de retomar em qualquer resposta que não traga o aviso.
         Flux<String> reply = fileBase64 != null && !fileBase64.isEmpty()
@@ -65,7 +44,7 @@ public class AiService {
 
     /** O botão "Retomar": devolve a tarefa em espera ao especialista dela, ou diz que expirou. */
     public Flux<String> resume(String userId) {
-        return withinQuota(userId, () -> finish(withNotice(suspendResumeCycle.resumeTask(userId, null), userId)));
+        return finish(withNotice(suspendResumeCycle.resumeTask(userId, null), userId));
     }
 
     /** O botão "Descartar": esquece a tarefa em espera. */
@@ -77,7 +56,7 @@ public class AiService {
     }
 
     private static Flux<String> finish(Flux<String> reply) {
-        return reply.map(AiService::withoutEmoji).concatWith(Flux.just(DONE));
+        return reply.map(AiService::withoutEmoji).concatWith(Flux.just(ChatEvents.DONE));
     }
 
     /** Se a troca de assunto deixou uma tarefa em espera, o cartão dela fecha a resposta de texto. */

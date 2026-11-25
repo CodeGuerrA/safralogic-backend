@@ -8,13 +8,15 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.ai.application.service.AiService;
+import com.safralogic.backend.modules.ai.infrastructure.agent.config.AiLimitProperties;
+import com.safralogic.backend.modules.ai.infrastructure.limit.BucketAiUserQuota;
 
 import reactor.core.publisher.Flux;
 
 class AiChatFacadeImplTest {
 
     private final AiService service = mock(AiService.class);
-    private final AiChatFacadeImpl facade = new AiChatFacadeImpl(service);
+    private final AiChatFacadeImpl facade = new AiChatFacadeImpl(service, new BucketAiUserQuota(new AiLimitProperties(null)));
 
     @Test
     void sendMessage_anyMessage_delegatesToTheChatService() {
