@@ -257,8 +257,10 @@ class ProposalToolsTest {
         assertThat(choices.get("items").get(1).get("label").asText()).isEqualTo("Ana Lima, e-mail ana@b.com");
         assertThat(actions.store.all()).isEmpty();
 
-        // O clique manda o valor do botão de volta; a ferramenta entende e escolhe só a segunda.
-        String clicked = choices.get("items").get(1).get("value").asText();
+        // O botão leva o pedido inteiro; o modelo devolve à ferramenta o rótulo do botão, e ela escolhe só a segunda.
+        assertThat(choices.get("items").get(1).get("value").asText())
+                .isEqualTo("Editar o produtor \"Ana Lima, e-mail ana@b.com\": nome novo Ana Souza");
+        String clicked = choices.get("items").get(1).get("label").asText();
         producerTools.updateProducer(new ProducerUpdateRequest(clicked, "Ana Souza", null, null), context);
 
         assertThat(actions.store.all()).hasSize(1);
@@ -506,7 +508,9 @@ class ProposalToolsTest {
         assertThat(choices.get("items").get(1).get("label").asText())
                 .isEqualTo("Esperança, produtor Ana Lima, cidade Sinop");
 
-        farmTools.updateFarm(new FarmUpdateRequest(choices.get("items").get(1).get("value").asText(), null, "Lucas",
+        assertThat(choices.get("items").get(1).get("value").asText())
+                .isEqualTo("Editar a fazenda \"Esperança, produtor Ana Lima, cidade Sinop\": cidade Lucas");
+        farmTools.updateFarm(new FarmUpdateRequest(choices.get("items").get(1).get("label").asText(), null, "Lucas",
                 null), context);
 
         assertThat(actions.store.last().link()).isEqualTo("/fazendas/5");
@@ -528,7 +532,9 @@ class ProposalToolsTest {
         assertThat(choices.get("items").get(1).get("label").asText()).isEqualTo("Esperança, produtor Bruno Reis");
         assertThat(actions.store.all()).isEmpty();
 
-        String clicked = choices.get("items").get(1).get("value").asText();
+        assertThat(choices.get("items").get(1).get("value").asText())
+                .isEqualTo("Editar a fazenda \"Esperança, produtor Bruno Reis\": cidade Lucas");
+        String clicked = choices.get("items").get(1).get("label").asText();
         farmTools.updateFarm(new FarmUpdateRequest(clicked, null, "Lucas", null), context);
 
         assertThat(actions.store.all()).hasSize(1);
@@ -821,7 +827,8 @@ class ProposalToolsTest {
         JsonNode node = JSON.readTree(events.stream().filter(e -> e.contains("\"choices\"")).findFirst().orElseThrow());
         assertThat(node.get("event").asText()).isEqualTo("choices");
         assertThat(node.get("items").get(0).get("label").asText()).isEqualTo("Ana");
-        assertThat(node.get("items").get(0).get("value").asText()).isEqualTo("Ana");
+        assertThat(node.get("items").get(0).get("value").asText())
+                .isEqualTo("Criar a fazenda Esperança em Sorriso (MT) para o produtor \"Ana\"");
     }
 
     @Test

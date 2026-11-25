@@ -19,6 +19,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy.SimpleAgroWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.OperationWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.SoilAnalysisWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.FarmWorker;
@@ -110,8 +111,19 @@ class WorkerToolEventStreamTest {
             "field", client -> new FieldWorker(client, bus).answer("cadastre", "u1"),
             "producer", client -> new ProducerWorker(client, bus).answer("cadastre", "u1"),
             "operation", client -> new OperationWorker(client, bus, Clock.systemUTC()).answer("liste", "u1"),
-            "soilAnalysis", client -> new SoilAnalysisWorker(client, bus).answer("liste", "u1"),
+            "soilAnalysis", client -> new SoilAnalysisWorker(client, bus, (conversationId, question, shownText) -> { }).answer("liste", "u1"),
+            "soilCalculation", client -> new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }).answer("calcule", "u1"),
             "simpleAgro", client -> new SimpleAgroWorker(client, bus).answer("dúvida", "u1"));
+
+    /**
+     * O especialista de cálculos guarda o texto do modelo até saber se uma ferramenta respondeu (o rascunho do modelo
+     * não vai para o chat): sem ferramenta de resposta direta, o texto sai inteiro, num pedaço só, no fim.
+     */
+    private static final java.util.Set<String> HOLDS_MODEL_TEXT = java.util.Set.of("soilCalculation");
+
+    private static List<String> expectedText(String worker) {
+        return HOLDS_MODEL_TEXT.contains(worker) ? List.of(String.join("", ANSWER)) : ANSWER;
+    }
 
     @Test
     void everyWorker_emitsTheSlicedTextAndTheToolEventsEachInItsOwnOrder() {
@@ -121,7 +133,7 @@ class WorkerToolEventStreamTest {
             // O separador entre turnos é coberto em ToolCallEventBusTurnBreaksTest; aqui só o conteúdo:
             // tirado o separador, o texto é o do modelo, na ordem dele.
             assertThat(out.stream().filter(c -> !c.startsWith("{\"event\"")).map(c -> c.replace(BREAK, "")).toList())
-                    .as(name).isEqualTo(ANSWER);
+                    .as(name).isEqualTo(expectedText(name));
             assertThat(out.stream().filter(c -> c.startsWith("{\"event\"")).toList()).as(name)
                     .containsExactly(START, DONE);
         });
@@ -134,7 +146,7 @@ class WorkerToolEventStreamTest {
 
             // O merge só termina se o canal de eventos fechar: block() devolver já prova o fechamento.
             assertThat(worker.apply(ChatClient.create(model)).collectList().block(java.time.Duration.ofSeconds(5)))
-                    .as(name).hasSize(6);
+                    .as(name).hasSize(2 + expectedText(name).size());
             assertThat(model.seenRequestId).as(name).isNotBlank();
         });
     }
@@ -162,6 +174,8 @@ class WorkerToolEventStreamTest {
                 .last().asString().endsWith("Erro ao buscar operações. Tente novamente em instantes.");
         assertThat(collected(workers.get("soilAnalysis").apply(ChatClient.create(failing))))
                 .last().asString().endsWith("Erro ao consultar análises de solo. Tente novamente em instantes.");
+        assertThat(collected(workers.get("soilCalculation").apply(ChatClient.create(failing))))
+                .last().asString().endsWith("Erro ao calcular a partir do laudo do solo. Tente novamente em instantes.");
         assertThat(collected(workers.get("simpleAgro").apply(ChatClient.create(failing))))
                 .last().asString().endsWith("\n\n**Erro de conexão:** Houve uma falha ao processar sua dúvida agronômica.");
     }

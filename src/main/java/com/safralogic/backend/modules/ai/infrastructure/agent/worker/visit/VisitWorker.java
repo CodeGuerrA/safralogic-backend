@@ -13,7 +13,6 @@ import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.CardConfirmation;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
-import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -49,7 +48,7 @@ public class VisitWorker implements Specialist {
       - NEVER say that the visit was saved, scheduled, created, edited or updated.
 
       TOOL INVOCATION — STRICT RULES:
-      - To schedule, call scheduleVisit directly with the field name, a short title in the user's words and the date as YYYY-MM-DD.
+      - To schedule, call scheduleVisit directly with the field name (omit it if the user did not say: the tool shows the fields as buttons), a short title in the user's words and the date as YYYY-MM-DD.
         Resolve relative dates ("amanhã", "sexta", "dia 20") against TODAY.
       - BEFORE calling scheduleVisit, make sure you have BOTH the purpose and the date:
         - If the user did not say what the visit is for (the objective, which becomes the title), ASK in ONE short pt-BR question and wait. NEVER invent or default a title (no "Visita técnica" by default).
@@ -80,11 +79,6 @@ public class VisitWorker implements Specialist {
   @Override
   public RouteDecision route() {
     return RouteDecision.VISIT;
-  }
-
-  @Override
-  public FlowState flow() {
-    return FlowState.VISIT_ACTIVE;
   }
 
   @Override

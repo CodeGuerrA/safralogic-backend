@@ -6,10 +6,10 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.application.port.DirectAnswerMemory;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
-import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -42,7 +42,7 @@ public class SoilAnalysisWorker implements Specialist {
 
       | Ação | Como solicitar | Exemplo |
       |------|---------------|---------|
-      | Listar análises de um talhão | Informe o nome do talhão | "Liste as análises do Talhão Norte" |
+      | Listar análises de um talhão | Informe o nome do talhão ou escolha nos botões | "Liste as análises do Talhão Norte" |
       | Extrair dados de uma análise | Informe o número da análise | "Extraia a análise 1" |
 
       > As análises ficam vinculadas ao **ciclo ativo** do talhão. Após listar, basta informar o número para extrair os dados completos.
@@ -74,12 +74,15 @@ public class SoilAnalysisWorker implements Specialist {
 
   private final ChatClient toolsAgent;
   private final ToolCallEventBus toolCallEventBus;
+  private final DirectAnswerMemory directAnswerMemory;
 
   public SoilAnalysisWorker(
       @Qualifier("soilAnalysisAgent") ChatClient toolsAgent,
-      ToolCallEventBus toolCallEventBus) {
+      ToolCallEventBus toolCallEventBus,
+      DirectAnswerMemory directAnswerMemory) {
     this.toolsAgent = toolsAgent;
     this.toolCallEventBus = toolCallEventBus;
+    this.directAnswerMemory = directAnswerMemory;
   }
 
   @Override
@@ -88,21 +91,17 @@ public class SoilAnalysisWorker implements Specialist {
   }
 
   @Override
-  public FlowState flow() {
-    return FlowState.SOIL_ANALYSIS_ACTIVE;
-  }
-
-  @Override
   public Flux<String> answer(String userMessage, String userId) {
     String prompt = OutOfScope.withRule(AnswerFormat.withRule(SYSTEM_PROMPT));
     return toolCallEventBus.streamWithToolEvents(
-        requestId -> toolsAgent.prompt()
-            .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, userId))
-            .system(prompt)
-            .user(userMessage)
-            .toolContext(ExtractUtils.toolContext(requestId, userId))
-            .stream()
-            .content(),
+        requestId -> directAnswerMemory.keepingDirectAnswer(userId, userMessage,
+            toolsAgent.prompt()
+                .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, userId))
+                .system(prompt)
+                .user(userMessage)
+                .toolContext(ExtractUtils.toolContext(requestId, userId))
+                .stream()
+                .content()),
         e -> UserFacingError.of("Erro ao consultar análises de solo", e));
   }
 }

@@ -49,7 +49,9 @@ public final class PendingActionFixtures {
 
     public static final class Setup {
         public final Recorded store = new Recorded();
-        public final PendingActionService service = new PendingActionService(store, Clock.fixed(NOW, ZoneOffset.UTC));
+        public final PendingActionService service = new PendingActionService(store, Clock.fixed(NOW, ZoneOffset.UTC),
+                (conversationId, text) -> {
+                });
     }
 
     public static Setup setup() {

@@ -26,6 +26,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registratio
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.FieldWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.ProducerWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.visit.VisitWorker;
 
 import reactor.core.publisher.Flux;
@@ -66,8 +67,9 @@ class AnswerFormatPromptTest {
             "producer", client -> new ProducerWorker(client, bus).answer("liste", "u1"),
             "operation", client -> new OperationWorker(client, bus, Clock.systemUTC()).answer("liste", "u1"),
             "visit", client -> new VisitWorker(client, bus, Clock.systemUTC()).answer("liste", "u1"),
-            "soilAnalysis", client -> new SoilAnalysisWorker(client, bus).answer("liste", "u1"),
-            "season", client -> new SeasonWorker(client, bus).answer("resultado", "u1"),
+            "soilAnalysis", client -> new SoilAnalysisWorker(client, bus, (conversationId, question, shownText) -> { }).answer("liste", "u1"),
+            "season", client -> new SeasonWorker(client, bus, (conversationId, question, shownText) -> { }).answer("resultado", "u1"),
+            "soilCalculation", client -> new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }).answer("calcule", "u1"),
             "simpleAgro", client -> new SimpleAgroWorker(client, bus).answer("ferrugem na soja", "u1"));
 
     @Test
@@ -76,7 +78,7 @@ class AnswerFormatPromptTest {
             SystemPromptCapture model = new SystemPromptCapture();
             worker.apply(ChatClient.create(model)).collectList().block();
 
-            assertThat(model.systemText).as(name).contains(AnswerFormat.RULE);
+            assertThat(model.systemText).as(name).contains(AnswerFormat.RULE).doesNotContain("{outOfScopeRule}");
             assertThat(model.systemText.indexOf(AnswerFormat.RULE)).as(name)
                     .isEqualTo(model.systemText.lastIndexOf(AnswerFormat.RULE));
         });

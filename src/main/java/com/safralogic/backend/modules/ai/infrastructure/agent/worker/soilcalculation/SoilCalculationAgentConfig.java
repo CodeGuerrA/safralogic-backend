@@ -1,0 +1,41 @@
+package com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation;
+
+import java.util.List;
+
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.session.SessionService;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import com.safralogic.backend.modules.ai.application.worker.core.RouteGuide;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
+import com.safralogic.backend.modules.ai.infrastructure.agent.config.ToolsAgentFactory;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationTools;
+
+/**
+ * Tudo o que o especialista de cálculo de solo traz para a aplicação, sem tocar no {@code AiConfig}: o agente com
+ * as ferramentas dele e o trecho dele no prompt do roteador.
+ */
+@Configuration
+public class SoilCalculationAgentConfig {
+
+    @Bean
+    public RouteGuide soilCalculationRouteGuide() {
+        return new RouteGuide(RouteDecision.SOIL_CALCULATION,
+                """
+                - SOIL_CALCULATION: user asks the assistant to INTERPRET or CALCULATE from the soil analysis already stored for a field (talhão): how fertile it is ("interprete a análise do talhão 1", "como está a fertilidade do talhão 3"), liming ("quanto calcário o talhão 2 precisa", "calagem do talhão 2"), gypsum ("preciso de gesso no talhão 2"), fertilization for an expected yield ("adubação para 60 sacas por hectare no talhão 1"), or whether a planting date fits the ZARC ("posso plantar soja dia 10/10 no talhão 1"). The numbers come from the server, never typed by the user.
+                  BOUNDARIES of SOIL_CALCULATION:
+                  - Only listing or reading the stored analyses is SOIL_ANALYSIS, not a calculation: "extraia a análise 2" or "quais análises o talhão 1 tem" is SOIL_ANALYSIS, while "interprete a análise do talhão 1" is SOIL_CALCULATION.
+                  - An expected yield for fertilization is not a season result: "adubação para 60 sacas por hectare no talhão 1" is SOIL_CALCULATION, while "quanto produzi no talhão 1" or "deu lucro na safra do talhão 1" is SEASON_RESULT.
+                  - Asking HOW MUCH or WHETHER is a calculation, scheduling the work is an operation: "quanto calcário aplicar no talhão 2" is SOIL_CALCULATION, while "agende a calagem do talhão 2 para sexta" is OPERATION; "posso plantar dia 10/10 no talhão 1" is SOIL_CALCULATION, while "agende o plantio para 10/10" is OPERATION.
+                  - A general question without a field is not a calculation: "o que é calagem" or "qual a melhor época de plantar soja" is SIMPLE_AGRO.""",
+                true, List.of("Current Flow SOIL_CALCULATION_ACTIVE + \"agende a calagem para amanhã\" -> OPERATION", "Current Flow OPERATION_ACTIVE + \"quanto calcário o talhão 2 precisa?\" -> SOIL_CALCULATION"));
+    }
+
+    /** Só as cinco ferramentas de cálculo, todas de leitura (menor privilégio). */
+    @Bean
+    public ChatClient soilCalculationAgent(ChatClient.Builder builder, SoilCalculationTools soilCalculationTools,
+            SessionService sessionService) {
+        return ToolsAgentFactory.create(builder, soilCalculationTools, sessionService);
+    }
+}

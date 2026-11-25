@@ -188,7 +188,7 @@ flowchart TD
   com um único par de credenciais e token OAuth. Timeouts próprios de 5 s (conexão) e 20 s
   (leitura); a busca inteira do AGROFIT, que percorre até 10 páginas, tem teto de 30 s
   (`agroapi.agrofit-search-budget`).
-- **Memória de conversa:** janela de 20 mensagens (`MessageWindowChatMemory`).
+- **Memória de conversa:** session memory do Spring AI 2.1 (`SessionMemoryAdvisor`), janela de 20 mensagens, 5.000 conversas no máximo, 30 min ociosa e 8 h de vida (`ChatRetention`, `ConversationSessionConfig`).
 
 ---
 

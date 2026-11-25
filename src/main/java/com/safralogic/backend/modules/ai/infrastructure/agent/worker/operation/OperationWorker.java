@@ -13,7 +13,6 @@ import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.CardConfirmation;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
-import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -108,7 +107,7 @@ public class OperationWorker implements Specialist {
             - Ao final, convide o usuário a reagendar usando nomes reais dos talhões listados.
 
             SCHEDULING RULES (createOperationByFieldName):
-            - Extraction: Extract field name, type, date, time, area, equipment, and operator.
+            - Extraction: Extract field name (omit it if the user did not say: the tool shows the fields as buttons), type, date, time, area, equipment, and operator.
             - SEPARATE LAYOUTS (MANDATORY FIELDS):
                 1. For PLANTING, SPRAYING, FERTILIZING, LIMING, or OTHER: You MUST also collect 'productDescription' (Produto) and 'dosage'.
                 2. For HARVESTING (Colheita): You MUST also collect 'cropVariety', 'estimatedYield' (Produtividade sc/ha), 'grainMoisture' (%), and 'destination'.
@@ -171,11 +170,6 @@ public class OperationWorker implements Specialist {
     @Override
     public RouteDecision route() {
         return RouteDecision.OPERATION;
-    }
-
-    @Override
-    public FlowState flow() {
-        return FlowState.OPERATION_ACTIVE;
     }
 
     @Override

@@ -28,7 +28,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 
 import lombok.RequiredArgsConstructor;
 

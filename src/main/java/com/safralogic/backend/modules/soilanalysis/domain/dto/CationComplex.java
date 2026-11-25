@@ -1,4 +1,4 @@
-package com.safralogic.backend.modules.soilanalysis.domain.model;
+package com.safralogic.backend.modules.soilanalysis.domain.dto;
 
 import java.math.BigDecimal;
 

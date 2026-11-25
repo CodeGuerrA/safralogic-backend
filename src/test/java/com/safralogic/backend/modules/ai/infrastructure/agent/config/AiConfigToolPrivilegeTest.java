@@ -15,11 +15,13 @@ import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationAgentConfig;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.ProducerTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitTools;
 
@@ -97,6 +99,15 @@ class AiConfigToolPrivilegeTest {
         var agent = config.seasonAgent(ChatClient.builder(model), mock(SeasonTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("getSeasonResult");
+    }
+
+    @Test
+    void soilCalculationAgent_isReadOnly_withExactlyTheFiveCalculations() {
+        var model = new CapturingChatModel("ok");
+        var agent = new SoilCalculationAgentConfig().soilCalculationAgent(ChatClient.builder(model), mock(SoilCalculationTools.class), sessionService);
+
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("calculateGypsum", "calculateLiming",
+                "evaluatePlantingDate", "interpretSoilLayer", "recommendFertilization");
     }
 
     @Test

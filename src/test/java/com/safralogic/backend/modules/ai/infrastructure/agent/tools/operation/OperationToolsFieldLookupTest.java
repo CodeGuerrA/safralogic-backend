@@ -75,8 +75,8 @@ class OperationToolsFieldLookupTest {
 
         assertThat(message).contains("botões").contains("Nada foi gravado");
         verify(toolCallEventBus).emitChoices("req-1", java.util.List.of(
-                new com.safralogic.backend.modules.ai.infrastructure.agent.event.Choice("Talhão 10", "Talhão 10"),
-                new com.safralogic.backend.modules.ai.infrastructure.agent.event.Choice("Talhão 11", "Talhão 11")));
+                new com.safralogic.backend.modules.ai.infrastructure.agent.event.Choice("Talhão 10", "Agendar a operação de Plantio no \"Talhão 10\" em 2026-11-20 às 08:00, com 10 ha, equipamento Trator, operador João, produto Soja, dosagem 2 kg/ha"),
+                new com.safralogic.backend.modules.ai.infrastructure.agent.event.Choice("Talhão 11", "Agendar a operação de Plantio no \"Talhão 11\" em 2026-11-20 às 08:00, com 10 ha, equipamento Trator, operador João, produto Soja, dosagem 2 kg/ha")));
         verify(toolCallEventBus, org.mockito.Mockito.never()).submit(any(), any());
         verifyNoInteractions(operationAssistant, cycleFacade);
     }

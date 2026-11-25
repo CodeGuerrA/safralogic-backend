@@ -18,7 +18,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit
 import com.safralogic.backend.modules.soilanalysis.domain.enums.PlausibleRange;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReconciledIndex;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 
 /**

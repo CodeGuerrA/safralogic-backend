@@ -57,7 +57,7 @@ public class ToolCallEventBus {
             String expiresAt) {
     }
 
-    /** {@code {"event":"choices","items":[{"label","value"}]}}: os botões de escolha. */
+    /** {@code {"event":"choices","items":[{"label","value","detail"?}]}}: os botões de escolha ({@code detail} só quando há). */
     private record ChoicesEvent(String event, List<Choice> items) {
     }
 

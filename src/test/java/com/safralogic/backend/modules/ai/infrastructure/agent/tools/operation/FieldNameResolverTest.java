@@ -169,4 +169,52 @@ class FieldNameResolverTest {
         assertThat(resolver.farmNameOf("kc-dono", Field.builder().id(1L).farmId(10L).build())).isEmpty();
         assertThat(resolver.farmNameOf("kc-dono", Field.builder().id(2L).build())).isEqualTo(Optional.empty());
     }
+    // ---------- nome ausente ou em branco
+
+    private static List<Field> fields(int count) {
+        return java.util.stream.IntStream.rangeClosed(1, count)
+                .mapToObj(i -> field(i, "Talhão " + String.format("%02d", i))).toList();
+    }
+
+    @Test
+    void resolve_blankNameWithOneField_usesIt() {
+        userHas(field(5, "Talhão Norte"));
+
+        FieldNameResolver.Resolution result = resolver.resolve("kc-dono", "   ");
+
+        assertThat(result.found()).isTrue();
+        assertThat(result.field().getId()).isEqualTo(5L);
+    }
+
+    @Test
+    void resolve_nullNameWithThreeFields_asksWhichOneWithThreeCandidates() {
+        when(fieldLister.listFields("kc-dono")).thenReturn(fields(3));
+
+        FieldNameResolver.Resolution result = resolver.resolve("kc-dono", null);
+
+        assertThat(result.found()).isFalse();
+        assertThat(result.message()).isEqualTo("Qual talhão você quer usar?");
+        assertThat(result.candidates()).containsExactly("Talhão 01", "Talhão 02", "Talhão 03");
+    }
+
+    @Test
+    void resolve_blankNameWithTwelveFields_offersAtMostTen() {
+        when(fieldLister.listFields("kc-dono")).thenReturn(fields(12));
+
+        FieldNameResolver.Resolution result = resolver.resolve("kc-dono", "");
+
+        assertThat(result.found()).isFalse();
+        assertThat(result.candidates()).hasSize(com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices.MAX_SUGGESTIONS);
+    }
+
+    @Test
+    void resolve_blankNameWithoutFields_onlyTheNotice() {
+        when(fieldLister.listFields("kc-dono")).thenReturn(List.of());
+
+        FieldNameResolver.Resolution result = resolver.resolve("kc-dono", " ");
+
+        assertThat(result.found()).isFalse();
+        assertThat(result.candidates()).isEmpty();
+        assertThat(result.message()).isEqualTo("Você não tem nenhum talhão cadastrado.");
+    }
 }

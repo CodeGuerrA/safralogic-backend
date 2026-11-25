@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.ai.application.port.ConversationLine;
 import com.safralogic.backend.modules.ai.application.port.ConversationLine.Speaker;
 import com.safralogic.backend.modules.ai.application.port.ConversationMemoryPort;
 import com.safralogic.backend.modules.ai.application.port.ConversationNotes;
+import com.safralogic.backend.modules.ai.application.port.DirectAnswerMemory;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,12 +22,13 @@ import lombok.RequiredArgsConstructor;
  * A porta da memória da conversa sobre a session memory do Spring AI: o mesmo log que os advisors
  * ({@link ConversationMemoryAdvisors}) leem e gravam, e por isso a única memória que o modelo enxerga. A resposta
  * com a marca já foi barrada pelo filtro dos advisors; aqui sai do prompt a pergunta que ficou sem resposta,
- * numa compactação própria (o log só recebe eventos, nada se apaga), entram as notas do assistente e se leem as
- * últimas falas para o retrato da tarefa em espera.
+ * numa compactação própria (o log só recebe eventos, nada se apaga), entram as notas do assistente e a resposta
+ * direta das ferramentas, e se leem as últimas falas para o retrato da tarefa em espera.
  */
 @Component
 @RequiredArgsConstructor
-public class SessionConversationMemoryAdapter implements ConversationMemoryPort, ConversationNotes, ConversationHistory {
+public class SessionConversationMemoryAdapter implements ConversationMemoryPort, ConversationNotes, ConversationHistory,
+        DirectAnswerMemory {
 
     private final SessionService sessionService;
 
@@ -43,6 +45,18 @@ public class SessionConversationMemoryAdapter implements ConversationMemoryPort,
     public void addAssistantNote(String conversationId, String text) {
         sessionService.findOrCreate(CreateSessionRequest.builder().id(conversationId).build());
         sessionService.appendMessage(conversationId, new AssistantMessage(text));
+    }
+
+    @Override
+    public void recordDirectAnswer(String conversationId, String question, String shownText) {
+        if (shownText == null || shownText.isBlank() || sessionService.findById(conversationId) == null) {
+            return;
+        }
+        List<Message> messages = sessionService.getMessages(conversationId);
+        Message last = messages.isEmpty() ? null : messages.get(messages.size() - 1);
+        if (last != null && last.getMessageType() == MessageType.USER && question.equals(last.getText())) {
+            sessionService.appendMessage(conversationId, new AssistantMessage(shownText));
+        }
     }
 
     @Override

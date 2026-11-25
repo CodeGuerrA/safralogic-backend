@@ -53,7 +53,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.port.SoilAnalysisSaveP
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.service.CationConcentrationConverter;

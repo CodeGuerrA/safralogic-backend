@@ -48,12 +48,12 @@ public class SeasonTools {
             server, plus what is still missing to close the account (e.g. operations without cost).
             Use when the user asks about the result, cost, profit or productivity of a season or field:
             "qual o resultado da safra do talhão 1", "quanto gastei no talhão X", "deu lucro?".
-            Pass the field name; pass seasonName only when the user already picked one season.
+            Pass the field name (omit it when the person did not say; the tool shows their fields as buttons); pass seasonName only when the user already picked one season.
             If the field has more than one season, the options are shown to the user as buttons.
             The answer goes straight to the user: do not rewrite it.
             """, returnDirect = true, resultConverter = SoilAnalysisTools.PlainTextResultConverter.class)
     public String getSeasonResult(
-            @ToolParam(description = "The name (identification) of the field, e.g. 'Talhão 1'.") String fieldName,
+            @ToolParam(required = false, description = "The name (identification) of the field, e.g. 'Talhão 1'. If the person did not say, call without it: the tool shows the person's fields as buttons.") String fieldName,
             @ToolParam(required = false, description = "The name of the season, only when the user chose one of several.") String seasonName,
             ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
@@ -74,7 +74,7 @@ public class SeasonTools {
         if (!resolution.found()) {
             // returnDirect: o texto vai ao usuário, então ele diz o que fazer, em vez do recado ao modelo.
             Choices.offerFields(toolCallEventBus, requestId, call, fieldName, resolution.candidates(),
-                    resolution.message());
+                    resolution.message(), label -> "Mostrar o resultado da safra " + Choices.ref("do talhão", label));
             // O nome digitado vem do modelo: entra como texto puro, nunca como Markdown (link, título, lista).
             return resolution.candidates().isEmpty() ? SeasonResultFormatter.plain(resolution.message())
                     : "Qual talhão você quer? Escolha uma das opções.";
@@ -93,8 +93,11 @@ public class SeasonTools {
         if (chosen.size() != 1) {
             List<Choice> options = new ArrayList<>();
             for (int i = 0; i < seasons.size(); i++) {
-                options.add(new Choice(seasonLabels.get(i) + " (" + situation(seasons.get(i)) + "), " + fieldLabel,
-                        "Resultado da safra " + seasonLabels.get(i) + " do talhão " + fieldLabel));
+                // O título é a safra; a situação vai de detalhe. O talhão fica só no pedido que o clique envia.
+                // A posição entre nomes iguais vai só no pedido: na tela, o número ao lado já é a posição.
+                options.add(new Choice(NameRefs.withoutPosition(seasonLabels.get(i)),
+                        "Resultado da safra " + seasonLabels.get(i) + " do talhão " + fieldLabel,
+                        situation(seasons.get(i))));
             }
             toolCallEventBus.emitChoices(requestId, options);
             return "O talhão " + SeasonResultFormatter.plain(field.getIdentification()) + " tem " + seasons.size()
@@ -138,6 +141,6 @@ public class SeasonTools {
     }
 
     private static String situation(Cycle season) {
-        return season.getStatus() == CycleStatus.COMPLETED ? "encerrada" : "em andamento";
+        return season.getStatus() == CycleStatus.COMPLETED ? "Encerrada" : "Em andamento";
     }
 }

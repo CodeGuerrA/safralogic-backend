@@ -35,6 +35,9 @@ public class ProducerNameResolver {
     }
 
     public Resolution resolve(String userId, String typedName) {
+        if (NameRefs.isMissing(typedName)) {
+            return resolveMissing(userId);
+        }
         NameRefs.Lookup<Producer> lookup = NameRefs.find(typedName,
                 needle -> producerNameLookup.findProducersByName(userId, needle), Producer::getName, Producer::getId,
                 DETAILS);
@@ -50,5 +53,17 @@ public class ProducerNameResolver {
         return new Resolution(null, "Múltiplos produtores encontrados para '" + typedName.strip()
                 + "'. Nada foi gravado.",
                 NameRefs.labelList(lookup.candidates(), Producer::getName, Producer::getId, DETAILS));
+    }
+
+    /**
+     * A pessoa não disse o produtor: com um só, é ele; sem nenhum, o aviso; com vários, a pergunta e até
+     * {@link Choices#MAX_SUGGESTIONS} como opções.
+     */
+    private Resolution resolveMissing(String userId) {
+        NameRefs.Missing<Producer> missing = NameRefs.whenMissing(
+                producerNameLookup.listProducers(userId, Choices.MAX_SUGGESTIONS),
+                "Você não tem nenhum produtor cadastrado.", "Qual produtor você quer usar?",
+                producers -> NameRefs.labelList(producers, Producer::getName, Producer::getId, DETAILS));
+        return new Resolution(missing.only(), missing.message(), missing.labels());
     }
 }

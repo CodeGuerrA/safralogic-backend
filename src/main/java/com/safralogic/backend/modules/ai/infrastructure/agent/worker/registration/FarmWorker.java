@@ -10,7 +10,6 @@ import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.CardConfirmation;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
-import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -78,13 +77,13 @@ public class FarmWorker implements Specialist {
       1. farmName      — Name of the farm
       2. city          — City where the farm is located
       3. state         — Brazilian state abbreviation (UF), 2 uppercase letters (e.g., MT, GO, SP)
-      4. producerName  — Full or partial name of the producer who owns the farm
+      4. producerName  — Full or partial name of the producer who owns the farm. If the user did not say, call the tool WITHOUT it: the tool shows the producers as buttons (do not ask in text)
 
       VALIDATION RULES (enforce before calling createFarm):
       - farmName: non-empty string
       - city: non-empty string
       - state: exactly 2 uppercase letters corresponding to a valid Brazilian state UF
-      - producerName: non-empty string
+      - producerName: optional; when present, a non-empty string
       - If any field fails validation, explain the correct format in pt-BR and ask again.
         Do NOT call the tool with invalid data.
 
@@ -131,11 +130,6 @@ public class FarmWorker implements Specialist {
   @Override
   public RouteDecision route() {
     return RouteDecision.FARM;
-  }
-
-  @Override
-  public FlowState flow() {
-    return FlowState.FARM_ACTIVE;
   }
 
   @Override

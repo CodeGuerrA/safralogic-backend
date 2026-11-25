@@ -10,7 +10,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerFie
 import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.OrganicMatterUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.model.IndexCheck;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
 
 import lombok.AllArgsConstructor;

@@ -31,6 +31,18 @@ class ExtractUtilsTest {
     }
 
     @Test
+    void conversationId_isTheUsersByDefault_andTheContextsWhenPresent() {
+        ToolContext shared = new ToolContext(ExtractUtils.toolContext("req-1", "kc-dono"));
+        ToolContext own = new ToolContext(Map.of("requestId", "req-1", "userId", "kc-dono",
+                "conversationId", "OPERATION_kc-dono"));
+
+        assertThat(ExtractUtils.conversationId(shared, "kc-dono")).isEqualTo("kc-dono");
+        assertThat(ExtractUtils.conversationId(own, "kc-dono")).isEqualTo("OPERATION_kc-dono");
+        assertThat(ExtractUtils.conversationId(new ToolContext(Map.of("requestId", "req-1")), "kc-dono"))
+                .isEqualTo("kc-dono");
+    }
+
+    @Test
     void contextWithoutUser_cannotBeBuilt() {
         assertThatThrownBy(() -> ExtractUtils.toolContext("req-1", " "))
                 .isInstanceOf(IllegalArgumentException.class);

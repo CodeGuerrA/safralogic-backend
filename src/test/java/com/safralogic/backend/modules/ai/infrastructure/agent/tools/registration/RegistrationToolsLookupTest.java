@@ -72,7 +72,7 @@ class RegistrationToolsLookupTest {
 
     private final FarmTools farmTools = new FarmTools(farms, farmQuery, new ProducerNameResolver(producerQuery),
             mock(FarmNameResolver.class), recordingBus, flow, actions.service);
-    private final FieldTools fieldTools = new FieldTools(fields, fieldQuery, bus, flow, new FarmNameResolver(farmQuery, producers::findProducerById),
+    private final FieldTools fieldTools = new FieldTools(fields, fieldQuery, recordingBus, flow, new FarmNameResolver(farmQuery, producers::findProducerById),
             mock(com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver.class),
             actions.service);
     private final ProducerTools producerTools = new ProducerTools(producers, producerQuery, new ProducerNameResolver(producerQuery), bus, flow, actions.service);
@@ -105,8 +105,9 @@ class RegistrationToolsLookupTest {
 
         assertThat(message).contains("botões").contains("Nada foi gravado");
         assertThat(choiceEvents()).containsExactly(
-                "{\"event\":\"choices\",\"items\":[{\"label\":\"João Silva\",\"value\":\"João Silva\"},"
-                        + "{\"label\":\"João Souza\",\"value\":\"João Souza\"}]}");
+                "{\"event\":\"choices\",\"items\":["
+                        + "{\"label\":\"João Silva\",\"value\":\"Criar a fazenda Esperança em Sorriso (MT) para o produtor \\\"João Silva\\\"\"},"
+                        + "{\"label\":\"João Souza\",\"value\":\"Criar a fazenda Esperança em Sorriso (MT) para o produtor \\\"João Souza\\\"\"}]}");
         assertThat(actions.store.all()).isEmpty();
         verify(farms, never()).createFarm(any());
     }
@@ -119,7 +120,8 @@ class RegistrationToolsLookupTest {
         farmTools.createFarm(new FarmCreationRequest("Esperança", "Sorriso", "MT", "Joao"), context);
 
         assertThat(choiceEvents()).containsExactly(
-                "{\"event\":\"choices\",\"items\":[{\"label\":\"Ana Lima\",\"value\":\"Ana Lima\"}]}");
+                "{\"event\":\"choices\",\"items\":[{\"label\":\"Ana Lima\","
+                        + "\"value\":\"Criar a fazenda Esperança em Sorriso (MT) para o produtor \\\"Ana Lima\\\"\"}]}");
         assertThat(actions.store.all()).isEmpty();
     }
 
@@ -196,5 +198,86 @@ class RegistrationToolsLookupTest {
 
         verifyNoInteractions(farms, fields, producers);
         assertThat(actions.store.all()).isEmpty();
+    }
+    @Test
+    void createField_withTwoFarmsWithTheName_buttonValueCarriesTheDataAlreadyGiven() {
+        when(farmQuery.searchFarmsByName("Esperança", USER)).thenReturn(List.of(farm(1L, "Esperança I"), farm(2L, "Esperança II")));
+
+        fieldTools.createField(fieldRequest(), context);
+
+        assertThat(lastChoices()).isEqualTo("{\"event\":\"choices\",\"items\":["
+                + "{\"label\":\"Esperança I\",\"value\":\"Criar o talhão Talhão 01 na fazenda \\\"Esperança I\\\", com 10 ha, cultura SOJA, solo ARGILOSO\"},"
+                + "{\"label\":\"Esperança II\",\"value\":\"Criar o talhão Talhão 01 na fazenda \\\"Esperança II\\\", com 10 ha, cultura SOJA, solo ARGILOSO\"}]}");
+    }
+
+    @Test
+    void createField_calledWithoutTheFarm_offersTheFarmsAsButtons_andSavesNothing() {
+        when(farmQuery.listFarms(eq(USER), anyInt())).thenReturn(List.of(farm(1L, "Esperança I"), farm(2L, "Esperança II")));
+
+        String message = fieldTools.createField(
+                new FieldCreationRequest(null, "Talhão 01", new BigDecimal("10"), "SOJA", "ARGILOSO"), context);
+
+        assertThat(message).contains("botões").doesNotContain("''");
+        assertThat(choiceEvents()).hasSize(1);
+        assertThat(lastChoices()).contains("\"label\":\"Esperança II\"");
+        assertThat(actions.store.all()).isEmpty();
+        verify(fields, never()).createField(any());
+    }
+
+    @Test
+    void createFarm_calledWithoutTheProducer_offersTheProducersAsButtons_andSavesNothing() {
+        when(producerQuery.listProducers(eq(USER), anyInt()))
+                .thenReturn(List.of(producer(1L, "Ana Lima"), producer(2L, "Bruno Reis")));
+
+        String message = farmTools.createFarm(new FarmCreationRequest("Esperança", "Sorriso", "MT", null), context);
+
+        assertThat(message).contains("botões").doesNotContain("''");
+        assertThat(lastChoices()).contains("\"label\":\"Bruno Reis\"")
+                .contains("\"value\":\"Criar a fazenda Esperança em Sorriso (MT) para o produtor \\\"Bruno Reis\\\"\"");
+        assertThat(actions.store.all()).isEmpty();
+        verify(farms, never()).createFarm(any());
+    }
+
+    @Test
+    void updateField_severalFields_buttonValueIsTheEditRequestWithOnlyWhatChanges() {
+        var fieldResolver = mock(com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver.class);
+        when(fieldResolver.resolve(USER, null)).thenReturn(
+                new com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver.Resolution(
+                        null, "Qual talhão você quer usar?", List.of("Talhão 1, fazenda Boa Vista", "Talhão 2")));
+        FieldTools tools = new FieldTools(fields, fieldQuery, recordingBus, flow,
+                new FarmNameResolver(farmQuery, producers::findProducerById), fieldResolver, actions.service);
+
+        tools.updateField(new com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.FieldUpdateRequest(null,
+                "Pivô Norte", new BigDecimal("12.5"), null, null), context);
+
+        assertThat(lastChoices()).isEqualTo("{\"event\":\"choices\",\"items\":["
+                + "{\"label\":\"Talhão 1, fazenda Boa Vista\",\"value\":\"Editar o \\\"Talhão 1, fazenda Boa Vista\\\": nome novo Pivô Norte, área 12,5 ha\"},"
+                + "{\"label\":\"Talhão 2\",\"value\":\"Editar o \\\"Talhão 2\\\": nome novo Pivô Norte, área 12,5 ha\"}]}");
+        assertThat(actions.store.all()).isEmpty();
+    }
+
+    @Test
+    void createField_blankFarmNameAndASingleFarm_usesItWithoutButtons() {
+        when(farmQuery.listFarms(eq(USER), anyInt())).thenReturn(List.of(farm(5L, "Esperança")));
+
+        fieldTools.createField(new FieldCreationRequest(" ", "Talhão 01", new BigDecimal("10"), "SOJA", "ARGILOSO"),
+                context);
+
+        assertThat(choiceEvents()).isEmpty();
+        assertThat(actions.store.last().summaryLines()).contains("Fazenda: Esperança");
+    }
+
+    @Test
+    void createFarm_blankProducerNameAndASingleProducer_usesItWithoutButtons() {
+        when(producerQuery.listProducers(eq(USER), anyInt())).thenReturn(List.of(producer(7L, "Ana Lima")));
+
+        farmTools.createFarm(new FarmCreationRequest("Esperança", "Sorriso", "MT", null), context);
+
+        assertThat(choiceEvents()).isEmpty();
+        assertThat(actions.store.last().summaryLines()).contains("Produtor: Ana Lima");
+    }
+
+    private String lastChoices() {
+        return choiceEvents().get(choiceEvents().size() - 1);
     }
 }

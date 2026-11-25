@@ -12,6 +12,7 @@ import com.safralogic.backend.modules.ai.application.exception.StaleProposalExce
 import com.safralogic.backend.modules.ai.application.exception.UndoConflictException;
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.port.ActionProposer;
+import com.safralogic.backend.modules.ai.application.port.ConversationNotes;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.enums.PendingActionKind;
 import com.safralogic.backend.modules.ai.domain.model.ActionCommand;
@@ -36,14 +37,18 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class PendingActionService implements ActionProposer {
 
+    /** O resumo do cartão que entra na nota do cancelamento: poucas linhas, as que a pessoa já viu. */
+    private static final int NOTE_SUMMARY_LINES = 6;
+
     private final PendingActionPort port;
     private final Clock clock;
+    private final ConversationNotes conversationNotes;
 
     @Override
-    public PendingAction propose(String userId, ActionType type, List<String> summaryLines, String link,
-            ActionCommand command) {
-        PendingAction action = PendingAction.proposal(userId, type, summaryLines, link, command, clock.instant(),
-                PendingAction.VALIDITY);
+    public PendingAction propose(String userId, String conversationId, ActionType type, List<String> summaryLines,
+            String link, ActionCommand command) {
+        PendingAction action = PendingAction.proposal(userId, conversationId, type, summaryLines, link, command,
+                clock.instant(), PendingAction.VALIDITY);
         port.save(action);
         log.info("Ação do assistente proposta: id={}, type={}, userId={}", action.id(), type, userId);
         return action;
@@ -54,11 +59,31 @@ public class PendingActionService implements ActionProposer {
         return run(take(id, userId, PendingActionKind.PROPOSAL), userId);
     }
 
-    /** Descarta a proposta sem gravar nada. */
+    /**
+     * Descarta a proposta sem gravar nada e deixa na conversa do especialista que a fez a nota de que a pessoa
+     * recusou: sem ela, o modelo não sabe do cancelamento e propõe a mesma coisa no turno seguinte.
+     */
     public ActionOutcome cancel(UUID id, String userId) {
         PendingAction action = take(id, userId, PendingActionKind.PROPOSAL);
         log.info("Ação do assistente cancelada: id={}, type={}, userId={}", action.id(), action.type(), userId);
+        rememberCancellation(action);
         return ActionOutcome.cancelled();
+    }
+
+    /** A memória fora do ar nunca desfaz o cancelamento: a proposta já saiu do armazenamento. */
+    private void rememberCancellation(PendingAction action) {
+        try {
+            conversationNotes.addAssistantNote(action.conversationId(), cancellationNote(action));
+        } catch (RuntimeException e) {
+            log.warn("Nota do cancelamento não gravada na memória: id={}, type={}", action.id(), action.type(), e);
+        }
+    }
+
+    /** Em inglês, como os prompts; só o que estava no cartão (montado pelo servidor, nunca texto do modelo). */
+    private static String cancellationNote(PendingAction action) {
+        String card = String.join("; ", action.summaryLines().stream().limit(NOTE_SUMMARY_LINES).toList());
+        return "The person cancelled the " + action.type() + " proposal shown on the confirmation card (" + card
+                + "). Nothing was saved. Do NOT propose it again unless the person makes a new request for it.";
     }
 
     /** Devolve o registro ao estado anterior, com a ação inversa guardada na hora da gravação. */
@@ -111,8 +136,8 @@ public class PendingActionService implements ActionProposer {
         if (result.undo() == null) {
             return null;
         }
-        PendingAction undo = PendingAction.undoOf(done.ownerId(), done.type(), result.undo(), result.link(),
-                clock.instant(), PendingAction.VALIDITY);
+        PendingAction undo = PendingAction.undoOf(done.ownerId(), done.conversationId(), done.type(), result.undo(),
+                result.link(), clock.instant(), PendingAction.VALIDITY);
         return port.saveIfAbsent(undo) ? undo.id() : null;
     }
 }

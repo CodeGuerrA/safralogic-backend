@@ -19,7 +19,7 @@ class CaffeinePendingActionStoreTest {
     private final CaffeinePendingActionStore store = new CaffeinePendingActionStore();
 
     private static PendingAction proposalOf(String ownerId) {
-        return PendingAction.proposal(ownerId, ActionType.CREATE, List.of("Criar fazenda"), null, () -> null,
+        return PendingAction.proposal(ownerId, ownerId, ActionType.CREATE, List.of("Criar fazenda"), null, () -> null,
                 Instant.parse("2026-11-16T12:00:00Z"), Duration.ofMinutes(10));
     }
 

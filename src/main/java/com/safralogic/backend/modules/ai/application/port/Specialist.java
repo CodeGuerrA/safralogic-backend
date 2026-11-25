@@ -14,8 +14,10 @@ public interface Specialist {
     /** A rota que este especialista atende; uma por especialista. */
     RouteDecision route();
 
-    /** O fluxo que fica ativo enquanto a conversa é com ele. */
-    FlowState flow();
+    /** O fluxo que fica ativo enquanto a conversa é com ele: o da rota, definido em {@link RouteDecision#flow()}. */
+    default FlowState flow() {
+        return route().flow();
+    }
 
     /** A resposta em pedaços: texto do modelo e eventos do chat. */
     Flux<String> answer(String message, String userId);

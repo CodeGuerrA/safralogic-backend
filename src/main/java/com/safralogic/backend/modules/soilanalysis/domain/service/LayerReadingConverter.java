@@ -8,7 +8,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerFie
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExchangeableCation;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ReportedUnit;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 
 /**
  * Leva um teor da unidade do laudo para a canônica da camada, na revisão

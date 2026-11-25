@@ -35,7 +35,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLay
 import com.safralogic.backend.modules.soilanalysis.domain.enums.EditableLayerField;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.NutrientExtractor;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.LayerReadingUnit;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReading;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerReading;
 
 /**
  * Classes de uma camada do laudo (INT-01): a região sai da UF da fazenda do laudo, a cultura do

@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.ai.tool.execution.ToolCallResultConverter;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.worker.core.OcrWor
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.application.facade.ActiveCycleLookup;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -48,15 +50,21 @@ public class SoilAnalysisTools {
             The fieldIdentification is the field name/label, e.g. "Talhão 01", "T-01", "Bloco A".
             Returns a list with analysis IDs, file names, and upload dates.
             """)
-    public String listSoilAnalysesByField(String fieldIdentification, ToolContext toolContext) {
+    public String listSoilAnalysesByField(
+            @ToolParam(required = false, description = "The field name/label. If the person did not say, call without it: the tool shows the person's fields as buttons.") String fieldIdentification,
+            ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
         // Campo ou ciclo ausente e lista vazia terminam em tool_done: a ferramenta respondeu, só não havia o que listar.
-        return ToolCalls.track(toolCallEventBus, requestId, "listSoilAnalysesByField", () -> {
+        return ToolCalls.track(toolCallEventBus, requestId, "listSoilAnalysesByField", call -> {
             FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldIdentification);
             if (!resolution.found()) {
-                return resolution.message();
+                // Sem talhão achado ou sem o nome: as opções saem como botões, e o pedido volta inteiro no clique.
+                return resolution.candidates().isEmpty() ? resolution.message()
+                        : Choices.offerFields(toolCallEventBus, requestId, call, fieldIdentification,
+                                resolution.candidates(), resolution.message(),
+                                label -> "Listar as análises de solo " + Choices.ref("do talhão", label));
             }
             Field field = resolution.field();
 

@@ -10,6 +10,9 @@ public final class ChatEvents {
 
     public static final String PREFIX = "{\"event\":";
 
+    /** O evento que fecha toda resposta do chat. */
+    public static final String DONE = PREFIX + "\"done\"}";
+
     /** O caractere invisível que {@link #asText} põe na frente do texto do modelo que imita um evento. */
     public static final String ZERO_WIDTH_SPACE = "\u200B";
 

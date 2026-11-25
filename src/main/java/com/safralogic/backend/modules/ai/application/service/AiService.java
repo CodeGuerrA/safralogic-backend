@@ -24,8 +24,6 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class AiService {
 
-    private static final String DONE = "{\"event\":\"done\"}";
-
     static final String DISCARDED = "Tarefa descartada.";
 
     private final AttachmentReader attachmentReader;
@@ -58,7 +56,7 @@ public class AiService {
     }
 
     private static Flux<String> finish(Flux<String> reply) {
-        return reply.map(AiService::withoutEmoji).concatWith(Flux.just(DONE));
+        return reply.map(AiService::withoutEmoji).concatWith(Flux.just(ChatEvents.DONE));
     }
 
     /** Se a troca de assunto deixou uma tarefa em espera, o cartão dela fecha a resposta de texto. */

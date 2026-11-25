@@ -17,6 +17,7 @@ import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.Proposals;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ReversibleEdit;
@@ -66,7 +67,7 @@ public class FieldTools {
             FarmNameResolver.Resolution resolution = farmNameResolver.resolve(userId, request.farmName());
             if (!resolution.found()) {
                 return Choices.offerLabels(toolCallEventBus, requestId, call, "fazenda", request.farmName(),
-                        resolution.candidates(), resolution.message());
+                        resolution.candidates(), resolution.message(), label -> createFieldRequest(request, label));
             }
 
             Farm farm = resolution.farm();
@@ -80,7 +81,8 @@ public class FieldTools {
             summary.add("Solo: " + request.soilType());
 
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.CREATE, summary, null, () -> {
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.CREATE, summary, null, () -> {
                 Field created = fieldRegistrar.createField(new CreateFieldDomainRequest(farmId,
                         request.identification(), columnScale(request.area()), request.currentCrop(), request.soilType(), userId));
                 return ActionResult.saved("Talhão " + request.identification() + " cadastrado na fazenda "
@@ -109,7 +111,7 @@ public class FieldTools {
             FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, request.fieldName());
             if (!resolution.found()) {
                 return Choices.offerFields(toolCallEventBus, requestId, call, request.fieldName(),
-                        resolution.candidates(), resolution.message());
+                        resolution.candidates(), resolution.message(), label -> updateFieldRequest(request, label));
             }
             // Relê pela fachada: confere o dono e traz os dados atuais para o antes e depois.
             Field current = fieldRegistrar.findFieldById(resolution.field().getId(), userId);
@@ -130,7 +132,8 @@ public class FieldTools {
             Long id = current.getId();
             String link = "/talhoes/" + id;
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.UPDATE, summary, link,
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.UPDATE, summary, link,
                     ReversibleEdit.<Field>of(
                             () -> fieldRegistrar.findFieldById(id, userId), current, fields,
                             (base, values) -> fieldRegistrar.updateField(new UpdateFieldDomainRequest(id,
@@ -158,6 +161,37 @@ public class FieldTools {
 
         return ToolCalls.track(toolCallEventBus, requestId, "listFields",
                 () -> fieldDetailsLister.listFieldDetailsByFarmName(farmName, userId));
+    }
+
+    /** O pedido inteiro que o botão da fazenda envia: leva os dados que a pessoa já deu; campo ausente não entra. */
+    private static String createFieldRequest(FieldCreationRequest request, String farmLabel) {
+        StringBuilder message = new StringBuilder("Criar o talhão");
+        if (!NameRefs.isMissing(request.identification())) {
+            message.append(' ').append(request.identification().strip());
+        }
+        message.append(' ').append(Choices.ref("na fazenda", farmLabel));
+        List<String> given = new ArrayList<>();
+        if (request.area() != null) {
+            given.add(Edits.decimal(columnScale(request.area())) + " ha");
+        }
+        Choices.addGiven(given, "cultura ", request.currentCrop());
+        Choices.addGiven(given, "solo ", request.soilType());
+        if (!given.isEmpty()) {
+            message.append(", com ").append(String.join(", ", given));
+        }
+        return message.toString();
+    }
+
+    /** O pedido inteiro que o botão do talhão envia na edição: só o que mudou entra. */
+    private static String updateFieldRequest(FieldUpdateRequest request, String fieldLabel) {
+        List<String> given = new ArrayList<>();
+        Choices.addGiven(given, "nome novo ", request.newIdentification());
+        if (request.area() != null) {
+            given.add("área " + Edits.decimal(columnScale(request.area())) + " ha");
+        }
+        Choices.addGiven(given, "cultura ", request.currentCrop());
+        Choices.addGiven(given, "solo ", request.soilType());
+        return Choices.editRequest("o talhão", fieldLabel, given);
     }
 
     private static BigDecimal columnScale(BigDecimal area) {

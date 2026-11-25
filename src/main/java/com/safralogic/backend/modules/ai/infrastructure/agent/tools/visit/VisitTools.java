@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
@@ -62,7 +63,9 @@ public class VisitTools {
     private final FlowCloser flowStateService;
 
     @Tool(description = "Lists the technical visits (visitas técnicas) of a field given its name, with title, date, status (OPEN or FINALIZED) and the texts of the visit. The ID is for internal use by the AI and should NEVER be shown to the user. Use it before proposing an edit, to find the visit. If the field name matches none or several, the options are shown to the user as buttons.")
-    public VisitSearchResult listVisitsByField(String fieldName, ToolContext toolContext) {
+    public VisitSearchResult listVisitsByField(
+            @ToolParam(required = false, description = "The name (identification) of the field. If the person did not say, call without it: the tool shows the person's fields as buttons.") String fieldName,
+            ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
@@ -70,7 +73,7 @@ public class VisitTools {
             FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldName);
             if (!resolution.found()) {
                 return VisitSearchResult.note(Choices.offerFields(toolCallEventBus, requestId, call, fieldName,
-                        resolution.candidates(), resolution.message()));
+                        resolution.candidates(), resolution.message(), label -> "Listar as visitas " + Choices.ref("do talhão", label)));
             }
             List<VisitToolResult> visits = visitAssistant
                     .listByField(resolution.field().getId(), PageRequest.of(0, MAX_VISITS), userId).getContent()
@@ -115,7 +118,8 @@ public class VisitTools {
             Long id = current.getId();
             String link = "/talhoes/" + current.getFieldId() + "?aba=visitas";
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.UPDATE, summary, link,
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.UPDATE, summary, link,
                     ReversibleEdit.<Visit>of(
                             () -> visitAssistant.findById(id, userId), current, fields,
                             // Itens diagnósticos e fotos nulos: a fachada não mexe neles.
@@ -162,8 +166,11 @@ public class VisitTools {
             // Só os talhões do usuário entram na busca; nome sem par ou ambíguo vira botões de escolha.
             FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, request.fieldName());
             if (!resolution.found()) {
+                // O título e a data já foram dados e conferidos: o botão os leva, para não se perderem.
                 return Choices.offerFields(toolCallEventBus, requestId, call, request.fieldName(),
-                        resolution.candidates(), resolution.message());
+                        resolution.candidates(), resolution.message(),
+                        label -> "Agendar a visita " + Choices.quote(title) + " " + Choices.ref("no talhão", label) + " para "
+                                + date.format(DATE));
             }
             Field field = resolution.field();
             Optional<Cycle> active = activeCycleLookup.findActiveCycle(field.getId(), userId);
@@ -195,7 +202,8 @@ public class VisitTools {
             summary.add("Safra: " + cycle.getName());
             summary.add("Data: " + when);
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.SCHEDULE, summary, link, () -> {
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.SCHEDULE, summary, link, () -> {
                         visitAssistant.createVisit(create);
                         return ActionResult.saved("Visita " + title + " agendada no talhão "
                                 + field.getIdentification() + " para " + when + ".", link);

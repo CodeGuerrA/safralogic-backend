@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import org.springframework.ai.tool.annotation.ToolParam;
 
 public record FieldCreationRequest(
-                @ToolParam(description = "The name of the farm where the field will be created.") String farmName,
+                @ToolParam(required = false, description = "The name of the farm where the field will be created. If the person did not say, call without it: the tool shows the person's farms as buttons.") String farmName,
 
                 @ToolParam(description = "The identification or name of the field.") String identification,
 

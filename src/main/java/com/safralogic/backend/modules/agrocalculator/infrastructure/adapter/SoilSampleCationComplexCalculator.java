@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
-import com.safralogic.backend.modules.soilanalysis.domain.model.CationComplex;
-import com.safralogic.backend.modules.soilanalysis.domain.model.LayerContents;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.CationComplex;
+import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerContents;
 import com.safralogic.backend.modules.soilanalysis.domain.port.CationComplexCalculator;
 
 /**

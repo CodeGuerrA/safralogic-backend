@@ -6,10 +6,10 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
+import com.safralogic.backend.modules.ai.application.port.DirectAnswerMemory;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
-import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -35,7 +35,7 @@ public class SeasonWorker implements Specialist {
 
       TOOL INVOCATION — STRICT RULES:
       - If the user names a field (talhão), call getSeasonResult immediately with that name.
-      - If the user did not say which field, ask in pt-BR which field they want. Do not call the tool without a field name.
+      - If the user did not say which field, call getSeasonResult WITHOUT the field name: it shows the user's fields as buttons. Do not ask for the field in text.
       - If the user answers with a season name (e.g. after choosing one of the options), call getSeasonResult
         again with the same field name and that season name.
       - The tool answer goes straight to the user (it is final). NEVER rewrite, summarize or repeat it.
@@ -47,12 +47,15 @@ public class SeasonWorker implements Specialist {
 
   private final ChatClient toolsAgent;
   private final ToolCallEventBus toolCallEventBus;
+  private final DirectAnswerMemory directAnswerMemory;
 
   public SeasonWorker(
       @Qualifier("seasonAgent") ChatClient toolsAgent,
-      ToolCallEventBus toolCallEventBus) {
+      ToolCallEventBus toolCallEventBus,
+      DirectAnswerMemory directAnswerMemory) {
     this.toolsAgent = toolsAgent;
     this.toolCallEventBus = toolCallEventBus;
+    this.directAnswerMemory = directAnswerMemory;
   }
 
   @Override
@@ -61,21 +64,17 @@ public class SeasonWorker implements Specialist {
   }
 
   @Override
-  public FlowState flow() {
-    return FlowState.SEASON_ACTIVE;
-  }
-
-  @Override
   public Flux<String> answer(String userMessage, String userId) {
     String prompt = OutOfScope.withRule(AnswerFormat.withRule(SYSTEM_PROMPT));
     return toolCallEventBus.streamWithToolEvents(
-        requestId -> toolsAgent.prompt()
-            .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, userId))
-            .system(prompt)
-            .user(userMessage)
-            .toolContext(ExtractUtils.toolContext(requestId, userId))
-            .stream()
-            .content(),
+        requestId -> directAnswerMemory.keepingDirectAnswer(userId, userMessage,
+            toolsAgent.prompt()
+                .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, userId))
+                .system(prompt)
+                .user(userMessage)
+                .toolContext(ExtractUtils.toolContext(requestId, userId))
+                .stream()
+                .content()),
         e -> UserFacingError.of("Erro ao consultar o resultado da safra", e));
   }
 }

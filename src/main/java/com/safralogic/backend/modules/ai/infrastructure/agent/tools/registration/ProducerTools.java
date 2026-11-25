@@ -74,7 +74,8 @@ public class ProducerTools {
                     String.format("Documento: %s", request.documentType()));
 
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.CREATE, summary, null, () -> {
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.CREATE, summary, null, () -> {
                 Producer created = producerFacade.createProducer(domain);
                 return ActionResult.saved("Produtor " + created.getName() + " cadastrado.",
                         "/produtores/" + created.getId());
@@ -102,7 +103,7 @@ public class ProducerTools {
             ProducerNameResolver.Resolution resolution = producerNameResolver.resolve(userId, request.producerName());
             if (!resolution.found()) {
                 return Choices.offerLabels(toolCallEventBus, requestId, call, "produtor", request.producerName(),
-                        resolution.candidates(), resolution.message());
+                        resolution.candidates(), resolution.message(), label -> updateProducerRequest(request, label));
             }
             // Relê pela fachada: confere o dono e traz os dados atuais para o antes e depois.
             Producer current = producerFacade.findProducerById(resolution.producer().getId(), userId);
@@ -122,7 +123,8 @@ public class ProducerTools {
             Long id = current.getId();
             String link = "/produtores/" + id;
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ActionType.UPDATE, summary, link,
+                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
+                                ActionType.UPDATE, summary, link,
                     ReversibleEdit.<Producer>of(
                             () -> producerFacade.findProducerById(id, userId), current, fields,
                             // Documento nulo = não mexer nele.
@@ -138,5 +140,14 @@ public class ProducerTools {
             }
             return ToolReplies.awaitingConfirmation("edição do produtor " + current.getName());
         });
+    }
+
+    /** O pedido inteiro que o botão do produtor envia na edição: só o que mudou entra. */
+    private static String updateProducerRequest(ProducerUpdateRequest request, String producerLabel) {
+        List<String> given = new ArrayList<>();
+        Choices.addGiven(given, "nome novo ", request.newName());
+        Choices.addGiven(given, "e-mail ", request.email());
+        Choices.addGiven(given, "WhatsApp ", request.whatsapp());
+        return Choices.editRequest("o produtor", producerLabel, given);
     }
 }

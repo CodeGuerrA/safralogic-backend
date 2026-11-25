@@ -8,6 +8,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.safralogic.backend.modules.soilanalysis.application.exception.SoilAnalysisBusinessException;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.SoilAnalysisErrorCode;
+import com.safralogic.backend.modules.soilanalysis.domain.util.SoilAnalysisPdfLimits;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -21,8 +22,6 @@ import lombok.extern.slf4j.Slf4j;
 public class SoilAnalysisPdfValidator {
 
     private static final String PDF_CONTENT_TYPE = "application/pdf";
-    /** Teto de negócio do laudo; o anexo do chat usa o mesmo valor. */
-    public static final long MAX_BYTES = 15L * 1024 * 1024;
 
     private static final byte[] UTF8_BOM = { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF };
     private static final byte[] PDF_SIGNATURE = { '%', 'P', 'D', 'F' };
@@ -34,7 +33,7 @@ public class SoilAnalysisPdfValidator {
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_INVALID_FILE_TYPE,
                     "Tipo de arquivo inválido: " + contentType + ". Apenas PDF é aceito.");
         }
-        if (file.getSize() > MAX_BYTES) {
+        if (file.getSize() > SoilAnalysisPdfLimits.MAX_BYTES) {
             log.warn("Laudo acima do teto: size={}", file.getSize());
             throw new SoilAnalysisBusinessException(SoilAnalysisErrorCode.SOIL_ANALYSIS_FILE_TOO_LARGE,
                     "Laudo com " + file.getSize() + " bytes passa do teto de 15 MB.");

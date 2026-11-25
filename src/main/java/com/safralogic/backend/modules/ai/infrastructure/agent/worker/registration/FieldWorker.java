@@ -10,7 +10,6 @@ import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.CardConfirmation;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
-import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -77,14 +76,14 @@ public class FieldWorker implements Specialist {
       Request ALL missing fields at once in a single, clear, and organized message.
 
       Required fields for createField:
-      1. farmName      — Name of the farm the field belongs to (used to look up the farm)
+      1. farmName      — Name of the farm the field belongs to (used to look up the farm). If the user did not say, call the tool WITHOUT it: the tool shows the farms as buttons (do not ask in text)
       2. identification — Name or identifier of the field/talhão
       3. area           — Area of the field in hectares (numeric value, e.g., 25.5)
       4. currentCrop    — Current crop being grown (e.g., Soja, Milho, Algodão). Use null if none.
       5. soilType       — Type of soil (e.g., Argiloso, Arenoso, Médio). Use null if unknown.
 
       VALIDATION RULES (enforce before calling the tool):
-      - farmName: non-empty string
+      - farmName: optional; when present, a non-empty string
       - identification: non-empty string
       - area: positive number
       - If any required field is missing or invalid, explain in pt-BR and ask again.
@@ -132,11 +131,6 @@ public class FieldWorker implements Specialist {
   @Override
   public RouteDecision route() {
     return RouteDecision.FIELD;
-  }
-
-  @Override
-  public FlowState flow() {
-    return FlowState.FIELD_ACTIVE;
   }
 
   @Override

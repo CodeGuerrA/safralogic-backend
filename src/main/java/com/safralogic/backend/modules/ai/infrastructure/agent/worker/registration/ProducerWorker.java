@@ -10,7 +10,6 @@ import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.CardConfirmation;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
-import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -145,11 +144,6 @@ public class ProducerWorker implements Specialist {
   @Override
   public RouteDecision route() {
     return RouteDecision.PRODUCER;
-  }
-
-  @Override
-  public FlowState flow() {
-    return FlowState.REGISTRATION_ACTIVE;
   }
 
   @Override

@@ -23,10 +23,11 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registratio
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.FieldWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.registration.ProducerWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.visit.VisitWorker;
 
 /**
- * Protege a escolha do especialista pela rota: cada um dos oito atende uma rota só sua e abre o fluxo
+ * Protege a escolha do especialista pela rota: cada um dos nove atende uma rota só sua e abre o fluxo
  * certo. Duas rotas iguais fariam a aplicação mandar a conversa para o especialista errado.
  */
 class SpecialistRoutesTest {
@@ -43,6 +44,7 @@ class SpecialistRoutesTest {
         expected.put(RouteDecision.SOIL_ANALYSIS, FlowState.SOIL_ANALYSIS_ACTIVE);
         expected.put(RouteDecision.VISIT, FlowState.VISIT_ACTIVE);
         expected.put(RouteDecision.SEASON_RESULT, FlowState.SEASON_ACTIVE);
+        expected.put(RouteDecision.SOIL_CALCULATION, FlowState.SOIL_CALCULATION_ACTIVE);
         expected.put(RouteDecision.SIMPLE_AGRO, FlowState.SIMPLE_AGRO_ACTIVE);
         return expected;
     }
@@ -53,14 +55,15 @@ class SpecialistRoutesTest {
                 new FarmWorker(client, bus),
                 new FieldWorker(client, bus),
                 new OperationWorker(client, bus, Clock.systemUTC()),
-                new SoilAnalysisWorker(client, bus),
+                new SoilAnalysisWorker(client, bus, (conversationId, question, shownText) -> { }),
                 new VisitWorker(client, bus, Clock.systemUTC()),
-                new SeasonWorker(client, bus),
+                new SeasonWorker(client, bus, (conversationId, question, shownText) -> { }),
+                new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }),
                 new SimpleAgroWorker(client, bus));
     }
 
     @Test
-    void route_eightSpecialists_allRoutesAreDifferent() {
+    void route_nineSpecialists_allRoutesAreDifferent() {
         assertThat(specialists()).extracting(Specialist::route)
                 .doesNotHaveDuplicates()
                 .containsExactlyInAnyOrderElementsOf(expectedFlows().keySet());
