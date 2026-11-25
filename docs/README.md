@@ -30,7 +30,7 @@ Desenhos e planos de implementação, em ordem cronológica. Dois deles foram re
 
 ## docs/sql
 
-Scripts de banco aplicados à mão. O projeto não usa Flyway (`ddl-auto=update`), então o que o Hibernate não faz sozinho fica aqui. Nenhum roda sozinho; todos esperam a ordem do responsável.
+Histórico dos scripts de banco aplicados à mão até 25/11/2026. Desde a Fase 1 do Flyway, o schema muda só por `src/main/resources/db/migration`: o que estes scripts criavam está na `V1__baseline.sql` e na `V2__scripts_manuais_pendentes.sql`, que aplica de forma idempotente o que nem todo banco tinha. Não rode estes arquivos num banco novo; a limpeza de lápides continua valendo como reserva.
 
 | Arquivo | O que faz | Quando rodar |
 |---|---|---|
