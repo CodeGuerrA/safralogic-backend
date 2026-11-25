@@ -48,7 +48,7 @@ class TaskSnapshotWorkerTest {
     }
 
     @Test
-    void pendingBecomesTask() {
+    void snapshot_pendingModelAnswer_becomesATask() {
         remember("cadastrar talhão Boa Vista");
         modelReturns(new TaskSnapshot(true, "cadastro do talhão Boa Vista",
                 List.of(new CollectedItem("Fazenda", "Esperança")), List.of("Área")));
@@ -59,7 +59,7 @@ class TaskSnapshotWorkerTest {
     }
 
     @Test
-    void blankEntriesAreDroppedBeforeBuildingTheTask() {
+    void snapshot_blankEntries_areDroppedBeforeBuildingTheTask() {
         remember("cadastrar talhão");
         modelReturns(new TaskSnapshot(true, "cadastro do talhão", Arrays.asList(
                 new CollectedItem("Fazenda", "Esperança"), new CollectedItem(" ", "x"),
@@ -71,7 +71,7 @@ class TaskSnapshotWorkerTest {
     }
 
     @Test
-    void onlyBlankMissingIsEmpty() {
+    void snapshot_onlyBlankMissing_isEmpty() {
         remember("oi");
         modelReturns(new TaskSnapshot(true, "cadastro", List.of(), List.of(" ", "")));
 
@@ -79,7 +79,7 @@ class TaskSnapshotWorkerTest {
     }
 
     @Test
-    void notPendingIsEmpty() {
+    void snapshot_notPending_isEmpty() {
         remember("oi");
         modelReturns(new TaskSnapshot(false, "cadastro", List.of(), List.of("Área")));
 
@@ -87,7 +87,7 @@ class TaskSnapshotWorkerTest {
     }
 
     @Test
-    void blankTitleIsEmpty() {
+    void snapshot_blankTitle_isEmpty() {
         remember("oi");
         modelReturns(new TaskSnapshot(true, "  ", List.of(), List.of("Área")));
 
@@ -95,7 +95,7 @@ class TaskSnapshotWorkerTest {
     }
 
     @Test
-    void emptyMissingIsEmpty() {
+    void snapshot_emptyMissing_isEmpty() {
         remember("oi");
         modelReturns(new TaskSnapshot(true, "cadastro", List.of(), List.of()));
 
@@ -103,7 +103,7 @@ class TaskSnapshotWorkerTest {
     }
 
     @Test
-    void nullCollectedIsEmpty() {
+    void snapshot_nullCollected_isEmpty() {
         remember("oi");
         modelReturns(new TaskSnapshot(true, "cadastro", null, List.of("Área")));
 
@@ -111,7 +111,7 @@ class TaskSnapshotWorkerTest {
     }
 
     @Test
-    void modelErrorIsEmpty() {
+    void snapshot_modelError_isEmpty() {
         remember("oi");
         when(agent.prompt().user(Mockito.<String>any()).call().entity(eq(TaskSnapshot.class)))
                 .thenThrow(new RuntimeException("boom"));
@@ -120,14 +120,14 @@ class TaskSnapshotWorkerTest {
     }
 
     @Test
-    void emptyMemorySkipsModel() {
+    void snapshot_emptyMemory_skipsTheModel() {
         assertThat(run()).isNull();
 
         verify(agent, never()).prompt();
     }
 
     @Test
-    void sendsOnlyLast12Messages() {
+    void snapshot_longConversation_sendsOnlyTheLast12Messages() {
         List<Message> messages = new ArrayList<>();
         for (int i = 1; i <= 20; i++) {
             messages.add(i % 2 == 1 ? new UserMessage("msg-" + i + "-fim") : new AssistantMessage("msg-" + i + "-fim"));

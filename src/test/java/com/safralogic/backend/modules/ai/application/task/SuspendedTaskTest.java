@@ -17,37 +17,37 @@ class SuspendedTaskTest {
     private static final List<String> MISSING = List.of("Município");
 
     @Test
-    void rejectsNonCollectionFlow() {
+    void constructor_nonCollectionFlow_isRejected() {
         assertThatThrownBy(() -> new SuspendedTask(FlowState.SEASON_ACTIVE, RouteDecision.SEASON_RESULT,
                 "Safra", COLLECTED, MISSING)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void rejectsEmptyMissing() {
+    void constructor_emptyMissing_isRejected() {
         assertThatThrownBy(() -> new SuspendedTask(FlowState.FARM_ACTIVE, RouteDecision.FARM,
                 "Fazenda", COLLECTED, List.of())).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void rejectsBlankTitle() {
+    void constructor_blankTitle_isRejected() {
         assertThatThrownBy(() -> new SuspendedTask(FlowState.FARM_ACTIVE, RouteDecision.FARM,
                 " ", COLLECTED, MISSING)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void rejectsNullRoute() {
+    void constructor_nullRoute_isRejected() {
         assertThatThrownBy(() -> new SuspendedTask(FlowState.FARM_ACTIVE, null,
                 "Fazenda", COLLECTED, MISSING)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void rejectsNullCollected() {
+    void constructor_nullCollected_isRejected() {
         assertThatThrownBy(() -> new SuspendedTask(FlowState.FARM_ACTIVE, RouteDecision.FARM,
                 "Fazenda", null, MISSING)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void copiesLists() {
+    void constructor_mutableLists_areCopied() {
         List<CollectedItem> collected = new ArrayList<>(COLLECTED);
         List<String> missing = new ArrayList<>(MISSING);
         SuspendedTask task = new SuspendedTask(FlowState.FARM_ACTIVE, RouteDecision.FARM, "Fazenda", collected,
@@ -61,12 +61,13 @@ class SuspendedTaskTest {
     }
 
     @Test
-    void collectionFlowsAreTheSix() {
+    void isCollectionFlow_eachFlow_onlyTheSixCollectionsCount() {
         List<FlowState> six = List.of(FlowState.REGISTRATION_ACTIVE, FlowState.FARM_ACTIVE,
                 FlowState.FIELD_ACTIVE, FlowState.OPERATION_ACTIVE, FlowState.SOIL_ANALYSIS_ACTIVE,
                 FlowState.VISIT_ACTIVE);
 
         assertThat(six).allMatch(SuspendedTask::isCollectionFlow);
+        assertThat(SuspendedTask.COLLECTION_FLOWS).containsExactlyElementsOf(six);
         assertThat(SuspendedTask.isCollectionFlow(FlowState.NONE)).isFalse();
         assertThat(SuspendedTask.isCollectionFlow(FlowState.SEASON_ACTIVE)).isFalse();
         assertThat(SuspendedTask.isCollectionFlow(FlowState.SIMPLE_AGRO_ACTIVE)).isFalse();

@@ -119,7 +119,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void routeChangeFromCollectionSuspends() {
+    void sendMessage_routeChangeFromACollection_suspendsItBeforeTheNewSpecialistAnswers() {
         send(RouteDecision.FARM, FlowState.FIELD_ACTIVE);
 
         verify(suspended).suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD);
@@ -127,7 +127,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void sameRouteDoesNotSuspend() {
+    void sendMessage_sameRoute_suspendsNothing() {
         send(RouteDecision.FIELD, FlowState.FIELD_ACTIVE);
 
         verify(suspended, never()).suspendIfPending(any(), any(), any());
@@ -161,7 +161,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void handOffSuspendsBeforeClearing() {
+    void sendMessage_refusalInsideACollection_suspendsItBeforeClearingTheFlow() {
         useSpecialists(field, farm, refusing(RouteDecision.VISIT, FlowState.VISIT_ACTIVE), simpleAgro);
         when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT))
                 .thenReturn(Mono.just(RouteDecision.FARM));
@@ -174,7 +174,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void routeChangeThenRefusalSuspendsTheLeftCollectionOnce() {
+    void sendMessage_routeChangeThenRefusal_suspendsTheLeftCollectionOnce() {
         useSpecialists(field, refusing(RouteDecision.FARM, FlowState.FARM_ACTIVE), visit, simpleAgro);
         when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.FARM))
                 .thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
@@ -186,7 +186,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void refusalWithoutACurrentCollectionNeverSuspends() {
+    void sendMessage_refusalWithoutACollection_suspendsNothing() {
         useSpecialists(field, farm, refusing(RouteDecision.VISIT, FlowState.VISIT_ACTIVE), simpleAgro);
         when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.VISIT))
                 .thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
@@ -197,7 +197,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void attachmentDoesNotSuspend() {
+    void sendMessage_attachment_suspendsNothing() {
         when(attachmentReader.read("QUJD", "application/pdf")).thenReturn(Flux.just("tabela"));
 
         List<String> out = service.sendMessage("msg", "QUJD", "application/pdf", "u1").collectList().block();
@@ -207,7 +207,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void attachmentKeepsTheCardAndTheNoticeComesBeforeDone() {
+    void sendMessage_attachment_putsTheNoticeBeforeDone() {
         when(attachmentReader.read("QUJD", "application/pdf")).thenReturn(Flux.just("tabela"));
         when(suspended.notice("u1")).thenReturn(Flux.just(CARD));
 
@@ -219,7 +219,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void failingAttachmentStillCarriesTheNoticeBeforeDone() {
+    void sendMessage_failingAttachment_stillPutsTheNoticeBeforeDone() {
         when(attachmentReader.read("QUJD", "application/pdf")).thenReturn(Flux.error(new IllegalStateException("x")));
         when(suspended.notice("u1")).thenReturn(Flux.just(CARD));
 
@@ -231,14 +231,14 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void noticeComesBeforeDone() {
+    void sendMessage_suspendedTask_putsTheNoticeBeforeDone() {
         when(suspended.notice("u1")).thenReturn(Flux.just(CARD));
 
         assertThat(send(RouteDecision.FARM, FlowState.FIELD_ACTIVE)).containsExactly(THINKING, "farm", CARD, DONE);
     }
 
     @Test
-    void routerResumeDecisionResumes() {
+    void sendMessage_routerDecidesResume_resumesTheSuspendedTask() {
         when(suspended.peek("u1")).thenReturn(Optional.of(fieldTask));
         when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
         when(flowStateService.getFlow("u1")).thenReturn(FlowState.SIMPLE_AGRO_ACTIVE);
@@ -254,7 +254,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void textResumeCarriesWhatThePersonJustSaid() {
+    void sendMessage_textResume_keepsWhatThePersonSaidInTheUserTurn() {
         when(suspended.peek("u1")).thenReturn(Optional.of(fieldTask));
         when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
         when(flowStateService.getFlow("u1")).thenReturn(FlowState.SIMPLE_AGRO_ACTIVE);
@@ -268,7 +268,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void resumeAfterARefusalAlsoCarriesTheMessage() {
+    void sendMessage_resumeAfterARefusal_keepsTheMessageInTheUserTurn() {
         useSpecialists(field, refusing(RouteDecision.VISIT, FlowState.VISIT_ACTIVE), simpleAgro);
         when(suspended.peek("u1")).thenReturn(Optional.of(fieldTask));
         when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
@@ -282,7 +282,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void textResumeOnTheSameRouteAsTheCurrentCollectionAlsoSwaps() {
+    void sendMessage_textResumeOnTheOpenRoute_alsoSwapsTheOpenCollection() {
         when(suspended.peek("u1")).thenReturn(Optional.of(fieldTask));
         when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
         when(flowStateService.getFlow("u1")).thenReturn(FlowState.FIELD_ACTIVE);
@@ -296,7 +296,7 @@ class AiServiceResumeTest {
     }
 
     @Test
-    void discardForgetsTheTaskAndSaysSo() {
+    void discard_task_forgetsItAndSaysSo() {
         assertThat(service.discard("u1").collectList().block()).containsExactly("Tarefa descartada.", DONE);
 
         verify(suspended).discard("u1");

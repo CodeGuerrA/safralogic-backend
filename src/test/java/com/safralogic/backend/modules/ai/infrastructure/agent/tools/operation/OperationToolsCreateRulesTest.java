@@ -173,7 +173,7 @@ class OperationToolsCreateRulesTest {
     }
 
     @Test
-    void successfulProposal_endsTheOperationFlow() {
+    void createOperationByFieldName_successfulProposal_endsTheOperationFlow() {
         fieldIsFound();
         when(cycles.findActiveCycle(1L, USER)).thenReturn(Optional.of(Cycle.builder().id(9L).name("Safra 25/26").build()));
         flow.setFlow(USER, FlowState.OPERATION_ACTIVE);
@@ -184,7 +184,7 @@ class OperationToolsCreateRulesTest {
     }
 
     @Test
-    void refusedOrIncompleteProposal_keepsTheOperationFlowToAskAgain() {
+    void createOperationByFieldName_refusedOrIncompleteProposal_keepsTheOperationFlowToAskAgain() {
         fieldIsFound();
         flow.setFlow(USER, FlowState.OPERATION_ACTIVE);
 

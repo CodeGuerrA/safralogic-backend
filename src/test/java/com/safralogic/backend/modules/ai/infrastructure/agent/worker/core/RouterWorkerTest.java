@@ -113,7 +113,7 @@ class RouterWorkerTest {
     }
 
     @Test
-    void parseResume() {
+    void classify_resumeAnswerWithASuspendedTask_mapsToResume() {
         assertThat(routeFor("RESUME", FlowState.FIELD_ACTIVE)).isEqualTo(RouteDecision.RESUME);
         assertThat(routeFor("  resume \n", FlowState.FIELD_ACTIVE)).isEqualTo(RouteDecision.RESUME);
     }
@@ -130,7 +130,7 @@ class RouterWorkerTest {
     }
 
     @Test
-    void promptCarriesSuspendedTask() {
+    void classify_suspendedTask_isSentInThePrompt() {
         CapturingChatModel model = new CapturingChatModel("RESUME");
 
         RouteDecision route = new RouterWorker(ChatClient.create(model))
@@ -142,7 +142,7 @@ class RouterWorkerTest {
     }
 
     @Test
-    void promptOmitsSuspendedTaskWhenThereIsNone() {
+    void classify_noSuspendedTask_omitsItFromThePrompt() {
         CapturingChatModel model = new CapturingChatModel("FARM");
 
         new RouterWorker(ChatClient.create(model)).classify("oi", FlowState.NONE, FlowState.NONE, null).block();
@@ -158,7 +158,7 @@ class RouterWorkerTest {
     }
 
     @Test
-    void dataOnlyMessageWithASuspendedTask_reachesTheClassifierWithBothFlows() {
+    void classify_dataOnlyMessageWithASuspendedTask_reachesTheClassifierWithBothFlows() {
         CapturingChatModel model = new CapturingChatModel("RESUME");
 
         RouteDecision route = new RouterWorker(ChatClient.create(model))
@@ -170,7 +170,7 @@ class RouterWorkerTest {
     }
 
     @Test
-    void dataOnlyMessageInsideAnActiveCollection_isMappedToTheCollectionRoute() {
+    void classify_dataOnlyMessageInsideAnActiveCollection_isMappedToTheCollectionRoute() {
         CapturingChatModel model = new CapturingChatModel("FIELD");
 
         RouteDecision route = new RouterWorker(ChatClient.create(model))
@@ -182,7 +182,7 @@ class RouterWorkerTest {
     }
 
     @Test
-    void routerSystemPrompt_dataOnlyResumesOnlyOutsideAnActiveCollection() {
+    void routerSystemPrompt_dataOnlyMessage_resumesOnlyOutsideAnActiveCollection() {
         String prompt = routerSystemPrompt();
 
         assertThat(prompt).contains("ONLY when Current Flow is not an active collection");
@@ -192,13 +192,13 @@ class RouterWorkerTest {
     }
 
     @Test
-    void aNewRequestOfTheSameKind_isStillMappedToItsRouteNotToResume() {
+    void classify_aNewRequestOfTheSameKind_isStillMappedToItsRouteNotToResume() {
         assertThat(routeFor("FIELD")).isEqualTo(RouteDecision.FIELD);
         assertThat(routeFor("FIELD_ACTIVE")).isEqualTo(RouteDecision.FIELD);
     }
 
     @Test
-    void routerSystemPrompt_resumeCoversBothTheGoBackRequestAndTheBareMissingData() {
+    void routerSystemPrompt_resumeRule_coversBothTheGoBackRequestAndTheBareMissingData() {
         String prompt = routerSystemPrompt();
 
         assertThat(prompt).contains("RESUME: ONLY when the input has a \"Suspended Task: [STATE]\" line");
@@ -208,7 +208,7 @@ class RouterWorkerTest {
     }
 
     @Test
-    void routerSystemPrompt_listsTheCollectionFlowsOfTheSuspendedTask_inBothPlaces() {
+    void routerSystemPrompt_collectionFlows_areListedInBothPlaces() {
         String prompt = routerSystemPrompt();
         String flows = SuspendedTask.COLLECTION_FLOWS.stream().map(Enum::name).collect(Collectors.joining(", "));
 
@@ -217,7 +217,7 @@ class RouterWorkerTest {
     }
 
     @Test
-    void routerSystemPrompt_aNewRequestOfTheSameKindIsNotAResume() {
+    void routerSystemPrompt_aNewRequestOfTheSameKind_isNotAResume() {
         String prompt = routerSystemPrompt();
 
         assertThat(prompt).contains("A NEW request of the same kind (\"cadastre outro talhão\") is NOT a resume");

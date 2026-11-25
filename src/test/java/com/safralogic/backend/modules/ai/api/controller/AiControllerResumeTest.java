@@ -45,7 +45,7 @@ class AiControllerResumeTest {
     private AiChatFacade aiChatFacade;
 
     @Test
-    void resumeStreamsForJwtSubject() throws Exception {
+    void resumeSuspendedTask_jwtSubject_streamsTheFacadeReplyForThatPerson() throws Exception {
         when(aiChatFacade.resume("user-1")).thenReturn(Flux.just("Qual a medida?", "{\"event\":\"done\"}"));
 
         MvcResult started = mockMvc.perform(post("/api/v1/ai/suspended-task/resume").with(csrf())
@@ -60,7 +60,7 @@ class AiControllerResumeTest {
     }
 
     @Test
-    void discardStreamsText() throws Exception {
+    void discardSuspendedTask_jwtSubject_streamsTheDiscardText() throws Exception {
         when(aiChatFacade.discard("user-1")).thenReturn(Flux.just("Tarefa descartada.", "{\"event\":\"done\"}"));
 
         MvcResult started = mockMvc.perform(delete("/api/v1/ai/suspended-task").with(csrf())
@@ -76,7 +76,7 @@ class AiControllerResumeTest {
     }
 
     @Test
-    void withoutJwtIs401() throws Exception {
+    void suspendedTaskButtons_withoutJwt_areUnauthorized() throws Exception {
         mockMvc.perform(post("/api/v1/ai/suspended-task/resume").with(csrf())).andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/v1/ai/suspended-task").with(csrf())).andExpect(status().isUnauthorized());
 

@@ -25,12 +25,12 @@ class SuspendedTaskEventsTest {
     }
 
     @Test
-    void startsWithEventPrefix() {
+    void toEvent_anyTask_startsWithTheEventPrefix() {
         assertThat(ChatEvents.isEvent(events.toEvent(task("Cadastro")))).isTrue();
     }
 
     @Test
-    void hasNoFlowOrRoute() throws Exception {
+    void toEvent_anyTask_hasNoFlowOrRoute() throws Exception {
         JsonNode json = mapper.readTree(events.toEvent(task("Cadastro")));
 
         assertThat(json.fieldNames()).toIterable().containsExactlyInAnyOrder("event", "title", "collected", "missing");
@@ -41,7 +41,7 @@ class SuspendedTaskEventsTest {
     }
 
     @Test
-    void escapesQuotes() throws Exception {
+    void toEvent_titleWithQuotes_escapesThem() throws Exception {
         JsonNode json = mapper.readTree(events.toEvent(task("Fazenda \"Boa Vista\"")));
 
         assertThat(json.get("title").asText()).isEqualTo("Fazenda \"Boa Vista\"");

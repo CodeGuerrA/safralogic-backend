@@ -40,7 +40,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void skipsNonCollectionFlow() {
+    void suspendIfPending_nonCollectionFlow_storesNothing() {
         service.suspendIfPending("u1", FlowState.SEASON_ACTIVE, RouteDecision.SEASON_RESULT).block();
 
         verifyNoInteractions(snapshotter);
@@ -48,7 +48,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void skipsWhenCardOpen() {
+    void suspendIfPending_confirmCardOpen_storesNothing() {
         when(pending.hasPendingFor("u1")).thenReturn(true);
 
         service.suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD).block();
@@ -58,7 +58,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void storesSnapshot() {
+    void suspendIfPending_snapshotTaken_storesIt() {
         SuspendedTask task = task(List.of());
         when(snapshotter.snapshot("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD)).thenReturn(Mono.just(task));
 
@@ -68,7 +68,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void emptySnapshotStoresNothing() {
+    void suspendIfPending_emptySnapshot_storesNothing() {
         when(snapshotter.snapshot("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD)).thenReturn(Mono.empty());
 
         service.suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD).block();
@@ -77,7 +77,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void failingSnapshotCompletesEmpty() {
+    void suspendIfPending_failingSnapshot_completesEmpty() {
         when(snapshotter.snapshot("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD))
                 .thenReturn(Mono.error(new IllegalStateException("boom")));
 
@@ -87,7 +87,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void failingStoreCompletesEmpty() {
+    void suspendIfPending_failingStore_completesEmpty() {
         SuspendedTask task = task(List.of());
         when(snapshotter.snapshot("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD)).thenReturn(Mono.just(task));
         doThrow(new IllegalStateException("boom")).when(store).put("u1", task);
@@ -97,7 +97,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void throwingPendingCheckCompletesEmpty() {
+    void suspendIfPending_throwingPendingCheck_completesEmpty() {
         when(pending.hasPendingFor("u1")).thenThrow(new IllegalStateException("boom"));
 
         assertThatCode(() -> service.suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD).block())
@@ -107,7 +107,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void noticeEmptyWithoutTask() {
+    void notice_noTask_isEmpty() {
         when(store.find("u1")).thenReturn(Optional.empty());
 
         assertThat(service.notice("u1").collectList().block()).isEmpty();
@@ -115,7 +115,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void noticeEmitsEventOfStoredTask() {
+    void notice_storedTask_emitsItsEvent() {
         SuspendedTask task = task(List.of());
         when(store.find("u1")).thenReturn(Optional.of(task));
         when(notice.toEvent(task)).thenReturn("{\"event\":\"suspended_task\"}");
@@ -124,7 +124,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void takeAndDiscardDelegateToStore() {
+    void takeAndDiscard_anyUser_delegateToTheStore() {
         SuspendedTask task = task(List.of());
         when(store.take("u1")).thenReturn(Optional.of(task));
 
@@ -135,7 +135,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void noticeStaysSilentWhileAConfirmCardIsOpen() {
+    void notice_confirmCardOpen_staysSilent() {
         when(pending.hasPendingFor("u1")).thenReturn(true);
         when(store.find("u1")).thenReturn(Optional.of(task(List.of())));
 
@@ -144,7 +144,7 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
-    void noticeComesBackOnceTheConfirmCardIsResolved() {
+    void notice_confirmCardResolved_comesBackWithTheStoredTask() {
         SuspendedTask task = task(List.of());
         when(pending.hasPendingFor("u1")).thenReturn(true, false);
         when(store.find("u1")).thenReturn(Optional.of(task));

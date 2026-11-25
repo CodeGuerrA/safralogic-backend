@@ -31,7 +31,7 @@ class CaffeineSuspendedTaskStoreTest {
     }
 
     @Test
-    void putReplacesPrevious() {
+    void put_sameUser_replacesThePrevious() {
         store.put("u1", task("Primeira"));
         store.put("u1", task("Segunda"));
 
@@ -39,7 +39,7 @@ class CaffeineSuspendedTaskStoreTest {
     }
 
     @Test
-    void takeRemovesAndReturns() {
+    void take_storedTask_removesAndReturnsIt() {
         store.put("u1", task("Fazenda"));
 
         assertThat(store.take("u1")).isPresent();
@@ -48,7 +48,7 @@ class CaffeineSuspendedTaskStoreTest {
     }
 
     @Test
-    void discardRemoves() {
+    void discard_storedTask_removesIt() {
         store.put("u1", task("Fazenda"));
 
         store.discard("u1");
@@ -57,7 +57,7 @@ class CaffeineSuspendedTaskStoreTest {
     }
 
     @Test
-    void expiresAfter30Minutes() {
+    void find_after30Minutes_expires() {
         store.put("u1", task("Fazenda"));
 
         nanos.addAndGet(Duration.ofMinutes(30).plusSeconds(1).toNanos());
@@ -66,7 +66,7 @@ class CaffeineSuspendedTaskStoreTest {
     }
 
     @Test
-    void takeAfterExpiryIsEmpty() {
+    void take_after30Minutes_isEmpty() {
         store.put("u1", task("Fazenda"));
 
         nanos.addAndGet(Duration.ofMinutes(30).plusSeconds(1).toNanos());
@@ -75,7 +75,7 @@ class CaffeineSuspendedTaskStoreTest {
     }
 
     @Test
-    void stillPresentJustBefore30Minutes() {
+    void find_justBefore30Minutes_isStillPresent() {
         store.put("u1", task("Fazenda"));
 
         nanos.addAndGet(Duration.ofMinutes(30).minusSeconds(1).toNanos());
@@ -84,7 +84,7 @@ class CaffeineSuspendedTaskStoreTest {
     }
 
     @Test
-    void concurrentTakeReturnsOnce() throws Exception {
+    void take_concurrentCalls_returnsTheTaskOnce() throws Exception {
         store.put("u1", task("Fazenda"));
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -113,7 +113,7 @@ class CaffeineSuspendedTaskStoreTest {
     }
 
     @Test
-    void isolatedByUser() {
+    void find_otherUser_isIsolated() {
         store.put("u1", task("Fazenda"));
 
         assertThat(store.find("u2")).isEmpty();

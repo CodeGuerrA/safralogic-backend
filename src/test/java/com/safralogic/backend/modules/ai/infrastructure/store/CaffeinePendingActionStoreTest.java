@@ -24,7 +24,7 @@ class CaffeinePendingActionStoreTest {
     }
 
     @Test
-    void hasPendingForOwnerOnly() {
+    void hasPendingFor_savedForAnotherOwner_isTrueOnlyForTheOwner() {
         store.save(proposalOf("u1"));
 
         assertThat(store.hasPendingFor("u1")).isTrue();
@@ -43,7 +43,7 @@ class CaffeinePendingActionStoreTest {
     }
 
     @Test
-    void hasPendingFalseAfterTake() {
+    void hasPendingFor_afterTake_isFalse() {
         PendingAction action = proposalOf("u1");
         store.save(action);
 
