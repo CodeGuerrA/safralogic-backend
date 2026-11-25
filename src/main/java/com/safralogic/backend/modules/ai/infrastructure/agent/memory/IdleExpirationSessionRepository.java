@@ -1,0 +1,96 @@
+package com.safralogic.backend.modules.ai.infrastructure.agent.memory;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+
+import org.springframework.ai.session.EventFilter;
+import org.springframework.ai.session.Session;
+import org.springframework.ai.session.SessionEvent;
+import org.springframework.ai.session.SessionRepository;
+
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Faz o prazo da sessão contar a partir do último uso, como o {@code expireAfterAccess} do Caffeine de antes. O
+ * {@code DefaultSessionService} fixa o vencimento na criação, então uma conversa ativa venceria 30 min depois do
+ * primeiro pedido. Aqui cada gravação de evento (todo pedido grava a pergunta) empurra o vencimento para
+ * {@code agora + idle}. O resto é delegado sem mudança.
+ */
+@RequiredArgsConstructor
+final class IdleExpirationSessionRepository implements SessionRepository {
+
+    private final SessionRepository delegate;
+    private final Duration idle;
+    private final Clock clock;
+
+    @Override
+    public void appendEvent(SessionEvent event) {
+        delegate.appendEvent(event);
+        renew(event.getSessionId());
+    }
+
+    @Override
+    public boolean appendEvents(String sessionId, List<SessionEvent> events, long expectedVersion) {
+        boolean appended = delegate.appendEvents(sessionId, events, expectedVersion);
+        if (appended) {
+            renew(sessionId);
+        }
+        return appended;
+    }
+
+    /** Só renova sessão que existe: {@code save} de uma sessão varrida a recriaria vazia. */
+    private void renew(String sessionId) {
+        Session session = delegate.findById(sessionId);
+        if (session == null) {
+            return;
+        }
+        delegate.save(Session.builder()
+                .id(session.id())
+                .createdAt(session.createdAt())
+                .expiresAt(Instant.now(clock).plus(idle))
+                .metadata(session.metadata())
+                .build());
+    }
+
+    @Override
+    public Session save(Session session) {
+        return delegate.save(session);
+    }
+
+    @Override
+    public boolean saveIfAbsent(Session session) {
+        return delegate.saveIfAbsent(session);
+    }
+
+    @Override
+    public Session findById(String sessionId) {
+        return delegate.findById(sessionId);
+    }
+
+    @Override
+    public List<Session> findByMetadata(String name, String value) {
+        return delegate.findByMetadata(name, value);
+    }
+
+    @Override
+    public void delete(String sessionId) {
+        delegate.delete(sessionId);
+    }
+
+    @Override
+    public int deleteExpiredSessions(Instant before) {
+        return delegate.deleteExpiredSessions(before);
+    }
+
+    @Override
+    public long getEventVersion(String sessionId) {
+        return delegate.getEventVersion(sessionId);
+    }
+
+    @Override
+    public List<SessionEvent> findEvents(String sessionId, EventFilter filter) {
+        return delegate.findEvents(sessionId, filter);
+    }
+}

@@ -4,7 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
@@ -92,7 +92,7 @@ public class VisitWorker implements Specialist {
         .replace("{currentDate}", LocalDate.now(clock).toString());
     return toolCallEventBus.streamWithToolEvents(
         requestId -> toolsAgent.prompt()
-            .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))
+            .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, userId))
             .system(prompt)
             .user(userMessage)
             .toolContext(ExtractUtils.toolContext(requestId, userId))
