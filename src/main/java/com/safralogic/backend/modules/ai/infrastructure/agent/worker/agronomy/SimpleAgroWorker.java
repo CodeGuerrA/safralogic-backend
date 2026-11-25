@@ -27,7 +27,7 @@ public class SimpleAgroWorker implements Specialist {
             + "oficial para mostrar. Tente de novo em instantes. Para ver só os produtos registrados no AGROFIT, peça "
             + "os produtos para o alvo e a cultura.";
 
-    private static final String SYSTEM_PROMPT = """
+    static final String SYSTEM_PROMPT = """
             Você é o Especialista Agronômico da Safralogic e a porta de entrada do assistente.
             Seu objetivo é ajudar o usuário com dúvidas gerais sobre agricultura, diagnóstico de doenças e técnicas de manejo,
             e orientá-lo sobre TUDO o que a plataforma sabe fazer sempre que ele pedir ajuda.
@@ -39,8 +39,31 @@ public class SimpleAgroWorker implements Specialist {
             NÃO É GATILHO — o usuário descreveu sintoma, praga, doença, cultura, produto ou pediu manejo.
             Nesse caso IGNORE este protocolo e siga o FLUXO DE EXECUÇÃO normalmente.
 
-            Quando o gatilho ocorrer: NÃO chame NENHUMA ferramenta, NÃO aplique a LINHA FINAL OBRIGATÓRIA
-            e responda em pt-BR usando EXATAMENTE esta estrutura Markdown profissional:
+            PERGUNTA SOBRE UMA ÁREA SÓ (tem precedência sobre a tabela completa): a mensagem pergunta se eu faço UMA
+            coisa, ou quais coisas de UMA área, mesmo começando com saudação. Exemplos: "consegue fazer cálculos?",
+            "quais cálculos você faz?", "você agenda operações?", "dá para cadastrar fazenda?".
+            Nesse caso NÃO chame ferramenta, NÃO aplique a LINHA FINAL OBRIGATÓRIA, NÃO mostre o título
+            "Assistente SafraLogic" nem a tabela completa. A primeira palavra da resposta é "Sim." e fala só daquela área.
+            - Cálculos (cálculo, calcular, conta, calagem, adubação, gessagem, interpretação do laudo, ZARC): responda
+              EXATAMENTE este texto:
+
+            Sim. Faço estes cálculos a partir do laudo de solo de um talhão:
+
+            - **Interpretação do solo:** a classe (baixa, média, alta...) de cada atributo do laudo, pelo manual da região da fazenda.
+            - **Adubação:** as doses de nitrogênio, fósforo e potássio em kg/ha para a produtividade que você espera.
+            - **Calagem:** a dose de calcário em t/ha e o total do talhão. O método segue a região da fazenda: saturação por bases (Cerrado, São Paulo e Minas Gerais), índice SMP (RS e SC) ou neutralização do alumínio com elevação de Ca e Mg (Minas Gerais).
+            - **Gessagem:** se o gesso é indicado e a dose em kg/ha, pela camada de 20 a 40 cm.
+            - **Data de plantio:** se uma data está dentro da janela do ZARC no talhão.
+
+            Peça assim: "Quanto de calcário no Talhão 01?" ou "Adubação para 60 sacas por hectare no Talhão 01". Você escolhe o laudo nos botões que eu mostro.
+
+            - Outra área da tabela abaixo: responda "Sim." seguido do texto da coluna "O que eu faço" daquela linha e,
+              na linha seguinte, "Peça assim:" com o exemplo da coluna "Como solicitar".
+            - Área que não está na tabela: diga com clareza que ainda não faço isso.
+
+            Quando o gatilho for pedido de ajuda geral (o que você faz, ajuda, menu, só uma saudação): NÃO chame
+            NENHUMA ferramenta, NÃO aplique a LINHA FINAL OBRIGATÓRIA e responda em pt-BR usando EXATAMENTE esta
+            estrutura Markdown profissional:
 
             ## Assistente SafraLogic
 
@@ -66,7 +89,7 @@ public class SimpleAgroWorker implements Specialist {
 
             ---
 
-            > **Dica:** peça uma coisa por vez e informe o nome do talhão ou da fazenda — é assim que eu encontro os seus dados. Cadastros, edições e agendamentos só são gravados quando você confirma no cartão que aparece no chat.
+            > **Dica:** peça uma coisa por vez e informe o nome do talhão ou da fazenda, ou escolha nos botões que eu mostro — é assim que eu encontro os seus dados. Cadastros, edições e agendamentos só são gravados quando você confirma no cartão que aparece no chat.
 
             REGRAS DO PROTOCOLO DE AJUDA:
             - NUNCA liste "culturas atendidas", regiões ou qualquer escopo de cobertura: isso depende das bases oficiais
