@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ai.application.service;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import org.springframework.stereotype.Service;
@@ -12,11 +13,13 @@ import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.port.AttachmentReader;
 import com.safralogic.backend.modules.ai.application.port.IntentClassifier;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
+import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 /**
  * Orquestra o chat: anexo vai direto ao leitor; texto passa pelo classificador e segue para o especialista da
@@ -31,19 +34,38 @@ public class AiService {
     /** Quando até o assistente geral recusa (só acontece se a mensagem o induzir a isso). */
     static final String NOBODY_ANSWERS = "Não consegui atender esse pedido. Pode dizer de outro jeito?";
 
+    /** A tarefa em espera some depois de 30 minutos; o botão ou o pedido de retomar chegou tarde. */
+    static final String EXPIRED = "Essa tarefa expirou. Me diga de novo o que quer fazer.";
+
+    static final String DISCARDED = "Tarefa descartada.";
+
     private final AttachmentReader attachmentReader;
     private final FlowStateService flowStateService;
     private final IntentClassifier intentClassifier;
     private final Map<RouteDecision, Specialist> specialists;
     private final RefusalHandback refusalHandback;
+    private final SuspendedTaskService suspendedTaskService;
+    private final Map<FlowState, Specialist> specialistByFlow;
 
     public AiService(AttachmentReader attachmentReader, FlowStateService flowStateService,
-            IntentClassifier intentClassifier, List<Specialist> specialists, RefusalHandback refusalHandback) {
+            IntentClassifier intentClassifier, List<Specialist> specialists, RefusalHandback refusalHandback,
+            SuspendedTaskService suspendedTaskService) {
         this.attachmentReader = attachmentReader;
         this.flowStateService = flowStateService;
         this.intentClassifier = intentClassifier;
         this.specialists = indexByRoute(specialists);
         this.refusalHandback = refusalHandback;
+        this.suspendedTaskService = suspendedTaskService;
+        this.specialistByFlow = indexByFlow(specialists);
+    }
+
+    /** A rota de um fluxo sai do especialista que o abre; fluxo sem dono (como NONE) não tem rota. */
+    private static Map<FlowState, Specialist> indexByFlow(List<Specialist> all) {
+        Map<FlowState, Specialist> byFlow = new EnumMap<>(FlowState.class);
+        for (Specialist specialist : all) {
+            byFlow.putIfAbsent(specialist.flow(), specialist);
+        }
+        return byFlow;
     }
 
     /** Falha na subida se duas implementações disputam a mesma rota ou se falta o assistente geral. */
@@ -67,8 +89,30 @@ public class AiService {
         Flux<String> reply = fileBase64 != null && !fileBase64.isEmpty()
                 ? attachmentReader.read(fileBase64, mimeType)
                         .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao processar o anexo", e)))
-                : classifyAndRoute(message, userId);
+                : withNotice(classifyAndRoute(message, userId), userId);
+        return finish(reply);
+    }
+
+    /** O botão "Retomar": devolve a tarefa em espera ao especialista dela, ou diz que expirou. */
+    public Flux<String> resume(String userId) {
+        return finish(withNotice(resumeTask(userId), userId));
+    }
+
+    /** O botão "Descartar": esquece a tarefa em espera. */
+    public Flux<String> discard(String userId) {
+        return finish(Flux.defer(() -> {
+            suspendedTaskService.discard(userId);
+            return Flux.just(DISCARDED);
+        }));
+    }
+
+    private static Flux<String> finish(Flux<String> reply) {
         return reply.map(AiService::withoutEmoji).concatWith(Flux.just(DONE));
+    }
+
+    /** Se a troca de assunto deixou uma tarefa em espera, o cartão dela fecha a resposta de texto. */
+    private Flux<String> withNotice(Flux<String> reply, String userId) {
+        return reply.concatWith(suspendedTaskService.notice(userId));
     }
 
     /** O texto do assistente sai sem emoji; os eventos (cartões, ferramentas) passam como vieram. */
@@ -81,12 +125,45 @@ public class AiService {
         FlowState currentFlow = flowStateService.getFlow(userId);
         return Flux.concat(
                 Flux.just("{\"event\":\"thinking\"}"),
-                intentClassifier.classify(message, currentFlow, FlowState.NONE, null)
+                intentClassifier.classify(message, currentFlow, suspendedFlow(userId), null)
                         // Sem o texto da mensagem: ela pode trazer CPF/CNPJ do cadastro de produtor.
                         // INFO: a rota é decisão de negócio e explica a resposta que a pessoa recebeu.
                         .doOnNext(decision -> log.info("AI router: flow={} decision={}", currentFlow, decision))
-                        .flatMapMany(decision -> answer(decision, message, userId,
-                                () -> handOff(decision, message, userId))));
+                        .flatMapMany(decision -> decision == RouteDecision.RESUME
+                                ? resumeTask(userId)
+                                : suspendOnRouteChange(userId, currentFlow, decision)
+                                        .thenMany(Flux.defer(() -> answer(decision, message, userId,
+                                                () -> handOff(decision, message, userId))))));
+    }
+
+    private FlowState suspendedFlow(String userId) {
+        return suspendedTaskService.peek(userId).map(SuspendedTask::flow).orElse(FlowState.NONE);
+    }
+
+    /** A pessoa foi para outro assunto: a coleta aberta fica em espera antes de o novo especialista responder. */
+    private Mono<Void> suspendOnRouteChange(String userId, FlowState currentFlow, RouteDecision decision) {
+        Specialist leaving = specialistByFlow.get(currentFlow);
+        if (leaving == null || leaving.route() == decision) {
+            return Mono.empty();
+        }
+        return suspendedTaskService.suspendIfPending(userId, currentFlow, leaving.route());
+    }
+
+    /**
+     * Devolve a tarefa em espera ao especialista dela, com o pedido montado pelo servidor. Se a pessoa estava
+     * noutra coleta, esta fica em espera no lugar (a troca). Sem tarefa (expirou, ou já foi retomada), avisa.
+     */
+    private Flux<String> resumeTask(String userId) {
+        return Flux.defer(() -> {
+            Optional<SuspendedTask> taken = suspendedTaskService.take(userId);
+            if (taken.isEmpty()) {
+                return Flux.just(EXPIRED);
+            }
+            SuspendedTask task = taken.get();
+            return suspendOnRouteChange(userId, flowStateService.getFlow(userId), task.route())
+                    .thenMany(Flux.defer(() -> answer(task.route(), SuspendedTaskService.resumeMessage(task), userId,
+                            () -> Flux.just(NOBODY_ANSWERS))));
+        });
     }
 
     /**
@@ -95,13 +172,19 @@ public class AiService {
      * segundo também recusar, responde o assistente geral, e ele nunca é chamado duas vezes na mesma mensagem.
      */
     private Flux<String> handOff(RouteDecision refused, String message, String userId) {
-        flowStateService.clearFlow(userId);
-        return intentClassifier.classify(message, FlowState.NONE, FlowState.NONE, refused)
+        Specialist leaving = specialists.getOrDefault(refused, specialists.get(RouteDecision.SIMPLE_AGRO));
+        return suspendedTaskService.suspendIfPending(userId, leaving.flow(), leaving.route())
+                .then(Mono.defer(() -> {
+                    flowStateService.clearFlow(userId);
+                    return intentClassifier.classify(message, FlowState.NONE, suspendedFlow(userId), refused);
+                }))
                 .map(next -> next == refused ? RouteDecision.SIMPLE_AGRO : next)
                 .doOnNext(next -> log.info("AI handback: from={} to={}", refused, next))
-                .flatMapMany(next -> next == refused
-                        ? Flux.just(NOBODY_ANSWERS)
-                        : answer(next, message, userId, () -> lastResort(next, message, userId)));
+                .flatMapMany(next -> next == RouteDecision.RESUME
+                        ? resumeTask(userId)
+                        : next == refused
+                                ? Flux.just(NOBODY_ANSWERS)
+                                : answer(next, message, userId, () -> lastResort(next, message, userId)));
     }
 
     private Flux<String> lastResort(RouteDecision refusedAgain, String message, String userId) {

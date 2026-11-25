@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ai.api.controller;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,6 +32,18 @@ public class AiController {
         String userId = jwt.getSubject();
         return aiService.sendMessage(request.message(), request.fileBase64(), request.mimeType(), userId)
                 .map(this::toJsonEvent);
+    }
+
+    /** O botão "Retomar" do cartão da tarefa em espera; a tarefa é a da pessoa do token, nunca a de um id enviado. */
+    @PostMapping(value = "/suspended-task/resume", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<String> resumeSuspendedTask(@AuthenticationPrincipal Jwt jwt) {
+        return aiService.resume(jwt.getSubject()).map(this::toJsonEvent);
+    }
+
+    /** O botão "Descartar" do cartão. */
+    @DeleteMapping(value = "/suspended-task", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<String> discardSuspendedTask(@AuthenticationPrincipal Jwt jwt) {
+        return aiService.discard(jwt.getSubject()).map(this::toJsonEvent);
     }
 
     private String toJsonEvent(String chunk) {

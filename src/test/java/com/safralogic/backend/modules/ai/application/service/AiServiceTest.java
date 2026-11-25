@@ -56,7 +56,15 @@ class AiServiceTest {
         classifier = mock(IntentClassifier.class);
         service = new AiService(attachmentReader, flowStateService, classifier, List.of(new GeneralSpecialist()),
                 new RefusalHandback((conversationId, marker) -> {
-                }));
+                }), idleSuspendedTasks());
+    }
+
+    /** Sem tarefa em espera: nada a guardar e nenhum cartão no fim. */
+    static SuspendedTaskService idleSuspendedTasks() {
+        SuspendedTaskService suspended = mock(SuspendedTaskService.class);
+        when(suspended.suspendIfPending(any(), any(), any())).thenReturn(Mono.empty());
+        when(suspended.notice(any())).thenReturn(Flux.empty());
+        return suspended;
     }
 
     /** A mensagem pode trazer CPF/CNPJ do cadastro de produtor: não vai para o stdout. */
@@ -113,7 +121,7 @@ class AiServiceTest {
         };
         AiService withEmojiWriter = new AiService(attachmentReader, flowStateService, classifier, List.of(emojiWriter),
                 new RefusalHandback((conversationId, marker) -> {
-                }));
+                }), idleSuspendedTasks());
         when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
         when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 
@@ -145,7 +153,7 @@ class AiServiceTest {
         };
         AiService withSpoofer = new AiService(attachmentReader, flowStateService, classifier, List.of(spoofer),
                 new RefusalHandback((conversationId, marker) -> {
-                }));
+                }), idleSuspendedTasks());
         when(flowStateService.getFlow("kc-dono")).thenReturn(FlowState.NONE);
         when(classifier.classify(any(), any(), any(), any())).thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
 

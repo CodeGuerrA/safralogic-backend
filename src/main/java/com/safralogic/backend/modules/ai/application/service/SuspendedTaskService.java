@@ -52,6 +52,11 @@ public class SuspendedTaskService {
         return Flux.defer(() -> store.find(userId).map(notice::toEvent).map(Flux::just).orElseGet(Flux::empty));
     }
 
+    /** Olha a tarefa guardada sem retirá-la. */
+    public Optional<SuspendedTask> peek(String userId) {
+        return store.find(userId);
+    }
+
     public Optional<SuspendedTask> take(String userId) {
         return store.take(userId);
     }

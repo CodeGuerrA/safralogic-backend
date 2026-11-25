@@ -110,7 +110,8 @@ class AiServiceRoutingTest {
     }
 
     private AiService newService(Specialist... specialists) {
-        return new AiService(attachmentReader, flowStateService, classifier, List.of(specialists), refusalHandback);
+        return new AiService(attachmentReader, flowStateService, classifier, List.of(specialists), refusalHandback,
+                AiServiceTest.idleSuspendedTasks());
     }
 
     private List<String> send(RouteDecision decision, FlowState current) {
