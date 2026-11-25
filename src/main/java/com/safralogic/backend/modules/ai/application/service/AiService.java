@@ -34,7 +34,7 @@ public class AiService {
     /** Quando até o assistente geral recusa (só acontece se a mensagem o induzir a isso). */
     static final String NOBODY_ANSWERS = "Não consegui atender esse pedido. Pode dizer de outro jeito?";
 
-    /** A tarefa em espera some depois de 30 minutos; o botão ou o pedido de retomar chegou tarde. */
+    /** A tarefa em espera some com a conversa parada ({@link ChatRetention#IDLE}); o botão ou o pedido chegou tarde. */
     static final String EXPIRED = "Essa tarefa expirou. Me diga de novo o que quer fazer.";
 
     static final String DISCARDED = "Tarefa descartada.";

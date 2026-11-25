@@ -1,6 +1,5 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.memory;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
@@ -11,10 +10,11 @@ import org.springframework.util.Assert;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Ticker;
+import com.safralogic.backend.modules.ai.application.service.ChatRetention;
 
 /**
  * Memória das conversas do assistente, com prazo. O repositório padrão do Spring AI é um mapa sem limite: cada
- * conversa ficava no servidor para sempre. Aqui a conversa parada some depois de {@link #IDLE} sem uso, o mesmo
+ * conversa ficava no servidor para sempre. Aqui a conversa parada some depois de {@link ChatRetention#IDLE} sem uso, o mesmo
  * prazo do fluxo em andamento ({@code FlowStateService}), e o total de conversas tem teto.
  *
  * <p>
@@ -22,7 +22,6 @@ import com.github.benmanes.caffeine.cache.Ticker;
  */
 public class CaffeineChatMemoryRepository implements ChatMemoryRepository {
 
-    static final Duration IDLE = Duration.ofMinutes(30);
     static final long MAX_CONVERSATIONS = 5_000;
 
     private final Cache<String, List<Message>> conversations;
@@ -33,7 +32,7 @@ public class CaffeineChatMemoryRepository implements ChatMemoryRepository {
 
     CaffeineChatMemoryRepository(Ticker ticker) {
         this.conversations = Caffeine.newBuilder()
-                .expireAfterAccess(IDLE)
+                .expireAfterAccess(ChatRetention.IDLE)
                 .maximumSize(MAX_CONVERSATIONS)
                 .ticker(ticker)
                 .build();

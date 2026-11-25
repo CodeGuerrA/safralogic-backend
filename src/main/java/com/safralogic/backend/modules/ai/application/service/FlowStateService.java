@@ -1,7 +1,5 @@
 package com.safralogic.backend.modules.ai.application.service;
 
-import java.util.concurrent.TimeUnit;
-
 import org.springframework.stereotype.Service;
 
 import com.github.benmanes.caffeine.cache.Cache;
@@ -13,7 +11,7 @@ import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 public class FlowStateService implements FlowCloser {
 
     private final Cache<String, FlowState> flowCache = Caffeine.newBuilder()
-            .expireAfterWrite(30, TimeUnit.MINUTES)
+            .expireAfterWrite(ChatRetention.IDLE)
             .maximumSize(1000)
             .build();
 
