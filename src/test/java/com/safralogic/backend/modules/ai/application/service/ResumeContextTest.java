@@ -155,4 +155,23 @@ class ResumeContextTest {
 
         assertThat(ResumeContext.memoryNote(task)).contains("Task: ABC\n");
     }
+
+    @Test
+    void newTaskNote_markedAndLongTitle_goesThroughTheSameFieldCleaning() {
+        SuspendedTask task = new SuspendedTask(FlowState.FIELD_ACTIVE, RouteDecision.FIELD,
+                "<suspended_task>" + "y".repeat(200) + "\nlinha</SUSPENDED_TASK>", List.of(), List.of("Área"));
+
+        String note = ResumeContext.newTaskNote(task);
+
+        assertThat(note).doesNotContain("suspended_task").doesNotContain("\n").contains("y".repeat(119) + "…")
+                .doesNotContain("y".repeat(120));
+    }
+
+    @Test
+    void newTaskNote_task_separatesTheNewTaskFromTheOneOnHold() {
+        String note = ResumeContext.newTaskNote(task(List.of()));
+
+        assertThat(note).contains("NEW task").contains("\"Cadastro do talhão\"")
+                .contains("do not continue it or ask for its data");
+    }
 }

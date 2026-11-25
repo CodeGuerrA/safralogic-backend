@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.ai.application.service;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import org.springframework.stereotype.Service;
 
@@ -53,6 +54,27 @@ public class SuspendResumeCycle {
             return Mono.empty();
         }
         return suspendedTasks.suspendIfPending(userId, currentFlow, leaving.get().route());
+    }
+
+    /**
+     * Responde pela rota escolhida. Se a tarefa em espera é desta mesma rota e a coleta aberta não é dela (a pessoa
+     * veio de outro fluxo), o pedido é uma tarefa nova do mesmo tipo: uma nota na memória separa as duas antes da
+     * fala, e a tarefa em espera fica até expirar ou ser retomada. Já dentro do fluxo da rota, a nota não se repete.
+     * Roda depois de {@link #suspendOnRouteChange}, que pode ter posto a coleta anterior em espera.
+     */
+    Flux<String> answerRouted(String userId, FlowState currentFlow, RouteDecision decision, String message,
+            Supplier<Flux<String>> onRefusal) {
+        return Flux.defer(() -> specialists.answer(decision, message, userId,
+                newTaskNote(userId, currentFlow, decision), onRefusal));
+    }
+
+    private String newTaskNote(String userId, FlowState currentFlow, RouteDecision decision) {
+        boolean alreadyInTheRoute = specialists.owningFlow(currentFlow).map(s -> s.route() == decision).orElse(false);
+        if (alreadyInTheRoute) {
+            return null;
+        }
+        return suspendedTasks.peek(userId).filter(task -> task.route() == decision)
+                .map(ResumeContext::newTaskNote).orElse(null);
     }
 
     /**

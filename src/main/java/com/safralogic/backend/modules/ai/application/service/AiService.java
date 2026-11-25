@@ -84,8 +84,8 @@ public class AiService {
                         .flatMapMany(decision -> decision == RouteDecision.RESUME
                                 ? suspendResumeCycle.resumeTask(userId, message)
                                 : suspendResumeCycle.suspendOnRouteChange(userId, currentFlow, decision)
-                                        .thenMany(Flux.defer(() -> specialists.answer(decision, message, userId,
-                                                () -> handOff(decision, message, userId, currentFlow))))));
+                                        .thenMany(suspendResumeCycle.answerRouted(userId, currentFlow, decision,
+                                                message, () -> handOff(decision, message, userId, currentFlow)))));
     }
 
     /**

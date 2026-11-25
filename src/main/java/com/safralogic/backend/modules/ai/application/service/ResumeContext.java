@@ -44,6 +44,17 @@ final class ResumeContext {
         return text.toString();
     }
 
+    /**
+     * A nota do assistente de uma tarefa NOVA do mesmo tipo da que está em espera ("cadastre outro talhão"): separa
+     * as duas na memória compartilhada, para o especialista não continuar nem pedir dados da tarefa em espera. Não é
+     * retomada, por isso não usa o bloco de dados; o título passa pela mesma limpeza do retrato.
+     */
+    static String newTaskNote(SuspendedTask onHold) {
+        return "The person is starting a NEW task of the same type. The task \"" + field(onHold.title())
+                + "\" stays on hold and the person resumes it from its card: do not continue it or ask for its data. "
+                + "Collect data only for the new task.";
+    }
+
     /** A mensagem de usuário: a fala da pessoa, ou o pedido fixo de retomar quando ela apertou o botão. */
     static String userMessage(String currentMessage) {
         return currentMessage == null || currentMessage.isBlank() ? BUTTON_MESSAGE : currentMessage.strip();

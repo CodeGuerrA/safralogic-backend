@@ -154,4 +154,57 @@ class ResumeNoteMemoryTest {
 
         assertThat(seenAtCall.get(0)).isEmpty();
     }
+
+    /** O fluxo atual é o do geral e há tarefa de talhão em espera: o pedido novo do mesmo tipo é tarefa nova. */
+    private void onHoldFieldTaskWhileIn(FlowState current) {
+        when(suspended.peek(USER)).thenReturn(Optional.of(fieldTask));
+        when(flowStateService.getFlow(USER)).thenReturn(current);
+    }
+
+    private List<String> assistantNotes() {
+        return memory.get(USER).stream().filter(m -> m.getMessageType() == MessageType.ASSISTANT)
+                .map(Message::getText).toList();
+    }
+
+    @Test
+    void routedAnswer_sameTypeAsTheTaskOnHoldFromAnotherFlow_writesTheNewTaskNoteBeforeTheSpeech() {
+        onHoldFieldTaskWhileIn(FlowState.SIMPLE_AGRO_ACTIVE);
+
+        cycle.answerRouted(USER, FlowState.SIMPLE_AGRO_ACTIVE, RouteDecision.FIELD, "cadastre outro talhão",
+                () -> Flux.just("x")).collectList().block();
+
+        assertThat(seenAtCall.get(0)).extracting(Message::getText).containsExactly(ResumeContext.newTaskNote(fieldTask));
+        assertThat(seenAtCall.get(0).get(0)).isInstanceOf(AssistantMessage.class);
+    }
+
+    @Test
+    void routedAnswer_resumeDecision_neverWritesTheNewTaskNote() {
+        onHoldFieldTaskWhileIn(FlowState.SIMPLE_AGRO_ACTIVE);
+
+        cycle.resumeTask(USER, "12 hectares").collectList().block();
+
+        assertThat(assistantNotes()).doesNotContain(ResumeContext.newTaskNote(fieldTask));
+    }
+
+    @Test
+    void routedAnswer_otherRouteThanTheTaskOnHold_writesNothing() {
+        onHoldFieldTaskWhileIn(FlowState.SIMPLE_AGRO_ACTIVE);
+
+        cycle.answerRouted(USER, FlowState.SIMPLE_AGRO_ACTIVE, RouteDecision.OPERATION, "registre uma colheita",
+                () -> Flux.just("x")).collectList().block();
+
+        assertThat(memory.get(USER)).extracting(Message::getText).doesNotContain(ResumeContext.newTaskNote(fieldTask));
+    }
+
+    @Test
+    void routedAnswer_secondTurnAlreadyInTheNewTasksFlow_doesNotWriteTheNoteAgain() {
+        onHoldFieldTaskWhileIn(FlowState.SIMPLE_AGRO_ACTIVE);
+        cycle.answerRouted(USER, FlowState.SIMPLE_AGRO_ACTIVE, RouteDecision.FIELD, "cadastre outro talhão",
+                () -> Flux.just("x")).collectList().block();
+
+        cycle.answerRouted(USER, FlowState.FIELD_ACTIVE, RouteDecision.FIELD, "chamado Teste Novo",
+                () -> Flux.just("x")).collectList().block();
+
+        assertThat(assistantNotes()).filteredOn(ResumeContext.newTaskNote(fieldTask)::equals).hasSize(1);
+    }
 }
