@@ -20,7 +20,10 @@ public final class TaskText {
     /** O máximo de caracteres de cada campo. */
     public static final int FIELD_LIMIT = 120;
 
-    private static final Pattern BLOCK_TAGS = Pattern.compile("(?iU)<\\s*/?\\s*suspended[-_]task\\s*>");
+    /** O que pode separar os símbolos da marca: espaço, separador, controle ou caractere de formato. */
+    private static final String GAP = "[\\s\\p{Z}\\p{Cc}\\p{Cf}]";
+    private static final Pattern BLOCK_TAGS = Pattern.compile(
+            "(?iU)<" + GAP + "*/?" + GAP + "*suspended" + GAP + "*[-_]?" + GAP + "*task" + GAP + "*>");
     private static final Pattern FORMAT_CHARACTERS = Pattern.compile("\\p{Cf}");
     private static final Pattern LESS_THAN = Pattern.compile("(?i)&(?:lt|#0*60|#x0*3c);");
     private static final Pattern GREATER_THAN = Pattern.compile("(?i)&(?:gt|#0*62|#x0*3e);");
@@ -41,9 +44,9 @@ public final class TaskText {
             clean = LESS_THAN.matcher(clean).replaceAll("<");
             clean = GREATER_THAN.matcher(clean).replaceAll(">");
             clean = AMPERSAND.matcher(clean).replaceAll("&");
+            clean = WHITESPACE.matcher(clean).replaceAll(" ").strip();
             clean = BLOCK_TAGS.matcher(clean).replaceAll("");
         } while (!clean.equals(before));
-        clean = WHITESPACE.matcher(clean).replaceAll(" ").strip();
         if (clean.length() <= FIELD_LIMIT) {
             return clean;
         }
