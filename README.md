@@ -484,8 +484,9 @@ Planos e decisões de projeto ficam em [`docs/plans/`](docs/plans/) e
 
 ## Limitações conhecidas
 
-- Um schema só (`public`) para todos os módulos, com FKs e associações JPA entre módulos: o schema
-  por módulo, com um usuário por módulo, é a próxima fase da migração do banco.
+- Cada módulo tem o seu schema (Fase 3a), mas a aplicação ainda usa um usuário só para todos: o
+  usuário e o pool por módulo (Fase 3b) esperam as 8 cascatas de exclusão entre módulos, hoje na
+  mesma transação, ganharem entrega garantida por evento.
 - O rate limit e o teto de três relatórios em geração por pessoa são conferidos em memória, por
   instância: com mais de uma réplica, cada uma conta separado. Atrás de um proxy, o limite por
   IP só separa os clientes se `TRUSTED_PROXIES` apontar o endereço do proxy.
