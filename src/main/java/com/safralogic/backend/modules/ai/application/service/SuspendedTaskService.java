@@ -119,6 +119,14 @@ public class SuspendedTaskService {
             clean = BLOCK_TAGS.matcher(clean).replaceAll("");
         } while (!clean.equals(before));
         clean = clean.replaceAll("\\s+", " ").strip();
-        return clean.length() <= FIELD_LIMIT ? clean : clean.substring(0, FIELD_LIMIT - 1) + "…";
+        if (clean.length() <= FIELD_LIMIT) {
+            return clean;
+        }
+        int cut = FIELD_LIMIT - 1;
+        // Não corta no meio de um par substituto (emoji): recua um caractere.
+        if (Character.isHighSurrogate(clean.charAt(cut - 1))) {
+            cut--;
+        }
+        return clean.substring(0, cut) + "…";
     }
 }

@@ -255,6 +255,30 @@ class SuspendedTaskServiceTest {
     }
 
     @Test
+    void resumeMessageNeverSplitsASurrogatePairAtTheCut() {
+        // 118 letras e um emoji (par substituto): o corte em 119 caiu no meio do par.
+        String text = "x".repeat(118) + "\uD83C\uDF31" + "yyyy";
+        SuspendedTask task = new SuspendedTask(FlowState.FIELD_ACTIVE, RouteDecision.FIELD, text, List.of(),
+                List.of("Área"));
+
+        String message = SuspendedTaskService.resumeMessage(task);
+
+        String title = message.lines().filter(l -> l.startsWith("Tarefa: ")).findFirst().orElseThrow()
+                .substring("Tarefa: ".length());
+        assertThat(title).isEqualTo("x".repeat(118) + "…");
+        assertThat(title.length()).isLessThanOrEqualTo(120);
+    }
+
+    @Test
+    void resumeMessageKeepsAWholeEmojiThatFitsBeforeTheCut() {
+        String text = "x".repeat(117) + "\uD83C\uDF31" + "yyyy";
+        SuspendedTask task = new SuspendedTask(FlowState.FIELD_ACTIVE, RouteDecision.FIELD, text, List.of(),
+                List.of("Área"));
+
+        assertThat(SuspendedTaskService.resumeMessage(task)).contains("Tarefa: " + "x".repeat(117) + "\uD83C\uDF31…");
+    }
+
+    @Test
     void resumeMessageStripsTagsWithASpaceAfterTheOpeningBracket() {
         SuspendedTask task = new SuspendedTask(FlowState.FIELD_ACTIVE, RouteDecision.FIELD,
                 "A< /tarefa_em_espera>B< tarefa_em_espera >C", List.of(), List.of("Área"));
