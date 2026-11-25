@@ -1,0 +1,116 @@
+package com.safralogic.backend.modules.ai.infrastructure.agent.memory;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.session.CreateSessionRequest;
+import org.springframework.ai.session.DefaultSessionService;
+import org.springframework.ai.session.InMemorySessionRepository;
+import org.springframework.ai.session.SessionService;
+
+/** Os tetos de memória: conversas (a menos usada sai), eventos por conversa (recomeça) e criação concorrente. */
+class BoundedSessionRepositoryTest {
+
+    private static final int MAX_SESSIONS = 3;
+    private static final int MAX_EVENTS = 4;
+
+    private final SessionService sessions = serviceWith(MAX_SESSIONS, MAX_EVENTS);
+
+    private static SessionService serviceWith(int maxSessions, int maxEvents) {
+        return DefaultSessionService.builder()
+                .sessionRepository(new BoundedSessionRepository(InMemorySessionRepository.builder().build(),
+                        maxSessions, maxEvents, ConversationSessionConfig.IDLE, Clock.systemUTC()))
+                .build();
+    }
+
+    private void use(String id, String text) {
+        sessions.findOrCreate(CreateSessionRequest.builder().id(id).build());
+        sessions.appendMessage(id, new UserMessage(text));
+    }
+
+    @Test
+    void creatingOneOverTheCeiling_dropsTheLeastRecentlyUsed_andNeverRefusesTheNewOne() {
+        use("a", "1");
+        use("b", "1");
+        use("c", "1");
+        use("a", "2"); // a passa a ser a mais recente; b é a menos usada
+
+        use("d", "1");
+
+        assertThat(sessions.findById("b")).isNull();
+        assertThat(sessions.findById("a")).isNotNull();
+        assertThat(sessions.findById("c")).isNotNull();
+        assertThat(sessions.findById("d")).isNotNull();
+    }
+
+    @Test
+    void sweptConversations_doNotCountAgainstTheCeiling() {
+        use("a", "1");
+        use("b", "1");
+        sessions.create(CreateSessionRequest.builder().id("old").timeToLive(Duration.ofMillis(-1)).build());
+        sessions.deleteExpiredSessions(java.time.Instant.now());
+
+        use("c", "1");
+
+        assertThat(List.of("a", "b", "c")).allSatisfy(id -> assertThat(sessions.findById(id)).isNotNull());
+    }
+
+    @Test
+    void passingTheEventCeiling_restartsTheConversationEmpty_keepingTheNewEvent() {
+        for (int i = 1; i <= MAX_EVENTS; i++) {
+            use("a", "m" + i);
+        }
+
+        use("a", "novo");
+
+        assertThat(sessions.findById("a")).isNotNull();
+        assertThat(sessions.getMessages("a")).extracting(Message::getText).containsExactly("novo");
+    }
+
+    @Test
+    void belowTheEventCeiling_nothingIsLost() {
+        for (int i = 1; i < MAX_EVENTS; i++) {
+            use("a", "m" + i);
+        }
+
+        assertThat(sessions.getMessages("a")).hasSize(MAX_EVENTS - 1);
+    }
+
+    @Test
+    void concurrentCreation_neverPassesTheCeiling() throws Exception {
+        SessionService concurrent = serviceWith(50, 200);
+        int users = 400;
+        ExecutorService pool = Executors.newFixedThreadPool(16);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            List<java.util.concurrent.Future<?>> tasks = IntStream.range(0, users)
+                    .mapToObj(i -> pool.submit(() -> {
+                        start.await();
+                        concurrent.findOrCreate(CreateSessionRequest.builder().id("u" + i).build());
+                        concurrent.appendMessage("u" + i, new UserMessage("oi"));
+                        return null;
+                    }))
+                    .collect(java.util.stream.Collectors.<java.util.concurrent.Future<?>>toList());
+            start.countDown();
+            for (var task : tasks) {
+                task.get(10, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        long alive = IntStream.range(0, users).filter(i -> concurrent.findById("u" + i) != null).count();
+        assertThat(alive).isEqualTo(50);
+    }
+}

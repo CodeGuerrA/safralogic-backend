@@ -16,13 +16,15 @@ import lombok.RequiredArgsConstructor;
  * Faz o prazo da sessão contar a partir do último uso, como o {@code expireAfterAccess} do Caffeine de antes. O
  * {@code DefaultSessionService} fixa o vencimento na criação, então uma conversa ativa venceria 30 min depois do
  * primeiro pedido. Aqui cada gravação de evento (todo pedido grava a pergunta) empurra o vencimento para
- * {@code agora + idle}. O resto é delegado sem mudança.
+ * {@code agora + idle}, mas nunca além de {@code criação + maxLife}: sem esse limite, uma sessão que nunca fica
+ * ociosa viveria para sempre. O resto é delegado sem mudança.
  */
 @RequiredArgsConstructor
 final class IdleExpirationSessionRepository implements SessionRepository {
 
     private final SessionRepository delegate;
     private final Duration idle;
+    private final Duration maxLife;
     private final Clock clock;
 
     @Override
@@ -46,10 +48,12 @@ final class IdleExpirationSessionRepository implements SessionRepository {
         if (session == null) {
             return;
         }
+        Instant idleLimit = Instant.now(clock).plus(idle);
+        Instant absoluteLimit = session.createdAt().plus(maxLife);
         delegate.save(Session.builder()
                 .id(session.id())
                 .createdAt(session.createdAt())
-                .expiresAt(Instant.now(clock).plus(idle))
+                .expiresAt(idleLimit.isBefore(absoluteLimit) ? idleLimit : absoluteLimit)
                 .metadata(session.metadata())
                 .build());
     }

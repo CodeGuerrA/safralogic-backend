@@ -38,7 +38,7 @@ class IdleExpirationSessionRepositoryTest {
     };
     private final SessionService sessions = DefaultSessionService.builder()
             .sessionRepository(new IdleExpirationSessionRepository(InMemorySessionRepository.builder().build(),
-                    ConversationSessionConfig.IDLE, clock))
+                    ConversationSessionConfig.IDLE, ConversationSessionConfig.MAX_LIFE, clock))
             .defaultTimeToLive(ConversationSessionConfig.IDLE)
             .build();
     private final ConversationSessionSweeper sweeper = new ConversationSessionSweeper(sessions);
@@ -67,5 +67,16 @@ class IdleExpirationSessionRepositoryTest {
 
         assertThat(sessions.findById("idle")).isNull();
         assertThat(sessions.findById("u1")).isNotNull();
+    }
+
+    @Test
+    void absoluteLife_capsTheExpiration_evenForAConversationNeverIdle() {
+        useAt(Duration.ZERO);
+        for (int minutes = 20; minutes <= 8 * 60; minutes += 20) {
+            useAt(Duration.ofMinutes(minutes));
+        }
+        useAt(Duration.ofMinutes(8 * 60 + 10));
+
+        assertThat(sessions.findById("u1").expiresAt()).isEqualTo(sessions.findById("u1").createdAt().plus(ConversationSessionConfig.MAX_LIFE));
     }
 }
