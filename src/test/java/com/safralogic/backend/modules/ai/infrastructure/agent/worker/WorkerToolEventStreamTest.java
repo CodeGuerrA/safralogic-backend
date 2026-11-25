@@ -32,27 +32,33 @@ import reactor.core.publisher.Flux;
 /**
  * O que o front recebe de cada worker de chat: o texto do modelo, do jeito que o modelo o fatiou, e os
  * eventos das ferramentas, na ordem em que acontecem. O modelo é um dublê (nenhuma chamada paga) que
- * faz o papel da ferramenta no meio do stream, escrevendo no canal do requestId que o worker lhe passa.
+ * chama a ferramenta antes de responder, escrevendo no canal do requestId que o worker lhe passa.
+ *
+ * <p>A ferramenta roda antes do texto de propósito. Com um turno de anúncio antes da ferramenta, o resultado
+ * dependia de uma corrida: o ChatClient entrega o texto depois de um salto assíncrono interno, e os eventos
+ * às vezes chegavam antes do anúncio (que então era cortado inteiro, pela metade ou mantido). Em 200 rodadas
+ * medidas em 25/11/2026: 198 com o anúncio mantido, 1 intercalada, 1 com a metade ("a fazenda."). O corte do
+ * anúncio é coberto, sem corrida, em ToolCallEventBusAnnouncementTest e ToolCallEventBusOrderTest.
  */
 class WorkerToolEventStreamTest {
 
     private static final String START = "{\"event\":\"tool_start\",\"tool\":\"createFarm\"}";
     private static final String DONE = "{\"event\":\"tool_done\",\"tool\":\"createFarm\"}";
 
-    /** O turno do modelo antes da ferramenta e o turno depois dela, cada um fatiado em dois pedaços. */
-    private static final List<String> TURN_BEFORE_TOOL = List.of("Vou criar ", "a fazenda.");
-    private static final List<String> TURN_AFTER_TOOL = List.of("Fazenda Esperança ", "criada com sucesso.");
+    /** A resposta do modelo depois da ferramenta, fatiada em quatro pedaços. */
+    private static final List<String> ANSWER =
+            List.of("Vou criar ", "a fazenda.", "Fazenda Esperança ", "criada com sucesso.");
     private static final String BREAK = ChatEvents.PARAGRAPH_BREAK;
 
     private final ToolCallEventBus bus = new ToolCallEventBus();
 
     private final class FakeModel implements ChatModel {
-        private final Consumer<String> toolRunningBetweenTurns;
+        private final Consumer<String> toolRunningFirst;
         private final boolean failsAfterFirstChunk;
         private String seenRequestId;
 
-        FakeModel(Consumer<String> toolRunningBetweenTurns, boolean failsAfterFirstChunk) {
-            this.toolRunningBetweenTurns = toolRunningBetweenTurns;
+        FakeModel(Consumer<String> toolRunningFirst, boolean failsAfterFirstChunk) {
+            this.toolRunningFirst = toolRunningFirst;
             this.failsAfterFirstChunk = failsAfterFirstChunk;
         }
 
@@ -77,14 +83,13 @@ class WorkerToolEventStreamTest {
             Map<String, Object> toolContext = ((ToolCallingChatOptions) prompt.getOptions()).getToolContext();
             seenRequestId = (String) toolContext.get("requestId");
             Flux<String> text = failsAfterFirstChunk
-                    ? Flux.concat(Flux.just(TURN_BEFORE_TOOL.get(0)), Flux.error(new IllegalStateException("boom")))
+                    ? Flux.concat(Flux.just(ANSWER.get(0)), Flux.error(new IllegalStateException("boom")))
                     : Flux.concat(
-                            Flux.fromIterable(TURN_BEFORE_TOOL),
                             Flux.defer(() -> {
-                                toolRunningBetweenTurns.accept(seenRequestId);
+                                toolRunningFirst.accept(seenRequestId);
                                 return Flux.<String>empty();
                             }),
-                            Flux.fromIterable(TURN_AFTER_TOOL));
+                            Flux.fromIterable(ANSWER));
             return text.map(c -> new ChatResponse(List.of(new Generation(new AssistantMessage(c)))));
         }
     }
@@ -113,11 +118,10 @@ class WorkerToolEventStreamTest {
         workers.forEach((name, worker) -> {
             List<String> out = collected(worker.apply(ChatClient.create(modelWithToolRunning())));
 
-            // A mistura de texto e eventos depende de quem chega primeiro ao merge; cada lado mantém a sua ordem.
-            // O separador depende de quem chega primeiro ao merge (coberto em ToolCallEventBusTurnBreaksTest);
-            // aqui só o conteúdo: tirado o separador, o texto é o do modelo, na ordem dele.
+            // O separador entre turnos é coberto em ToolCallEventBusTurnBreaksTest; aqui só o conteúdo:
+            // tirado o separador, o texto é o do modelo, na ordem dele.
             assertThat(out.stream().filter(c -> !c.startsWith("{\"event\"")).map(c -> c.replace(BREAK, "")).toList())
-                    .as(name).isEqualTo(List.of("Vou criar ", "a fazenda.", "Fazenda Esperança ", "criada com sucesso."));
+                    .as(name).isEqualTo(ANSWER);
             assertThat(out.stream().filter(c -> c.startsWith("{\"event\"")).toList()).as(name)
                     .containsExactly(START, DONE);
         });
