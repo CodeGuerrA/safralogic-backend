@@ -62,7 +62,7 @@ public class TaskSnapshotWorker implements TaskSnapshotter {
             return null;
         }
         List<Message> recent = messages.subList(Math.max(0, messages.size() - LAST_MESSAGES), messages.size());
-        String conversation = "<conversa>\n" + asText(recent) + "</conversa>";
+        String conversation = "<conversation>\n" + asText(recent) + "</conversation>";
         TaskSnapshot snapshot = taskSnapshotAgent.prompt().user(conversation).call().entity(TaskSnapshot.class);
         if (snapshot == null || !snapshot.pending()) {
             return null;

@@ -33,10 +33,10 @@ public class SuspendedTaskService {
     private final PendingActionQuery pendingActions;
     private final SuspendedTaskNotice notice;
 
-    private static final String OPEN_TAG = "<tarefa_em_espera>";
-    private static final String CLOSE_TAG = "</tarefa_em_espera>";
+    private static final String OPEN_TAG = "<suspended_task>";
+    private static final String CLOSE_TAG = "</suspended_task>";
     private static final int FIELD_LIMIT = 120;
-    private static final Pattern BLOCK_TAGS = Pattern.compile("(?i)<\\s*/?\\s*tarefa_em_espera\\s*>");
+    private static final Pattern BLOCK_TAGS = Pattern.compile("(?i)<\\s*/?\\s*suspended_task\\s*>");
 
     /** Guarda o retrato da coleta que a pessoa está deixando; nunca termina em erro. */
     public Mono<Void> suspendIfPending(String userId, FlowState leaving, RouteDecision leavingRoute) {
