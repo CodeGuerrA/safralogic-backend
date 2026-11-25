@@ -190,7 +190,7 @@ Cada etapa numa branch própria, com a suíte verde antes da próxima. **Nada va
    - `ChatJacksonConfig` → `JsonMapperBuilderCustomizer`;
    - `defaultOptions` com builder;
    - **código da aplicação ainda em Jackson 2 onde compilar** (coexistência documentada).
-3. **Etapa 2, banco:** comparar o schema do Hibernate 7.2 numa cópia do banco antes de qualquer ambiente.
+3. **Etapa 2, banco:** comparar o schema do Hibernate 7.2 numa cópia do banco antes de qualquer ambiente (feita, seção 9).
 4. **Etapa 3, Jackson 3 por módulo:** `shared` → `user` → `reports` → `operation`/`visit` → `agrocalculator`/`soilanalysis`/`zarc` → `ai`. Depois, tirar os starters classic (o properties-migrator já saiu na etapa 1, seção 8).
 5. **Etapa 4, depois da 2.1 GA:**
    - spike do `RefusalHandback` sobre a sessão;
@@ -234,6 +234,19 @@ Achados que o levantamento não previu, cada um com a fonte da decisão:
 7. **Anotação do Jackson 2 ignorada (achado da revisão de segurança).** O Jackson 3 só lê as anotações de `tools.jackson.databind.annotation`. O `@JsonDeserialize` de `com.fasterxml` no `CostValue` era ignorado: o PUT de operação com custo dava 400, e o `null` não limpava mais o custo. O teste do custo não pegou porque lia o JSON com o `ObjectMapper` do Jackson 2. Decisão: desserializador e anotação do Jackson 3, e o teste passa a ler com `JsonMapper.builder().configureForJackson2()`, o mesmo comportamento do corpo HTTP. Era o único uso de anotação do `databind` no código principal (`git grep`). As anotações de `com.fasterxml.jackson.annotation` (`@JsonProperty` e outras) continuam valendo nos dois.
 8. **Migrador de propriedades fora do jar.** O `spring-boot-properties-migrator` só acusou as três chaves `spring.jackson2.*` da ponte, que estão depreciadas, ainda valem e são de propósito. Ele saiu do `pom.xml` para não entrar no jar de produção.
 9. **OpenRewrite não rodou:** a execução do plugin foi negada pela permissão do ambiente, e a migração foi feita à mão. Para usar o plugin, é preciso uma regra de permissão para `./mvnw rewrite:*`.
+
+## 9. O que a Etapa 2 encontrou na prática (25/11/2026)
+
+Método: uma cópia do banco local (`pg_dump` para `safralogic_etapa2`) recebeu o `ddl-auto=update` do Hibernate 7.4 com o SQL no log, e um banco vazio (`safralogic_etapa2_vazio`) recebeu o `ddl-auto=create`. Os dois foram comparados ao banco atual por `pg_dump --schema-only`.
+
+1. **Update na cópia: um único DDL, inútil e com trava.** O `ddl-auto=update` só emitiu `ALTER TABLE zarc_planting_windows ALTER COLUMN uf|risks SET DATA TYPE char(n)` e o repetia a cada subida. Com `columnDefinition = "char(n)"` num `String`, o Hibernate compara o `VARCHAR` do tipo Java com o `bpchar` do banco (`ColumnDefinitions.hasMatchingType`). Medido: sem reescrita (`relfilenode` 16980 antes e depois), índices iguais, 1.036.214 linhas, mas com trava exclusiva na tabela. Pôr só `length` não resolveu. Decisão: `@JdbcTypeCode(SqlTypes.CHAR)` com `length`, que declara o mesmo tipo. Depois da troca, 0 DDL, e o schema da cópia ficou idêntico ao de antes.
+2. **Banco novo: chave estrangeira anulável.** As colunas somente leitura da Etapa 1 (`field_id`, `farm_id`, `producer_id`) não diziam `nullable = false`, e no `create` a chave estrangeira saía anulável. Decisão: `nullable = false` nas quatro. Com isso, as colunas do banco novo batem com as do atual.
+3. **O que o banco atual tem e o Hibernate não cria** (já existia antes da migração, veio dos scripts manuais em `docs/sql`): 14 índices (os do feed de sincronização, `alerts(operation_id)` e outros), `UNIQUE producers(user_id, document)` e `(user_id, email)`, e o CHECK antigo de `alerts.severity`. Um ambiente novo criado só pelo Hibernate ficaria sem eles. É o argumento para a migração versionada (Flyway com linha de base e um schema por módulo), que é decisão de arquitetura e fica para aprovação à parte. Até lá, o dialeto sem CHECK da seção 8, item 1, continua.
+4. **Mudanças de DDL do Hibernate 7.3/7.4** (`@Version` e `@CreationTimestamp`/`@UpdateTimestamp` com `NOT NULL`, `UNIQUE` em `@ElementCollection` de `Set`): o `update` não as aplica a tabelas que já existem, e não apareceram na cópia.
+5. **Testes de Postgres real.** `SyncFeedPostgresTest` (14) e `CycleOneActivePerFieldPostgresTest` (1) só rodam com `SYNC_PG_URL`, `SYNC_PG_USER` e `SYNC_PG_PASSWORD`. Rodados contra o banco criado pelo Hibernate 7: 15 de 15. Os outros 4 ignorados da suíte são do grupo `external`.
+6. **Instabilidade:** numa das rodadas da suíte, o `UploadLimitOverRealTomcatTest` (Tomcat numa porta real) deu "Broken pipe" nos 4 testes. Sozinho, passou 3 de 3, e não depende das entidades mexidas. Fica registrado como teste sensível a carga.
+
+Não verificado: se o Hibernate 6 também emitia o ALTER do ZARC (os logs do Boot 3.5 não têm SQL).
 
 ## Fontes
 
