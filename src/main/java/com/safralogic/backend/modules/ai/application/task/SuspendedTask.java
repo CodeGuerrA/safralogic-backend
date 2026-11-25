@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.ai.application.task;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
@@ -23,9 +25,13 @@ public record SuspendedTask(
         List<CollectedItem> collected,
         List<String> missing) {
 
-    private static final Set<FlowState> COLLECTION_FLOWS = Set.of(
+    /**
+     * Os fluxos em que a pessoa preenche dados passo a passo; só eles podem ficar em espera. É a fonte única da
+     * lista: o prompt do roteador a gera daqui. A ordem é a do enum.
+     */
+    public static final Set<FlowState> COLLECTION_FLOWS = Collections.unmodifiableSet(EnumSet.of(
             FlowState.REGISTRATION_ACTIVE, FlowState.FARM_ACTIVE, FlowState.FIELD_ACTIVE,
-            FlowState.OPERATION_ACTIVE, FlowState.SOIL_ANALYSIS_ACTIVE, FlowState.VISIT_ACTIVE);
+            FlowState.OPERATION_ACTIVE, FlowState.SOIL_ANALYSIS_ACTIVE, FlowState.VISIT_ACTIVE));
 
     public SuspendedTask {
         if (!isCollectionFlow(flow)) {
@@ -47,7 +53,6 @@ public record SuspendedTask(
         missing = List.copyOf(missing);
     }
 
-    /** Os fluxos em que a pessoa preenche dados passo a passo; só eles podem ficar em espera. */
     public static boolean isCollectionFlow(FlowState flow) {
         return COLLECTION_FLOWS.contains(flow);
     }

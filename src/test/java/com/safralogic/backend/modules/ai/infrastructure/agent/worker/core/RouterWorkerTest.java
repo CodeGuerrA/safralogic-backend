@@ -3,12 +3,14 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.worker.core;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 
+import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.config.AiConfig;
@@ -203,6 +205,15 @@ class RouterWorkerTest {
         assertThat(prompt).contains("asks to go back to that unfinished task");
         assertThat(prompt).contains("ONLY the data that task still needs");
         assertThat(prompt).contains("\"12 hectares\"");
+    }
+
+    @Test
+    void routerSystemPrompt_listsTheCollectionFlowsOfTheSuspendedTask_inBothPlaces() {
+        String prompt = routerSystemPrompt();
+        String flows = SuspendedTask.COLLECTION_FLOWS.stream().map(Enum::name).collect(Collectors.joining(", "));
+
+        assertThat(prompt).contains("If [STATE] is " + flows + ", or SEASON_ACTIVE:");
+        assertThat(prompt).contains("active collection (" + flows + "), a message that only supplies data");
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.config;
 
 import java.time.Duration;
+import java.util.stream.Collectors;
 
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,6 +19,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
 
+import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 import com.safralogic.backend.modules.ai.infrastructure.agent.memory.CaffeineChatMemoryRepository;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SimpleAgroTools;
 import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
@@ -38,6 +40,11 @@ import reactor.netty.resources.ConnectionProvider;
 @Configuration
 @EnableConfigurationProperties(AgroApiProperties.class)
 public class AiConfig {
+
+        /** Os fluxos de coleta que o prompt do roteador cita, tirados da fonte única do domínio. */
+        private static final String COLLECTION_FLOWS = SuspendedTask.COLLECTION_FLOWS.stream()
+                        .map(Enum::name)
+                        .collect(Collectors.joining(", "));
 
         @Bean
         public WebClientCustomizer reactorNettyConnectionPoolCustomizer() {
@@ -125,7 +132,7 @@ public class AiConfig {
 
                                                                     STATE-AWARE ROUTING (CRITICAL):
                                                                     You will receive the user message preceded by "Current Flow: [STATE]".
-                                                                    - If [STATE] is REGISTRATION_ACTIVE, FARM_ACTIVE, FIELD_ACTIVE, OPERATION_ACTIVE, SOIL_ANALYSIS_ACTIVE, VISIT_ACTIVE, or SEASON_ACTIVE:
+                                                                    - If [STATE] is {collectionFlows}, or SEASON_ACTIVE:
                                                                       - If the message is a specific value (name, city, UF, number) or clearly continuing the process, MAINTAIN the current category (PRODUCER, FARM, FIELD, OPERATION, SOIL_ANALYSIS, VISIT, or SEASON_RESULT).
                                                                       - If the message is a NEW request, SWITCH to the appropriate new category. A message is NEW when it names a different
                                                                         action or object than the current flow, even if it mentions the same field. Examples:
@@ -141,8 +148,7 @@ public class AiConfig {
                                                                     SUSPENDED TASK:
                                                                     The input may contain "Suspended Task: [STATE]": an unfinished data collection the person
                                                                     left earlier and can resume. It never changes the other rules; it only makes RESUME possible.
-                                                                    When Current Flow is an active collection (REGISTRATION_ACTIVE, FARM_ACTIVE, FIELD_ACTIVE,
-                                                                    OPERATION_ACTIVE, SOIL_ANALYSIS_ACTIVE, VISIT_ACTIVE), a message that only supplies data
+                                                                    When Current Flow is an active collection ({collectionFlows}), a message that only supplies data
                                                                     belongs to that CURRENT collection, even if the suspended task is of the same kind: keep
                                                                     the normal category. RESUME then needs an explicit request to go back to the suspended task.
 
@@ -152,7 +158,7 @@ public class AiConfig {
                                                                     the message is outside its scope. NEVER answer that category; pick the best other one.
 
 
-                                                                """)
+                                                                """.replace("{collectionFlows}", COLLECTION_FLOWS))
                                 .build();
         }
 
