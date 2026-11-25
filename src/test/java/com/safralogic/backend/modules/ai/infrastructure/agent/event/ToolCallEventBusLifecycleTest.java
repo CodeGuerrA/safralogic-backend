@@ -23,7 +23,7 @@ class ToolCallEventBusLifecycleTest {
     private final ToolCallEventBus bus = new ToolCallEventBus();
 
     private static PendingAction proposal() {
-        return PendingAction.proposal("kc-dono", ActionType.CREATE, List.of("x"), null,
+        return PendingAction.proposal("kc-dono", "kc-dono", ActionType.CREATE, List.of("x"), null,
                 () -> ActionResult.saved("ok", null), java.time.Instant.parse("2026-11-16T12:00:00Z"),
                 Duration.ofMinutes(10));
     }

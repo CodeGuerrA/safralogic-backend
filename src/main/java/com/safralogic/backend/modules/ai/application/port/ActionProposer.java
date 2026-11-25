@@ -15,10 +15,4 @@ public interface ActionProposer {
      */
     PendingAction propose(String userId, String conversationId, ActionType type, List<String> summaryLines,
             String link, ActionCommand command);
-
-    /** Na conversa da própria pessoa, a que os especialistas de ferramentas dividem. */
-    default PendingAction propose(String userId, ActionType type, List<String> summaryLines, String link,
-            ActionCommand command) {
-        return propose(userId, userId, type, summaryLines, link, command);
-    }
 }

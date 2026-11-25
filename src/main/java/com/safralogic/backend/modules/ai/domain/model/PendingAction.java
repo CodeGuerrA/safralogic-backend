@@ -36,12 +36,6 @@ public record PendingAction(
         summaryLines = List.copyOf(summaryLines);
     }
 
-    /** A proposta na conversa da própria pessoa, a que os especialistas de ferramentas dividem. */
-    public static PendingAction proposal(String ownerId, ActionType type, List<String> summaryLines, String link,
-            ActionCommand command, Instant now, Duration validity) {
-        return proposal(ownerId, ownerId, type, summaryLines, link, command, now, validity);
-    }
-
     public static PendingAction proposal(String ownerId, String conversationId, ActionType type,
             List<String> summaryLines, String link, ActionCommand command, Instant now, Duration validity) {
         return create(ownerId, conversationId, type, PendingActionKind.PROPOSAL, summaryLines, link, command, now,

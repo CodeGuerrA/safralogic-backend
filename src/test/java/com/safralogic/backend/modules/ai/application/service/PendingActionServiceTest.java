@@ -43,7 +43,7 @@ class PendingActionServiceTest {
     }
 
     private PendingAction propose(String owner, AtomicInteger writes) {
-        return service.propose(owner, ActionType.CREATE, List.of("Produtor: Ana"), null, () -> {
+        return service.propose(owner, owner, ActionType.CREATE, List.of("Produtor: Ana"), null, () -> {
             writes.incrementAndGet();
             return ActionResult.saved("Produtor Ana cadastrado.", "/produtores/1");
         });
@@ -208,7 +208,7 @@ class PendingActionServiceTest {
 
     @Test
     void businessErrorFromTheFacade_becomesFailedWithTheSystemMessage_notAnException() {
-        PendingAction action = service.propose(OWNER, ActionType.RESCHEDULE, List.of("x"), null, () -> {
+        PendingAction action = service.propose(OWNER, OWNER, ActionType.RESCHEDULE, List.of("x"), null, () -> {
             throw rule("Operação já finalizada não pode ser reagendada.");
         });
 
@@ -221,7 +221,7 @@ class PendingActionServiceTest {
 
     @Test
     void unexpectedError_becomesFailedWithAFixedMessage_withoutLeakingTheDetail() {
-        PendingAction action = service.propose(OWNER, ActionType.CREATE, List.of("x"), null, () -> {
+        PendingAction action = service.propose(OWNER, OWNER, ActionType.CREATE, List.of("x"), null, () -> {
             throw new IllegalStateException("could not execute statement; SQL [insert into secret_table]");
         });
 
@@ -235,7 +235,7 @@ class PendingActionServiceTest {
     private final AtomicReference<String> storedName = new AtomicReference<>("Fazenda Antiga");
 
     private PendingAction proposeRename() {
-        return service.propose(OWNER, ActionType.UPDATE, List.of("Nome: Fazenda Antiga → Fazenda Nova"), "/fazendas/1",
+        return service.propose(OWNER, OWNER, ActionType.UPDATE, List.of("Nome: Fazenda Antiga → Fazenda Nova"), "/fazendas/1",
                 () -> {
                     String before = storedName.getAndSet("Fazenda Nova");
                     return ActionResult.savedWithUndo("Fazenda atualizada.", "/fazendas/1",
@@ -295,7 +295,7 @@ class PendingActionServiceTest {
 
     @Test
     void failedUndo_isReportedAsFailed() {
-        PendingAction action = service.propose(OWNER, ActionType.UPDATE, List.of("x"), null,
+        PendingAction action = service.propose(OWNER, OWNER, ActionType.UPDATE, List.of("x"), null,
                 () -> ActionResult.savedWithUndo("ok", null, new UndoPlan(List.of("voltar"), () -> {
                     throw rule("Não dá mais para voltar.");
                 })));
@@ -310,7 +310,7 @@ class PendingActionServiceTest {
     @Test
     void storeIsKeyedByOwner_soTheOwnersIdIsTheOnlyWayIn() {
         CaffeinePendingActionStore store = new CaffeinePendingActionStore();
-        PendingAction action = PendingAction.proposal(OWNER, ActionType.CREATE, List.of("x"), null,
+        PendingAction action = PendingAction.proposal(OWNER, OWNER, ActionType.CREATE, List.of("x"), null,
                 () -> ActionResult.saved("ok", null), PendingActionFixtures.NOW, Duration.ofMinutes(10));
         store.save(action);
 
@@ -321,7 +321,7 @@ class PendingActionServiceTest {
 
     @Test
     void undoThatFindsTheRecordChanged_failsWithTheConflictMessage_andIsNotRetriable() {
-        PendingAction action = service.propose(OWNER, ActionType.UPDATE, List.of("x"), null,
+        PendingAction action = service.propose(OWNER, OWNER, ActionType.UPDATE, List.of("x"), null,
                 () -> ActionResult.savedWithUndo("ok", null, new UndoPlan(List.of("voltar"), () -> {
                     throw new UndoConflictException();
                 })));
@@ -338,7 +338,7 @@ class PendingActionServiceTest {
     @Test
     void aNewProposalArrivingDuringTheWrite_isNeverOverwrittenByTheUndo() {
         AtomicReference<PendingAction> newer = new AtomicReference<>();
-        PendingAction first = service.propose(OWNER, ActionType.UPDATE, List.of("primeira"), null, () -> {
+        PendingAction first = service.propose(OWNER, OWNER, ActionType.UPDATE, List.of("primeira"), null, () -> {
             // Enquanto grava, a pessoa já tem outra proposta esperando o clique dela.
             newer.set(propose(OWNER, new AtomicInteger()));
             return ActionResult.savedWithUndo("ok", null, new UndoPlan(List.of("voltar"),
