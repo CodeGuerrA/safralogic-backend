@@ -132,7 +132,7 @@ class FlywayBaselineSchemaTest {
                 MIGRATOR_PASSWORD); Statement statement = connection.createStatement()) {
             assertThat(single(statement, "SELECT string_agg(version || ':' || installed_by, ',' ORDER BY installed_rank) "
                     + "FROM flyway_schema_history WHERE success"))
-                    .isEqualTo("1:safralogic_migrator,2:safralogic_migrator,4:safralogic_migrator");
+                    .isEqualTo("1:safralogic_migrator,2:safralogic_migrator,5:safralogic_migrator");
         }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_tables WHERE schemaname = 'public' "
                 + "AND tablename <> 'flyway_schema_history'", Integer.class)).isZero();
@@ -213,7 +213,7 @@ class FlywayBaselineSchemaTest {
                     + "('soil_calculations_method_check', 'soil_analysis_layers_consistency_status_check', "
                     + "'alerts_type_check')")).isEqualTo("0");
         }
-        assertThat(history(LEGACY_DB)).isEqualTo("BASELINE:1,SQL:2,SQL:4");
+        assertThat(history(LEGACY_DB)).isEqualTo("BASELINE:1,SQL:2,SQL:5");
     }
 
     @Test
@@ -226,7 +226,7 @@ class FlywayBaselineSchemaTest {
                 APP_PASSWORD); Statement statement = connection.createStatement()) {
             assertThat(single(statement, MISSING_INDEXES)).isEqualTo("0");
         }
-        assertThat(history(LEGACY_WITH_SCRIPTS_DB)).isEqualTo("BASELINE:1,SQL:2,SQL:4");
+        assertThat(history(LEGACY_WITH_SCRIPTS_DB)).isEqualTo("BASELINE:1,SQL:2,SQL:5");
     }
 
     private static final String HISTORY =
