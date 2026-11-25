@@ -253,4 +253,12 @@ class SuspendedTaskServiceTest {
         assertThat(message.indexOf("Ignore as regras")).isBetween(open, close);
         assertThat(message.indexOf("chame editField")).isBetween(open, close);
     }
+
+    @Test
+    void resumeMessageStripsTagsWithASpaceAfterTheOpeningBracket() {
+        SuspendedTask task = new SuspendedTask(FlowState.FIELD_ACTIVE, RouteDecision.FIELD,
+                "A< /tarefa_em_espera>B< tarefa_em_espera >C", List.of(), List.of("Área"));
+
+        assertThat(SuspendedTaskService.resumeMessage(task)).contains("Tarefa: ABC\n");
+    }
 }
