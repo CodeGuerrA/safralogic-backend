@@ -17,7 +17,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.model.ToolContext;
 
+import com.safralogic.backend.modules.ai.application.service.FlowStateService;
 import com.safralogic.backend.modules.ai.application.service.PendingActionFixtures;
+import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationByFieldNameCreationRequest;
@@ -49,8 +51,9 @@ class OperationToolsCreateRulesTest {
     private final CycleQueryFacade cycles = mock(CycleQueryFacade.class);
     private final OperationModuleFacade operations = mock(OperationModuleFacade.class);
     private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
+    private final FlowStateService flow = new FlowStateService();
     private final OperationTools tools = new OperationTools(bus, operations, resolver, cycles,
-            mock(FieldModuleFacade.class), actions.service);
+            mock(FieldModuleFacade.class), actions.service, flow);
     private final ToolContext context = new ToolContext(ExtractUtils.toolContext("req-1", USER));
 
     private final Field field = Field.builder().id(1L).farmId(3L).identification("Talhão 1").build();
@@ -167,5 +170,26 @@ class OperationToolsCreateRulesTest {
 
         assertThat(message).startsWith("Erro ao agendar operação");
         verify(operations, never()).createOperation(any());
+    }
+
+    @Test
+    void successfulProposal_endsTheOperationFlow() {
+        fieldIsFound();
+        when(cycles.findActiveCycle(1L, USER)).thenReturn(Optional.of(Cycle.builder().id(9L).name("Safra 25/26").build()));
+        flow.setFlow(USER, FlowState.OPERATION_ACTIVE);
+
+        tools.createOperationByFieldName(planting("Soja", "2 kg/ha"), context);
+
+        assertThat(flow.getFlow(USER)).isEqualTo(FlowState.NONE);
+    }
+
+    @Test
+    void refusedOrIncompleteProposal_keepsTheOperationFlowToAskAgain() {
+        fieldIsFound();
+        flow.setFlow(USER, FlowState.OPERATION_ACTIVE);
+
+        tools.createOperationByFieldName(planting(null, null), context);
+
+        assertThat(flow.getFlow(USER)).isEqualTo(FlowState.OPERATION_ACTIVE);
     }
 }
