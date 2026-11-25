@@ -19,10 +19,10 @@ class SessionConversationMemoryAdapter implements ConversationMemoryPort {
     private final SessionService sessionService;
 
     @Override
-    public void forgetUnansweredQuestion(String conversationId) {
+    public void forgetUnansweredQuestion(String conversationId, String question) {
         if (sessionService.findById(conversationId) == null) {
             return;
         }
-        sessionService.compact(conversationId, request -> true, new ForgetUnansweredQuestionStrategy());
+        sessionService.compact(conversationId, request -> true, new ForgetUnansweredQuestionStrategy(question));
     }
 }

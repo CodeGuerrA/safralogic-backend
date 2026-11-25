@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
@@ -20,6 +21,8 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.C
  * rastro no prompt seguinte, a troca normal continua e uma conversa não enxerga a outra.
  */
 class SessionConversationMemoryAdapterTest {
+
+    private static final String REFUSED = "agende uma pulverização";
 
     private final SessionService sessions = DefaultSessionService.builder()
             .sessionRepository(InMemorySessionRepository.builder().build())
@@ -48,7 +51,7 @@ class SessionConversationMemoryAdapterTest {
         ask(new CapturingChatModel("Uma visita, em 12/05."), "u1", "quais visitas o talhão 3 teve?");
         ask(new CapturingChatModel("[[FORA_", "DO_ESCOPO]]"), "u1", "agende uma pulverização");
 
-        adapter.forgetUnansweredQuestion("u1");
+        adapter.forgetUnansweredQuestion("u1", REFUSED);
 
         assertThat(ask(new CapturingChatModel("ok"), "u1", "e o talhão 4?")).containsExactly(
                 "quais visitas o talhão 3 teve?", "Uma visita, em 12/05.", "e o talhão 4?");
@@ -65,7 +68,7 @@ class SessionConversationMemoryAdapterTest {
     void forgetUnansweredQuestion_refusalWasTheOnlyExchange_naoDeixaNadaNoPromptSeguinte() {
         ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u1", "agende uma pulverização");
 
-        adapter.forgetUnansweredQuestion("u1");
+        adapter.forgetUnansweredQuestion("u1", REFUSED);
 
         assertThat(ask(new CapturingChatModel("ok"), "u1", "oi")).containsExactly("oi");
     }
@@ -74,16 +77,26 @@ class SessionConversationMemoryAdapterTest {
     void forgetUnansweredQuestion_lastQuestionAnswered_naoMudaNada() {
         ask(new CapturingChatModel("olá"), "u1", "oi");
 
-        adapter.forgetUnansweredQuestion("u1");
+        adapter.forgetUnansweredQuestion("u1", "oi");
 
         assertThat(ask(new CapturingChatModel("ok"), "u1", "tudo bem?")).containsExactly("oi", "olá", "tudo bem?");
     }
 
     @Test
     void forgetUnansweredQuestion_withoutAConversation_naoMudaNadaESemFalhar() {
-        adapter.forgetUnansweredQuestion("ninguem");
+        adapter.forgetUnansweredQuestion("ninguem", REFUSED);
 
         assertThat(sessions.findById("ninguem")).isNull();
+    }
+
+    @Test
+    void forgetUnansweredQuestion_otherRequestOfTheSamePersonInProgress_tiraSoAPerguntaRecusada() {
+        ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u1", REFUSED);
+        sessions.appendMessage("u1", new UserMessage("e o talhão 4?")); // outro pedido, ainda sem resposta
+
+        adapter.forgetUnansweredQuestion("u1", REFUSED);
+
+        assertThat(sessions.getActiveMessages("u1")).extracting(Message::getText).containsExactly("e o talhão 4?");
     }
 
     @Test
@@ -91,7 +104,7 @@ class SessionConversationMemoryAdapterTest {
         ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u2", "agende uma pulverização");
         ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u1", "agende uma pulverização");
 
-        adapter.forgetUnansweredQuestion("u1");
+        adapter.forgetUnansweredQuestion("u1", REFUSED);
 
         assertThat(sessions.getActiveMessages("u2")).extracting(Message::getText)
                 .containsExactly("agende uma pulverização");

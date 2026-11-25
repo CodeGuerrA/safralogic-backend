@@ -40,8 +40,10 @@ public class RefusalHandback {
      * A resposta do especialista, ou a de {@code handOff} quando ele recusa.
      *
      * @param conversationId a conversa na memória onde o especialista guardou a troca
+     * @param question a pergunta da pessoa, como o especialista a recebeu: é a que sai da memória na recusa
      */
-    public Flux<String> guard(Flux<String> answer, String conversationId, Supplier<Flux<String>> handOff) {
+    public Flux<String> guard(Flux<String> answer, String conversationId, String question,
+            Supplier<Flux<String>> handOff) {
         return Flux.defer(() -> {
             Lookahead lookahead = new Lookahead();
             return answer.concatMap(lookahead::accept)
@@ -49,7 +51,7 @@ public class RefusalHandback {
                         if (!lookahead.refused()) {
                             return lookahead.release();
                         }
-                        conversationMemory.forgetUnansweredQuestion(conversationId);
+                        conversationMemory.forgetUnansweredQuestion(conversationId, question);
                         return lookahead.shownText() ? separatedFromWhatWasShown(handOff.get()) : handOff.get();
                     }));
         });
