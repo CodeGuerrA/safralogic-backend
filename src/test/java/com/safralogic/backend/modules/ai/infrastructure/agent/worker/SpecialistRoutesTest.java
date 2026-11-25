@@ -66,17 +66,6 @@ class SpecialistRoutesTest {
                 .containsExactlyInAnyOrderElementsOf(expectedFlows().keySet());
     }
 
-    /** O padrão da porta ignora o contexto: quem retoma uma coleta e não o usa perderia o retrato sem aviso. */
-    @Test
-    void answer_everyCollectionSpecialist_usesTheSystemContext() {
-        List<Specialist> collection = specialists().stream()
-                .filter(specialist -> SuspendedTask.isCollectionFlow(specialist.flow())).toList();
-
-        assertThat(collection).hasSize(6).allSatisfy(specialist -> assertThat(
-                specialist.getClass().getMethod("answer", String.class, String.class, String.class)
-                        .getDeclaringClass()).isEqualTo(specialist.getClass()));
-    }
-
     @Test
     void flow_eachSpecialist_opensItsOwnFlow() {
         Map<RouteDecision, FlowState> actual = new LinkedHashMap<>();

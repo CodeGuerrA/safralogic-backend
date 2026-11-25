@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ai.application.service;
 import java.util.List;
 
 import com.safralogic.backend.modules.ai.application.port.AttachmentReader;
+import com.safralogic.backend.modules.ai.application.port.ConversationNotes;
 import com.safralogic.backend.modules.ai.application.port.IntentClassifier;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
 
@@ -15,7 +16,17 @@ final class AiServiceFixtures {
     static AiService aiService(AttachmentReader attachmentReader, FlowStateService flowStateService,
             IntentClassifier classifier, RefusalHandback refusalHandback, SuspendedTaskService suspended,
             List<Specialist> specialists) {
-        SpecialistDispatcher dispatcher = new SpecialistDispatcher(specialists, flowStateService, refusalHandback);
+        return aiService(attachmentReader, flowStateService, classifier, refusalHandback, suspended, specialists,
+                (conversationId, text) -> {
+                });
+    }
+
+    /** Como o outro, com as notas da conversa nas mãos do teste (para ver o que a retomada gravou). */
+    static AiService aiService(AttachmentReader attachmentReader, FlowStateService flowStateService,
+            IntentClassifier classifier, RefusalHandback refusalHandback, SuspendedTaskService suspended,
+            List<Specialist> specialists, ConversationNotes notes) {
+        SpecialistDispatcher dispatcher = new SpecialistDispatcher(specialists, flowStateService, refusalHandback,
+                notes);
         SuspendResumeCycle cycle = new SuspendResumeCycle(suspended, flowStateService, dispatcher);
         return new AiService(attachmentReader, flowStateService, classifier, dispatcher, cycle);
     }

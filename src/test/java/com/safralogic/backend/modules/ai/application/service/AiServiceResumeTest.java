@@ -40,6 +40,7 @@ class AiServiceResumeTest {
     private static final String EXPIRED = "Essa tarefa expirou. Me diga de novo o que quer fazer.";
 
     private final List<String> log = new ArrayList<>();
+    private final List<String> notes = new ArrayList<>();
     private FlowStateService flowStateService;
     private IntentClassifier classifier;
     private AttachmentReader attachmentReader;
@@ -53,7 +54,6 @@ class AiServiceResumeTest {
         private final RouteDecision route;
         private final FlowState flow;
         private final List<String> messages = new ArrayList<>();
-        private final List<String> contexts = new ArrayList<>();
 
         Fake(RouteDecision route, FlowState flow) {
             this.route = route;
@@ -68,12 +68,6 @@ class AiServiceResumeTest {
         @Override
         public FlowState flow() {
             return flow;
-        }
-
-        @Override
-        public Flux<String> answer(String message, String userId, String systemContext) {
-            contexts.add(systemContext);
-            return answer(message, userId);
         }
 
         @Override
@@ -157,7 +151,10 @@ class AiServiceResumeTest {
     private void useSpecialists(Specialist... specialists) {
         service = AiServiceFixtures.aiService(attachmentReader, flowStateService, classifier,
                 new RefusalHandback((conversationId, marker) -> {
-                }), suspended, List.of(specialists));
+                }), suspended, List.of(specialists), (conversationId, text) -> {
+                    log.add("note");
+                    notes.add(conversationId + "|" + text);
+                });
     }
 
     @Test
@@ -249,7 +246,7 @@ class AiServiceResumeTest {
 
         assertThat(out).containsExactly(THINKING, "field", DONE);
         assertThat(field.messages).containsExactly("volta para o talhão");
-        assertThat(field.contexts).containsExactly(ResumeContext.systemContext(fieldTask));
+        assertThat(notes).containsExactly("u1|" + ResumeContext.memoryNote(fieldTask));
         verify(flowStateService).setFlow("u1", FlowState.FIELD_ACTIVE);
     }
 
@@ -264,7 +261,7 @@ class AiServiceResumeTest {
         service.sendMessage("12 hectares", null, null, "u1").collectList().block();
 
         assertThat(field.messages).containsExactly("12 hectares");
-        assertThat(field.contexts).containsExactly(ResumeContext.systemContext(fieldTask));
+        assertThat(notes).containsExactly("u1|" + ResumeContext.memoryNote(fieldTask));
     }
 
     @Test
@@ -278,7 +275,7 @@ class AiServiceResumeTest {
         send("12 hectares", RouteDecision.VISIT, FlowState.VISIT_ACTIVE, FlowState.FIELD_ACTIVE);
 
         assertThat(field.messages).containsExactly("12 hectares");
-        assertThat(field.contexts).containsExactly(ResumeContext.systemContext(fieldTask));
+        assertThat(notes).containsExactly("u1|" + ResumeContext.memoryNote(fieldTask));
     }
 
     @Test
@@ -292,7 +289,7 @@ class AiServiceResumeTest {
         service.sendMessage("12 hectares", null, null, "u1").collectList().block();
 
         verify(suspended).suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD);
-        assertThat(log).containsExactly("suspend:FIELD_ACTIVE", "answer:FIELD");
+        assertThat(log).containsExactly("suspend:FIELD_ACTIVE", "note", "answer:FIELD");
     }
 
     @Test

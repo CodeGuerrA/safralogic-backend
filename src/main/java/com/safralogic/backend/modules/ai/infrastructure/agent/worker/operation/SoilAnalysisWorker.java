@@ -12,7 +12,6 @@ import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
-import com.safralogic.backend.modules.ai.infrastructure.agent.support.SystemContext;
 
 import reactor.core.publisher.Flux;
 
@@ -94,12 +93,7 @@ public class SoilAnalysisWorker implements Specialist {
 
   @Override
   public Flux<String> answer(String userMessage, String userId) {
-    return answer(userMessage, userId, null);
-  }
-
-  @Override
-  public Flux<String> answer(String userMessage, String userId, String systemContext) {
-    String prompt = SystemContext.append(OutOfScope.withRule(SYSTEM_PROMPT), systemContext);
+    String prompt = OutOfScope.withRule(SYSTEM_PROMPT);
     return toolCallEventBus.streamWithToolEvents(
         requestId -> toolsAgent.prompt()
             .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, userId))

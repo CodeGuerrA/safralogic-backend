@@ -21,15 +21,6 @@ public interface Specialist {
     Flux<String> answer(String message, String userId);
 
     /**
-     * Como {@link #answer(String, String)}, com texto extra no papel de sistema: o retrato da tarefa que está sendo
-     * retomada. A mensagem continua sendo só a fala da pessoa. Quem não usa contexto adicional não precisa
-     * sobrescrever: o padrão ignora o texto; os especialistas de coleta, que podem ser retomados, o usam.
-     */
-    default Flux<String> answer(String message, String userId, String systemContext) {
-        return answer(message, userId);
-    }
-
-    /**
      * A conversa na memória onde este especialista guarda as trocas. Os especialistas de ferramentas dividem a do
      * usuário; quem tem memória própria diz qual é, para a recusa ser apagada no lugar certo.
      */

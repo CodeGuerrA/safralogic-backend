@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 
 import org.springframework.stereotype.Service;
 
+import com.safralogic.backend.modules.ai.application.port.ConversationNotes;
 import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
@@ -28,13 +29,15 @@ public class SpecialistDispatcher {
     private final Map<FlowState, Specialist> byFlow;
     private final FlowStateService flowStateService;
     private final RefusalHandback refusalHandback;
+    private final ConversationNotes conversationNotes;
 
     public SpecialistDispatcher(List<Specialist> specialists, FlowStateService flowStateService,
-            RefusalHandback refusalHandback) {
+            RefusalHandback refusalHandback, ConversationNotes conversationNotes) {
         this.byRoute = indexByRoute(specialists);
         this.byFlow = indexByFlow(specialists);
         this.flowStateService = flowStateService;
         this.refusalHandback = refusalHandback;
+        this.conversationNotes = conversationNotes;
     }
 
     /** A rota de um fluxo sai do especialista que o abre; fluxo sem dono (como NONE) não tem rota. */
@@ -73,12 +76,21 @@ public class SpecialistDispatcher {
         return answer(decision, message, userId, null, onRefusal);
     }
 
-    /** Como o outro {@code answer}, com o contexto de sistema da tarefa retomada ({@code null} quando não há). */
-    Flux<String> answer(RouteDecision decision, String message, String userId, String systemContext,
+    /**
+     * Como o outro {@code answer}, com a nota da tarefa retomada ({@code null} quando não há): ela é gravada na
+     * memória da conversa do especialista, como mensagem do assistente, antes de ele responder; assim os turnos
+     * seguintes e um novo retrato leem o mesmo dado. A gravação acontece na assinatura do fluxo, não na montagem.
+     */
+    Flux<String> answer(RouteDecision decision, String message, String userId, String resumeNote,
             Supplier<Flux<String>> onRefusal) {
         Specialist specialist = byRoute.getOrDefault(decision, byRoute.get(RouteDecision.SIMPLE_AGRO));
         flowStateService.setFlow(userId, specialist.flow());
-        return refusalHandback.guard(specialist.answer(message, userId, systemContext),
-                specialist.conversationId(userId), onRefusal);
+        Flux<String> reply = Flux.defer(() -> {
+            if (resumeNote != null) {
+                conversationNotes.addAssistantNote(specialist.conversationId(userId), resumeNote);
+            }
+            return specialist.answer(message, userId);
+        });
+        return refusalHandback.guard(reply, specialist.conversationId(userId), onRefusal);
     }
 }
