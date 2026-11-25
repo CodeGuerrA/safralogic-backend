@@ -125,9 +125,11 @@ public class AiService {
 
     private Flux<String> classifyAndRoute(String message, String userId) {
         FlowState currentFlow = flowStateService.getFlow(userId);
+        FlowState suspendedFlow = suspendedFlow(userId);
         return Flux.concat(
                 Flux.just("{\"event\":\"thinking\"}"),
-                intentClassifier.classify(message, currentFlow, suspendedFlow(userId), null)
+                intentClassifier.classify(message, currentFlow, suspendedFlow, null)
+                        .map(decision -> withoutOrphanResume(decision, suspendedFlow))
                         // Sem o texto da mensagem: ela pode trazer CPF/CNPJ do cadastro de produtor.
                         // INFO: a rota é decisão de negócio e explica a resposta que a pessoa recebeu.
                         .doOnNext(decision -> log.info("AI router: flow={} decision={}", currentFlow, decision))
@@ -136,6 +138,13 @@ public class AiService {
                                 : suspendOnRouteChange(userId, currentFlow, decision)
                                         .thenMany(Flux.defer(() -> answer(decision, message, userId,
                                                 () -> handOff(decision, message, userId, currentFlow))))));
+    }
+
+    /** RESUME sem tarefa em espera é engano do roteador: vai para o assistente geral, sem "expirou". */
+    private static RouteDecision withoutOrphanResume(RouteDecision decision, FlowState suspendedFlow) {
+        return decision == RouteDecision.RESUME && suspendedFlow == FlowState.NONE
+                ? RouteDecision.SIMPLE_AGRO
+                : decision;
     }
 
     private FlowState suspendedFlow(String userId) {
@@ -177,7 +186,9 @@ public class AiService {
         return suspendIfStillInTheRefusedCollection(userId, startFlow, refused)
                 .then(Mono.defer(() -> {
                     flowStateService.clearFlow(userId);
-                    return intentClassifier.classify(message, FlowState.NONE, suspendedFlow(userId), refused);
+                    FlowState suspendedFlow = suspendedFlow(userId);
+                    return intentClassifier.classify(message, FlowState.NONE, suspendedFlow, refused)
+                            .map(next -> withoutOrphanResume(next, suspendedFlow));
                 }))
                 .map(next -> next == refused ? RouteDecision.SIMPLE_AGRO : next)
                 .doOnNext(next -> log.info("AI handback: from={} to={}", refused, next))
