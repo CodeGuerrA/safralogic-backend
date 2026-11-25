@@ -110,6 +110,19 @@ class SoilAnalysisModuleFacadeAccessTest {
     }
 
     @Test
+    void recordReader_ofAnotherUser_isRefusedBeforeLoadingAnyReportOrLayer() {
+        SoilAnalysisRecordReader reader = facade;
+        doThrow(notTheOwner()).when(guard).requireOwnedField(7L, "outro");
+        when(guard.requireOwned(1L, "outro")).thenThrow(notTheOwner());
+
+        assertThatThrownBy(() -> reader.listByField(7L, Pageable.unpaged(), "outro"))
+                .isInstanceOf(FarmNotFoundException.class);
+        assertThatThrownBy(() -> reader.listLayers(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
+
+        verifyNoInteractions(listService, listLayersService);
+    }
+
+    @Test
     void delete_ofAReportInACompletedCycle_deletesNothing_with422() {
         when(guard.requireOwnedWritable(1L, "dono")).thenThrow(ReadOnlyCycleFixture.refusal());
 

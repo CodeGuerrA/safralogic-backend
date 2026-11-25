@@ -44,7 +44,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade {
+public class SoilAnalysisModuleFacadeImpl implements SoilAnalysisModuleFacade, SoilAnalysisRecordReader {
 
     private final SoilAnalysisAccessGuard guard;
     private final FindSoilAnalysisLayerService findLayerService;
