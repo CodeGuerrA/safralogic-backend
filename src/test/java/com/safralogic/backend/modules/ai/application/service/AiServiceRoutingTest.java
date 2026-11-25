@@ -97,7 +97,7 @@ class AiServiceRoutingTest {
         flowStateService = mock(FlowStateService.class);
         classifier = mock(IntentClassifier.class);
         attachmentReader = mock(AttachmentReader.class);
-        refusalHandback = new RefusalHandback((conversationId, marker) -> forgotten.add(conversationId));
+        refusalHandback = new RefusalHandback(conversationId -> forgotten.add(conversationId));
         producer = new FakeSpecialist(RouteDecision.PRODUCER, FlowState.REGISTRATION_ACTIVE, "p");
         farm = new FakeSpecialist(RouteDecision.FARM, FlowState.FARM_ACTIVE, "f");
         field = new FakeSpecialist(RouteDecision.FIELD, FlowState.FIELD_ACTIVE, "t");

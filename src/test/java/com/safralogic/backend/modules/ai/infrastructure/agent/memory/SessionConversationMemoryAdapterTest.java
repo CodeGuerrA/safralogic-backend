@@ -48,7 +48,7 @@ class SessionConversationMemoryAdapterTest {
         ask(new CapturingChatModel("Uma visita, em 12/05."), "u1", "quais visitas o talhão 3 teve?");
         ask(new CapturingChatModel("[[FORA_", "DO_ESCOPO]]"), "u1", "agende uma pulverização");
 
-        adapter.forgetLastExchangeAnsweredWith("u1", OutOfScope.MARKER);
+        adapter.forgetUnansweredQuestion("u1");
 
         assertThat(ask(new CapturingChatModel("ok"), "u1", "e o talhão 4?")).containsExactly(
                 "quais visitas o talhão 3 teve?", "Uma visita, em 12/05.", "e o talhão 4?");
@@ -65,7 +65,7 @@ class SessionConversationMemoryAdapterTest {
     void forget_whenTheRefusalWasTheOnlyExchange_leavesNothingForTheNextPrompt() {
         ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u1", "agende uma pulverização");
 
-        adapter.forgetLastExchangeAnsweredWith("u1", OutOfScope.MARKER);
+        adapter.forgetUnansweredQuestion("u1");
 
         assertThat(ask(new CapturingChatModel("ok"), "u1", "oi")).containsExactly("oi");
     }
@@ -74,14 +74,14 @@ class SessionConversationMemoryAdapterTest {
     void forget_whenTheLastQuestionWasAnswered_changesNothing() {
         ask(new CapturingChatModel("olá"), "u1", "oi");
 
-        adapter.forgetLastExchangeAnsweredWith("u1", OutOfScope.MARKER);
+        adapter.forgetUnansweredQuestion("u1");
 
         assertThat(ask(new CapturingChatModel("ok"), "u1", "tudo bem?")).containsExactly("oi", "olá", "tudo bem?");
     }
 
     @Test
     void forget_withoutAConversation_changesNothingAndDoesNotFail() {
-        adapter.forgetLastExchangeAnsweredWith("ninguem", OutOfScope.MARKER);
+        adapter.forgetUnansweredQuestion("ninguem");
 
         assertThat(sessions.findById("ninguem")).isNull();
     }
@@ -91,7 +91,7 @@ class SessionConversationMemoryAdapterTest {
         ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u2", "agende uma pulverização");
         ask(new CapturingChatModel("[[FORA_DO_ESCOPO]]"), "u1", "agende uma pulverização");
 
-        adapter.forgetLastExchangeAnsweredWith("u1", OutOfScope.MARKER);
+        adapter.forgetUnansweredQuestion("u1");
 
         assertThat(sessions.getActiveMessages("u2")).extracting(Message::getText)
                 .containsExactly("agende uma pulverização");

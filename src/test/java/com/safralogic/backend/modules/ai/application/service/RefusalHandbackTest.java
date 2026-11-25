@@ -21,8 +21,7 @@ class RefusalHandbackTest {
     private static final String HANDED_OFF = "resposta do outro especialista";
 
     private final List<String> forgotten = new ArrayList<>();
-    private final RefusalHandback handback = new RefusalHandback((conversationId, marker) ->
-            forgotten.add(conversationId + " " + marker));
+    private final RefusalHandback handback = new RefusalHandback(forgotten::add);
     private final AtomicBoolean handedOff = new AtomicBoolean();
 
     private List<String> run(String... chunks) {
@@ -64,7 +63,7 @@ class RefusalHandbackTest {
         assertThat(run("Vou verificar as visitas do talhão. ", "[[FORA_DO_ESCOPO]]"))
                 .containsExactly("Vou verificar as visitas do talhão. ", RefusalHandback.SEPARATOR + HANDED_OFF);
         assertThat(handedOff).isTrue();
-        assertThat(forgotten).containsExactly("u1 [[FORA_DO_ESCOPO]]");
+        assertThat(forgotten).containsExactly("u1");
     }
 
     @Test

@@ -49,7 +49,7 @@ public class RefusalHandback {
                         if (!lookahead.refused()) {
                             return lookahead.release();
                         }
-                        conversationMemory.forgetLastExchangeAnsweredWith(conversationId, OutOfScope.MARKER);
+                        conversationMemory.forgetUnansweredQuestion(conversationId);
                         return lookahead.shownText() ? separatedFromWhatWasShown(handOff.get()) : handOff.get();
                     }));
         });

@@ -4,8 +4,9 @@ package com.safralogic.backend.modules.ai.application.port;
 public interface ConversationMemoryPort {
 
     /**
-     * Esquece a última resposta que contém {@code marker} e a pergunta que a provocou. Sem essa resposta guardada,
-     * não muda nada.
+     * Tira da conversa a última pergunta que ficou sem resposta guardada, para ela não voltar ao prompt seguinte.
+     * É o que acontece quando o especialista recusa por escopo: a resposta recusada nunca é gravada, só a pergunta.
+     * Se a última pergunta já tem resposta, ou a conversa não existe, não muda nada.
      */
-    void forgetLastExchangeAnsweredWith(String conversationId, String marker);
+    void forgetUnansweredQuestion(String conversationId);
 }

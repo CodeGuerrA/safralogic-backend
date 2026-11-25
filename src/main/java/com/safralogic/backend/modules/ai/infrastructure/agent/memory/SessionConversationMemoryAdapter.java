@@ -18,9 +18,8 @@ class SessionConversationMemoryAdapter implements ConversationMemoryPort {
 
     private final SessionService sessionService;
 
-    /** {@code marker} não é consultado: o filtro já impediu que a resposta recusada fosse gravada. */
     @Override
-    public void forgetLastExchangeAnsweredWith(String conversationId, String marker) {
+    public void forgetUnansweredQuestion(String conversationId) {
         if (sessionService.findById(conversationId) == null) {
             return;
         }
