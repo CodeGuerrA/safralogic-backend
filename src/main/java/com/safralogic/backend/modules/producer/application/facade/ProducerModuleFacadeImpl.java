@@ -41,6 +41,12 @@ public class ProducerModuleFacadeImpl implements ProducerModuleFacade {
     }
 
     @Override
+    public Producer findProducerWithFarmCount(Long id, String userId) {
+        log.info("Facade: delegando busca de produtor com a contagem de fazendas: id={}, userId={}", id, userId);
+        return findProducerService.executeWithFarmCount(id, userId);
+    }
+
+    @Override
     public Page<Producer> listProducers(String userId, Pageable pageable) {
         log.info("Facade: delegando listagem de produtores para o usuário {}", userId);
         return listProducerService.execute(userId, pageable);

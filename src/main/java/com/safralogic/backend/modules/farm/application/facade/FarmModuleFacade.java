@@ -31,6 +31,9 @@ public interface FarmModuleFacade {
      */
     Farm findFarmById(Long id, String userId);
 
+    /** Como {@link #findFarmById}, com a quantidade de talhões: para a resposta HTTP que a devolve. */
+    Farm findFarmWithFieldCount(Long id, String userId);
+
     /**
      * Lista todas as fazendas ativas de um produtor com paginação.
      *

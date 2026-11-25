@@ -13,5 +13,6 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.entity.
 public interface ProducerMapperDetails {
 
     @Mapping(target = "document", expression = "java(DocumentHashingUtil.mask(entity.getDocumentType()))")
-    ProducerResponseDetails toDetails(ProducerJpaEntity entity);
+    /** A quantidade de fazendas vem do módulo de fazendas (porta do módulo), não da entidade. */
+    ProducerResponseDetails toDetails(ProducerJpaEntity entity, Integer farmCount);
 }

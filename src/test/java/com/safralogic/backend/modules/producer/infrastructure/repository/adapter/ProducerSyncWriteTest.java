@@ -42,10 +42,12 @@ import com.safralogic.backend.shared.sync.IfMatchPrecondition;
 import com.safralogic.backend.shared.sync.PreconditionFailedException;
 import com.safralogic.backend.shared.sync.SyncTestSupport;
 import com.safralogic.backend.modules.producer.application.service.DocumentHashingUtil;
+import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerFarmCountEnricher;
+import com.safralogic.backend.modules.farm.infrastructure.repository.adapter.FarmCountsByProducerAdapter;
 
 /** Escrita do app offline para produtor: idempotência (constraint, dono, concorrência) e If-Match atômico. */
 @DataJpaTest
-@Import({ ProducerPersistenceAdapter.class, ProducerQueryAdapter.class, ProducerPersistenceMapperImpl.class,
+@Import({ ProducerFarmCountEnricher.class, FarmCountsByProducerAdapter.class, ProducerPersistenceAdapter.class, ProducerQueryAdapter.class, ProducerPersistenceMapperImpl.class,
         ProducerMapperDetailsImpl.class, IfMatchPrecondition.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class ProducerSyncWriteTest {

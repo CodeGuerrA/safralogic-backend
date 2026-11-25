@@ -34,6 +34,12 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.safralogic.backend.modules.agrilibrary.infrastructure.repository.adapter.AgriLibraryLookupAdapter;
+import com.safralogic.backend.modules.farm.infrastructure.repository.adapter.FarmCountsByProducerAdapter;
+import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmFieldCountEnricher;
+import com.safralogic.backend.modules.field.infrastructure.repository.adapter.FieldCountsByFarmAdapter;
+import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerFarmCountEnricher;
+import com.safralogic.backend.modules.visit.infrastructure.repository.mapper.VisitLibraryNameEnricher;
 import com.safralogic.backend.modules.agrilibrary.infrastructure.config.AgriculturalLibrarySyncConfig;
 import com.safralogic.backend.modules.agrocalculator.infrastructure.config.SoilCalculationSyncConfig;
 import com.safralogic.backend.modules.cycle.infrastructure.config.CycleSyncConfig;
@@ -86,7 +92,8 @@ import com.safralogic.backend.shared.util.BrazilDateTime;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @EnabledIfEnvironmentVariable(named = "SYNC_PG_URL", matches = "jdbc:postgresql://.+")
 @ImportAutoConfiguration(JacksonAutoConfiguration.class)
-@Import({ SyncScan.class, AgriculturalLibrarySyncConfig.class, ProducerSyncConfig.class, FarmSyncConfig.class, FieldSyncConfig.class,
+@Import({ FarmFieldCountEnricher.class, ProducerFarmCountEnricher.class, FieldCountsByFarmAdapter.class,
+        FarmCountsByProducerAdapter.class, VisitLibraryNameEnricher.class, AgriLibraryLookupAdapter.class, SyncScan.class, AgriculturalLibrarySyncConfig.class, ProducerSyncConfig.class, FarmSyncConfig.class, FieldSyncConfig.class,
         CycleSyncConfig.class, OperationSyncConfig.class, VisitSyncConfig.class, SoilAnalysisSyncConfig.class,
         SoilCalculationSyncConfig.class, ReportSyncConfig.class, AgriculturalLibraryPersistenceMapperImpl.class,
         AgriculturalLibraryMapperImpl.class, ProducerPersistenceMapperImpl.class, ProducerApiMapperImpl.class,
@@ -106,6 +113,10 @@ class SyncFeedPostgresTest {
         registry.add("spring.datasource.username", () -> System.getenv("SYNC_PG_USER"));
         registry.add("spring.datasource.password", () -> System.getenv("SYNC_PG_PASSWORD"));
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        // As tabelas moram no schema do módulo; o SQL das fixtures usa o nome simples, então o caminho de busca lista todos.
+        registry.add("spring.datasource.hikari.connection-init-sql", () -> "SET search_path TO account, agrilibrary,"
+                + " agrocalculator, alert, cycle, farm, field, inventory, operation, producer, reports, soilanalysis,"
+                + " sync, visit, zarc, public");
         registry.add("spring.jpa.database-platform", () -> "com.safralogic.backend.shared.infrastructure.persistence.ConvertedEnumWithoutCheckPostgreSQLDialect");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
     }

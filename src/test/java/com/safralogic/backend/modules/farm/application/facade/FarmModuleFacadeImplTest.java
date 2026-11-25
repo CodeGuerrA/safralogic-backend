@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.farm.application.facade;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -79,6 +80,16 @@ class FarmModuleFacadeImplTest {
         // Assert
         assertNotNull(result);
         verify(findFarmService, times(1)).execute(1L, "user-test");
+    }
+
+    @Test
+    @DisplayName("Deve delegar a busca com contagem de talhões para o caminho que responde")
+    void should_delegate_find_with_field_count() {
+        Farm expected = FarmFixture.validFarmWithId();
+        when(findFarmService.executeWithFieldCount(1L, "user-test")).thenReturn(expected);
+
+        assertSame(expected, facade.findFarmWithFieldCount(1L, "user-test"));
+        verify(findFarmService, never()).execute(any(), any());
     }
 
     @Test

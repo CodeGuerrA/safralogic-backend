@@ -284,6 +284,8 @@ Fontes: `~/ClaudeBrain/principios/database-isolation.md` (itens 3, 4, 5 e 8); `e
 - Banco migrado pelo superusuário antes do bootstrap ficava com os schemas do superusuário; o migrator recebia "permission denied for schema" na migração seguinte. Correção: `ALTER SCHEMA ... OWNER TO safralogic_migrator` no laço do bootstrap.
 - A migração dos schemas virou V5, depois da V3 e da V4 da Fase 2; a branch `chore/fase3a-schemas` (com V4) foi substituída por `chore/fase3a-sobre-fase2` e não entra no main. Migração depois da V5 escreve o schema, porque o Flyway não usa o caminho do pool.
 
+**Decisão sobre a 3b (25/11/2026, pela tríade, aceita pelo Carlos):** a 3b inteira não é feita. Das 9 leituras do inventário, 6 já tinham virado consulta por id na Fase 2; das 3 que sobravam, as duas `@Formula` de contagem passam a vir pela porta do módulo dono, em lote (`FieldCountsByFarmReader`, `FarmCountsByProducerReader`), e o feed do sync fica como modelo de leitura declarado. O `NativeSqlModuleBoundariesTest` reprova SQL escrito à mão, `@Formula` ou JPQL que cite tabela ou entidade de outro módulo, com o feed como única exceção. Motivos para não separar usuário e pool: o registro de eventos do Spring Modulith liga-se a um DataSource só (Context7 `/spring-projects/spring-modulith`, `JdbcEventPublicationAutoConfiguration`) e as 8 cascatas perderiam a transação única; o mercado lê entre módulos pela API do dono ([Milan Jovanović, data boundaries](https://milanjovanovic.tech/blog/how-to-keep-your-data-boundaries-intact-in-a-modular-monolith)). Espalhar o feed por módulo daria 11 portas e junção por data em memória (nota `kiss`).
+
 ## Fontes
 
 - [Guia de migração do Spring Boot 4.0](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)

@@ -30,6 +30,9 @@ public interface ProducerModuleFacade {
      */
     Producer findProducerById(Long id, String userId);
 
+    /** Como {@link #findProducerById}, com a quantidade de fazendas: para a resposta HTTP que a devolve. */
+    Producer findProducerWithFarmCount(Long id, String userId);
+
     /**
      * Lista todos os produtores ativos com paginação.
      *

@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.farm.infrastructure.repository.entity.Farm
 @Mapper(componentModel = "spring")
 public interface FarmDetailsMapper {
 
-    FarmResponseDetails toDetails(FarmJpaEntity entity);
+    /** A quantidade de talhões vem do módulo de talhões (porta do módulo), não da entidade. */
+    FarmResponseDetails toDetails(FarmJpaEntity entity, Integer fieldCount);
 
 }

@@ -81,6 +81,16 @@ class ProducerModuleFacadeImplTest {
         verify(findProducerService, times(1)).execute(id, userId);
     }
 
+    @Test
+    @DisplayName("Deve delegar a busca com contagem de fazendas para o caminho que responde")
+    void should_delegate_find_producer_with_farm_count() {
+        when(findProducerService.executeWithFarmCount(1L, "user-test")).thenReturn(ProducerFixture.validProducerWithId());
+
+        assertNotNull(facade.findProducerWithFarmCount(1L, "user-test"));
+        verify(findProducerService, times(1)).executeWithFarmCount(1L, "user-test");
+        verify(findProducerService, never()).execute(any(), any());
+    }
+
     /**
      * Verifica se a fachada delega corretamente a listagem paginada de produtores
      * para o serviço responsável.

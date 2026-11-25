@@ -28,5 +28,6 @@ public interface FarmPersistenceMapper {
      * @param entity entidade JPA
      * @return entidade de domínio
      */
+    @Mapping(target = "fieldCount", ignore = true) // vem do módulo de talhões, pelo FarmFieldCountEnricher
     Farm toDomain(FarmJpaEntity entity);
 }

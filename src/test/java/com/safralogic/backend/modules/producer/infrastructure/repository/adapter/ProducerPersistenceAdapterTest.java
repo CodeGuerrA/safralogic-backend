@@ -17,6 +17,8 @@ import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.
 import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerPersistenceMapperImpl;
 import com.safralogic.backend.shared.pagination.PageQuery;
 import com.safralogic.backend.shared.pagination.PageResult;
+import com.safralogic.backend.modules.producer.infrastructure.repository.mapper.ProducerFarmCountEnricher;
+import com.safralogic.backend.modules.farm.infrastructure.repository.adapter.FarmCountsByProducerAdapter;
 
 /**
  * Testes de integração para os adapters de persistência do módulo Producer.
@@ -26,7 +28,7 @@ import com.safralogic.backend.shared.pagination.PageResult;
  * em conjunto, validando a integração com banco H2 em memória.
  */
 @DataJpaTest
-@Import({ SafraLogicBackendApplication.class,
+@Import({ ProducerFarmCountEnricher.class, FarmCountsByProducerAdapter.class, SafraLogicBackendApplication.class,
         ProducerPersistenceAdapter.class, ProducerQueryAdapter.class,
         ProducerPersistenceMapperImpl.class, ProducerMapperDetailsImpl.class,
         com.safralogic.backend.shared.sync.IfMatchPrecondition.class })

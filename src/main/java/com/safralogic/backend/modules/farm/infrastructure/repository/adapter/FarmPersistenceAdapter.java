@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.farm.domain.port.FarmSavePort;
 import com.safralogic.backend.modules.farm.domain.port.FarmUpdatePort;
 import com.safralogic.backend.modules.farm.infrastructure.repository.entity.FarmJpaEntity;
 import com.safralogic.backend.modules.farm.infrastructure.repository.FarmRepository;
+import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmFieldCountEnricher;
 import com.safralogic.backend.modules.farm.infrastructure.repository.mapper.FarmPersistenceMapper;
 
 import com.safralogic.backend.shared.sync.ClientRequestConstraints;
@@ -45,6 +46,7 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
     private final FarmRepository farmRepository;
     private final FarmPersistenceMapper mapper;
     private final IfMatchPrecondition ifMatch;
+    private final FarmFieldCountEnricher fieldCounts;
 
     /**
      * Salva ou atualiza uma fazenda no banco.
@@ -60,7 +62,9 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
             FarmJpaEntity entity = mapper.toJpaEntity(farm);
             FarmJpaEntity saved = farmRepository.saveAndFlush(entity); // a constraint estoura aqui
             log.info("Fazenda salva no banco com sucesso: id={}", saved.getId());
-            return mapper.toDomain(saved);
+            Farm result = mapper.toDomain(saved);
+            // Fazenda nova segue sem contagem na resposta (como antes); a que já existia volta com ela.
+            return farm.getId() == null ? result : fieldCounts.enrich(result);
         } catch (ObjectOptimisticLockingFailureException gone) {
             throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
@@ -93,7 +97,7 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
             // saveAndFlush: o @PreUpdate roda no flush; sem ele o ETag da resposta seria o da versão anterior.
             FarmJpaEntity updated = farmRepository.saveAndFlush(entity);
             log.info("Fazenda atualizada no banco com sucesso: id={}", updated.getId());
-            return mapper.toDomain(updated);
+            return fieldCounts.enrich(mapper.toDomain(updated));
         } catch (ObjectOptimisticLockingFailureException gone) {
             throw gone; // registro excluído por outra requisição: o tratador global responde 404
         } catch (DataAccessException e) {
@@ -113,6 +117,7 @@ public class FarmPersistenceAdapter implements FarmSavePort, FarmUpdatePort {
             List<FarmJpaEntity> entities = farms.stream()
                     .map(mapper::toJpaEntity)
                     .toList();
+            // Sem contagem de talhões: o lote só serve à cascata de exclusão, nada sai na resposta.
             return farmRepository.saveAll(entities).stream()
                     .map(mapper::toDomain)
                     .toList();

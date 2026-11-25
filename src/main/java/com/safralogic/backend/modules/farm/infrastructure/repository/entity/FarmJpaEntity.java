@@ -7,7 +7,6 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 
-import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.safralogic.backend.shared.sync.ChangeTracked;
@@ -72,10 +71,6 @@ public class FarmJpaEntity implements ChangeTracked {
     // Coluna anulável: com ddl-auto=update entra sem reescrever a tabela; linhas antigas ficam nulas.
     @Column(name = "client_request_id")
     private UUID clientRequestId;
-
-    @Formula("(SELECT COUNT(f.id) FROM fields f WHERE f.farm_id = id AND f.active = true)")
-    private Integer fieldCount;
-
 
     // Coordenada geográfica (WGS 84), opcional. Com ddl-auto=update o Hibernate
     // cria estas colunas como 'double precision' nullable — sem table rewrite.

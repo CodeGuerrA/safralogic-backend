@@ -1,5 +1,8 @@
 package com.safralogic.backend.modules.farm.application.service;
 
+import java.util.Optional;
+import java.util.function.Supplier;
+
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
@@ -28,7 +31,7 @@ public class FindFarmService {
     private final ProducerFindPort producerFindPort;
 
     /**
-     * Busca uma fazenda pelo ID.
+     * Busca uma fazenda pelo ID, sem a quantidade de talhões: serve a quem só confere dono ou lê os dados.
      * Retorna a fazenda apenas se ela e seu produtor estiverem ativos.
      *
      * @param id ID da fazenda
@@ -37,9 +40,18 @@ public class FindFarmService {
      * @throws ProducerNotFoundException se o produtor associado estiver inativo
      */
     public Farm execute(Long id, String userId) {
+        return find(id, userId, () -> findPort.findById(id, userId));
+    }
+
+    /** Como {@link #execute}, com a quantidade de talhões: só para a resposta que a devolve. */
+    public Farm executeWithFieldCount(Long id, String userId) {
+        return find(id, userId, () -> findPort.findByIdWithFieldCount(id, userId));
+    }
+
+    private Farm find(Long id, String userId, Supplier<Optional<Farm>> lookup) {
         log.debug("Buscando fazenda por id={}, userId={}", id, userId);
 
-        Farm farm = findPort.findById(id, userId)
+        Farm farm = lookup.get()
                 .orElseThrow(
                         () -> new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", id));
 
