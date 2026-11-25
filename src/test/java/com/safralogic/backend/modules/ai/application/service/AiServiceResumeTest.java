@@ -366,6 +366,33 @@ class AiServiceResumeTest {
     }
 
     @Test
+    void resumingTheSameRouteAsTheCurrentCollectionSnapshotsTheCurrentOneAsTheSwap() {
+        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
+        when(flowStateService.getFlow("u1")).thenReturn(FlowState.FIELD_ACTIVE);
+
+        service.resume("u1").collectList().block();
+
+        InOrder order = inOrder(suspended);
+        order.verify(suspended).take("u1");
+        order.verify(suspended).suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD);
+        assertThat(log).containsExactly("suspend:FIELD_ACTIVE", "answer:FIELD");
+    }
+
+    @Test
+    void textResumeOnTheSameRouteAsTheCurrentCollectionAlsoSwaps() {
+        when(suspended.peek("u1")).thenReturn(Optional.of(fieldTask));
+        when(suspended.take("u1")).thenReturn(Optional.of(fieldTask));
+        when(flowStateService.getFlow("u1")).thenReturn(FlowState.FIELD_ACTIVE);
+        when(classifier.classify("12 hectares", FlowState.FIELD_ACTIVE, FlowState.FIELD_ACTIVE, null))
+                .thenReturn(Mono.just(RouteDecision.RESUME));
+
+        service.sendMessage("12 hectares", null, null, "u1").collectList().block();
+
+        verify(suspended).suspendIfPending("u1", FlowState.FIELD_ACTIVE, RouteDecision.FIELD);
+        assertThat(log).containsExactly("suspend:FIELD_ACTIVE", "answer:FIELD");
+    }
+
+    @Test
     void discardForgetsTheTaskAndSaysSo() {
         assertThat(service.discard("u1").collectList().block()).containsExactly("Tarefa descartada.", DONE);
 

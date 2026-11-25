@@ -174,11 +174,17 @@ public class AiService {
                 return Flux.just(EXPIRED);
             }
             SuspendedTask task = taken.get();
-            return suspendOnRouteChange(userId, flowStateService.getFlow(userId), task.route())
+            return suspendCurrentCollection(userId, flowStateService.getFlow(userId))
                     .thenMany(Flux.defer(() -> answer(task.route(),
                             SuspendedTaskService.resumeMessage(task, currentMessage), userId,
                             () -> Flux.just(NOBODY_ANSWERS))));
         });
+    }
+
+    /** Guarda a coleta aberta, seja qual for a rota dela; fluxo sem especialista dono (como NONE) não tem o que guardar. */
+    private Mono<Void> suspendCurrentCollection(String userId, FlowState currentFlow) {
+        Specialist leaving = specialistByFlow.get(currentFlow);
+        return leaving == null ? Mono.empty() : suspendedTaskService.suspendIfPending(userId, currentFlow, leaving.route());
     }
 
     /**
