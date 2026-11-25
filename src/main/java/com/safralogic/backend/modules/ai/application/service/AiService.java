@@ -106,7 +106,8 @@ public class AiService {
                         ? suspendResumeCycle.resumeTask(userId, message)
                         : next == refused
                                 ? Flux.just(SpecialistDispatcher.NOBODY_ANSWERS)
-                                : specialists.answer(next, message, userId, () -> lastResort(next, message, userId)));
+                                : suspendResumeCycle.answerRouted(userId, FlowState.NONE, next, message,
+                                        () -> lastResort(next, message, userId)));
     }
 
     private Flux<String> lastResort(RouteDecision refusedAgain, String message, String userId) {

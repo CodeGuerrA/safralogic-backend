@@ -155,10 +155,9 @@ class ResumeNoteMemoryTest {
         assertThat(seenAtCall.get(0)).isEmpty();
     }
 
-    /** O fluxo atual é o do geral e há tarefa de talhão em espera: o pedido novo do mesmo tipo é tarefa nova. */
-    private void onHoldFieldTaskWhileIn(FlowState current) {
+    /** Há uma tarefa de talhão em espera; o fluxo atual vai por parâmetro no answerRouted. */
+    private void fieldTaskOnHold() {
         when(suspended.peek(USER)).thenReturn(Optional.of(fieldTask));
-        when(flowStateService.getFlow(USER)).thenReturn(current);
     }
 
     private List<String> assistantNotes() {
@@ -167,8 +166,8 @@ class ResumeNoteMemoryTest {
     }
 
     @Test
-    void routedAnswer_sameTypeAsTheTaskOnHoldFromAnotherFlow_writesTheNewTaskNoteBeforeTheSpeech() {
-        onHoldFieldTaskWhileIn(FlowState.SIMPLE_AGRO_ACTIVE);
+    void answerRouted_sameTypeAsTheTaskOnHoldFromAnotherFlow_writesTheNewTaskNoteBeforeTheSpeech() {
+        fieldTaskOnHold();
 
         cycle.answerRouted(USER, FlowState.SIMPLE_AGRO_ACTIVE, RouteDecision.FIELD, "cadastre outro talhão",
                 () -> Flux.just("x")).collectList().block();
@@ -178,17 +177,19 @@ class ResumeNoteMemoryTest {
     }
 
     @Test
-    void routedAnswer_resumeDecision_neverWritesTheNewTaskNote() {
-        onHoldFieldTaskWhileIn(FlowState.SIMPLE_AGRO_ACTIVE);
+    void resumeTask_fieldTaskOnHold_writesTheResumeNoteNeverTheNewTaskNote() {
+        when(suspended.take(USER)).thenReturn(Optional.of(fieldTask));
+        when(flowStateService.getFlow(USER)).thenReturn(FlowState.SIMPLE_AGRO_ACTIVE);
 
         cycle.resumeTask(USER, "12 hectares").collectList().block();
 
-        assertThat(assistantNotes()).doesNotContain(ResumeContext.newTaskNote(fieldTask));
+        assertThat(assistantNotes()).contains(ResumeContext.memoryNote(fieldTask))
+                .doesNotContain(ResumeContext.newTaskNote(fieldTask));
     }
 
     @Test
-    void routedAnswer_otherRouteThanTheTaskOnHold_writesNothing() {
-        onHoldFieldTaskWhileIn(FlowState.SIMPLE_AGRO_ACTIVE);
+    void answerRouted_otherRouteThanTheTaskOnHold_writesNothing() {
+        fieldTaskOnHold();
 
         cycle.answerRouted(USER, FlowState.SIMPLE_AGRO_ACTIVE, RouteDecision.OPERATION, "registre uma colheita",
                 () -> Flux.just("x")).collectList().block();
@@ -197,8 +198,8 @@ class ResumeNoteMemoryTest {
     }
 
     @Test
-    void routedAnswer_secondTurnAlreadyInTheNewTasksFlow_doesNotWriteTheNoteAgain() {
-        onHoldFieldTaskWhileIn(FlowState.SIMPLE_AGRO_ACTIVE);
+    void answerRouted_secondTurnAlreadyInTheNewTasksFlow_doesNotWriteTheNoteAgain() {
+        fieldTaskOnHold();
         cycle.answerRouted(USER, FlowState.SIMPLE_AGRO_ACTIVE, RouteDecision.FIELD, "cadastre outro talhão",
                 () -> Flux.just("x")).collectList().block();
 

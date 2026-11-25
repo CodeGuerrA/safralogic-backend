@@ -59,7 +59,7 @@ public class SuspendResumeCycle {
     /**
      * Responde pela rota escolhida. Se a tarefa em espera é desta mesma rota e a coleta aberta não é dela (a pessoa
      * veio de outro fluxo), o pedido é uma tarefa nova do mesmo tipo: uma nota na memória separa as duas antes da
-     * fala, e a tarefa em espera fica até expirar ou ser retomada. Já dentro do fluxo da rota, a nota não se repete.
+     * fala, e a tarefa em espera fica até expirar, ser retomada ou ser trocada. Já dentro do fluxo da rota, a nota não se repete.
      * Roda depois de {@link #suspendOnRouteChange}, que pode ter posto a coleta anterior em espera.
      */
     Flux<String> answerRouted(String userId, FlowState currentFlow, RouteDecision decision, String message,
