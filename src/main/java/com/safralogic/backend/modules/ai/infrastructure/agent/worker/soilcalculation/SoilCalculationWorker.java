@@ -1,12 +1,14 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation;
 
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
@@ -94,24 +96,57 @@ public class SoilCalculationWorker implements Specialist {
                 .toolContext(ExtractUtils.toolContext(requestId, userId, userMessage))
                 .stream()
                 .chatResponse()
-                .map(SoilCalculationWorker::textOfEveryGeneration)
-                .filter(text -> !text.isEmpty())),
+                .transform(SoilCalculationWorker::toolAnswerOverDraft)),
         e -> UserFacingError.of("Erro ao calcular a partir do laudo do solo", e));
   }
 
   /**
-   * O texto de todas as respostas do pedaço, não só da primeira: quando o modelo chama duas ferramentas de resposta
-   * direta na mesma rodada ("calagem e gessagem"), o Spring AI devolve um resultado por ferramenta
-   * ({@code ToolExecutionResult.buildGenerations}), e o {@code content()} entregaria só o primeiro. Texto repetido sai
-   * uma vez: as duas contas pedem o mesmo laudo com a mesma lista.
+   * O que a pessoa vê: o resultado da ferramenta, nunca o rascunho do modelo. Antes de chamar a ferramenta o modelo
+   * pode escrever o raciocínio (em 25/11/2026 vazou em inglês: "Wait - let me check the flow..."), e o corte do
+   * anúncio no barramento só segura os primeiros {@link ToolCallEventBus#ANNOUNCEMENT_LIMIT} caracteres. Então o
+   * texto do modelo fica guardado e some quando chega a resposta direta de uma ferramenta; só sai, no fim, se nenhuma
+   * ferramenta respondeu (o modelo perguntou a produtividade, por exemplo). Estado de cada assinatura.
    */
-  private static String textOfEveryGeneration(ChatResponse response) {
+  static Flux<String> toolAnswerOverDraft(Flux<ChatResponse> responses) {
+    return Flux.defer(() -> {
+      StringBuilder draft = new StringBuilder();
+      AtomicBoolean answered = new AtomicBoolean();
+      return responses
+          .concatMap(response -> {
+            String direct = textOfEveryGeneration(response, true);
+            if (!direct.isEmpty()) {
+              answered.set(true);
+              draft.setLength(0);
+              return Flux.just(direct);
+            }
+            draft.append(textOfEveryGeneration(response, false));
+            return Flux.<String>empty();
+          })
+          .concatWith(Flux.defer(() -> answered.get() || draft.isEmpty()
+              ? Flux.<String>empty()
+              : Flux.just(draft.toString())));
+    });
+  }
+
+  /**
+   * O texto das respostas do pedaço, só as da ferramenta ou só as do modelo. De todas, não só da primeira: quando o
+   * modelo chama duas ferramentas de resposta direta na mesma rodada ("calagem e gessagem"), o Spring AI devolve um
+   * resultado por ferramenta ({@code ToolExecutionResult.buildGenerations}), e o {@code content()} entregaria só o
+   * primeiro. Texto repetido sai uma vez: as duas contas pedem o mesmo laudo com a mesma lista.
+   */
+  private static String textOfEveryGeneration(ChatResponse response, boolean fromTool) {
     return response.getResults().stream()
+        .filter(generation -> isToolAnswer(generation) == fromTool)
         .map(Generation::getOutput)
         .map(output -> output.getText())
         .filter(Objects::nonNull)
         .filter(text -> !text.isEmpty())
         .distinct()
-        .collect(Collectors.joining("\n\n"));
+        .collect(Collectors.joining(fromTool ? "\n\n" : ""));
+  }
+
+  private static boolean isToolAnswer(Generation generation) {
+    return generation.getMetadata() != null
+        && ToolExecutionResult.FINISH_REASON.equals(generation.getMetadata().getFinishReason());
   }
 }

@@ -81,6 +81,82 @@ class SoilCalculationWorkerDirectToolsTest {
         }
     }
 
+    /** O rascunho do modelo vazado em 25/11/2026, longo o bastante para passar do corte do anúncio. */
+    static final String DRAFT = "Wait - let me check the flow. The tool first asks for the report, then the layer "
+            + "(if more than one), then the method. I called without report/layer/method, the tool asked for the "
+            + "report, user said \"2\". Now I need to call again with report=\"2\", and the tool will ask for "
+            + "layer or method next.";
+
+    /** O modelo escreve o rascunho em pedaços e depois chama a ferramenta de resposta direta. */
+    private static final class DraftThenToolModel implements ChatModel {
+
+        @Override
+        public ChatOptions getOptions() {
+            return ToolCallingChatOptions.builder().build();
+        }
+
+        @Override
+        public ChatResponse call(Prompt prompt) {
+            throw new UnsupportedOperationException("o chat é em streaming");
+        }
+
+        @Override
+        public Flux<ChatResponse> stream(Prompt prompt) {
+            AssistantMessage call = AssistantMessage.builder().content("")
+                    .toolCalls(List.of(new AssistantMessage.ToolCall("t1", "function", "calculateLiming",
+                            "{\"fieldName\":\"Talhão 01\"}")))
+                    .build();
+            return Flux.just(text(DRAFT.substring(0, 150)), text(DRAFT.substring(150)),
+                    new ChatResponse(List.of(new Generation(call))));
+        }
+    }
+
+    /** O modelo só escreve: pergunta algo à pessoa sem chamar ferramenta. */
+    private static final class QuestionOnlyModel implements ChatModel {
+
+        @Override
+        public ChatOptions getOptions() {
+            return ToolCallingChatOptions.builder().build();
+        }
+
+        @Override
+        public ChatResponse call(Prompt prompt) {
+            throw new UnsupportedOperationException("o chat é em streaming");
+        }
+
+        @Override
+        public Flux<ChatResponse> stream(Prompt prompt) {
+            return Flux.just(text("Qual a produtividade "), text("esperada, em sacas por hectare?"));
+        }
+    }
+
+    private static ChatResponse text(String content) {
+        return new ChatResponse(List.of(new Generation(new AssistantMessage(content))));
+    }
+
+    private static String shown(ChatClient agent, String message) {
+        return String.join("", new SoilCalculationWorker(agent, new ToolCallEventBus(),
+                (conversationId, question, shownText) -> { })
+                .answer(message, "u1")
+                .filter(chunk -> !chunk.startsWith("{\"event\""))
+                .collectList().block());
+    }
+
+    @Test
+    void answer_modelDraftBeforeTheToolCall_showsOnlyTheToolResult() {
+        ChatClient agent = ChatClient.builder(new DraftThenToolModel()).defaultTools(new DirectTools()).build();
+
+        assertThat(shown(agent, "2")).contains("Calagem do Talhão 01").doesNotContain("Wait", "report");
+    }
+
+    @Test
+    void answer_modelAsksWithoutCallingATool_showsTheQuestion() {
+        ChatClient agent = ChatClient.builder(new QuestionOnlyModel()).defaultTools(new DirectTools()).build();
+
+        assertThat(shown(agent, "calcule a adubação do Talhão 01"))
+                .isEqualTo("Qual a produtividade esperada, em sacas por hectare?");
+    }
+
     @Test
     void answer_twoDirectToolsInOneRound_showsBothResults() {
         ChatClient agent = ChatClient.builder(new TwoToolCallsModel()).defaultTools(new DirectTools()).build();

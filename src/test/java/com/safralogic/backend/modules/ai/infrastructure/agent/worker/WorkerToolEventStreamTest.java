@@ -115,6 +115,16 @@ class WorkerToolEventStreamTest {
             "soilCalculation", client -> new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }).answer("calcule", "u1"),
             "simpleAgro", client -> new SimpleAgroWorker(client, bus).answer("dúvida", "u1"));
 
+    /**
+     * O especialista de cálculos guarda o texto do modelo até saber se uma ferramenta respondeu (o rascunho do modelo
+     * não vai para o chat): sem ferramenta de resposta direta, o texto sai inteiro, num pedaço só, no fim.
+     */
+    private static final java.util.Set<String> HOLDS_MODEL_TEXT = java.util.Set.of("soilCalculation");
+
+    private static List<String> expectedText(String worker) {
+        return HOLDS_MODEL_TEXT.contains(worker) ? List.of(String.join("", ANSWER)) : ANSWER;
+    }
+
     @Test
     void everyWorker_emitsTheSlicedTextAndTheToolEventsEachInItsOwnOrder() {
         workers.forEach((name, worker) -> {
@@ -123,7 +133,7 @@ class WorkerToolEventStreamTest {
             // O separador entre turnos é coberto em ToolCallEventBusTurnBreaksTest; aqui só o conteúdo:
             // tirado o separador, o texto é o do modelo, na ordem dele.
             assertThat(out.stream().filter(c -> !c.startsWith("{\"event\"")).map(c -> c.replace(BREAK, "")).toList())
-                    .as(name).isEqualTo(ANSWER);
+                    .as(name).isEqualTo(expectedText(name));
             assertThat(out.stream().filter(c -> c.startsWith("{\"event\"")).toList()).as(name)
                     .containsExactly(START, DONE);
         });
@@ -136,7 +146,7 @@ class WorkerToolEventStreamTest {
 
             // O merge só termina se o canal de eventos fechar: block() devolver já prova o fechamento.
             assertThat(worker.apply(ChatClient.create(model)).collectList().block(java.time.Duration.ofSeconds(5)))
-                    .as(name).hasSize(6);
+                    .as(name).hasSize(2 + expectedText(name).size());
             assertThat(model.seenRequestId).as(name).isNotBlank();
         });
     }
