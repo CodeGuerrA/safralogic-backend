@@ -4,8 +4,8 @@ import java.time.Duration;
 import java.util.List;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.memory.ChatMemoryRepository;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -15,7 +15,6 @@ import com.safralogic.backend.modules.ai.application.task.CollectedItem;
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
-import com.safralogic.backend.modules.ai.infrastructure.agent.memory.CaffeineChatMemoryRepository;
 
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
@@ -33,10 +32,10 @@ public class TaskSnapshotWorker implements TaskSnapshotter {
     private static final Duration TIMEOUT = Duration.ofSeconds(6);
 
     private final ChatClient taskSnapshotAgent;
-    private final CaffeineChatMemoryRepository memory;
+    private final ChatMemoryRepository memory;
 
     public TaskSnapshotWorker(@Qualifier("taskSnapshotAgent") ChatClient taskSnapshotAgent,
-            CaffeineChatMemoryRepository memory) {
+            ChatMemoryRepository memory) {
         this.taskSnapshotAgent = taskSnapshotAgent;
         this.memory = memory;
     }
@@ -68,17 +67,40 @@ public class TaskSnapshotWorker implements TaskSnapshotter {
             return null;
         }
         try {
-            return new SuspendedTask(flow, route, snapshot.title(), snapshot.collected(), snapshot.missing());
+            return new SuspendedTask(flow, route, snapshot.title(), cleanCollected(snapshot.collected()),
+                    cleanMissing(snapshot.missing()));
         } catch (IllegalArgumentException e) {
             return null;
         }
     }
 
+    /** O modelo às vezes devolve itens vazios; tira antes de montar a tarefa (null segue para a validação dela). */
+    private static List<CollectedItem> cleanCollected(List<CollectedItem> collected) {
+        if (collected == null) {
+            return null;
+        }
+        return collected.stream()
+                .filter(item -> item != null && !isBlank(item.label()) && !isBlank(item.value()))
+                .toList();
+    }
+
+    private static List<String> cleanMissing(List<String> missing) {
+        if (missing == null) {
+            return null;
+        }
+        return missing.stream().filter(item -> !isBlank(item)).toList();
+    }
+
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
+    }
+
     private static String asText(List<Message> messages) {
         StringBuilder text = new StringBuilder();
         for (Message message : messages) {
-            String speaker = message.getMessageType() == MessageType.USER ? "Pessoa" : "Assistente";
-            if (message.getMessageType() == MessageType.USER || message instanceof AssistantMessage) {
+            MessageType type = message.getMessageType();
+            if (type == MessageType.USER || type == MessageType.ASSISTANT) {
+                String speaker = type == MessageType.USER ? "Pessoa" : "Assistente";
                 text.append(speaker).append(": ").append(message.getText()).append('\n');
             }
         }

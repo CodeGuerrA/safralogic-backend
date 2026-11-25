@@ -58,6 +58,26 @@ class TaskSnapshotWorkerTest {
     }
 
     @Test
+    void blankEntriesAreDroppedBeforeBuildingTheTask() {
+        remember("cadastrar talhão");
+        modelReturns(new TaskSnapshot(true, "cadastro do talhão", java.util.Arrays.asList(
+                new CollectedItem("Fazenda", "Esperança"), new CollectedItem(" ", "x"),
+                new CollectedItem("Cultura", null), new CollectedItem("Solo", "  "), null),
+                List.of("Área", "  ", "")));
+
+        assertThat(run()).isEqualTo(new SuspendedTask(FlowState.FIELD_ACTIVE, RouteDecision.FIELD,
+                "cadastro do talhão", List.of(new CollectedItem("Fazenda", "Esperança")), List.of("Área")));
+    }
+
+    @Test
+    void onlyBlankMissingIsEmpty() {
+        remember("oi");
+        modelReturns(new TaskSnapshot(true, "cadastro", List.of(), List.of(" ", "")));
+
+        assertThat(run()).isNull();
+    }
+
+    @Test
     void notPendingIsEmpty() {
         remember("oi");
         modelReturns(new TaskSnapshot(false, "cadastro", List.of(), List.of("Área")));

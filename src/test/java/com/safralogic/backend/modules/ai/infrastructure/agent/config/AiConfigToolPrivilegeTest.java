@@ -85,6 +85,14 @@ class AiConfigToolPrivilegeTest {
     }
 
     @Test
+    void taskSnapshotAgent_hasNoTools() {
+        var model = new CapturingChatModel("ok");
+        var agent = config.taskSnapshotAgent(ChatClient.builder(model));
+
+        assertThat(toolNamesSentTo(agent, model)).isEmpty();
+    }
+
+    @Test
     void operationAgent_hasNoRegistrationOrSoilAnalysisTools() {
         var model = new CapturingChatModel("ok");
         var agent = config.operationAgent(ChatClient.builder(model), mock(OperationTools.class));
