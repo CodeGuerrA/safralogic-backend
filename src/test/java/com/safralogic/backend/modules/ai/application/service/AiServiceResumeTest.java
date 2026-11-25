@@ -204,7 +204,31 @@ class AiServiceResumeTest {
         List<String> out = service.sendMessage("msg", "QUJD", "application/pdf", "u1").collectList().block();
 
         assertThat(out).containsExactly("tabela", DONE);
-        verifyNoInteractions(suspended);
+        verify(suspended, never()).suspendIfPending(any(), any(), any());
+    }
+
+    @Test
+    void attachmentKeepsTheCardAndTheNoticeComesBeforeDone() {
+        when(attachmentReader.read("QUJD", "application/pdf")).thenReturn(Flux.just("tabela"));
+        when(suspended.notice("u1")).thenReturn(Flux.just(CARD));
+
+        List<String> out = service.sendMessage("msg", "QUJD", "application/pdf", "u1").collectList().block();
+
+        assertThat(out).containsExactly("tabela", CARD, DONE);
+        verify(suspended, never()).suspendIfPending(any(), any(), any());
+        verify(suspended, never()).take(any());
+    }
+
+    @Test
+    void failingAttachmentStillCarriesTheNoticeBeforeDone() {
+        when(attachmentReader.read("QUJD", "application/pdf")).thenReturn(Flux.error(new IllegalStateException("x")));
+        when(suspended.notice("u1")).thenReturn(Flux.just(CARD));
+
+        List<String> out = service.sendMessage("msg", "QUJD", "application/pdf", "u1").collectList().block();
+
+        assertThat(out).hasSize(3);
+        assertThat(out.get(1)).isEqualTo(CARD);
+        assertThat(out.get(2)).isEqualTo(DONE);
     }
 
     @Test

@@ -86,11 +86,13 @@ public class AiService {
     }
 
     public Flux<String> sendMessage(String message, String fileBase64, String mimeType, String userId) {
+        // O anexo não toca na tarefa em espera (ler o cofre não suspende nada), mas o cartão precisa vir no fim:
+        // o front encerra o cartão de retomar em qualquer resposta que não traga o aviso.
         Flux<String> reply = fileBase64 != null && !fileBase64.isEmpty()
                 ? attachmentReader.read(fileBase64, mimeType)
                         .onErrorResume(e -> Flux.just(UserFacingError.of("Erro ao processar o anexo", e)))
-                : withNotice(classifyAndRoute(message, userId), userId);
-        return finish(reply);
+                : classifyAndRoute(message, userId);
+        return finish(withNotice(reply, userId));
     }
 
     /** O botão "Retomar": devolve a tarefa em espera ao especialista dela, ou diz que expirou. */
