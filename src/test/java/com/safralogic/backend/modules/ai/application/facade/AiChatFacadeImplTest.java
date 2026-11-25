@@ -13,10 +13,12 @@ import com.safralogic.backend.modules.ai.infrastructure.limit.BucketAiUserQuota;
 
 import reactor.core.publisher.Flux;
 
+import io.github.bucket4j.TimeMeter;
+
 class AiChatFacadeImplTest {
 
     private final AiService service = mock(AiService.class);
-    private final AiChatFacadeImpl facade = new AiChatFacadeImpl(service, new BucketAiUserQuota(new AiLimitProperties(null)));
+    private final AiChatFacadeImpl facade = new AiChatFacadeImpl(service, new BucketAiUserQuota(new AiLimitProperties(null), TimeMeter.SYSTEM_MILLISECONDS));
 
     @Test
     void sendMessage_anyMessage_delegatesToTheChatService() {

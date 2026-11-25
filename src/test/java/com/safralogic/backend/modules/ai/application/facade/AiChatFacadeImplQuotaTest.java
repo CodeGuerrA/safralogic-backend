@@ -20,6 +20,8 @@ import com.safralogic.backend.modules.ai.infrastructure.limit.BucketAiUserQuota;
 
 import reactor.core.publisher.Flux;
 
+import io.github.bucket4j.TimeMeter;
+
 /**
  * O limite por pessoa vale na entrada da fachada, antes de qualquer modelo: a mensagem recusada não chega ao
  * serviço do chat (portanto nem ao roteador, ao leitor de anexo ou a um especialista). A recusa sai pelo mesmo
@@ -53,7 +55,7 @@ class AiChatFacadeImplQuotaTest {
 
     @Test
     void sendMessage_sixtyFirstMessageOfThePerson_isRefusedWithoutReachingTheChatService() {
-        AiChatFacadeImpl facade = facadeWith(new BucketAiUserQuota(new AiLimitProperties(60)));
+        AiChatFacadeImpl facade = facadeWith(new BucketAiUserQuota(new AiLimitProperties(60), TimeMeter.SYSTEM_MILLISECONDS));
         for (int i = 0; i < 60; i++) {
             facade.sendMessage("oi", null, null, "u1").collectList().block();
         }
@@ -67,7 +69,7 @@ class AiChatFacadeImplQuotaTest {
 
     @Test
     void sendMessage_anotherPersonAfterTheLimit_isAnsweredNormally() {
-        AiChatFacadeImpl facade = facadeWith(new BucketAiUserQuota(new AiLimitProperties(1)));
+        AiChatFacadeImpl facade = facadeWith(new BucketAiUserQuota(new AiLimitProperties(1), TimeMeter.SYSTEM_MILLISECONDS));
         facade.sendMessage("oi", null, null, "u1").collectList().block();
         String refusal = "Você chegou ao limite de 1 mensagens por hora no assistente. "
                 + "Tente de novo em alguns minutos.";
