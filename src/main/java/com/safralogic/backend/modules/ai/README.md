@@ -59,3 +59,18 @@ assim, ganha um caractere invisível na frente e chega como texto. O formato dos
 estado), e `complete` usa a mesma trava. Se a conversa terminou, a proposta não é guardada nem emitida, então
 nunca troca a ação anterior da pessoa sem cartão na tela. A checagem prévia de `Proposals.refuseSecond` só evita
 trabalho; quem decide é o `submit`. Premissa: uma réplica só (o estado vive na memória do processo).
+
+### 6. A memória da conversa tem teto e vive na memória do processo
+
+A conversa de cada pessoa fica na session memory do Spring AI (`ConversationSessionConfig`), em memória.
+
+- **Os eventos podem sumir, por decisão.** A documentação da session memory garante que o log só recebe
+  eventos. O `BoundedSessionRepository` quebra isso de propósito: ao passar de 200 eventos (10 vezes a janela de
+  20 mensagens que volta ao prompt), a conversa recomeça vazia, com o mesmo id e os mesmos metadados. Sem o teto, o
+  log de quem não para de conversar cresceria sem limite. O mesmo repositório limita a 5.000 conversas (sai a
+  menos usada) e, com o `IdleExpirationSessionRepository`, a conversa vence em 30 minutos sem uso e em 8 horas de
+  vida, o que o Caffeine de antes já fazia.
+- **Premissa explícita (uma réplica):** a conversa vive na memória do processo. Reiniciar descarta tudo, e com mais
+  de uma réplica cada uma tem a sua, então o assistente pode "esquecer" o que foi dito se o pedido cair em outra.
+  É a mesma premissa da decisão 1 (e igual ao que o Caffeine fazia); a saída para várias réplicas é um
+  `SessionRepository` compartilhado.

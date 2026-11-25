@@ -16,12 +16,18 @@ import org.springframework.ai.session.SessionRepository;
 /**
  * Dá teto ao tamanho da memória das conversas, que o repositório em memória do Spring AI não tem.
  *
+ * <p>
+ * <b>Esta classe substitui de propósito o invariante do repositório de sessão.</b> A documentação da session memory
+ * diz que o log só recebe eventos ("Existing events never move, change or disappear"). Aqui, ao passar de
+ * {@code maxEvents}, a conversa é apagada e recomeçada: eventos somem. A troca é uma decisão do módulo (README do
+ * módulo {@code ai}, decisão 6): sem teto, o log de um usuário que não para de conversar cresceria sem limite no
+ * servidor.
+ *
  * <ul>
  * <li><b>Conversas:</b> ao criar a que passa de {@code maxSessions}, sai a menos usada recentemente (a de gravação
  * mais antiga). Nunca recusa a criação: ninguém fica sem chat.
- * <li><b>Eventos por conversa:</b> o log só recebe eventos ("Existing events never move, change or disappear",
- * documentação da session memory), então não há como truncá-lo. Ao chegar em {@code maxEvents}, a conversa recomeça
- * vazia (mesmo id, mesmos metadados) e o evento novo é o primeiro do log novo.
+ * <li><b>Eventos por conversa:</b> ao chegar em {@code maxEvents}, a conversa recomeça vazia (mesmo id, mesmos
+ * metadados) e o evento novo é o primeiro do log novo.
  * </ul>
  *
  * <p>
