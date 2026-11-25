@@ -76,6 +76,8 @@ import com.safralogic.backend.modules.visit.infrastructure.repository.entity.Vis
         "spring.datasource.password=",
         "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:1/jwks",
         "spring.jpa.show-sql=false",
+        // O SET search_path de produção é sintaxe do PostgreSQL; no H2 o caminho dos schemas vem do h2-init.sql.
+        "spring.datasource.hikari.connection-init-sql=SELECT 1",
         // Segredos que o application.properties de produção lê do ambiente e não têm padrão.
         "keycloak.client-secret=teste", "spring.mail.username=teste", "spring.mail.password=teste",
         "storage.secret-key=teste", "agroapi.client-id=teste", "agroapi.client-secret=teste",

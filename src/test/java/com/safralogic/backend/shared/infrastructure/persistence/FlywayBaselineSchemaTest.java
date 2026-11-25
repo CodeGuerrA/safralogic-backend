@@ -3,12 +3,15 @@ package com.safralogic.backend.shared.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.Reader;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Properties;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.output.MigrateResult;
@@ -51,6 +54,8 @@ class FlywayBaselineSchemaTest {
     private static final String LEGACY_DB = "legado";
     private static final String LEGACY_WITH_SCRIPTS_DB = "legado_com_scripts";
     private static final String MIGRATED_BEFORE_BOOTSTRAP_DB = "migrado_antes_do_bootstrap";
+    private static final String MODULE_SEARCH_PATH = "public, agrilibrary, agrocalculator, alert, cycle, farm, field, "
+            + "inventory, operation, producer, reports, soilanalysis, sync, account, visit, zarc";
     private static final String[] MANUAL_SCRIPTS = { "2026-11-agri-library-unique-name.sql",
             "2026-11-cycle-one-active-per-field.sql", "2026-11-producer-unique-among-active.sql",
             "2026-11-report-status.sql" };
@@ -199,8 +204,7 @@ class FlywayBaselineSchemaTest {
     void app_isNotSuperuser_andHasDefenceInDepthSettings() {
         assertThat(jdbc.queryForObject("SELECT rolsuper FROM pg_roles WHERE rolname = current_user", Boolean.class))
                 .isFalse();
-        assertThat(jdbc.queryForObject("SHOW search_path", String.class)).isEqualTo("public, agrilibrary, agrocalculator, "
-                + "alert, cycle, farm, field, inventory, operation, producer, reports, soilanalysis, sync, account, visit, zarc");
+        assertThat(jdbc.queryForObject("SHOW search_path", String.class)).isEqualTo(MODULE_SEARCH_PATH);
         assertThat(jdbc.queryForObject("SHOW statement_timeout", String.class)).isEqualTo("30s");
         assertThat(jdbc.queryForObject("SHOW lock_timeout", String.class)).isEqualTo("10s");
     }
@@ -237,6 +241,22 @@ class FlywayBaselineSchemaTest {
     }
 
     @Test
+    @DisplayName("Sem a role do bootstrap, o caminho do pool (application.properties) acha a tabela de cada módulo")
+    void connectionWithoutRoleSearchPath_findsModuleTables_withThePoolInitSql() throws Exception {
+        String initSql = mainProperty("spring.datasource.hikari.connection-init-sql");
+        assertThat(initSql).isEqualTo("SET search_path TO " + MODULE_SEARCH_PATH);
+
+        try (Connection connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(),
+                POSTGRES.getPassword()); Statement statement = connection.createStatement()) {
+            assertThatThrownBy(() -> single(statement, "SELECT count(*) FROM fields"))
+                    .hasMessageContaining("does not exist");
+            statement.execute(initSql);
+            assertThat(single(statement, "SELECT count(*) FROM fields f JOIN farms fa ON fa.id = f.farm_id "
+                    + "JOIN producers p ON p.id = fa.producer_id")).isEqualTo("0");
+        }
+    }
+
+    @Test
     @DisplayName("Banco migrado antes do bootstrap: os schemas passam ao migrator, que segue alterando as tabelas")
     void databaseMigratedBeforeBootstrap_schemasBelongToMigrator_andMigratorCanAlterTables() throws SQLException {
         try (Connection connection = DriverManager.getConnection(url(MIGRATED_BEFORE_BOOTSTRAP_DB), "safralogic_migrator",
@@ -246,6 +266,15 @@ class FlywayBaselineSchemaTest {
             statement.execute("ALTER TABLE farm.farms ADD COLUMN probe integer");
             statement.execute("ALTER TABLE farm.farms DROP COLUMN probe");
         }
+    }
+
+    /** A propriedade como ela vai para produção: o application.properties de testes substitui o de main no classpath. */
+    private static String mainProperty(String key) throws Exception {
+        Properties properties = new Properties();
+        try (Reader reader = Files.newBufferedReader(Path.of("src/main/resources/application.properties"))) {
+            properties.load(reader);
+        }
+        return properties.getProperty(key);
     }
 
     private static final String HISTORY =
