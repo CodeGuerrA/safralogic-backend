@@ -25,7 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.safralogic.backend.modules.operation.api.dto.request.CreateOperationRequest;
 import com.safralogic.backend.modules.operation.api.mapper.OperationApiMapper;
 import com.safralogic.backend.modules.operation.application.facade.OperationModuleFacade;
