@@ -1,14 +1,13 @@
 package com.safralogic.backend.modules.agrocalculator.application.service;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
+import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.function.Function;
 import java.util.function.IntPredicate;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
@@ -17,6 +16,8 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.agrocalculator.application.exception.SoilCalculationUnavailableException;
 import com.safralogic.backend.modules.agrocalculator.application.exception.SoilChoiceRequiredException;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceOption;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceToken;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilChoicePhase;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrigin;
@@ -32,7 +33,8 @@ import lombok.RequiredArgsConstructor;
 /**
  * As fases da calculadora do talhão, na ordem da tela: o laudo lido é sempre escolhido pela pessoa (mesmo quando há
  * um só), a camada só quando o talhão tem mais de uma na profundidade da conta, e a camada escolhida precisa ser
- * consistente. Faltando escolha, {@link SoilChoiceRequiredException} leva as opções numeradas; o que falta no laudo
+ * consistente. Faltando escolha, {@link SoilChoiceRequiredException} leva as opções (título e detalhe, na ordem em que
+ * a tela as numera); o que falta no laudo
  * vira {@link SoilCalculationUnavailableException} com o que fazer na tela.
  */
 @Component
@@ -53,37 +55,40 @@ class SoilReportPicker {
         String layerName() {
             return describe(layer);
         }
+
+        /** O dia e a hora da leitura do laudo, como a lista de escolha mostra; nulo sem data. */
+        String readAt() {
+            return SoilReportPicker.readAt(report);
+        }
     }
 
     /** Um laudo lido com as camadas do talhão que servem à conta. */
     private record Offer(SoilAnalysis report, List<SoilAnalysisLayer> layers) {
     }
 
-    private static final DateTimeFormatter READ_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter READ_TIME = DateTimeFormatter.ofPattern("HH'h'mm");
-    private static final String RECOMMENDED = " (recomendada)";
-    /** "2", "2.", "laudo 2", "camada 2", "opção 2", "nº 2". */
-    private static final Pattern NUMBER = Pattern.compile(
-            "^(?:(?:laudo|camada|amostra|op[cç][aã]o|n[ºo°]?)\\s*)?(\\d{1,3})\\.?$");
-
+    /** "27/08/2026, 10h09": o dia e a hora da leitura, como a pessoa os lê. */
+    private static final DateTimeFormatter READ_AT = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH'h'mm");
+    private static final String RECOMMENDED = "Recomendada";
+    /** O que o botão antigo mandava depois do nome da camada: ainda vale, porque a conversa guarda o pedido. */
+    private static final Pattern LEGACY_RECOMMENDED = Pattern.compile("(?i)\\s*\\(recomendada\\)$");
     private final SoilAnalysisRecordReader soilAnalysis;
 
     /**
      * O laudo e a camada escolhidos, entre os do dono. O talhão vem sempre do dono (a facade do laudo confere), e a
-     * escolha é o número ou o rótulo da lista, nunca um id: texto que não casa com uma opção reabre a mesma lista.
+     * escolha é o número da lista ou o título, nunca um id: texto que não casa com uma opção reabre a mesma lista.
      */
     Picked pick(Field field, String userId, Depth depth, SoilSelection selection) {
         String name = field.getIdentification();
         List<Offer> offers = offers(field, userId, depth);
-        List<String> reportLabels = numbered(offers, o -> reportLabel(o.report(), offers));
+        List<SoilChoiceOption> reportOptions = offers.stream().map(o -> reportOption(o.report())).toList();
         String reportQuestion = "Qual laudo do talhão " + name + " você quer usar?";
         if (isBlank(selection.report())) {
-            throw new SoilChoiceRequiredException(SoilChoicePhase.REPORT, reportQuestion, reportLabels);
+            throw new SoilChoiceRequiredException(SoilChoicePhase.REPORT, reportQuestion, reportOptions);
         }
-        Offer offer = offers.get(chosen(selection.report(), reportLabels,
+        Offer offer = offers.get(chosen(selection.report(), titles(reportOptions),
                 offers.stream().map(o -> o.report().getFileName()).toList())
                 .orElseThrow(() -> new SoilChoiceRequiredException(SoilChoicePhase.REPORT,
-                        "Não achei esse laudo entre os do talhão " + name + ". " + reportQuestion, reportLabels)));
+                        "Não achei esse laudo entre os do talhão " + name + ". " + reportQuestion, reportOptions)));
         SoilAnalysisLayer layer = layer(offer, depth, selection, name);
         Picked picked = new Picked(offer.report(), layer);
         requireConsistent(picked, name);
@@ -140,48 +145,52 @@ class SoilReportPicker {
             return layers.getFirst();
         }
         boolean markSurface = depth == Depth.ANY && layers.stream().filter(l -> l.isDepth(0, 20)).count() == 1;
-        List<String> labels = numbered(layers,
-                l -> describe(l) + (markSurface && l.isDepth(0, 20) ? RECOMMENDED : ""));
+        List<SoilChoiceOption> options = layers.stream()
+                .map(l -> new SoilChoiceOption(describe(l), markSurface && l.isDepth(0, 20) ? RECOMMENDED : null))
+                .toList();
         String question = "Qual camada do laudo " + offer.report().getFileName() + " do talhão " + fieldName
                 + " você quer usar?";
         if (isBlank(selection.layer())) {
-            throw new SoilChoiceRequiredException(SoilChoicePhase.LAYER, question, labels);
+            throw new SoilChoiceRequiredException(SoilChoicePhase.LAYER, question, options);
         }
         List<String> aliases = layers.stream()
                 .map(l -> isBlank(l.getSampleLabel()) ? describe(l) : "amostra " + l.getSampleLabel()).toList();
-        return layers.get(chosen(selection.layer(), labels, aliases).orElseThrow(
+        return layers.get(chosen(selection.layer(), titles(options), aliases).orElseThrow(
                 () -> new SoilChoiceRequiredException(SoilChoicePhase.LAYER, "Não achei essa camada. " + question,
-                        labels)));
+                        options)));
     }
 
     /**
-     * A opção escolhida: o nome do rótulo primeiro, sem o número (o botão manda o rótulo, e o nome não muda se
-     * chegar laudo novo); com o nome repetido, o rótulo inteiro; depois o apelido quando é de uma opção só; por último
-     * o número da lista.
+     * A opção escolhida: o título primeiro (o botão manda o título, e ele não muda se chegar laudo novo); com títulos
+     * repetidos, o título com a posição ("laudo.pdf (2º da lista)"); depois o apelido quando é de uma opção só; por
+     * último o número, que é a posição que a tela desenhou ao lado da opção. Os botões antigos, com o número na frente
+     * e "(recomendada)" atrás, continuam valendo.
      */
-    private static OptionalInt chosen(String typed, List<String> labels, List<String> aliases) {
-        String key = normalize(typed);
-        String name = normalize(withoutNumber(typed.strip()));
-        OptionalInt byLabel = only(labels.size(), i -> normalize(withoutNumber(labels.get(i))).equals(name)
-                || normalize(withoutNumber(labels.get(i)).replace(RECOMMENDED, "")).equals(name));
-        if (byLabel.isPresent()) {
-            return byLabel;
+    private static OptionalInt chosen(String typed, List<String> titles, List<String> aliases) {
+        Optional<SoilChoiceToken.Place> place = SoilChoiceToken.parsePlace(typed);
+        if (place.isPresent()) {
+            int index = place.get().index();
+            boolean sameTitle = index >= 0 && index < titles.size()
+                    && normalize(titles.get(index)).equals(normalize(place.get().title()));
+            return sameTitle ? OptionalInt.of(index) : OptionalInt.empty();
         }
-        // Nome repetido (o mesmo arquivo lido duas vezes no mesmo minuto): o rótulo inteiro, com o número, desempata.
-        OptionalInt byFullLabel = only(labels.size(), i -> normalize(labels.get(i)).equals(key));
-        if (byFullLabel.isPresent()) {
-            return byFullLabel;
+        String key = normalize(typed);
+        OptionalInt byTitle = only(titles.size(), i -> normalize(titles.get(i)).equals(key));
+        if (byTitle.isPresent()) {
+            return byTitle;
+        }
+        String name = normalize(LEGACY_RECOMMENDED.matcher(withoutNumber(typed.strip())).replaceFirst(""));
+        OptionalInt byName = only(titles.size(), i -> normalize(titles.get(i)).equals(name));
+        if (byName.isPresent()) {
+            return byName;
         }
         OptionalInt byAlias = only(aliases.size(), i -> normalize(aliases.get(i)).equals(key));
         if (byAlias.isPresent()) {
             return byAlias;
         }
-        Matcher number = NUMBER.matcher(key);
-        if (number.matches()) {
-            int index = Integer.parseInt(number.group(1)) - 1;
-            if (index >= 0 && index < labels.size()) {
-                return OptionalInt.of(index);
-            }
+        OptionalInt number = SoilChoiceToken.parseNumber(typed);
+        if (number.isPresent() && number.getAsInt() >= 1 && number.getAsInt() <= titles.size()) {
+            return OptionalInt.of(number.getAsInt() - 1);
         }
         return OptionalInt.empty();
     }
@@ -192,21 +201,24 @@ class SoilReportPicker {
         return matches.length == 1 ? OptionalInt.of(matches[0]) : OptionalInt.empty();
     }
 
-    private static <T> List<String> numbered(List<T> items, Function<T, String> label) {
-        return IntStream.range(0, items.size()).mapToObj(i -> (i + 1) + ". " + label.apply(items.get(i))).toList();
+    private static List<String> titles(List<SoilChoiceOption> options) {
+        return options.stream().map(SoilChoiceOption::title).toList();
     }
 
-    /** O arquivo e o dia da leitura; dois laudos com o mesmo arquivo no mesmo dia ganham a hora, para se distinguir. */
-    private static String reportLabel(SoilAnalysis report, List<Offer> offers) {
-        if (report.getCreatedAt() == null) {
-            return report.getFileName() + ", sem data de leitura";
-        }
-        String label = report.getFileName() + ", lido em " + report.getCreatedAt().format(READ_DATE);
-        boolean sameDaySameFile = offers.stream().map(Offer::report)
-                .filter(other -> other != report && other.getCreatedAt() != null)
-                .anyMatch(other -> other.getFileName().equals(report.getFileName())
-                        && other.getCreatedAt().toLocalDate().equals(report.getCreatedAt().toLocalDate()));
-        return sameDaySameFile ? label + " às " + report.getCreatedAt().format(READ_TIME) : label;
+    /**
+     * O arquivo no título e a leitura no detalhe, com o dia e a hora: é a hora que distingue o mesmo arquivo lido duas
+     * vezes. A leitura é gravada em horário de Brasília (BrazilDateTime.nowDateTime()): não há fuso a converter.
+     */
+    private static SoilChoiceOption reportOption(SoilAnalysis report) {
+        String readAt = readAt(report);
+        String detail = readAt == null ? "Sem data de leitura" : "Lido em " + readAt;
+        return new SoilChoiceOption(report.getFileName(), detail);
+    }
+
+    /** "Lido" é a leitura do laudo (extração); sem ela, vale o envio. Nulo quando o laudo não tem nenhuma das duas. */
+    private static String readAt(SoilAnalysis report) {
+        LocalDateTime readAt = report.getExtractedAt() != null ? report.getExtractedAt() : report.getCreatedAt();
+        return readAt == null ? null : readAt.format(READ_AT);
     }
 
     private static String withoutNumber(String label) {
@@ -214,7 +226,7 @@ class SoilReportPicker {
     }
 
     private static String normalize(String text) {
-        return text.strip().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").replaceAll("[.]$", "");
+        return SoilChoiceToken.normalize(text);
     }
 
     private static boolean isBlank(String text) {

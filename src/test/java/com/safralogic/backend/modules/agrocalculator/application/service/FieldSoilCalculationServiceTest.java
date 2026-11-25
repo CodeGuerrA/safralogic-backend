@@ -38,6 +38,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.SoilInterpre
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.agrocalculator.application.exception.SoilChoiceRequiredException;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceOption;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilChoicePhase;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
@@ -339,7 +340,7 @@ class FieldSoilCalculationServiceTest {
         assertThatThrownBy(() -> service.calculateLiming(1L, null, SoilSelection.NONE, USER))
                 .isInstanceOfSatisfying(SoilChoiceRequiredException.class, choice -> {
                     assertThat(choice.phase()).isEqualTo(SoilChoicePhase.REPORT);
-                    assertThat(choice.options()).containsExactly("1. laudo.pdf, lido em 01/10/2026");
+                    assertThat(choice.options()).containsExactly(new SoilChoiceOption("laudo.pdf", "Lido em 01/10/2026, 08h00"));
                 });
     }
 
@@ -352,9 +353,33 @@ class FieldSoilCalculationServiceTest {
                 .isInstanceOfSatisfying(SoilChoiceRequiredException.class, choice -> {
                     assertThat(choice.phase()).isEqualTo(SoilChoicePhase.METHOD);
                     assertThat(choice.question()).contains("Talhão 1");
-                    assertThat(choice.options()).containsExactly("1. Saturação por bases (padrão da região)",
-                            "2. Neutralização do Al e elevação de Ca+Mg");
+                    assertThat(choice.options()).containsExactly(
+                            new SoilChoiceOption("Saturação por bases", "Padrão da região"),
+                            new SoilChoiceOption("Neutralização do Al e elevação de Ca+Mg", null));
                 });
+    }
+
+    @Test
+    void calculateLiming_minasGeraisWithTheMethodNumberTyped_calculatesByTheOptionInThatPlace() {
+        field("MG", "Soja");
+        cerradoReport();
+
+        // "2" é o que a tela desenha ao lado de "Neutralização do Al e elevação de Ca+Mg".
+        FieldLiming liming = service.calculateLiming(1L, null, new SoilSelection("1", "camada de 0 a 20 cm", "2"),
+                USER);
+
+        assertThat(liming.method()).isEqualTo(AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM);
+    }
+
+    @Test
+    void calculateLiming_minasGeraisWithAMethodNumberOutOfTheList_asksTheMethodAgain() {
+        field("MG", "Soja");
+        cerradoReport();
+
+        assertThatThrownBy(() -> service.calculateLiming(1L, null,
+                new SoilSelection("1", "camada de 0 a 20 cm", "7"), USER))
+                .isInstanceOfSatisfying(SoilChoiceRequiredException.class,
+                        choice -> assertThat(choice.phase()).isEqualTo(SoilChoicePhase.METHOD));
     }
 
     @Test

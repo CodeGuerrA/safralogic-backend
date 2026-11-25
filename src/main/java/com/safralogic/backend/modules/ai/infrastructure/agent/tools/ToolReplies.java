@@ -19,7 +19,8 @@ public final class ToolReplies {
 
     /** As opções já saíram como botões no chat; a pessoa escolhe e a conversa continua. */
     public static String choicesShown(String noun, String typed) {
-        return "Não identifiquei um único registro de " + noun + " para '" + typed + "'. As opções apareceram como "
+        String about = NameRefs.isMissing(typed) ? "" : " para '" + typed.strip() + "'";
+        return "Não identifiquei um único registro de " + noun + about + ". As opções apareceram como "
                 + "botões no chat. Peça, em uma frase curta, que a pessoa escolha uma. Nada foi gravado.";
     }
 }

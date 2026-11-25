@@ -6,7 +6,7 @@ import org.springframework.ai.tool.annotation.ToolParam;
 
 /** Edição de talhão pelo chat. */
 public record FieldUpdateRequest(
-                @ToolParam(description = "The CURRENT identification (name) of the field to edit (used only to find the record).") String fieldName,
+                @ToolParam(required = false, description = "The CURRENT identification (name) of the field to edit (used only to find the record). If the person did not say, call without it: the tool shows the person's fields as buttons.") String fieldName,
 
                 @ToolParam(required = false, description = "The new identification. Omit when it does not change.") String newIdentification,
 

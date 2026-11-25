@@ -9,6 +9,7 @@ import java.util.function.Function;
 
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.farm.application.facade.FarmReader;
@@ -33,9 +34,6 @@ public class FieldNameResolver {
 
     private static final String FARM_KEYWORD = "fazenda";
 
-    /** Quantos talhões do usuário se oferecem como escolha quando o nome não bate com nenhum. */
-    private static final int MAX_SUGGESTIONS = 10;
-
     private final FieldLister fieldLister;
     private final FarmReader farmReader;
 
@@ -58,6 +56,9 @@ public class FieldNameResolver {
     public Resolution resolve(String userId, String typedName) {
         Map<Long, String> farmNames = new HashMap<>();
         List<Field> all = fieldLister.listFields(userId);
+        if (NameRefs.isMissing(typedName)) {
+            return resolveMissing(userId, all, farmNames);
+        }
         NameRefs.Lookup<Field> lookup = NameRefs.find(typedName, needle -> partial(all, needle), Field::getIdentification,
                 Field::getId, details(userId, farmNames));
 
@@ -66,12 +67,22 @@ public class FieldNameResolver {
         }
         if (lookup.candidates().isEmpty()) {
             return new Resolution(null, "Talhão '" + typedName.strip() + "' não encontrado para este usuário.",
-                    labels(userId, all.stream().limit(MAX_SUGGESTIONS).toList(), farmNames));
+                    labels(userId, all.stream().limit(Choices.MAX_SUGGESTIONS).toList(), farmNames));
         }
         List<String> labels = labels(userId, lookup.candidates(), farmNames);
         return new Resolution(null, "Múltiplos talhões encontrados para '" + typedName.strip() + "' ("
                 + String.join("; ", labels) + "). Por favor, seja mais específico (informe o nome completo ou a "
                 + "fazenda). Nada foi gravado.", labels);
+    }
+
+    /**
+     * A pessoa não disse o talhão: com um só, é ele; sem nenhum, o aviso; com vários, a pergunta e alguns deles
+     * como opções. Nunca casa "tudo" por engano.
+     */
+    private Resolution resolveMissing(String userId, List<Field> all, Map<Long, String> farmNames) {
+        NameRefs.Missing<Field> missing = NameRefs.whenMissing(all, "Você não tem nenhum talhão cadastrado.",
+                "Qual talhão você quer usar?", fields -> labels(userId, fields, farmNames));
+        return new Resolution(missing.only(), missing.message(), missing.labels());
     }
 
     /** O texto que {@link #resolve} aceita para este talhão e nenhum outro: único e nunca vazio. */

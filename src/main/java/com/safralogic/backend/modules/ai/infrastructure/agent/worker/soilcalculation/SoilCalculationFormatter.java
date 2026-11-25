@@ -16,6 +16,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldSoilInterpretation;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LabeledAmount;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationSource;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonResultFormatter;
@@ -35,16 +36,12 @@ public class SoilCalculationFormatter {
     private static final String NOT_AVAILABLE = "—";
 
     /**
-     * A próxima fase da calculadora: a pergunta e as opções numeradas ("1. laudo.pdf, lido em 10/06/2026"), que o chat
-     * também mostra em botões. O número fica como lista; o resto vem do banco e entra como texto puro.
+     * A próxima fase da calculadora: só a pergunta. As opções vão em botões, e o chat desenha o número, o título e o
+     * detalhe de cada uma: repeti-las no texto mostraria a lista duas vezes. A pergunta cita nome vindo do banco e
+     * entra como texto puro.
      */
-    public String choice(String question, List<String> options) {
-        StringBuilder text = new StringBuilder("**").append(plain(question)).append("**\n\n");
-        for (String option : options) {
-            int dot = option.indexOf(". ");
-            text.append(option, 0, dot + 2).append(plain(option.substring(dot + 2))).append('\n');
-        }
-        return text.append("\nToque numa opção ou responda com o número.").toString();
+    public String choice(String question) {
+        return "**" + plain(question) + "**";
     }
 
     public String interpretation(String fieldName, FieldSoilInterpretation interpretation) {
@@ -87,8 +84,10 @@ public class SoilCalculationFormatter {
         row(text, "Área do talhão", number(liming.areaHectares()) + " ha");
         row(text, "Total para o talhão", number(liming.totalTons()) + " t");
         inputs(text, liming.inputs());
-        text.append("\nCalcário de PRNT 100%, aplicado a 0-20 cm em área total. Com outro PRNT, divida 100 pelo PRNT e ")
-                .append("multiplique a dose. Fonte: ").append(plain(liming.method().getSource()));
+        text.append("\n**Como aplicar**\n")
+                .append("- Calcário de PRNT 100%, aplicado a 0-20 cm em área total.\n")
+                .append("- Com outro PRNT, divida 100 pelo PRNT e multiplique a dose.");
+        source(text, liming.method());
         bullets(text, "Avisos", liming.warnings());
         return text.toString().trim();
     }
@@ -107,7 +106,7 @@ public class SoilCalculationFormatter {
         if (gypsum.recommendationReason() != null && !gypsum.recommendationReason().isBlank()) {
             text.append("\n").append(plain(gypsum.recommendationReason()));
         }
-        text.append("\n\nFonte: ").append(plain(gypsum.method().getSource()));
+        source(text, gypsum.method());
         return text.toString().trim();
     }
 
@@ -165,8 +164,27 @@ public class SoilCalculationFormatter {
         };
     }
 
+    /** A referência do método num bloco próprio, separada da conta e de como aplicar. */
+    private static void source(StringBuilder text, AgronomicMethod method) {
+        text.append("\n\n**Fonte**\n\n");
+        List<MethodSourceLines.Line> lines = MethodSourceLines.of(method);
+        if (lines.isEmpty()) {
+            text.append(plain(method.getSource()));
+            return;
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            text.append(i == 0 ? "" : "\n").append("- **").append(plain(lines.get(i).label())).append(":** ")
+                    .append(plain(lines.get(i).value()));
+        }
+    }
+
     private static String sourceLine(SoilCalculationSource source) {
-        StringBuilder text = new StringBuilder("Base: laudo ").append(plain(source.reportName())).append(", ")
+        StringBuilder text = new StringBuilder("Base: laudo ").append(plain(source.reportName()));
+        if (source.readAt() != null) {
+            // Dois laudos podem ter o mesmo nome: a hora da leitura diz qual entrou na conta.
+            text.append(" (lido em ").append(plain(source.readAt())).append(")");
+        }
+        text.append(", ")
                 .append(plain(source.layerName())).append(", cultura ").append(plain(source.crop()));
         String region = region(source.region());
         if (region != null) {

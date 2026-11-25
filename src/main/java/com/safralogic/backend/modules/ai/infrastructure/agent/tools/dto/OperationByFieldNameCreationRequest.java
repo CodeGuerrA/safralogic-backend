@@ -15,7 +15,7 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationType;
  * talhão apenas pelo nome.
  */
 public record OperationByFieldNameCreationRequest(
-                @NotBlank @ToolParam(description = "The name of the field (talhão) where the operation occurred.") String fieldName,
+                @ToolParam(required = false, description = "The name of the field (talhão) where the operation occurred. If the person did not say, call without it: the tool shows the person's fields as buttons.") String fieldName,
 
                 @NotNull @ToolParam(description = "The type of agricultural operation (PLANTING, SPRAYING, FERTILIZING, HARVESTING, LIMING, OTHER).") OperationType type,
 

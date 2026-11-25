@@ -26,6 +26,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldSoilInterpretation;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LabeledAmount;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationSource;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceOption;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
@@ -60,16 +61,24 @@ class SoilCalculationToolsTest {
     private final FieldNameResolver resolver = mock(FieldNameResolver.class);
     private final SoilCalculationReader reader = mock(SoilCalculationReader.class);
     private final PlantingEvaluator evaluator = mock(PlantingEvaluator.class);
+    private final SoilChoiceGuard guard = new SoilChoiceGuard();
     private final SoilCalculationTools tools = new SoilCalculationTools(resolver, reader, evaluator,
-            new SoilCalculationFormatter(), bus);
+            new SoilCalculationFormatter(), bus, guard);
     private final ToolContext context = new ToolContext(ExtractUtils.toolContext("req-1", USER));
 
     private final Field field = Field.builder().id(3L).identification("Talhão 1").build();
-    private final SoilCalculationSource source = new SoilCalculationSource("laudo.pdf", "camada de 0 a 20 cm", "Soja",
+    private final SoilCalculationSource source = new SoilCalculationSource("laudo.pdf", "27/08/2026, 10h09",
+            "camada de 0 a 20 cm", "Soja",
             SoilRegion.CERRADO);
+
+    /** O contexto da chamada com a mensagem que a pessoa mandou agora. */
+    private static ToolContext said(String message) {
+        return new ToolContext(ExtractUtils.toolContext("req-1", USER, message));
+    }
 
     private void fieldIsFound() {
         when(resolver.resolve(USER, "Talhão 1")).thenReturn(new FieldNameResolver.Resolution(field, null));
+        when(resolver.labelOf(USER, field)).thenReturn("Talhão 1");
     }
 
     @Test
@@ -309,34 +318,116 @@ class SoilCalculationToolsTest {
     }
 
     @Test
-    void calculateLiming_reportNotChosenYet_showsTheListAndButtonsThatSendTheWholeRequest() {
+    void calculateLiming_reportNotChosenYet_textHasOnlyTheQuestionAndTheButtonsCarryTitleAndDetail() {
         fieldIsFound();
         when(reader.calculateLiming(3L, null, NONE, USER)).thenThrow(new SoilChoiceRequiredException(
                 SoilChoicePhase.REPORT, "Qual laudo do talhão Talhão 1 você quer usar?",
-                List.of("1. laudo_[x].pdf, lido em 10/06/2026", "2. antigo.pdf, lido em 01/05/2025")));
+                List.of(new SoilChoiceOption("laudo_[x].pdf", "Lido em 10/06/2026, 08h00"),
+                        new SoilChoiceOption("antigo.pdf", "Lido em 01/05/2025, 08h00"))));
 
         String text = tools.calculateLiming("Talhão 1", null, null, null, context);
 
-        assertThat(text).contains("**Qual laudo do talhão Talhão 1 você quer usar?**")
-                .contains("1. laudo\\_\\[x\\].pdf, lido em 10/06/2026")
-                .contains("2. antigo.pdf, lido em 01/05/2025")
-                .contains("responda com o número")
-                .doesNotContain("t/ha");
-        // O botão mostra o rótulo e manda o pedido inteiro, para o roteador saber do que se trata.
+        // A lista e o número quem desenha é o chat: o texto só pergunta.
+        assertThat(text).isEqualTo("**Qual laudo do talhão Talhão 1 você quer usar?**");
+        // O botão mostra o título e o detalhe, e manda o pedido inteiro com o título limpo, sem número.
         assertThat(events).anySatisfy(event -> assertThat(event).contains("\"choices\"")
-                .contains("\"label\":\"2. antigo.pdf, lido em 01/05/2025\"")
-                .contains("Calcular a calagem do Talhão 1 com o laudo \\\"2. antigo.pdf, lido em 01/05/2025\\\""));
+                .contains("{\"label\":\"antigo.pdf\",\"value\":\"Calcular a calagem do \\\"Talhão 1\\\" "
+                        + "com o laudo \\\"antigo.pdf\\\"\",\"detail\":\"Lido em 01/05/2025, 08h00\"}")
+                .doesNotContain("1. ").doesNotContain("2. "));
+    }
+
+    @Test
+    void calculateLiming_questionWithTextFromTheDatabase_entersAsPlainText() {
+        fieldIsFound();
+        when(reader.calculateLiming(3L, null, new SoilSelection("1", null), USER)).thenThrow(
+                new SoilChoiceRequiredException(SoilChoicePhase.LAYER,
+                        "Qual camada do laudo [x](javascript:alert(1)).pdf?",
+                        List.of(new SoilChoiceOption("camada de 0 a 20 cm", null))));
+
+        String text = tools.calculateLiming("Talhão 1", null, "1", null, said("1"));
+
+        assertThat(text).isEqualTo("**Qual camada do laudo \\[x\\]\\(javascript:alert\\(1\\)\\).pdf?**")
+                .doesNotContain("](javascript");
+    }
+
+    @Test
+    void calculateLiming_twoReportsWithTheSameTitle_valuesCarryThePlaceInTheListSoTheClickIsUnique() {
+        fieldIsFound();
+        when(reader.calculateLiming(3L, null, NONE, USER)).thenThrow(new SoilChoiceRequiredException(
+                SoilChoicePhase.REPORT, "Qual laudo?",
+                List.of(new SoilChoiceOption("laudo.pdf", "Lido em 27/08/2026, 10h09"),
+                        new SoilChoiceOption("laudo.pdf", "Lido em 27/08/2026, 10h09"),
+                        new SoilChoiceOption("outro.pdf", "Lido em 01/05/2025, 08h00"))));
+
+        tools.calculateLiming("Talhão 1", null, null, null, context);
+
+        assertThat(events).anySatisfy(event -> assertThat(event)
+                .contains("\"label\":\"laudo.pdf\",\"value\":\"Calcular a calagem do \\\"Talhão 1\\\" com o laudo "
+                        + "\\\"laudo.pdf (1º da lista)\\\"\"")
+                .contains("com o laudo \\\"laudo.pdf (2º da lista)\\\"\"")
+                .contains("com o laudo \\\"outro.pdf\\\"\""));
+    }
+
+    @Test
+    void calculateLiming_methodNotChosenYet_buttonsCarryTheCleanMethodNameAndTheRegionDefaultAsDetail() {
+        fieldIsFound();
+        SoilSelection chosen = new SoilSelection("1", "2");
+        when(reader.calculateLiming(3L, null, chosen, USER)).thenThrow(new SoilChoiceRequiredException(
+                SoilChoicePhase.METHOD, "Qual método de calagem para o talhão Talhão 1?",
+                List.of(new SoilChoiceOption("Saturação por bases", "Padrão da região"),
+                        new SoilChoiceOption("Neutralização do Al e elevação de Ca+Mg", null))));
+
+        guard.waitForNextChoice(USER, 3L, new SoilSelection("1", null));
+
+        String text = tools.calculateLiming("Talhão 1", null, "1", "2", said("2"));
+
+        assertThat(text).isEqualTo("**Qual método de calagem para o talhão Talhão 1?**");
+        assertThat(events).anySatisfy(event -> assertThat(event)
+                .contains("{\"label\":\"Saturação por bases\",\"value\":\"Calcular a calagem do \\\"Talhão 1\\\" "
+                        + "pelo método \\\"Saturação por bases\\\" com o laudo \\\"1\\\" e a camada \\\"2\\\"\","
+                        + "\"detail\":\"Padrão da região\"}")
+                .contains("{\"label\":\"Neutralização do Al e elevação de Ca+Mg\",\"value\":"));
+    }
+
+    @Test
+    void calculateLiming_numberTypedForTheMethod_reachesTheServerAsTheMethodChoiceNotAsAnUnknownMethod() {
+        fieldIsFound();
+        SoilSelection chosen = new SoilSelection("1", "2", "2");
+        when(reader.calculateLiming(3L, null, chosen, USER)).thenReturn(new FieldLiming(source,
+                AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM, new BigDecimal("1.2"), new BigDecimal("12"),
+                new BigDecimal("10"), List.of(), List.of()));
+
+        guard.waitForNextChoice(USER, 3L, new SoilSelection("1", "2"));
+
+        String text = tools.calculateLiming("Talhão 1", "2", "1", "2", said("2"));
+
+        assertThat(text).contains("## Calagem").doesNotContain("Não conheço");
+        verify(reader).calculateLiming(3L, null, chosen, USER);
+    }
+
+    @Test
+    void calculateLiming_numberTypedForTheReport_reachesTheServerUntouched() {
+        fieldIsFound();
+        SoilSelection typed = new SoilSelection("2", null);
+        when(reader.calculateLiming(3L, null, typed, USER)).thenThrow(new SoilChoiceRequiredException(
+                SoilChoicePhase.LAYER, "Qual camada?", List.of(new SoilChoiceOption("camada de 0 a 20 cm", null))));
+
+        tools.calculateLiming("Talhão 1", null, "2", null, said("2"));
+
+        verify(reader).calculateLiming(3L, null, typed, USER);
     }
 
     @Test
     void calculateGypsum_reportAndLayerChosen_passTheChoiceAsTheyCameToTheServer() {
         fieldIsFound();
-        SoilSelection chosen = new SoilSelection("1. laudo.pdf, lido em 10/06/2026", "2");
+        SoilSelection chosen = new SoilSelection("laudo.pdf", "camada de 20 a 40 cm");
         when(reader.calculateGypsum(3L, chosen, USER)).thenReturn(new FieldGypsum(source,
                 AgronomicMethod.GYPSUM_CLAY_CONTENT, GypsumRecommendation.NOT_RECOMMENDED, "Sem indicação.",
                 BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("10"), List.of()));
 
-        tools.calculateGypsum("Talhão 1", "1. laudo.pdf, lido em 10/06/2026", "2", context);
+        tools.calculateGypsum("Talhão 1", "laudo.pdf", "camada de 20 a 40 cm",
+                said("Calcular a gessagem do talhão \"Talhão 1\" com o laudo \"laudo.pdf\" e a camada "
+                        + "\"camada de 20 a 40 cm\""));
 
         verify(reader).calculateGypsum(3L, chosen, USER);
     }
@@ -349,8 +440,153 @@ class SoilCalculationToolsTest {
                 .thenReturn(new FieldLiming(source, AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM,
                         new BigDecimal("1.2"), new BigDecimal("12"), new BigDecimal("10"), List.of(), List.of()));
 
-        tools.calculateLiming("Talhão 1", "2. Neutralização do Al e elevação de Ca+Mg", "1", null, context);
+        guard.waitForNextChoice(USER, 3L, new SoilSelection("1", null));
+
+        tools.calculateLiming("Talhão 1", "2. Neutralização do Al e elevação de Ca+Mg", "1", null,
+                said("Neutralização do Al e elevação de Ca+Mg"));
 
         verify(reader).calculateLiming(3L, AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM, chosen, USER);
+    }
+    @Test
+    void calculateLiming_fieldNotFound_buttonValueIsTheWholeRequest() {
+        when(resolver.resolve(USER, "Pivô")).thenReturn(new FieldNameResolver.Resolution(null,
+                "Talhão 'Pivô' não encontrado para este usuário.", List.of("Talhão 1", "Talhão 2")));
+
+        tools.calculateLiming("Pivô", null, null, null, context);
+
+        assertThat(events).contains("{\"event\":\"choices\",\"items\":["
+                + "{\"label\":\"Talhão 1\",\"value\":\"Calcular a calagem do \\\"Talhão 1\\\"\"},"
+                + "{\"label\":\"Talhão 2\",\"value\":\"Calcular a calagem do \\\"Talhão 2\\\"\"}]}");
+    }
+
+    @Test
+    void evaluatePlantingDate_fieldNotFound_buttonValueKeepsTheDate() {
+        when(resolver.resolve(USER, "Pivô")).thenReturn(new FieldNameResolver.Resolution(null,
+                "Talhão 'Pivô' não encontrado para este usuário.", List.of("Talhão 1")));
+
+        tools.evaluatePlantingDate("Pivô", "2026-10-15", context);
+
+        assertThat(events).contains("{\"event\":\"choices\",\"items\":["
+                + "{\"label\":\"Talhão 1\",\"value\":\"Avaliar a data de plantio de 15/10/2026 do \\\"Talhão 1\\\"\"}]}");
+    }
+
+    @Test
+    void calculateGypsum_calledWithoutTheField_showsTheFieldsAsButtonsAndCalculatesNothing() {
+        when(resolver.resolve(USER, null)).thenReturn(new FieldNameResolver.Resolution(null,
+                "Qual talhão você quer usar?", List.of("Talhão 1", "Talhão 2")));
+
+        String text = tools.calculateGypsum(null, null, null, context);
+
+        assertThat(text).contains("Qual talhão");
+        assertThat(events).anyMatch(event -> event.contains("Calcular a gessagem do \\\"Talhão 2\\\""));
+        verifyNoInteractions(reader);
+    }
+
+    @Test
+    void calculateLiming_methodGiven_fieldButtonsCarryTheMethod() {
+        when(resolver.resolve(USER, null)).thenReturn(new FieldNameResolver.Resolution(null,
+                "Qual talhão você quer usar?", List.of("Talhão 1", "Talhão 2")));
+
+        tools.calculateLiming(null, "SMP", null, null, context);
+
+        assertThat(events).anyMatch(event -> event.contains("Calcular a calagem do \\\"Talhão 2\\\" pelo método \\\"SMP\\\""));
+    }
+
+    @Test
+    void calculateLiming_methodGiven_reportButtonsKeepTheMethod() {
+        fieldIsFound();
+        when(reader.calculateLiming(3L, AgronomicMethod.LIMING_SMP_INDEX, NONE, USER)).thenThrow(
+                new SoilChoiceRequiredException(SoilChoicePhase.REPORT, "Qual laudo?",
+                        List.of(new SoilChoiceOption("laudo.pdf", null))));
+
+        tools.calculateLiming("Talhão 1", "SMP", null, null, context);
+
+        assertThat(events).anyMatch(event -> event.contains("pelo método \\\"SMP\\\" com o laudo \\\"laudo.pdf\\\""));
+    }
+
+    @Test
+    void calculateLiming_twoFieldsWithTheSameName_reportButtonCarriesTheUniqueLabel() {
+        when(resolver.resolve(USER, "Talhão 1, fazenda Boa Vista")).thenReturn(new FieldNameResolver.Resolution(field, null));
+        when(resolver.labelOf(USER, field)).thenReturn("Talhão 1, fazenda Boa Vista");
+        when(reader.calculateLiming(3L, null, NONE, USER)).thenThrow(
+                new SoilChoiceRequiredException(SoilChoicePhase.REPORT, "Qual laudo?",
+                        List.of(new SoilChoiceOption("laudo.pdf", null))));
+
+        tools.calculateLiming("Talhão 1, fazenda Boa Vista", null, null, null, context);
+
+        // Com a identificação pura ("Talhão 1") o clique voltaria à escolha do talhão.
+        assertThat(events).anyMatch(event -> event.contains("do \\\"Talhão 1, fazenda Boa Vista\\\" com o laudo"));
+    }
+
+    @Test
+    void calculateLiming_newRequestWithTheReportOfAnEarlierCalculation_asksForTheReportAgain() {
+        fieldIsFound();
+        when(reader.calculateLiming(3L, null, NONE, USER)).thenThrow(new SoilChoiceRequiredException(
+                SoilChoicePhase.REPORT, "Qual laudo do talhão Talhão 1 você quer usar?",
+                List.of(new SoilChoiceOption("laudo.pdf", "Lido em 10/06/2026, 08h00"))));
+
+        String text = tools.calculateLiming("Talhão 1", "2", "2", null, said("calcule a calagem do Talhão 1"));
+
+        assertThat(text).isEqualTo("**Qual laudo do talhão Talhão 1 você quer usar?**");
+        verify(reader).calculateLiming(3L, null, NONE, USER);
+    }
+
+    @Test
+    void calculateGypsum_afterAFinishedCalculation_theNextRequestAsksForTheReportAgain() {
+        fieldIsFound();
+        SoilSelection typed = new SoilSelection("2", null);
+        when(reader.calculateGypsum(3L, typed, USER)).thenReturn(new FieldGypsum(source,
+                AgronomicMethod.GYPSUM_CLAY_CONTENT, GypsumRecommendation.NOT_RECOMMENDED, "Sem indicação.",
+                BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("10"), List.of()));
+        when(reader.calculateGypsum(3L, NONE, USER)).thenThrow(new SoilChoiceRequiredException(
+                SoilChoicePhase.REPORT, "Qual laudo?", List.of(new SoilChoiceOption("laudo.pdf", null))));
+        guard.waitForNextChoice(USER, 3L, SoilSelection.NONE);
+        tools.calculateGypsum("Talhão 1", "2", null, said("2"));
+
+        tools.calculateGypsum("Talhão 1", "2", null, said("e a gessagem do Talhão 1?"));
+
+        verify(reader).calculateGypsum(3L, NONE, USER);
+    }
+
+    @Test
+    void calculateLiming_result_saysWhichReportByItsReadingTimeAndShowsHowToApplyAndTheSourceApart() {
+        fieldIsFound();
+        when(reader.calculateLiming(3L, null, NONE, USER)).thenReturn(new FieldLiming(source,
+                AgronomicMethod.LIMING_ALUMINUM_CALCIUM_MAGNESIUM, BigDecimal.ZERO, BigDecimal.ZERO,
+                new BigDecimal("120.5"), List.of(), List.of()));
+
+        String text = tools.calculateLiming("Talhão 1", null, null, null, context);
+
+        assertThat(text).contains("Base: laudo laudo.pdf (lido em 27/08/2026, 10h09), camada de 0 a 20 cm")
+                .contains("**Como aplicar**\n- Calcário de PRNT 100%, aplicado a 0-20 cm em área total.\n"
+                        + "- Com outro PRNT, divida 100 pelo PRNT e multiplique a dose.")
+                .contains("**Fonte**\n\n- **Manual:** Recomendações para o uso de corretivos e fertilizantes em Minas Gerais: "
+                        + "5ª Aproximação\n- **Editores:** A. C. Ribeiro, P. T. G. Guimarães e V. H. Alvarez V.\n")
+                .doesNotContain("cafeeiro");
+    }
+
+    @Test
+    void calculateGypsum_reportWithoutReadingTime_baseLineHasOnlyTheName() {
+        fieldIsFound();
+        when(reader.calculateGypsum(3L, NONE, USER)).thenReturn(new FieldGypsum(
+                new SoilCalculationSource("laudo.pdf", null, "camada de 20 a 40 cm", "Soja", SoilRegion.CERRADO),
+                AgronomicMethod.GYPSUM_CLAY_CONTENT, GypsumRecommendation.NOT_RECOMMENDED, "Sem indicação.",
+                BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("10"), List.of()));
+
+        String text = tools.calculateGypsum("Talhão 1", null, null, context);
+
+        assertThat(text).contains("Base: laudo laudo.pdf, camada de 20 a 40 cm").contains("**Fonte**\n\n- **Circular técnica:** Uso de gesso agrícola nos solos do Cerrado");
+    }
+
+    @Test
+    void calculateLiming_methodNumberCopiedFromAnEarlierCalculation_doesNotGoIntoTheReportButtons() {
+        fieldIsFound();
+        when(reader.calculateLiming(3L, null, NONE, USER)).thenThrow(new SoilChoiceRequiredException(
+                SoilChoicePhase.REPORT, "Qual laudo?", List.of(new SoilChoiceOption("laudo.pdf", null))));
+
+        tools.calculateLiming("Talhão 1", "2", null, null, said("calcule a calagem do Talhão 1"));
+
+        assertThat(events).anySatisfy(event -> assertThat(event).contains("\"label\":\"laudo.pdf\"")
+                .doesNotContain("pelo método"));
     }
 }

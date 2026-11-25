@@ -42,7 +42,7 @@ public class SoilAnalysisWorker implements Specialist {
 
       | Ação | Como solicitar | Exemplo |
       |------|---------------|---------|
-      | Listar análises de um talhão | Informe o nome do talhão | "Liste as análises do Talhão Norte" |
+      | Listar análises de um talhão | Informe o nome do talhão ou escolha nos botões | "Liste as análises do Talhão Norte" |
       | Extrair dados de uma análise | Informe o número da análise | "Extraia a análise 1" |
 
       > As análises ficam vinculadas ao **ciclo ativo** do talhão. Após listar, basta informar o número para extrair os dados completos.

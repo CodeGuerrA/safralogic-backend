@@ -23,6 +23,7 @@ import com.safralogic.backend.modules.agrocalculator.application.exception.SoilC
 import com.safralogic.backend.modules.agrocalculator.application.exception.SoilChoiceRequiredException;
 import com.safralogic.backend.modules.agrocalculator.application.service.SoilReportPicker.Depth;
 import com.safralogic.backend.modules.agrocalculator.application.service.SoilReportPicker.Picked;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceOption;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilChoicePhase;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -78,6 +79,10 @@ class SoilReportPickerTest {
         return new SoilSelection(report, layer);
     }
 
+    private static SoilChoiceOption option(String title, String detail) {
+        return new SoilChoiceOption(title, detail);
+    }
+
     private static SoilChoiceRequiredException choiceOf(Runnable call) {
         try {
             call.run();
@@ -115,7 +120,7 @@ class SoilReportPickerTest {
 
         assertThat(choice.phase()).isEqualTo(SoilChoicePhase.REPORT);
         assertThat(choice.question()).contains("Talhão 1");
-        assertThat(choice.options()).containsExactly("1. laudo.pdf, lido em 10/06/2026");
+        assertThat(choice.options()).containsExactly(option("laudo.pdf", "Lido em 10/06/2026, 08h00"));
     }
 
     @Test
@@ -127,35 +132,60 @@ class SoilReportPickerTest {
         layers(14L, layer(11L, 14L, 0, 0, 20));
 
         assertThat(choiceOf(() -> picker.pick(FIELD, USER, Depth.ANY, SoilSelection.NONE)).options())
-                .containsExactly("1. novo.pdf, lido em 01/10/2026", "2. antigo.pdf, lido em 01/05/2025",
-                        "3. sem-data.pdf, sem data de leitura");
+                .containsExactly(option("novo.pdf", "Lido em 01/10/2026, 08h00"),
+                        option("antigo.pdf", "Lido em 01/05/2025, 08h00"),
+                        option("sem-data.pdf", "Sem data de leitura"));
     }
 
     @Test
-    void pick_sameFileReadTwiceOnTheSameDay_labelsCarryTheTimeAndTheNameChoosesTheRightOne() {
+    void pick_sameFileReadTwiceOnTheSameDay_detailsCarryTheTimeAndThePlaceInTheListChoosesTheRightOne() {
         reports(read(13L, "laudo.pdf", LocalDateTime.of(2026, 8, 27, 9, 5)),
                 read(14L, "laudo.pdf", LocalDateTime.of(2026, 8, 27, 14, 30)));
         layers(13L, layer(21L, 13L, 0, 0, 20));
         layers(14L, layer(11L, 14L, 0, 0, 20));
 
         assertThat(choiceOf(() -> picker.pick(FIELD, USER, Depth.SURFACE, SoilSelection.NONE)).options())
-                .containsExactly("1. laudo.pdf, lido em 27/08/2026 às 14h30", "2. laudo.pdf, lido em 27/08/2026 às 09h05");
-        assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("laudo.pdf, lido em 27/08/2026 às 09h05", null))
+                .containsExactly(option("laudo.pdf", "Lido em 27/08/2026, 14h30"),
+                        option("laudo.pdf", "Lido em 27/08/2026, 09h05"));
+        assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("laudo.pdf (2º da lista)", null))
                 .report().getId()).isEqualTo(13L);
+        assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("laudo.pdf (1º da lista)", null))
+                .report().getId()).isEqualTo(14L);
     }
 
     @Test
-    void pick_sameFileReadInTheSameMinute_theButtonLabelWithTheNumberChoosesTheRightOne() {
+    void pick_sameFileReadInTheSameMinute_theTitleAloneDoesNotChooseButThePlaceInTheListDoes() {
         reports(read(13L, "laudo.pdf", LocalDateTime.of(2026, 8, 27, 10, 9, 5)),
                 read(14L, "laudo.pdf", LocalDateTime.of(2026, 8, 27, 10, 9, 40)));
         layers(13L, layer(21L, 13L, 0, 0, 20));
         layers(14L, layer(11L, 14L, 0, 0, 20));
 
-        assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("2. laudo.pdf, lido em 27/08/2026 às 10h09", null))
+        assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("laudo.pdf (2º da lista)", null))
                 .report().getId()).isEqualTo(13L);
-        assertThatThrownBy(() -> picker.pick(FIELD, USER, Depth.SURFACE,
-                chose("laudo.pdf, lido em 27/08/2026 às 10h09", null)))
+        assertThatThrownBy(() -> picker.pick(FIELD, USER, Depth.SURFACE, chose("laudo.pdf", null)))
                 .isInstanceOf(SoilChoiceRequiredException.class);
+        // O lugar de outro nome na lista não vale: o título tem de ser o da opção.
+        assertThatThrownBy(() -> picker.pick(FIELD, USER, Depth.SURFACE, chose("outro.pdf (2º da lista)", null)))
+                .isInstanceOf(SoilChoiceRequiredException.class);
+        assertThatThrownBy(() -> picker.pick(FIELD, USER, Depth.SURFACE, chose("laudo.pdf (9º da lista)", null)))
+                .isInstanceOf(SoilChoiceRequiredException.class);
+    }
+
+    @Test
+    void pick_numberTypedAfterTheList_choosesTheOptionInTheSamePlaceTheListShowedIt() {
+        reports(read(12L, "sem-data.pdf", null), read(13L, "antigo.pdf", LocalDateTime.of(2025, 5, 1, 8, 0)),
+                read(14L, "novo.pdf", LocalDateTime.of(2026, 10, 1, 8, 0)));
+        layers(12L, layer(31L, 12L, 0, 0, 20));
+        layers(13L, layer(21L, 13L, 0, 0, 20));
+        layers(14L, layer(11L, 14L, 0, 0, 20));
+        List<SoilChoiceOption> shown = choiceOf(
+                () -> picker.pick(FIELD, USER, Depth.ANY, SoilSelection.NONE)).options();
+
+        // A tela desenha 1, 2, 3 ao lado dos botões; a pessoa digita "2" e o servidor tem de achar a mesma opção.
+        for (int number = 1; number <= shown.size(); number++) {
+            assertThat(picker.pick(FIELD, USER, Depth.ANY, chose(String.valueOf(number), null)).report().getFileName())
+                    .isEqualTo(shown.get(number - 1).title());
+        }
     }
 
     @Test
@@ -166,11 +196,11 @@ class SoilReportPickerTest {
         layers(14L, layer(11L, 14L, 0, 0, 20));
 
         assertThat(choiceOf(() -> picker.pick(FIELD, USER, Depth.SUBSURFACE, SoilSelection.NONE)).options())
-                .containsExactly("1. antigo.pdf, lido em 01/05/2025");
+                .containsExactly(option("antigo.pdf", "Lido em 01/05/2025, 08h00"));
     }
 
     @Test
-    void pick_reportChosenByNumberOrByTheButtonLabel_usesThatReport() {
+    void pick_reportChosenByNumberOrByTheTitle_usesThatReport() {
         reports(read(13L, "antigo.pdf", LocalDateTime.of(2025, 5, 1, 8, 0)),
                 read(14L, "novo.pdf", LocalDateTime.of(2026, 10, 1, 8, 0)));
         layers(13L, layer(21L, 13L, 0, 0, 20));
@@ -180,21 +210,21 @@ class SoilReportPickerTest {
                 .isEqualTo("antigo.pdf");
         assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("laudo 2", null)).report().getFileName())
                 .isEqualTo("antigo.pdf");
-        assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("2. antigo.pdf, lido em 01/05/2025", null))
+        assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("2. antigo.pdf", null))
                 .report().getFileName()).isEqualTo("antigo.pdf");
         assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("antigo.pdf", null)).report().getFileName())
                 .isEqualTo("antigo.pdf");
     }
 
     @Test
-    void pick_buttonLabelOfAReportThatChangedPlace_winsOverTheNumber() {
+    void pick_titleOfAReportThatChangedPlace_winsOverTheNumberInFrontOfIt() {
         reports(read(13L, "antigo.pdf", LocalDateTime.of(2025, 5, 1, 8, 0)),
                 read(14L, "novo.pdf", LocalDateTime.of(2026, 10, 1, 8, 0)));
         layers(13L, layer(21L, 13L, 0, 0, 20));
         layers(14L, layer(11L, 14L, 0, 0, 20));
 
-        // O laudo antigo era o 1 antes de chegar o novo: o rótulo inteiro manda, não o número.
-        assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("1. antigo.pdf, lido em 01/05/2025", null))
+        // O laudo antigo era o 1 antes de chegar o novo: o título manda, não o número.
+        assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("1. antigo.pdf", null))
                 .report().getFileName()).isEqualTo("antigo.pdf");
     }
 
@@ -208,7 +238,7 @@ class SoilReportPickerTest {
 
         assertThat(choice.phase()).isEqualTo(SoilChoicePhase.REPORT);
         assertThat(choice.question()).contains("Não achei esse laudo").doesNotContain("outra-pessoa");
-        assertThat(choice.options()).containsExactly("1. laudo.pdf, lido em 10/06/2026");
+        assertThat(choice.options()).containsExactly(option("laudo.pdf", "Lido em 10/06/2026, 08h00"));
         assertThatThrownBy(() -> picker.pick(FIELD, USER, Depth.SURFACE, chose("7", null)))
                 .isInstanceOf(SoilChoiceRequiredException.class);
     }
@@ -232,8 +262,8 @@ class SoilReportPickerTest {
         SoilChoiceRequiredException choice = choiceOf(() -> picker.pick(FIELD, USER, Depth.ANY, chose("1", null)));
 
         assertThat(choice.phase()).isEqualTo(SoilChoicePhase.LAYER);
-        assertThat(choice.options()).containsExactly("1. camada de 20 a 40 cm",
-                "2. camada de 0 a 20 cm (recomendada)");
+        assertThat(choice.options()).containsExactly(option("camada de 20 a 40 cm", null),
+                option("camada de 0 a 20 cm", "Recomendada"));
     }
 
     @Test
@@ -257,8 +287,8 @@ class SoilReportPickerTest {
         SoilChoiceRequiredException choice = choiceOf(
                 () -> picker.pick(FIELD, USER, Depth.SURFACE, chose("1", null)));
 
-        assertThat(choice.options()).containsExactly("1. amostra A1, camada de 0 a 20 cm",
-                "2. amostra A2, camada de 0 a 20 cm");
+        assertThat(choice.options()).containsExactly(option("amostra A1, camada de 0 a 20 cm", null),
+                option("amostra A2, camada de 0 a 20 cm", null));
         assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("1", "amostra A2")).layer().getId())
                 .isEqualTo(12L);
     }

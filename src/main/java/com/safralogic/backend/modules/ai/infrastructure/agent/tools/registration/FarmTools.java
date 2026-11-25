@@ -15,6 +15,7 @@ import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.Proposals;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ReversibleEdit;
@@ -58,7 +59,7 @@ public class FarmTools {
                     request.producerName());
             if (!resolution.found()) {
                 return Choices.offerLabels(toolCallEventBus, requestId, call, "produtor", request.producerName(),
-                        resolution.candidates(), resolution.message());
+                        resolution.candidates(), resolution.message(), label -> createFarmRequest(request, label));
             }
 
             Producer producer = resolution.producer();
@@ -98,7 +99,7 @@ public class FarmTools {
             FarmNameResolver.Resolution resolution = farmNameResolver.resolve(userId, request.farmName());
             if (!resolution.found()) {
                 return Choices.offerLabels(toolCallEventBus, requestId, call, "fazenda", request.farmName(),
-                        resolution.candidates(), resolution.message());
+                        resolution.candidates(), resolution.message(), label -> updateFarmRequest(request, label));
             }
             // Relê pela fachada: confere o dono e traz os dados atuais para o antes e depois.
             Farm current = farmFacade.findFarmById(resolution.farm().getId(), userId);
@@ -144,5 +145,33 @@ public class FarmTools {
 
         return ToolCalls.track(toolCallEventBus, requestId, "getFarms",
                 () -> farmDetailsLister.listFarmDetails(userId));
+    }
+
+    /** O pedido inteiro que o botão do produtor envia: leva os dados que a pessoa já deu; campo ausente não entra. */
+    private static String createFarmRequest(FarmCreationRequest request, String producerLabel) {
+        StringBuilder message = new StringBuilder("Criar a fazenda");
+        if (!NameRefs.isMissing(request.farmName())) {
+            message.append(' ').append(request.farmName().strip());
+        }
+        boolean hasCity = !NameRefs.isMissing(request.city());
+        boolean hasState = !NameRefs.isMissing(request.state());
+        if (hasCity) {
+            message.append(" em ").append(request.city().strip());
+            if (hasState) {
+                message.append(" (").append(request.state().strip()).append(')');
+            }
+        } else if (hasState) {
+            message.append(" em ").append(request.state().strip());
+        }
+        return message.append(' ').append(Choices.ref("para o produtor", producerLabel)).toString();
+    }
+
+    /** O pedido inteiro que o botão da fazenda envia na edição: só o que mudou entra. */
+    private static String updateFarmRequest(FarmUpdateRequest request, String farmLabel) {
+        List<String> given = new ArrayList<>();
+        Choices.addGiven(given, "nome novo ", request.newName());
+        Choices.addGiven(given, "cidade ", request.city());
+        Choices.addGiven(given, "estado ", request.state());
+        return Choices.editRequest("a fazenda", farmLabel, given);
     }
 }

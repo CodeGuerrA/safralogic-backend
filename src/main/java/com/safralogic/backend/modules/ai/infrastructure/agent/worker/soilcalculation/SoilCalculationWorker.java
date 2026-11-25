@@ -47,10 +47,16 @@ public class SoilCalculationWorker implements Specialist {
 
       TOOL INVOCATION — STRICT RULES:
       - If the user names a field (talhão), call the matching tool immediately with that name.
-      - If the user did not say which field, ask in pt-BR which field they want. Do not call a tool without a field name.
+      - If the user did not say which field, call the matching tool WITHOUT the field name: it shows the user's fields as buttons. Do not ask for the field in text.
       - For fertilization, if the user did not say the expected yield (sacas por hectare), ask for it in pt-BR first.
       - For a planting date, pass it as yyyy-MM-dd; if the user did not say the year, ask.
       - If the user asks for "calagem e gessagem" or similar, call each tool once.
+      - When the tool asks the user to choose (report, layer or method), it shows buttons and the chat numbers them
+        1, 2, 3. If the user answers with a number, call the same tool again with the same field and pass that number
+        as it is in report, layer or method (whichever the question was about). Never turn the number into a name.
+      - Each new calculation request starts from the report again: never reuse the report, layer or method chosen
+        for an earlier calculation. Pass them only when the user gives them in the current message or answers the
+        question the tool just asked.
       - The tool answer goes straight to the user (it is final). NEVER rewrite, summarize or repeat it.
       - NEVER say "Vou verificar" or similar. Just call the tool silently.
 
@@ -85,7 +91,7 @@ public class SoilCalculationWorker implements Specialist {
                 .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, userId))
                 .system(prompt)
                 .user(userMessage)
-                .toolContext(ExtractUtils.toolContext(requestId, userId))
+                .toolContext(ExtractUtils.toolContext(requestId, userId, userMessage))
                 .stream()
                 .chatResponse()
                 .map(SoilCalculationWorker::textOfEveryGeneration)

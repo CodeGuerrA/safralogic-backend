@@ -165,7 +165,8 @@ public class OperationTools {
                 FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, request.fieldName());
                 if (!resolution.found()) {
                     return Choices.offerFields(toolCallEventBus, requestId, call, request.fieldName(),
-                            resolution.candidates(), resolution.message());
+                            resolution.candidates(), resolution.message(),
+                            label -> scheduleOperationRequest(request, label));
                 }
                 Field field = resolution.field();
 
@@ -270,5 +271,35 @@ public class OperationTools {
 
     private static String operationsLink(Long fieldId) {
         return "/talhoes/" + fieldId + "?aba=operacoes";
+    }
+
+    /** O pedido inteiro que o botão do talhão envia: leva o que a pessoa já informou; campo ausente não entra. */
+    private static String scheduleOperationRequest(OperationByFieldNameCreationRequest request, String fieldLabel) {
+        StringBuilder message = new StringBuilder("Agendar a operação");
+        if (request.type() != null) {
+            message.append(" de ").append(request.type().getDescription());
+        }
+        message.append(' ').append(Choices.ref("no talhão", fieldLabel));
+        List<String> when = new ArrayList<>();
+        Choices.addGiven(when, "em ", request.date());
+        Choices.addGiven(when, "às ", request.time());
+        when.forEach(part -> message.append(' ').append(part));
+        List<String> given = new ArrayList<>();
+        if (request.area() != null) {
+            given.add(Edits.decimal(request.area()) + " ha");
+        }
+        Choices.addGiven(given, "equipamento ", request.equipment());
+        Choices.addGiven(given, "operador ", request.operator());
+        Choices.addGiven(given, "produto ", request.productDescription());
+        Choices.addGiven(given, "dosagem ", request.dosage());
+        Choices.addGiven(given, "variedade ", request.cropVariety());
+        if (request.estimatedYield() != null) {
+            given.add("estimativa " + Edits.decimal(request.estimatedYield()) + " sc/ha");
+        }
+        if (request.grainMoisture() != null) {
+            given.add("umidade " + Edits.decimal(request.grainMoisture()) + "%");
+        }
+        Choices.addGiven(given, "destino ", request.destination());
+        return given.isEmpty() ? message.toString() : message + ", com " + String.join(", ", given);
     }
 }

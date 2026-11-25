@@ -116,8 +116,7 @@ public enum AgronomicMethod {
             "ALVAREZ V., V. H.; RIBEIRO, A. C. Calagem. In: RIBEIRO, A. C.; GUIMARÃES, P. T. G.; "
                     + "ALVAREZ V., V. H. (Ed.). Recomendações para o uso de corretivos e fertilizantes em "
                     + "Minas Gerais: 5ª Aproximação. Viçosa, MG: CFSEMG, 1999. Cap. 8, item 8.2.1 (fórmula, "
-                    + "observações sobre CA e CD negativos e quadros de Y), Quadro 8.1 (mt e X por cultura) "
-                    + "e exemplo resolvido do cafeeiro (argila 60%, P-rem 9,4 mg/L -> NC 4,94 e 4,92 t/ha).",
+                    + "observações sobre CA e CD negativos e quadros de Y) e Quadro 8.1 (mt e X por cultura).",
             List.of(
                     "Método da 5ª Aproximação (Minas Gerais), indicado ao lado da saturação por bases; "
                             + "exige o Al trocável separado no laudo (t = SB + Al)",
@@ -131,7 +130,9 @@ public enum AgronomicMethod {
                     "mt (saturação por Al máxima tolerada) e X (Ca+Mg exigido) da cultura pelo Quadro 8.1; "
                             + "sem mt, vale a forma simplificada Y x Al + [X - (Ca + Mg)]",
                     "A NC é de carbonato de cálcio com PRNT 100% para 0-20 cm em área total; a dose se "
-                            + "corrige pelo PRNT e se ajusta pela profundidade e pela superfície (5ª Aproximação)")),
+                            + "corrige pelo PRNT e se ajusta pela profundidade e pela superfície (5ª Aproximação)",
+                    "Conferido com o exemplo resolvido do cafeeiro do item 8.2.1 (argila 60%, P-rem 9,4 mg/L "
+                            + "-> NC 4,94 e 4,92 t/ha)")),
 
     CATION_BALANCE(
             "Balanço de cátions: relações entre bases e participação de Ca, Mg e K na CTC a pH 7,0",

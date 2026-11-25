@@ -95,8 +95,8 @@ class SeasonToolsTest {
         assertThat(text).contains("tem 2 safras").contains("Qual você quer ver?");
         verify(cycles, never()).findResult(any(), any());
         assertThat(events).contains("{\"event\":\"choices\",\"items\":["
-                + "{\"label\":\"Safra 25/26 (em andamento), Talhão 1\",\"value\":\"Resultado da safra Safra 25/26 do talhão Talhão 1\"},"
-                + "{\"label\":\"Safra 24/25 (encerrada), Talhão 1\",\"value\":\"Resultado da safra Safra 24/25 do talhão Talhão 1\"}]}");
+                + "{\"label\":\"Safra 25/26\",\"value\":\"Resultado da safra Safra 25/26 do talhão Talhão 1\",\"detail\":\"Em andamento\"},"
+                + "{\"label\":\"Safra 24/25\",\"value\":\"Resultado da safra Safra 24/25 do talhão Talhão 1\",\"detail\":\"Encerrada\"}]}");
     }
 
     @Test
@@ -111,8 +111,8 @@ class SeasonToolsTest {
 
         // O valor volta como mensagem do chat: carrega a fazenda, e o resolvedor aceita esse texto de volta.
         assertThat(events).contains("{\"event\":\"choices\",\"items\":["
-                + "{\"label\":\"Safra 25/26 (em andamento), Talhão 1, fazenda Boa Vista\",\"value\":\"Resultado da safra Safra 25/26 do talhão Talhão 1, fazenda Boa Vista\"},"
-                + "{\"label\":\"Safra 24/25 (encerrada), Talhão 1, fazenda Boa Vista\",\"value\":\"Resultado da safra Safra 24/25 do talhão Talhão 1, fazenda Boa Vista\"}]}");
+                + "{\"label\":\"Safra 25/26\",\"value\":\"Resultado da safra Safra 25/26 do talhão Talhão 1, fazenda Boa Vista\",\"detail\":\"Em andamento\"},"
+                + "{\"label\":\"Safra 24/25\",\"value\":\"Resultado da safra Safra 24/25 do talhão Talhão 1, fazenda Boa Vista\",\"detail\":\"Encerrada\"}]}");
     }
 
     @Test
@@ -172,7 +172,7 @@ class SeasonToolsTest {
         String text = tools.getSeasonResult("Pivô", null, context);
 
         assertThat(text).contains("Qual talhão");
-        assertThat(events).contains("{\"event\":\"choices\",\"items\":[{\"label\":\"Talhão 1\",\"value\":\"Talhão 1\"}]}");
+        assertThat(events).contains("{\"event\":\"choices\",\"items\":[{\"label\":\"Talhão 1\",\"value\":\"Mostrar o resultado da safra do \\\"Talhão 1\\\"\"}]}");
         verify(cycles, never()).listCyclesByField(any(), any());
     }
 
@@ -197,8 +197,10 @@ class SeasonToolsTest {
 
         tools.getSeasonResult("Talhão 1", null, context);
 
-        assertThat(events).anyMatch(e -> e.contains("\"label\":\"Safra Soja, iniciada em 01/10/2024 (encerrada), Talhão 1\"")
-                && e.contains("\"label\":\"Safra Soja, iniciada em 01/10/2025 (em andamento), Talhão 1\"")
+        assertThat(events).anyMatch(e -> e.contains("\"label\":\"Safra Soja, iniciada em 01/10/2024\"")
+                && e.contains("\"detail\":\"Encerrada\"")
+                && e.contains("\"label\":\"Safra Soja, iniciada em 01/10/2025\"")
+                && e.contains("\"detail\":\"Em andamento\"")
                 && e.contains("\"value\":\"Resultado da safra Safra Soja, iniciada em 01/10/2025 do talhão Talhão 1\""));
 
         String text = tools.getSeasonResult("Talhão 1", "Safra Soja, iniciada em 01/10/2025", context);
@@ -225,5 +227,18 @@ class SeasonToolsTest {
         when(cycles.listCyclesByField(3L, USER)).thenReturn(List.of());
 
         assertThat(tools.getSeasonResult("x", null, context)).doesNotContain("[x](");
+    }
+    @Test
+    void getSeasonResult_calledWithoutTheField_showsTheFieldsAsButtons_andReadsNothing() {
+        when(resolver.resolve(USER, null)).thenReturn(new FieldNameResolver.Resolution(null,
+                "Qual talhão você quer usar?", List.of("Talhão 1", "Talhão 2")));
+
+        String text = tools.getSeasonResult(null, null, context);
+
+        assertThat(text).contains("Qual talhão");
+        assertThat(events).contains("{\"event\":\"choices\",\"items\":["
+                + "{\"label\":\"Talhão 1\",\"value\":\"Mostrar o resultado da safra do \\\"Talhão 1\\\"\"},"
+                + "{\"label\":\"Talhão 2\",\"value\":\"Mostrar o resultado da safra do \\\"Talhão 2\\\"\"}]}");
+        verify(cycles, never()).listCyclesByField(any(), any());
     }
 }

@@ -7,6 +7,7 @@ import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalInt;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -31,6 +32,8 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.LabeledAmount;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LimingRequirementDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainRequest;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationSource;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceOption;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceToken;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
@@ -101,7 +104,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
                         a.status() == InterpretationStatus.AVAILABLE ? null : a.reason()))
                 .toList();
         return new FieldSoilInterpretation(
-                new SoilCalculationSource(picked.report().getFileName(), picked.layerName(), field.getCurrentCrop(),
+                new SoilCalculationSource(picked.report().getFileName(), picked.readAt(), picked.layerName(), field.getCurrentCrop(),
                         analysis.region()),
                 interpretation.manual(), attributes);
     }
@@ -164,7 +167,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
                         d.note(), d.reason()))
                 .toList();
         return new FieldFertilization(
-                new SoilCalculationSource(picked.report().getFileName(), picked.layerName(), field.getCurrentCrop(),
+                new SoilCalculationSource(picked.report().getFileName(), picked.readAt(), picked.layerName(), field.getCurrentCrop(),
                         recommendation.region()),
                 recommendation.manual(),
                 recommendation.crop() == null ? field.getCurrentCrop() : recommendation.crop().getLabel(), doses,
@@ -196,11 +199,11 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
         }
         // Laudo e camada antes do método, na ordem da calculadora da tela.
         Picked picked = reportPicker.pick(field, userId, Depth.SURFACE, selection);
-        AgronomicMethod method = requested == null ? regionMethod(region, field) : requested;
+        AgronomicMethod method = requested == null ? regionMethod(region, field, selection.method()) : requested;
         requireAccepted(region, method, field);
         SoilSample sample = sample(picked, field);
         CropDefaults.LimingTarget target = context.defaults().liming();
-        SoilCalculationSource source = new SoilCalculationSource(picked.report().getFileName(), picked.layerName(),
+        SoilCalculationSource source = new SoilCalculationSource(picked.report().getFileName(), picked.readAt(), picked.layerName(),
                 field.getCurrentCrop(), region);
         LimeApplication standard = LimeApplication.standard();
         return switch (method) {
@@ -310,7 +313,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
         }
         inputs.add(new LabeledAmount("Cálcio", layer.getCalcium(), "cmolc/dm³"));
         return new FieldGypsum(
-                new SoilCalculationSource(picked.report().getFileName(), picked.layerName(), field.getCurrentCrop(),
+                new SoilCalculationSource(picked.report().getFileName(), picked.readAt(), picked.layerName(), field.getCurrentCrop(),
                         context.region()),
                 method, result.recommendation(), result.recommendationReason(), result.dosePerHectareKg(),
                 result.totalKg(), field.getArea(), inputs);
@@ -327,9 +330,10 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
 
     /**
      * O método da região quando ela aceita um só. Com mais de um (MG), a pessoa escolhe, como nas teclas da tela, com
-     * o padrão da região primeiro e marcado.
+     * o padrão da região primeiro e marcado; o número que ela digitou é a posição que a tela desenhou ao lado da
+     * opção.
      */
-    private static AgronomicMethod regionMethod(SoilRegion region, Field field) {
+    private static AgronomicMethod regionMethod(SoilRegion region, Field field, String typedNumber) {
         if (region.getAcceptedLimingMethods().size() <= 1) {
             return region.getLimingMethod();
         }
@@ -337,10 +341,14 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
         methods.add(region.getLimingMethod());
         region.getAcceptedLimingMethods().stream().filter(m -> m != region.getLimingMethod()).sorted()
                 .forEach(methods::add);
-        List<String> options = new ArrayList<>();
+        OptionalInt typed = SoilChoiceToken.parseNumber(typedNumber);
+        if (typed.isPresent() && typed.getAsInt() >= 1 && typed.getAsInt() <= methods.size()) {
+            return methods.get(typed.getAsInt() - 1);
+        }
+        List<SoilChoiceOption> options = new ArrayList<>();
         for (int i = 0; i < methods.size(); i++) {
-            options.add((i + 1) + ". " + LimingMethodLabel.of(methods.get(i))
-                    + (i == 0 ? " (padrão da região)" : ""));
+            options.add(new SoilChoiceOption(LimingMethodLabel.of(methods.get(i)),
+                    i == 0 ? "Padrão da região" : null));
         }
         throw new SoilChoiceRequiredException(SoilChoicePhase.METHOD,
                 "Qual método de calagem para o talhão " + field.getIdentification() + "?", options);

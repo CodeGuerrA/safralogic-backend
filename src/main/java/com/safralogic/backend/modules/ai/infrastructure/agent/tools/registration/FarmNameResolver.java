@@ -37,6 +37,9 @@ public class FarmNameResolver {
     public Resolution resolve(String userId, String typedName) {
         Map<Long, String> producerNames = new HashMap<>();
         List<Function<Farm, String>> details = details(userId, producerNames);
+        if (NameRefs.isMissing(typedName)) {
+            return resolveMissing(userId, details);
+        }
         NameRefs.Lookup<Farm> lookup = NameRefs.find(typedName, needle -> farmNameLookup.searchFarmsByName(needle, userId),
                 Farm::getName, Farm::getId, details);
 
@@ -51,6 +54,17 @@ public class FarmNameResolver {
         return new Resolution(null, "Múltiplas fazendas encontradas para '" + typedName.strip()
                 + "'. Nada foi gravado.",
                 NameRefs.labelList(lookup.candidates(), Farm::getName, Farm::getId, details));
+    }
+
+    /**
+     * A pessoa não disse a fazenda: com uma só, é ela; sem nenhuma, o aviso; com várias, a pergunta e até
+     * {@link Choices#MAX_SUGGESTIONS} como opções.
+     */
+    private Resolution resolveMissing(String userId, List<Function<Farm, String>> details) {
+        NameRefs.Missing<Farm> missing = NameRefs.whenMissing(farmNameLookup.listFarms(userId, Choices.MAX_SUGGESTIONS),
+                "Você não tem nenhuma fazenda cadastrada.", "Qual fazenda você quer usar?",
+                farms -> NameRefs.labelList(farms, Farm::getName, Farm::getId, details));
+        return new Resolution(missing.only(), missing.message(), missing.labels());
     }
 
     /** O que diferencia duas fazendas de mesmo nome: o produtor e a cidade. */

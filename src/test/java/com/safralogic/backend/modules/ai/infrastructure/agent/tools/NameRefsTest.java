@@ -86,4 +86,10 @@ class NameRefsTest {
         assertThat(forged.found()).isNull();
         assertThat(forged.candidates()).isEmpty();
     }
+
+    @Test
+    void withoutPosition_rotuloComDesempate_tiraSoAPosicao() {
+        assertThat(NameRefs.withoutPosition("Safra 2025, início 01/10/2025, 2º da lista")).isEqualTo("Safra 2025, início 01/10/2025");
+        assertThat(NameRefs.withoutPosition("Safra 2025")).isEqualTo("Safra 2025");
+    }
 }

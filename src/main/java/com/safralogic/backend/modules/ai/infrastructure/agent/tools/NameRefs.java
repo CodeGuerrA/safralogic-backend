@@ -33,13 +33,46 @@ public final class NameRefs {
     public record Lookup<T>(T found, List<T> candidates) {
     }
 
+    /** Nome que a pessoa não disse: nulo ou em branco. Fonte única dessa regra nas ferramentas. */
+    public static boolean isMissing(String text) {
+        return text == null || text.isBlank();
+    }
+
+    /**
+     * @param only   o único registro da pessoa, quando ela tem só um; nulo nos outros casos
+     * @param message o aviso (nenhum registro) ou a pergunta (vários); nulo quando há um só
+     * @param labels  as opções para a pergunta, até {@link Choices#MAX_SUGGESTIONS}; vazio nos outros casos
+     */
+    public record Missing<T>(T only, String message, List<String> labels) {
+    }
+
+    /**
+     * A pessoa não disse o registro: com um só, é ele; sem nenhum, o aviso; com vários, a pergunta e até
+     * {@link Choices#MAX_SUGGESTIONS} rótulos. Nunca casa "tudo" por engano.
+     *
+     * @param own    os registros da pessoa
+     * @param none   o aviso de que não há nenhum
+     * @param ask    a pergunta quando há vários
+     * @param labels leva os registros aos rótulos únicos das opções
+     */
+    public static <T> Missing<T> whenMissing(List<T> own, String none, String ask,
+            Function<List<T>, List<String>> labels) {
+        if (own.isEmpty()) {
+            return new Missing<>(null, none, List.of());
+        }
+        if (own.size() == 1) {
+            return new Missing<>(own.get(0), null, List.of());
+        }
+        return new Missing<>(null, ask, labels.apply(own.stream().limit(Choices.MAX_SUGGESTIONS).toList()));
+    }
+
     /**
      * @param search  a busca parcial por nome, só entre os registros do dono
      * @param details trechos que diferenciam, do mais reconhecível ao menos; vazio ou nulo é ignorado
      */
     public static <T> Lookup<T> find(String typed, Function<String, List<T>> search, Function<T, String> name,
             Function<T, Long> id, List<Function<T, String>> details) {
-        String text = typed == null ? "" : typed.strip();
+        String text = isMissing(typed) ? "" : typed.strip();
 
         // 1. O texto é o rótulo de uma das opções que mostramos? Recalcula o grupo de mesmo nome.
         List<T> byLabel = new ArrayList<>();
@@ -152,6 +185,11 @@ public final class NameRefs {
             }
         }
         return result;
+    }
+
+    /** O rótulo sem o desempate ", 2º da lista", para mostrar na tela, onde o número da linha já ordena. */
+    public static String withoutPosition(String label) {
+        return label.replaceFirst(", \\d+º da lista$", "");
     }
 
     /** O texto inteiro e cada prefixo antes de uma vírgula: o nome pode ter vírgula, o rótulo tem as suas. */
