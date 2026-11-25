@@ -28,7 +28,8 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.soilanalysis.application.event.SoilAnalysisExtractedEvent;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedClay;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedLayer;
@@ -81,7 +82,7 @@ class ExtractSoilAnalysisServiceTest {
         service = new ExtractSoilAnalysisService(
                 extractionPort, writer, findSoilAnalysisService, getPdfService,
                 savePort, new CationConcentrationConverter(), new LayerReconciler(new SoilSampleCationComplexCalculator()),
-                new LayerRangeChecker(new CationConcentrationConverter()), new ObjectMapper(), metrics, quality, eventPublisher, layerListPort);
+                new LayerRangeChecker(new CationConcentrationConverter()), JsonMapper.builder().build(), metrics, quality, eventPublisher, layerListPort);
 
         given(findSoilAnalysisService.execute(1L))
                 .willReturn(SoilAnalysis.builder().id(1L).fieldId(9L).objectKey("k").build());

@@ -22,7 +22,8 @@ import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.boot.convert.DurationStyle;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.extraction.SpringAiSoilReportExtractionAdapter;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.extraction.accuracy.ExtractionAccuracy.FieldCheck;
@@ -45,7 +46,7 @@ class SoilReportExtractionAccuracyTest {
     private static final Logger log = LoggerFactory.getLogger(SoilReportExtractionAccuracyTest.class);
     private static final String DATASET = "/soil-reports/";
     private static final Path REPORT_DIR = Path.of("target", "soil-report-accuracy");
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final Path MAIN_PROPERTIES = Path.of("src", "main", "resources", "application.properties");
 
     private record Case(String id, String pdf, String expected, List<String> covers) {
