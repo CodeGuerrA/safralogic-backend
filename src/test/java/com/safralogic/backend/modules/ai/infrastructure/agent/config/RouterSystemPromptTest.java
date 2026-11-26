@@ -71,9 +71,9 @@ class RouterSystemPromptTest {
 
         String prompt = routerSystemPrompt(withNew);
 
-        assertThat(prompt).contains("    - SOIL_CALCULATION: algo novo\n    - SIMPLE_AGRO:");
-        assertThat(prompt).contains("or SOIL_CALCULATION_ACTIVE:");
-        assertThat(prompt).contains("Current Flow X + \"nova frase\" -> SOIL_CALCULATION.");
+        assertThat(prompt).contains("    - SOIL_CALCULATION: algo novo\n    - INVENTORY:");
+        assertThat(prompt).contains("or SOIL_CALCULATION_ACTIVE, or INVENTORY_ACTIVE:");
+        assertThat(prompt).contains("Current Flow X + \"nova frase\" -> SOIL_CALCULATION;");
     }
 
     @Test
@@ -117,7 +117,7 @@ class RouterSystemPromptTest {
 
         String prompt = routerSystemPrompt(guides);
 
-        assertThat(prompt).contains("(NONE, SIMPLE_AGRO_ACTIVE, SEASON_ACTIVE, SOIL_CALCULATION_ACTIVE)");
+        assertThat(prompt).contains("(NONE, SIMPLE_AGRO_ACTIVE, SEASON_ACTIVE, SOIL_CALCULATION_ACTIVE, INVENTORY_ACTIVE)");
         assertThat(prompt).doesNotContain("or SEASON_ACTIVE");
     }
 

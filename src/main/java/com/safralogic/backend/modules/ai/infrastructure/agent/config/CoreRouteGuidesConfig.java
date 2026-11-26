@@ -40,7 +40,7 @@ public class CoreRouteGuidesConfig {
     @Bean
     public RouteGuide operationRouteGuide() {
         return new RouteGuide(RouteDecision.OPERATION,
-                "- OPERATION: user asks about scheduled operations or wants to schedule/record a field operation (planting, harvest, spraying, fertilizing). A technical visit is NOT an operation: it is VISIT. Scheduling or rescheduling an agricultural operation (\"agende o plantio\", \"marque a colheita\", \"remarque a pulverização\") is OPERATION, even when the verb is \"agendar\" or \"marcar\".",
+                "- OPERATION: user asks about scheduled operations or wants to schedule/record a field operation (planting, harvest, spraying, fertilizing). A technical visit is NOT an operation: it is VISIT. Scheduling or rescheduling an agricultural operation (\"agende o plantio\", \"marque a colheita\", \"remarque a pulverização\") is OPERATION, even when the verb is \"agendar\" or \"marcar\". Also OPERATION: marking an operation as done (\"apliquei hoje\", \"conclua o plantio\", \"já colhi o talhão 1\"), registering the cost of an operation (\"a pulverização custou 1500 reais\"), the weather for an operation or a farm (\"posso pulverizar amanhã no talhão 1\", \"previsão do tempo da fazenda Boa Vista\"), and the user's alerts or what is late (\"tenho algum alerta\", \"o que está atrasado\"). Registering a cost is OPERATION, while asking the totals or the profit of a season is SEASON_RESULT; the weather for an operation is OPERATION, while checking a planting date against the ZARC is SOIL_CALCULATION.",
                 true, List.of("Current Flow VISIT_ACTIVE + \"agende uma pulverização no talhão 3\" -> OPERATION"));
     }
 

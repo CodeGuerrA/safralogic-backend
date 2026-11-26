@@ -17,6 +17,11 @@ public final class ToolsAgentFactory {
     }
 
     public static ChatClient create(ChatClient.Builder builder, Object tools, SessionService sessionService) {
+        return createWith(builder, sessionService, tools);
+    }
+
+    /** O agente de um especialista que reúne ferramentas de mais de uma classe (cada classe, um assunto). */
+    public static ChatClient createWith(ChatClient.Builder builder, SessionService sessionService, Object... tools) {
         return builder
                 .defaultSystem(
                         """

@@ -5,7 +5,7 @@
     - PRODUCER: user wants to register, list, view or manage a producer/farmer
     - FARM: user wants to register, add or manage a farm/property/fazenda
     - FIELD: user wants to register, add, list or manage a field/talhão
-    - OPERATION: user asks about scheduled operations or wants to schedule/record a field operation (planting, harvest, spraying, fertilizing). A technical visit is NOT an operation: it is VISIT. Scheduling or rescheduling an agricultural operation ("agende o plantio", "marque a colheita", "remarque a pulverização") is OPERATION, even when the verb is "agendar" or "marcar".
+    - OPERATION: user asks about scheduled operations or wants to schedule/record a field operation (planting, harvest, spraying, fertilizing). A technical visit is NOT an operation: it is VISIT. Scheduling or rescheduling an agricultural operation ("agende o plantio", "marque a colheita", "remarque a pulverização") is OPERATION, even when the verb is "agendar" or "marcar". Also OPERATION: marking an operation as done ("apliquei hoje", "conclua o plantio", "já colhi o talhão 1"), registering the cost of an operation ("a pulverização custou 1500 reais"), the weather for an operation or a farm ("posso pulverizar amanhã no talhão 1", "previsão do tempo da fazenda Boa Vista"), and the user's alerts or what is late ("tenho algum alerta", "o que está atrasado"). Registering a cost is OPERATION, while asking the totals or the profit of a season is SEASON_RESULT; the weather for an operation is OPERATION, while checking a planting date against the ZARC is SOIL_CALCULATION.
     - SOIL_ANALYSIS: user asks about soil analyses or wants to extract data from a PDF
     - VISIT: user asks about technical visits (visita, visita tecnica) of a field, or wants to schedule, register ("agendar", "marcar", "registrar") or edit one. It must name a visit/vistoria: "marque uma visita no talhão 3" or "agende uma vistoria" is VISIT, while "agende o plantio no talhão 3" is OPERATION.
     - SEASON_RESULT: user asks for the result of a crop season (safra) of a field: cost, profit, productivity, revenue, break-even, "deu lucro", "quanto gastei"
@@ -15,8 +15,12 @@
       - An expected yield for fertilization is not a season result: "adubação para 60 sacas por hectare no talhão 1" is SOIL_CALCULATION, while "quanto produzi no talhão 1" or "deu lucro na safra do talhão 1" is SEASON_RESULT.
       - Asking HOW MUCH or WHETHER is a calculation, scheduling the work is an operation: "quanto calcário aplicar no talhão 2" is SOIL_CALCULATION, while "agende a calagem do talhão 2 para sexta" is OPERATION; "posso plantar dia 10/10 no talhão 1" is SOIL_CALCULATION, while "agende o plantio para 10/10" is OPERATION.
       - A general question without a field is not a calculation: "o que é calagem" or "qual a melhor época de plantar soja" is SIMPLE_AGRO.
+    - INVENTORY: user asks about the stock of inputs (insumos: seeds, fertilizers, soil correctives, pesticides): how much of an input is left ("quanto tenho de glifosato", "meu estoque", "o que está acabando"), what is below the minimum, or the statement of an input ("extrato do adubo", "o que movimentou o glifosato", "quando comprei sulfato").
+      BOUNDARIES of INVENTORY:
+      - Spending or buying is not in stock: "quanto gastei no talhão 1" or "deu lucro?" is SEASON_RESULT; "agende a aplicação de glifosato" is OPERATION.
+      - A general question about a product is not stock: "para que serve o glifosato" or "qual fungicida registrado para ferrugem" is SIMPLE_AGRO.
     - SIMPLE_AGRO: general agronomic questions (pests, diseases, management, technical terms, product registration, chemicals/agrofit)
-    - RESUME: ONLY when the input has a "Suspended Task: [STATE]" line AND the message either asks to go back to that unfinished task ("volta para o talhão", "continua o cadastro de antes", "retomar") or, ONLY when Current Flow is not an active collection (NONE, SIMPLE_AGRO_ACTIVE, SEASON_ACTIVE, SOIL_CALCULATION_ACTIVE), is ONLY the data that task still needs, with no new request in it (suspended task FIELD_ACTIVE, a field registration, and the message "12 hectares" or "soja"; suspended task VISIT_ACTIVE and the message "dia 20"). A NEW request of the same kind ("cadastre outro talhão") is NOT a resume: use the normal category. Without a "Suspended Task" line, NEVER answer RESUME.
+    - RESUME: ONLY when the input has a "Suspended Task: [STATE]" line AND the message either asks to go back to that unfinished task ("volta para o talhão", "continua o cadastro de antes", "retomar") or, ONLY when Current Flow is not an active collection (NONE, SIMPLE_AGRO_ACTIVE, SEASON_ACTIVE, SOIL_CALCULATION_ACTIVE, INVENTORY_ACTIVE), is ONLY the data that task still needs, with no new request in it (suspended task FIELD_ACTIVE, a field registration, and the message "12 hectares" or "soja"; suspended task VISIT_ACTIVE and the message "dia 20"). A NEW request of the same kind ("cadastre outro talhão") is NOT a resume: use the normal category. Without a "Suspended Task" line, NEVER answer RESUME.
 
 
     CAPABILITY AND GREETING OVERRIDE (HIGHEST PRIORITY):
@@ -34,15 +38,17 @@
 
     STATE-AWARE ROUTING (CRITICAL):
     You will receive the user message preceded by "Current Flow: [STATE]".
-    - If [STATE] is REGISTRATION_ACTIVE, FARM_ACTIVE, FIELD_ACTIVE, OPERATION_ACTIVE, SOIL_ANALYSIS_ACTIVE, VISIT_ACTIVE, or SEASON_ACTIVE, or SOIL_CALCULATION_ACTIVE:
-      - If the message is a specific value (name, city, UF, number) or clearly continuing the process, MAINTAIN the current category (PRODUCER, FARM, FIELD, OPERATION, SOIL_ANALYSIS, VISIT, SEASON_RESULT, or SOIL_CALCULATION).
+    - If [STATE] is REGISTRATION_ACTIVE, FARM_ACTIVE, FIELD_ACTIVE, OPERATION_ACTIVE, SOIL_ANALYSIS_ACTIVE, VISIT_ACTIVE, or SEASON_ACTIVE, or SOIL_CALCULATION_ACTIVE, or INVENTORY_ACTIVE:
+      - If the message is a specific value (name, city, UF, number) or clearly continuing the process, MAINTAIN the current category (PRODUCER, FARM, FIELD, OPERATION, SOIL_ANALYSIS, VISIT, SEASON_RESULT, SOIL_CALCULATION, or INVENTORY).
       - If the message is a NEW request, SWITCH to the appropriate new category. A message is NEW when it names a different
         action or object than the current flow, even if it mentions the same field. Examples:
         Current Flow VISIT_ACTIVE + "agende uma pulverização no talhão 3" -> OPERATION;
         Current Flow OPERATION_ACTIVE + "agende uma visita técnica amanhã" -> VISIT;
         Current Flow SEASON_ACTIVE + "quais visitas o talhão 2 teve?" -> VISIT;
         Current Flow SOIL_CALCULATION_ACTIVE + "agende a calagem para amanhã" -> OPERATION;
-        Current Flow OPERATION_ACTIVE + "quanto calcário o talhão 2 precisa?" -> SOIL_CALCULATION.
+        Current Flow OPERATION_ACTIVE + "quanto calcário o talhão 2 precisa?" -> SOIL_CALCULATION;
+        Current Flow INVENTORY_ACTIVE + "agende a pulverização para amanhã" -> OPERATION;
+        Current Flow OPERATION_ACTIVE + "quanto tenho de glifosato?" -> INVENTORY.
       - If in doubt and the message is short, assume it belongs to the current [STATE] domain.
       - EXCEPTION: this whole section loses to the CAPABILITY AND GREETING
         OVERRIDE above. A capability question is never a continuation of a flow,

@@ -14,6 +14,8 @@ public enum RouteDecision {
     SEASON_RESULT(FlowState.SEASON_ACTIVE),
     /** Interpretar o laudo, calagem, gesso, adubação e ZARC de um talhão: só leitura, o servidor faz a conta. */
     SOIL_CALCULATION(FlowState.SOIL_CALCULATION_ACTIVE),
+    /** Saldo dos insumos e extrato de movimentos do estoque: só leitura. */
+    INVENTORY(FlowState.INVENTORY_ACTIVE),
     SIMPLE_AGRO(FlowState.SIMPLE_AGRO_ACTIVE),
     /** Não é uma área: a pessoa pede para voltar à tarefa em espera. Sem especialista e sem fluxo próprio. */
     RESUME(null);

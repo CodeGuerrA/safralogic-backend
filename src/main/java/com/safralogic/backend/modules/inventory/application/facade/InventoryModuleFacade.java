@@ -16,13 +16,11 @@ import com.safralogic.backend.modules.inventory.domain.entity.InventoryItem;
 import com.safralogic.backend.modules.inventory.domain.entity.StockMovement;
 
 /** Entrada única do módulo de estoque para a camada de API. */
-public interface InventoryModuleFacade {
+public interface InventoryModuleFacade extends InventoryAssistantAccess {
 
     InventoryItem createItem(CreateInventoryItemService.Request request);
 
     InventoryItem findItem(Long id, String userId);
-
-    Page<InventoryItem> listItems(String userId, ItemSearch search, Pageable pageable);
 
     InventoryItem updateItem(UpdateInventoryItemService.Request request);
 
@@ -32,8 +30,6 @@ public interface InventoryModuleFacade {
             String userId);
 
     StockMovement adjustStock(Long itemId, BigDecimal countedBalance, String reason, String userId);
-
-    Page<StockMovementEntry> listMovements(Long itemId, String userId, Pageable pageable);
 
     List<OperationInputLine> listOperationInputs(Long operationId, String userId);
 

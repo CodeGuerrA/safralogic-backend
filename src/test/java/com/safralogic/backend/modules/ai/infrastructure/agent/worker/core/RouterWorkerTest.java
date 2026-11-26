@@ -37,6 +37,8 @@ class RouterWorkerTest {
         assertThat(routeFor("VISIT")).isEqualTo(RouteDecision.VISIT);
         assertThat(routeFor("SEASON_RESULT")).isEqualTo(RouteDecision.SEASON_RESULT);
         assertThat(routeFor("SOIL_CALCULATION")).isEqualTo(RouteDecision.SOIL_CALCULATION);
+        assertThat(routeFor("INVENTORY")).isEqualTo(RouteDecision.INVENTORY);
+        assertThat(routeFor("INVENTORY_ACTIVE")).isEqualTo(RouteDecision.INVENTORY);
         assertThat(routeFor("SIMPLE_AGRO")).isEqualTo(RouteDecision.SIMPLE_AGRO);
     }
 
@@ -235,7 +237,7 @@ class RouterWorkerTest {
         String prompt = routerSystemPrompt();
         String flows = SuspendedTask.COLLECTION_FLOWS.stream().map(Enum::name).collect(Collectors.joining(", "));
 
-        assertThat(prompt).contains("If [STATE] is " + flows + ", or SEASON_ACTIVE, or SOIL_CALCULATION_ACTIVE:");
+        assertThat(prompt).contains("If [STATE] is " + flows + ", or SEASON_ACTIVE, or SOIL_CALCULATION_ACTIVE, or INVENTORY_ACTIVE:");
         assertThat(prompt).contains("active collection (" + flows + "), a message that only supplies data");
     }
 
@@ -293,7 +295,7 @@ class RouterWorkerTest {
     void routerSystemPrompt_calculationFlow_behavesLikeTheSeasonFlow_notLikeACollection() {
         String prompt = routerSystemPrompt();
 
-        assertThat(prompt).contains("(NONE, SIMPLE_AGRO_ACTIVE, SEASON_ACTIVE, SOIL_CALCULATION_ACTIVE)");
+        assertThat(prompt).contains("(NONE, SIMPLE_AGRO_ACTIVE, SEASON_ACTIVE, SOIL_CALCULATION_ACTIVE, INVENTORY_ACTIVE)");
         assertThat(prompt).contains("Current Flow SOIL_CALCULATION_ACTIVE + \"agende a calagem para amanhã\" -> OPERATION");
         assertThat(prompt).contains("Current Flow OPERATION_ACTIVE + \"quanto calcário o talhão 2 precisa?\" -> SOIL_CALCULATION");
     }

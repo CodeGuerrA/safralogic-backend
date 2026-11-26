@@ -2,7 +2,6 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,6 +22,8 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.Proposals;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ReversibleEdit;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ToolReplies;
+import static com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationLabels.operationsLink;
+import static com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationLabels.whenOf;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationByFieldNameCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationDetailsToolResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.RescheduleOperationRequest;
@@ -45,8 +46,6 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 public class OperationTools {
-
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
 
     private final ToolCallEventBus toolCallEventBus;
     private final OperationAssistantAccess operationAssistant;
@@ -262,15 +261,6 @@ public class OperationTools {
             lines.add("Dosagem: " + request.dosage());
         }
         return lines;
-    }
-
-    /** Data e hora para o texto; operação antiga sem hora mostra só a data. */
-    private static String whenOf(LocalDate date, LocalTime time) {
-        return time == null ? date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : date.atTime(time).format(DATE_TIME);
-    }
-
-    private static String operationsLink(Long fieldId) {
-        return "/talhoes/" + fieldId + "?aba=operacoes";
     }
 
     /** O pedido inteiro que o botão do talhão envia: leva o que a pessoa já informou; campo ausente não entra. */
