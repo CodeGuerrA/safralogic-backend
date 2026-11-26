@@ -51,7 +51,7 @@ Alguns módulos têm pastas a mais (`sync/domain/model`, `weather/infrastructure
 - **Valores numéricos:** `BigDecimal` criado a partir de `String`, com escala e `RoundingMode`
   explícitos nas divisões dos serviços de cálculo.
 - **Ports & Adapters:** o domínio declara as portas (`*Port`); a infraestrutura implementa
-  (`*PersistenceAdapter`, `*QueryAdapter`, `MinioStorageAdapter`, `OpenMeteoForecastAdapter`,
+  (`*PersistenceAdapter`, `*QueryAdapter`, `S3StorageAdapter`, `OpenMeteoForecastAdapter`,
   `SpringAiSoilReportExtractionAdapter`, `KeycloakIdentityProviderAdapter`,
   `RedisPasswordRecoveryCodeAdapter`).
 - **Comunicação entre módulos:** por *facades* (`*ModuleFacade`), portas públicas e eventos
@@ -139,7 +139,7 @@ limpeza remota (`POST /users/{id}/remote-wipe`) só pode ser pedida pelo dono da
 
 ## Assistente de IA
 
-Sistema multiagente construído com **Spring AI 1.1.8 e Anthropic Claude**. A resposta é
+Sistema multiagente construído com **Spring AI 2.1.0 e Anthropic Claude**. A resposta é
 transmitida por **Server-Sent Events** (`Flux<String>`, WebFlux). Além do texto, o fluxo envia
 os eventos `{"event":"thinking"}` e `{"event":"done"}` e, a cada ferramenta chamada,
 `tool_start` seguido de `tool_done` ou `tool_error` (`ToolCalls`, a fonte única desse protocolo).
@@ -320,13 +320,13 @@ quando a consulta falha; nesses casos a ausência de risco **não** significa op
 
 | Camada | Tecnologia |
 |---|---|
-| Linguagem / framework | Java 21 · Spring Boot 3.5.16 (Web, WebFlux, Data JPA, Security, OAuth2 Resource Server, Validation, Actuator, Mail, Thymeleaf, Retry) |
-| IA | Spring AI 1.1.8 · Anthropic Claude (`claude-haiku-4-5-20251001` e `claude-sonnet-4-6`) |
+| Linguagem / framework | Java 21 · Spring Boot 4.2.0 (Web, WebFlux, Data JPA, Security, OAuth2 Resource Server, Validation, Actuator, Mail, Thymeleaf, Retry) |
+| IA | Spring AI 2.1.0 · Anthropic Claude (`claude-haiku-4-5-20251001` e `claude-sonnet-4-6`) |
 | Identidade | Keycloak 26.0.7 (OAuth2 / OpenID Connect) + Keycloak Admin Client 26.0.7 |
 | Persistência | PostgreSQL 16 (aplicação) · MySQL 8.4 (Keycloak) · Redis 7.4 (códigos de recuperação) · Caffeine (estado do chat, baldes do rate limit) |
 | Arquivos | SeaweedFS (API S3, acessado pelo SDK do MinIO 8.5.9) · Apache PDFBox 3.0.7 |
 | Integrações | Embrapa AgroAPI (RespondeAgro, AGROFIT) · Open-Meteo |
-| Bibliotecas | MapStruct 1.6.3 · Lombok 1.18.36 · SpringDoc OpenAPI 2.8.16 · Bucket4j 8.10.1 |
+| Bibliotecas | MapStruct 1.6.3 · Lombok 1.18.36 · SpringDoc OpenAPI 3.2.0 · Bucket4j 8.10.1 |
 | Testes | JUnit 5 · Mockito · H2 em memória |
 | Infra | Docker multi-stage (usuário não-root, healthcheck) · Docker Compose |
 
@@ -510,7 +510,7 @@ vêm do TCC; esta tabela só aponta as classes que os implementam.
 | RF05 | Ciclos de cultivo | `CycleController` |
 | RF06 | Operações e reagendamento | `OperationController`, regra em `Operation.reschedule` |
 | RF07 | Visitas técnicas | `VisitController`, `VisitDiagnosticItem`, `SeverityLevel` |
-| RF08 | Upload e storage | `MinioStorageAdapter` via `StorageUploadPort` |
+| RF08 | Upload e storage | `S3StorageAdapter` via `StorageUploadPort` |
 | RF09 | Análise de solo | `SoilAnalysisController`, `ExtractSoilAnalysisService`, `SpringAiSoilReportExtractionAdapter` |
 | RF10 | Assistente de IA | `AiController` (SSE), workers e tools do módulo `ai` |
 | RF11 | Relatórios PDF | `ReportController`, `RequestReportService`, `ReportType` |
