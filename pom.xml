@@ -187,7 +187,15 @@
 		<dependency>
 			<groupId>io.minio</groupId>
 			<artifactId>minio</artifactId>
-			<version>8.5.9</version>
+			<version>8.6.0</version>
+		</dependency>
+
+		<!-- O minio 8.6.0 puxa okhttp 5.1.0, cujo jar para Maven é só metadado (Kotlin multiplataforma): sem o artefato JVM
+		     o compilador não acha okhttp3.HttpUrl. Mesma versão que o minio declara. -->
+		<dependency>
+			<groupId>com.squareup.okhttp3</groupId>
+			<artifactId>okhttp-jvm</artifactId>
+			<version>5.1.0</version>
 		</dependency>
 
 		<!-- RestTemplateBuilder do cliente do Keycloak (módulo user): no Boot 4 mora no starter próprio, não mais no web. -->
@@ -234,6 +242,27 @@
 				<version>${spring-ai.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
+			</dependency>
+			<!-- Transitivas do minio 8.6.0 fixadas acima do que ele traz (Trivy, 26/11/2026) -->
+			<dependency>
+				<groupId>org.bouncycastle</groupId>
+				<artifactId>bcprov-jdk18on</artifactId>
+				<version>1.85</version> <!-- CVE-2025-14813, CVE-2026-8763, CVE-2026-13506, CVE-2026-5598 -->
+			</dependency>
+			<dependency>
+				<groupId>com.google.guava</groupId>
+				<artifactId>guava</artifactId>
+				<version>33.7.2-jre</version> <!-- CVE-2026-102554 -->
+			</dependency>
+			<dependency>
+				<groupId>commons-io</groupId>
+				<artifactId>commons-io</artifactId>
+				<version>2.20.0</version> <!-- o commons-compress 1.28 do minio 8.6 exige; o Keycloak admin client traz 2.11 (sem FileTimes) -->
+			</dependency>
+			<dependency>
+				<groupId>org.xerial.snappy</groupId>
+				<artifactId>snappy-java</artifactId>
+				<version>1.1.10.9</version> <!-- CVE-2026-108106, CVE-2026-93451 -->
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
