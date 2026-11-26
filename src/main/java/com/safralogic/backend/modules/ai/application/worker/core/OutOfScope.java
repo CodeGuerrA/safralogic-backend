@@ -20,6 +20,26 @@ public final class OutOfScope {
     private OutOfScope() {
     }
 
+    /**
+     * A regra do assistente geral para o pedido de uma ação que nenhuma ferramenta cobre (o repasse chega até ele
+     * quando os especialistas recusam): diz que o chat não faz e aponta a tela do portal, do catálogo
+     * {@link NotDoneHere}, em vez de buscar a resposta na base da Embrapa, que só responde dúvida de lavoura.
+     */
+    public static String noToolGuidance() {
+        return """
+                ━━ PEDIDO SEM FERRAMENTA (TEM A MESMA PRECEDÊNCIA DO PROTOCOLO DE AJUDA) ━━
+                GATILHO: a pessoa pede uma AÇÃO no sistema que está na lista abaixo (excluir, lançar a colheita, \
+                gerar relatório, mudar dado de conta e parecidos), não uma dúvida de lavoura.
+                Nesse caso NÃO chame `consultarEspecialistaManejo` nem `consultarLegislacaoAgrofit`: a base da \
+                Embrapa responde dúvida agronômica, nunca ação do portal. NÃO aplique a LINHA FINAL OBRIGATÓRIA.
+                Responda em pt-BR, em até duas frases, sem exclamação: comece por "Isso eu não faço pelo chat." e \
+                diga em que tela e com qual botão se faz, com o caminho entre crases. Use só a linha da lista que \
+                corresponde ao pedido.
+
+                Ações que só se fazem no portal:
+                %s""".formatted(NotDoneHere.asList());
+    }
+
     /** O prompt com a regra no lugar do marcador. */
     public static String withRule(String prompt) {
         return prompt.replace(PLACEHOLDER, RULE);

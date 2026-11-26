@@ -70,7 +70,7 @@ class AnswerFormatPromptTest {
             "soilAnalysis", client -> new SoilAnalysisWorker(client, bus, (conversationId, question, shownText) -> { }).answer("liste", "u1"),
             "season", client -> new SeasonWorker(client, bus, (conversationId, question, shownText) -> { }).answer("resultado", "u1"),
             "soilCalculation", client -> new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }).answer("calcule", "u1"),
-            "simpleAgro", client -> new SimpleAgroWorker(client, bus).answer("ferrugem na soja", "u1"));
+            "simpleAgro", client -> new SimpleAgroWorker(client, bus, List.of()).answer("ferrugem na soja", "u1"));
 
     @Test
     void everySpecialist_sendsTheCommonAnswerFormatRuleOnce() {

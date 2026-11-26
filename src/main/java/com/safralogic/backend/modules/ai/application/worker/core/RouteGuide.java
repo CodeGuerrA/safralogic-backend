@@ -15,8 +15,16 @@ import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
  *                       fronteiras da rota) vêm recuadas em dois espaços
  * @param keepsFlow      se uma resposta curta no meio do fluxo continua nesta rota; falso para a rota geral
  * @param switchExamples exemplos de troca de fluxo ("Current Flow X + "frase" -> ROTA"), sem pontuação final
+ * @param help           os blocos que a rota ganha na apresentação do assistente ("o que você faz?"), na ordem em
+ *                       que aparecem; vazio para a rota que não se apresenta (a retomada)
  */
-public record RouteGuide(RouteDecision route, String text, boolean keepsFlow, List<String> switchExamples) {
+public record RouteGuide(RouteDecision route, String text, boolean keepsFlow, List<String> switchExamples,
+        List<HelpEntry> help) {
+
+    /** O guia só do roteador, sem apresentação. */
+    public RouteGuide(RouteDecision route, String text, boolean keepsFlow, List<String> switchExamples) {
+        this(route, text, keepsFlow, switchExamples, List.of());
+    }
 
     public RouteGuide {
         Objects.requireNonNull(route, "A rota é obrigatória");
@@ -24,5 +32,6 @@ public record RouteGuide(RouteDecision route, String text, boolean keepsFlow, Li
             throw new IllegalArgumentException("O guia da rota " + route + " precisa de texto");
         }
         switchExamples = switchExamples == null ? List.of() : List.copyOf(switchExamples);
+        help = help == null ? List.of() : List.copyOf(help);
     }
 }

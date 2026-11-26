@@ -1,77 +1,99 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy;
 
+import static com.safralogic.backend.modules.ai.infrastructure.agent.config.RouterPromptFixtures.productionGuides;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.Arrays;
-import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.Comparator;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.tool.annotation.Tool;
 
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationTools;
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.alert.AlertTools;
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory.InventoryTools;
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCompletionTools;
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCostLookupTools;
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCostTools;
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.weather.WeatherTools;
+import com.safralogic.backend.modules.ai.application.worker.core.HelpEntry;
+import com.safralogic.backend.modules.ai.application.worker.core.NotDoneHere;
+import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
+import com.safralogic.backend.modules.ai.application.worker.core.RouteGuide;
+import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 
 /**
- * "Quais cálculos você faz?" responde com os cálculos que o especialista do solo tem de verdade: uma ferramenta de
- * cálculo nova que não entre na ajuda reprova aqui, em vez de a pessoa nunca saber que ela existe.
+ * "O que você faz?" responde com o que cada especialista declara de verdade no próprio guia de rota: especialista
+ * ou ferramenta nova entra na apresentação sem tocar no texto do assistente geral (a cobertura de ferramentas sem
+ * entrada reprova em {@code HelpCoverageTest}).
  */
 class SimpleAgroWorkerHelpTest {
 
-    /** Cada ferramenta de cálculo do solo e como a ajuda a chama. */
-    private static final Map<String, String> HELP_LINE_OF_TOOL = Map.of(
-            "interpretSoilLayer", "- **Interpretação do solo:**",
-            "recommendFertilization", "- **Adubação:**",
-            "calculateLiming", "- **Calagem:**",
-            "calculateGypsum", "- **Gessagem:**",
-            "evaluatePlantingDate", "- **Data de plantio:**");
-
-    @Test
-    void calculationsAnswer_listsEverySoilCalculationToolAndNothingElse() {
-        var tools = Arrays.stream(SoilCalculationTools.class.getDeclaredMethods())
-                .filter(method -> method.isAnnotationPresent(Tool.class))
-                .map(method -> method.getName())
-                .collect(Collectors.toSet());
-
-        assertThat(HELP_LINE_OF_TOOL.keySet()).isEqualTo(tools);
-        assertThat(SimpleAgroWorker.SYSTEM_PROMPT).contains(HELP_LINE_OF_TOOL.values());
+    private static List<HelpEntry> entriesInRouteOrder() {
+        return productionGuides().stream()
+                .sorted(Comparator.comparing(RouteGuide::route))
+                .flatMap(guide -> guide.help().stream())
+                .toList();
     }
 
-    /**
-     * Cada ferramenta do assistente que opera o campo (concluir, custo, alertas, clima, estoque) e a linha da ajuda
-     * que a apresenta, com um exemplo de pedido: o que o assistente faz e a ajuda não diz, a pessoa nunca descobre.
-     */
-    private static final Map<String, String> HELP_ROW_OF_FIELD_TOOL = Map.of(
-            "OperationCompletionTools.finalizeOperation", "| Concluir operação |",
-            "OperationCostTools.registerOperationCost", "| Custo da operação |",
-            "OperationCostLookupTools.listOperationsWithoutCost", "| Custo da operação |",
-            "AlertTools.listAlerts", "| Alertas |",
-            "AlertTools.countUnreadAlerts", "| Alertas |",
-            "WeatherTools.assessOperationWeatherRisk", "| Clima |",
-            "WeatherTools.getFarmForecast", "| Clima |",
-            "InventoryTools.listInventoryItems", "| Estoque |",
-            "InventoryTools.listStockMovements", "| Estoque |");
+    private static String helpTableOf(String prompt) {
+        return String.join("\n", prompt.lines().map(String::strip).filter(line -> line.startsWith("|")).toList());
+    }
 
     @Test
-    void helpTable_hasARowWithAnExampleForEveryNewFieldTool() {
-        var toolsOfTheClasses = Stream.of(OperationCompletionTools.class, OperationCostTools.class, OperationCostLookupTools.class, AlertTools.class, WeatherTools.class,
-                InventoryTools.class)
-                .flatMap(type -> Arrays.stream(type.getDeclaredMethods())
-                        .filter(method -> method.isAnnotationPresent(Tool.class))
-                        .map(method -> type.getSimpleName() + "." + method.getName()))
-                .collect(Collectors.toSet());
+    void systemPrompt_everyEntry_becomesOneTableRowWithItsExampleInQuotes() {
+        String table = helpTableOf(SimpleAgroWorker.systemPrompt(productionGuides()));
 
-        assertThat(HELP_ROW_OF_FIELD_TOOL.keySet()).isEqualTo(toolsOfTheClasses);
-        for (String row : HELP_ROW_OF_FIELD_TOOL.values()) {
-            String line = SimpleAgroWorker.SYSTEM_PROMPT.lines().map(String::strip)
-                    .filter(candidate -> candidate.startsWith(row)).findFirst().orElse("");
-            assertThat(line).as("linha da ajuda %s", row).isNotEmpty().contains("\"");
+        for (HelpEntry entry : entriesInRouteOrder()) {
+            assertThat(table).contains("| " + entry.block() + " | " + entry.does() + " | \"" + entry.example() + "\" |");
         }
+    }
+
+    @Test
+    void systemPrompt_rows_followTheOrderOfTheRoutes() {
+        List<String> rows = helpTableOf(SimpleAgroWorker.systemPrompt(productionGuides())).lines()
+                .filter(line -> !line.startsWith("| Área") && !line.startsWith("|---")).toList();
+
+        assertThat(rows).hasSameSizeAs(entriesInRouteOrder());
+        for (int index = 0; index < rows.size(); index++) {
+            assertThat(rows.get(index)).startsWith("| " + entriesInRouteOrder().get(index).block() + " |");
+        }
+    }
+
+    @Test
+    void systemPrompt_guidesInAnyOrder_giveTheSameTable() {
+        List<RouteGuide> reversed = productionGuides().reversed();
+
+        assertThat(SimpleAgroWorker.systemPrompt(reversed)).isEqualTo(SimpleAgroWorker.systemPrompt(productionGuides()));
+    }
+
+    @Test
+    void systemPrompt_theOldHandWrittenTexts_areGone() {
+        String prompt = SimpleAgroWorker.systemPrompt(productionGuides());
+
+        assertThat(prompt).doesNotContain("Sim. Faço estes cálculos", "{helpTable}");
+    }
+
+    @Test
+    void systemPrompt_soilCalculations_showUpAsTheirOwnRows() {
+        String table = helpTableOf(SimpleAgroWorker.systemPrompt(productionGuides()));
+
+        assertThat(productionGuides()).filteredOn(guide -> guide.route() == RouteDecision.SOIL_CALCULATION)
+                .singleElement().satisfies(guide -> assertThat(guide.help()).hasSize(5));
+        assertThat(table).contains("| Interpretação do solo |", "| Adubação |", "| Calagem |", "| Gessagem |",
+                "| Data de plantio |");
+    }
+
+    @Test
+    void systemPrompt_withoutGuides_hasNoRowsAndKeepsTheHeader() {
+        String table = helpTableOf(SimpleAgroWorker.systemPrompt(List.of()));
+
+        assertThat(table.lines()).hasSize(2);
+    }
+
+    @Test
+    void systemPrompt_helpAnswer_closesWithTheCatalogOfWhatTheChatDoesNot() {
+        String prompt = SimpleAgroWorker.systemPrompt(productionGuides());
+
+        assertThat(prompt).contains("### O que ainda não faço no chat")
+                .contains(NotDoneHere.asList());
+        assertThat(prompt.indexOf(NotDoneHere.asList())).isGreaterThan(prompt.indexOf("> **Dica:**"));
+    }
+
+    @Test
+    void systemPrompt_aRequestWithoutATool_followsTheRuleOfTheOutOfScope() {
+        assertThat(SimpleAgroWorker.systemPrompt(productionGuides())).contains(OutOfScope.noToolGuidance());
     }
 }

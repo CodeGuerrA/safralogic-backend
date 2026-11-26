@@ -123,7 +123,7 @@ public class OperationTools {
     }
 
     // Ferramenta para meu agente listar as operações de um talhão pelo nome.
-    @Tool(description = "Lists all agricultural operations (activities/history) for a specific field (talhão) given its identification name. This is essential when a user asks about the history, activities, or what has been done in a specific field. It returns comprehensive details including operation type, date, time, field identification, farm name, and location.")
+    @Tool(description = "Lists all agricultural operations (activities/history) for a specific field (talhão) given its identification name. This is essential when a user asks about the history, activities, or what has been done in a specific field. It returns comprehensive details including operation type, date, time, situation (Pendente or Concluída), field identification, farm name, and location.")
     public List<OperationDetailsToolResult> listOperationsByFieldName(String fieldName, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);

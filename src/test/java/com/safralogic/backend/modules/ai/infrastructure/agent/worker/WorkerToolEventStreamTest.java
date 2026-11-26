@@ -113,7 +113,7 @@ class WorkerToolEventStreamTest {
             "operation", client -> new OperationWorker(client, bus, Clock.systemUTC()).answer("liste", "u1"),
             "soilAnalysis", client -> new SoilAnalysisWorker(client, bus, (conversationId, question, shownText) -> { }).answer("liste", "u1"),
             "soilCalculation", client -> new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }).answer("calcule", "u1"),
-            "simpleAgro", client -> new SimpleAgroWorker(client, bus).answer("dúvida", "u1"));
+            "simpleAgro", client -> new SimpleAgroWorker(client, bus, List.of()).answer("dúvida", "u1"));
 
     /**
      * O especialista de cálculos guarda o texto do modelo até saber se uma ferramenta respondeu (o rascunho do modelo
