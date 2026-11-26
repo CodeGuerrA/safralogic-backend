@@ -20,7 +20,12 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.Sim
 import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.embrapa.AgrofitTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.embrapa.RespondeAgroApiTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.alert.AlertTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCompletionTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCostLookupTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCostTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.weather.WeatherTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
@@ -141,8 +146,12 @@ public class AiConfig {
         }
 
         @Bean
-        public ChatClient operationAgent(ChatClient.Builder builder, OperationTools operationTools, SessionService sessionService) {
-                return ToolsAgentFactory.create(builder, operationTools, sessionService);
+        public ChatClient operationAgent(ChatClient.Builder builder, OperationTools operationTools,
+                        OperationCompletionTools completionTools, OperationCostTools costTools,
+                        OperationCostLookupTools costLookupTools, WeatherTools weatherTools, AlertTools alertTools,
+                        SessionService sessionService) {
+                return ToolsAgentFactory.createWith(builder, sessionService, operationTools, completionTools,
+                                costTools, costLookupTools, weatherTools, alertTools);
         }
 
         @Bean

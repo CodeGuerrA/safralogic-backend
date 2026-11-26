@@ -16,7 +16,14 @@ import org.springframework.ai.session.SessionService;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationAgentConfig;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.alert.AlertTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory.InventoryTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCompletionTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCostLookupTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCostTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.weather.WeatherTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.inventory.InventoryAgentConfig;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
@@ -121,10 +128,35 @@ class AiConfigToolPrivilegeTest {
     @Test
     void operationAgent_hasNoRegistrationOrSoilAnalysisTools() {
         var model = new CapturingChatModel("ok");
-        var agent = config.operationAgent(ChatClient.builder(model), mock(OperationTools.class), sessionService);
+        var agent = operationAgent(model);
 
         assertThat(toolNamesSentTo(agent, model))
                 .contains("createOperationByFieldName", "rescheduleOperation")
                 .doesNotContain("createFarm", "createField", "createProducer", "extractSoilAnalysisData");
+    }
+
+    @Test
+    void operationAgent_writesOnlyByProposal_andTheNewReadsAreWeatherAndAlerts() {
+        var model = new CapturingChatModel("ok");
+        var agent = operationAgent(model);
+
+        assertThat(toolNamesSentTo(agent, model)).containsExactlyInAnyOrder("createOperationByFieldName",
+                "rescheduleOperation", "searchPendingOperationsByField", "listOperationsByFieldName",
+                "listScheduledOperations", "finalizeOperation", "registerOperationCost", "listOperationsWithoutCost",
+                "assessOperationWeatherRisk", "getFarmForecast", "listAlerts", "countUnreadAlerts");
+    }
+
+    @Test
+    void inventoryAgent_isReadOnly() {
+        var model = new CapturingChatModel("ok");
+        var agent = new InventoryAgentConfig().inventoryAgent(ChatClient.builder(model), mock(InventoryTools.class), sessionService);
+
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("listInventoryItems", "listStockMovements");
+    }
+
+    private ChatClient operationAgent(CapturingChatModel model) {
+        return config.operationAgent(ChatClient.builder(model), mock(OperationTools.class),
+                mock(OperationCompletionTools.class), mock(OperationCostTools.class),
+                mock(OperationCostLookupTools.class), mock(WeatherTools.class), mock(AlertTools.class), sessionService);
     }
 }

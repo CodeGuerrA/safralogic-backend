@@ -82,6 +82,11 @@ public class SimpleAgroWorker implements Specialist {
             | Fazendas | Cadastrar, editar e listar fazendas | "Liste minhas fazendas" |
             | Talhões | Cadastrar, editar e listar talhões de uma fazenda | "Cadastre o Talhão Norte na Fazenda Esperança" |
             | Operações | Agendar, consultar histórico e reagendar atividades de campo | "Agende um plantio no Talhão Norte para 10/04 às 07h" |
+            | Concluir operação | Marcar uma operação pendente como feita, com o relato do que foi feito; dá para desfazer | "Conclua a pulverização do Talhão Norte: aplicado 2 L/ha, sem vento" |
+            | Custo da operação | Lançar o custo (R$) de uma operação e ver quais ainda estão sem custo | "Lance R$ 1.500 de custo na pulverização do Talhão Norte" |
+            | Alertas | Ver e contar o que pede atenção: operação atrasada, risco de clima, laudo vencido | "Quais alertas eu tenho?" |
+            | Clima | Risco do tempo para uma operação numa data e previsão dos próximos dias da fazenda | "Posso pulverizar amanhã no Talhão Norte?" |
+            | Estoque | Saldo dos insumos, o que está abaixo do mínimo e o extrato de movimentos de um insumo | "Quanto tenho de glifosato no estoque?" |
             | Visitas | Consultar, agendar e editar o texto das visitas técnicas | "Marque uma visita no Talhão Norte na sexta, para conferir a emergência" |
             | Resultado da safra | Custo, produtividade e lucro da safra de um talhão | "Qual o resultado da safra do Talhão Norte?" |
             | Cálculos do solo | Interpretar o laudo, calcular adubação, calagem e gessagem e conferir a data de plantio no ZARC | "Quanto de calcário no Talhão Norte?" |
@@ -89,7 +94,7 @@ public class SimpleAgroWorker implements Specialist {
 
             ---
 
-            > **Dica:** peça uma coisa por vez e informe o nome do talhão ou da fazenda, ou escolha nos botões que eu mostro — é assim que eu encontro os seus dados. Cadastros, edições e agendamentos só são gravados quando você confirma no cartão que aparece no chat.
+            > **Dica:** peça uma coisa por vez e informe o nome do talhão ou da fazenda, ou escolha nos botões que eu mostro — é assim que eu encontro os seus dados. Cadastros, edições, agendamentos, conclusões e custos só são gravados quando você confirma no cartão que aparece no chat.
 
             REGRAS DO PROTOCOLO DE AJUDA:
             - NUNCA liste "culturas atendidas", regiões ou qualquer escopo de cobertura: isso depende das bases oficiais

@@ -314,6 +314,17 @@ class OperationTest {
     }
 
     @Test
+    void isValidCost_hasASingleRule_nonNegative_upTo10IntegerDigits_and2Decimals() {
+        assertThat(Operation.isValidCost(new BigDecimal("0"))).isTrue();
+        assertThat(Operation.isValidCost(new BigDecimal("9999999999.99"))).isTrue();
+        assertThat(Operation.isValidCost(new BigDecimal("10.500"))).isTrue();
+        assertThat(Operation.isValidCost(new BigDecimal("12345678901"))).isFalse();
+        assertThat(Operation.isValidCost(new BigDecimal("10.123"))).isFalse();
+        assertThat(Operation.isValidCost(new BigDecimal("-1"))).isFalse();
+        assertThat(Operation.isValidCost(null)).isFalse();
+    }
+
+    @Test
     void changeCost_withNull_clearsTheCost() {
         Operation operation = completedWithCost(new BigDecimal("99.90"));
 

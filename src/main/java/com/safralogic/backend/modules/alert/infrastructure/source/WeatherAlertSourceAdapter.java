@@ -9,10 +9,10 @@ import com.safralogic.backend.modules.alert.domain.model.WeatherFinding;
 import com.safralogic.backend.modules.alert.domain.port.OperationWeatherPort;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.weather.application.facade.WeatherModuleFacade;
-import com.safralogic.backend.modules.weather.domain.model.ForecastAvailability;
-import com.safralogic.backend.modules.weather.domain.model.OperationWeatherAssessment;
-import com.safralogic.backend.modules.weather.domain.model.RiskLevel;
-import com.safralogic.backend.modules.weather.domain.model.WeatherRisk;
+import com.safralogic.backend.modules.weather.domain.dto.OperationWeatherView;
+import com.safralogic.backend.modules.weather.domain.dto.WeatherAvailability;
+import com.safralogic.backend.modules.weather.domain.dto.WeatherRiskLevel;
+import com.safralogic.backend.modules.weather.domain.dto.WeatherRiskView;
 
 import lombok.RequiredArgsConstructor;
 
@@ -32,8 +32,8 @@ public class WeatherAlertSourceAdapter implements OperationWeatherPort {
         if (!weatherFacade.hasRule(type)) {
             return WeatherCheck.notAssessed();
         }
-        OperationWeatherAssessment assessment = weatherFacade.assessOperation(op.fieldId(), type, op.date(), op.userId());
-        if (assessment.availability() != ForecastAvailability.AVAILABLE) {
+        OperationWeatherView assessment = weatherFacade.assessOperation(op.fieldId(), type, op.date(), op.userId());
+        if (assessment.availability() != WeatherAvailability.AVAILABLE) {
             return WeatherCheck.notAssessed();
         }
         if (!assessment.rulesApplied()) {
@@ -42,9 +42,9 @@ public class WeatherAlertSourceAdapter implements OperationWeatherPort {
         if (assessment.risks().isEmpty()) {
             return WeatherCheck.clear();
         }
-        boolean anyHigh = assessment.risks().stream().anyMatch(r -> r.level() == RiskLevel.HIGH);
+        boolean anyHigh = assessment.risks().stream().anyMatch(r -> r.level() == WeatherRiskLevel.HIGH);
         AlertSeverity severity = anyHigh ? AlertSeverity.HIGH : AlertSeverity.MEDIUM;
-        String message = String.join(" ", assessment.risks().stream().map(WeatherRisk::message).toList());
+        String message = String.join(" ", assessment.risks().stream().map(WeatherRiskView::message).toList());
         return WeatherCheck.risk(new WeatherFinding(severity, message));
     }
 }
