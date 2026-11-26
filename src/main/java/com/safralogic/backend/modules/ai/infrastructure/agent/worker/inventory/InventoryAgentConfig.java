@@ -7,6 +7,7 @@ import org.springframework.ai.session.SessionService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.safralogic.backend.modules.ai.application.worker.core.HelpEntry;
 import com.safralogic.backend.modules.ai.application.worker.core.RouteGuide;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.config.ToolsAgentFactory;
@@ -27,7 +28,12 @@ public class InventoryAgentConfig {
                   BOUNDARIES of INVENTORY:
                   - Spending or buying is not in stock: "quanto gastei no talhão 1" or "deu lucro?" is SEASON_RESULT; "agende a aplicação de glifosato" is OPERATION.
                   - A general question about a product is not stock: "para que serve o glifosato" or "qual fungicida registrado para ferrugem" is SIMPLE_AGRO.""",
-                true, List.of("Current Flow INVENTORY_ACTIVE + \"agende a pulverização para amanhã\" -> OPERATION", "Current Flow OPERATION_ACTIVE + \"quanto tenho de glifosato?\" -> INVENTORY"));
+                true, List.of("Current Flow INVENTORY_ACTIVE + \"agende a pulverização para amanhã\" -> OPERATION", "Current Flow OPERATION_ACTIVE + \"quanto tenho de glifosato?\" -> INVENTORY"),
+                List.of(
+                        new HelpEntry("Estoque",
+                                "Saldo dos insumos, o que está abaixo do mínimo e o extrato de movimentos de um insumo",
+                                "Quanto tenho de glifosato no estoque?",
+                                List.of("InventoryTools.listInventoryItems", "InventoryTools.listStockMovements"))));
     }
 
     /** Só as duas ferramentas de consulta, ambas de leitura (menor privilégio). */

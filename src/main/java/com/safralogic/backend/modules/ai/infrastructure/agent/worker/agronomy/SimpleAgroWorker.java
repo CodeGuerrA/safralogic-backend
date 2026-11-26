@@ -1,7 +1,10 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy;
 
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
@@ -10,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
+import com.safralogic.backend.modules.ai.application.worker.core.RouteGuide;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -27,7 +31,8 @@ public class SimpleAgroWorker implements Specialist {
             + "oficial para mostrar. Tente de novo em instantes. Para ver só os produtos registrados no AGROFIT, peça "
             + "os produtos para o alvo e a cultura.";
 
-    static final String SYSTEM_PROMPT = """
+    /** O texto do assistente geral; a tabela de ajuda entra no lugar de {@value #HELP_TABLE_PLACEHOLDER}. */
+    static final String SYSTEM_PROMPT_TEMPLATE = """
             Você é o Especialista Agronômico da Safralogic e a porta de entrada do assistente.
             Seu objetivo é ajudar o usuário com dúvidas gerais sobre agricultura, diagnóstico de doenças e técnicas de manejo,
             e orientá-lo sobre TUDO o que a plataforma sabe fazer sempre que ele pedir ajuda.
@@ -44,21 +49,10 @@ public class SimpleAgroWorker implements Specialist {
             "quais cálculos você faz?", "você agenda operações?", "dá para cadastrar fazenda?".
             Nesse caso NÃO chame ferramenta, NÃO aplique a LINHA FINAL OBRIGATÓRIA, NÃO mostre o título
             "Assistente SafraLogic" nem a tabela completa. A primeira palavra da resposta é "Sim." e fala só daquela área.
-            - Cálculos (cálculo, calcular, conta, calagem, adubação, gessagem, interpretação do laudo, ZARC): responda
-              EXATAMENTE este texto:
-
-            Sim. Faço estes cálculos a partir do laudo de solo de um talhão:
-
-            - **Interpretação do solo:** a classe (baixa, média, alta...) de cada atributo do laudo, pelo manual da região da fazenda.
-            - **Adubação:** as doses de nitrogênio, fósforo e potássio em kg/ha para a produtividade que você espera.
-            - **Calagem:** a dose de calcário em t/ha e o total do talhão. O método segue a região da fazenda: saturação por bases (Cerrado, São Paulo e Minas Gerais), índice SMP (RS e SC) ou neutralização do alumínio com elevação de Ca e Mg (Minas Gerais).
-            - **Gessagem:** se o gesso é indicado e a dose em kg/ha, pela camada de 20 a 40 cm.
-            - **Data de plantio:** se uma data está dentro da janela do ZARC no talhão.
-
-            Peça assim: "Quanto de calcário no Talhão 01?" ou "Adubação para 60 sacas por hectare no Talhão 01". Você escolhe o laudo nos botões que eu mostro.
-
-            - Outra área da tabela abaixo: responda "Sim." seguido do texto da coluna "O que eu faço" daquela linha e,
-              na linha seguinte, "Peça assim:" com o exemplo da coluna "Como solicitar".
+            - Área da tabela abaixo: responda "Sim." seguido do texto da coluna "O que eu faço" de cada linha daquela
+              área (uma linha da tabela vira um item "- **Área:** o que eu faço"; cálculos têm uma linha por conta:
+              interpretação, adubação, calagem, gessagem e data de plantio) e, na linha seguinte, "Peça assim:" com
+              o exemplo da coluna "Como solicitar" de uma delas.
             - Área que não está na tabela: diga com clareza que ainda não faço isso.
 
             Quando o gatilho for pedido de ajuda geral (o que você faz, ajuda, menu, só uma saudação): NÃO chame
@@ -74,23 +68,7 @@ public class SimpleAgroWorker implements Specialist {
 
             ### Funcionalidades Disponíveis
 
-            | Área | O que eu faço | Como solicitar |
-            |------|---------------|----------------|
-            | Agronomia | Diagnóstico, identificação técnica e manejo com base Embrapa (RespondeAgro) | "Minhas folhas de soja estão com manchas alaranjadas" |
-            | Defensivos | Produtos registrados no AGROFIT/MAPA por cultura e alvo | "Quais fungicidas registrados para ferrugem na soja?" |
-            | Produtores | Cadastrar, editar e listar produtores rurais | "Cadastre um produtor" |
-            | Fazendas | Cadastrar, editar e listar fazendas | "Liste minhas fazendas" |
-            | Talhões | Cadastrar, editar e listar talhões de uma fazenda | "Cadastre o Talhão Norte na Fazenda Esperança" |
-            | Operações | Agendar, consultar histórico e reagendar atividades de campo | "Agende um plantio no Talhão Norte para 10/04 às 07h" |
-            | Concluir operação | Marcar uma operação pendente como feita, com o relato do que foi feito; dá para desfazer | "Conclua a pulverização do Talhão Norte: aplicado 2 L/ha, sem vento" |
-            | Custo da operação | Lançar o custo (R$) de uma operação e ver quais ainda estão sem custo | "Lance R$ 1.500 de custo na pulverização do Talhão Norte" |
-            | Alertas | Ver e contar o que pede atenção: operação atrasada, risco de clima, laudo vencido | "Quais alertas eu tenho?" |
-            | Clima | Risco do tempo para uma operação numa data e previsão dos próximos dias da fazenda | "Posso pulverizar amanhã no Talhão Norte?" |
-            | Estoque | Saldo dos insumos, o que está abaixo do mínimo e o extrato de movimentos de um insumo | "Quanto tenho de glifosato no estoque?" |
-            | Visitas | Consultar, agendar e editar o texto das visitas técnicas | "Marque uma visita no Talhão Norte na sexta, para conferir a emergência" |
-            | Resultado da safra | Custo, produtividade e lucro da safra de um talhão | "Qual o resultado da safra do Talhão Norte?" |
-            | Cálculos do solo | Interpretar o laudo, calcular adubação, calagem e gessagem e conferir a data de plantio no ZARC | "Quanto de calcário no Talhão Norte?" |
-            | Análise de solo | Ler o PDF do laudo e listar/extrair as análises do talhão | Envie o PDF no chat ou peça "Liste as análises do Talhão Norte" |
+            {helpTable}
 
             ---
 
@@ -154,14 +132,36 @@ public class SimpleAgroWorker implements Specialist {
             - [cultura] pela cultura mencionada (se não informada, omita "em [cultura]").
             """;
 
+    private static final String HELP_TABLE_PLACEHOLDER = "{helpTable}";
+    private static final String HELP_TABLE_HEADER = "| Área | O que eu faço | Como solicitar |\n"
+            + "|------|---------------|----------------|";
+
     private final ChatClient simpleAgroAgent;
     private final ToolCallEventBus toolCallEventBus;
+    private final String systemPrompt;
 
+    /**
+     * @param routeGuides os guias de todas as rotas: cada um traz os blocos da própria ajuda, e a apresentação sai
+     *                    deles (nada de lista de funcionalidades escrita aqui)
+     */
     public SimpleAgroWorker(
             @Qualifier("simpleAgroAgent") ChatClient simpleAgroAgent,
-            ToolCallEventBus toolCallEventBus) {
+            ToolCallEventBus toolCallEventBus,
+            List<RouteGuide> routeGuides) {
         this.simpleAgroAgent = simpleAgroAgent;
         this.toolCallEventBus = toolCallEventBus;
+        this.systemPrompt = systemPrompt(routeGuides);
+    }
+
+    /** O prompt com a tabela de ajuda montada das entradas, uma linha por entrada, na ordem das rotas. */
+    static String systemPrompt(List<RouteGuide> routeGuides) {
+        String rows = routeGuides.stream()
+                .sorted(Comparator.comparing(RouteGuide::route))
+                .flatMap(guide -> guide.help().stream())
+                .map(entry -> "| " + entry.block() + " | " + entry.does() + " | \"" + entry.example() + "\" |")
+                .collect(Collectors.joining("\n"));
+        String table = rows.isEmpty() ? HELP_TABLE_HEADER : HELP_TABLE_HEADER + "\n" + rows;
+        return SYSTEM_PROMPT_TEMPLATE.replace(HELP_TABLE_PLACEHOLDER, table);
     }
 
     @Override
@@ -178,7 +178,7 @@ public class SimpleAgroWorker implements Specialist {
 
     @Override
     public Flux<String> answer(String message, String userId) {
-        String prompt = AnswerFormat.withRule(SYSTEM_PROMPT);
+        String prompt = AnswerFormat.withRule(systemPrompt);
         KnowledgeSearchTally tally = new KnowledgeSearchTally();
         return toolCallEventBus.streamWithToolEvents(
                 requestId -> withoutUngroundedText(simpleAgroAgent.prompt()

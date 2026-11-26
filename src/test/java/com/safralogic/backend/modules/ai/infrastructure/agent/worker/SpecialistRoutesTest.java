@@ -62,7 +62,7 @@ class SpecialistRoutesTest {
                 new SeasonWorker(client, bus, (conversationId, question, shownText) -> { }),
                 new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }),
                 new InventoryWorker(client, bus),
-                new SimpleAgroWorker(client, bus));
+                new SimpleAgroWorker(client, bus, List.of()));
     }
 
     @Test

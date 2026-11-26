@@ -7,6 +7,7 @@ import org.springframework.ai.session.SessionService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.safralogic.backend.modules.ai.application.worker.core.HelpEntry;
 import com.safralogic.backend.modules.ai.application.worker.core.RouteGuide;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.config.ToolsAgentFactory;
@@ -29,7 +30,28 @@ public class SoilCalculationAgentConfig {
                   - An expected yield for fertilization is not a season result: "adubação para 60 sacas por hectare no talhão 1" is SOIL_CALCULATION, while "quanto produzi no talhão 1" or "deu lucro na safra do talhão 1" is SEASON_RESULT.
                   - Asking HOW MUCH or WHETHER is a calculation, scheduling the work is an operation: "quanto calcário aplicar no talhão 2" is SOIL_CALCULATION, while "agende a calagem do talhão 2 para sexta" is OPERATION; "posso plantar dia 10/10 no talhão 1" is SOIL_CALCULATION, while "agende o plantio para 10/10" is OPERATION.
                   - A general question without a field is not a calculation: "o que é calagem" or "qual a melhor época de plantar soja" is SIMPLE_AGRO.""",
-                true, List.of("Current Flow SOIL_CALCULATION_ACTIVE + \"agende a calagem para amanhã\" -> OPERATION", "Current Flow OPERATION_ACTIVE + \"quanto calcário o talhão 2 precisa?\" -> SOIL_CALCULATION"));
+                true, List.of("Current Flow SOIL_CALCULATION_ACTIVE + \"agende a calagem para amanhã\" -> OPERATION", "Current Flow OPERATION_ACTIVE + \"quanto calcário o talhão 2 precisa?\" -> SOIL_CALCULATION"),
+                List.of(
+                        new HelpEntry("Interpretação do solo",
+                                "A classe (baixa, média, alta) de cada atributo do laudo, pelo manual da região da fazenda",
+                                "Interprete a análise do Talhão Norte",
+                                List.of("SoilCalculationTools.interpretSoilLayer")),
+                        new HelpEntry("Adubação",
+                                "As doses de nitrogênio, fósforo e potássio em kg/ha para a produtividade esperada",
+                                "Adubação para 60 sacas por hectare no Talhão Norte",
+                                List.of("SoilCalculationTools.recommendFertilization")),
+                        new HelpEntry("Calagem",
+                                "A dose de calcário em t/ha e o total do talhão, pelo método da região da fazenda (saturação por bases, índice SMP ou neutralização do alumínio)",
+                                "Quanto de calcário no Talhão Norte?",
+                                List.of("SoilCalculationTools.calculateLiming")),
+                        new HelpEntry("Gessagem",
+                                "Se o gesso é indicado e a dose em kg/ha, pela camada de 20 a 40 cm",
+                                "Preciso de gesso no Talhão Norte?",
+                                List.of("SoilCalculationTools.calculateGypsum")),
+                        new HelpEntry("Data de plantio",
+                                "Se uma data está dentro da janela do ZARC no talhão",
+                                "Posso plantar soja dia 10/10 no Talhão Norte?",
+                                List.of("SoilCalculationTools.evaluatePlantingDate"))));
     }
 
     /** Só as cinco ferramentas de cálculo, todas de leitura (menor privilégio). */
