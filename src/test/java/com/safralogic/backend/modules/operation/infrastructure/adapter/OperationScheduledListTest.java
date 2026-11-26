@@ -69,4 +69,16 @@ class OperationScheduledListTest {
         assertThat(scheduled).extracting(OperationResponseDetails::date)
                 .containsExactly(today, today.plusDays(3));
     }
+
+    @Test
+    void eachScheduledOperation_carriesItsTimeAndSituation() {
+        save(LocalDate.now(), OperationStatus.PENDING);
+
+        List<OperationResponseDetails> scheduled = query.listScheduledDetailsByUserId("ana");
+
+        assertThat(scheduled).singleElement().satisfies(details -> {
+            assertThat(details.time()).isEqualTo(LocalTime.NOON);
+            assertThat(details.status()).isEqualTo("Pendente");
+        });
+    }
 }

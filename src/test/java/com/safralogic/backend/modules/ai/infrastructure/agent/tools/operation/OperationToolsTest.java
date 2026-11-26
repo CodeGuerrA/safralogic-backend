@@ -65,7 +65,7 @@ class OperationToolsTest {
     @Test
     void listScheduledOperations_usesTheUserFromTheContext() {
         OperationResponseDetails details = new OperationResponseDetails("Plantio", LocalDate.of(2026, 3, 21),
-                "A1", "Fazenda Sol", "Sorriso", "MT", "Ana");
+                LocalTime.of(7, 30), "Pendente", "A1", "Fazenda Sol", "Sorriso", "MT", "Ana");
         when(operationAssistant.listScheduled("kc-dono")).thenReturn(List.of(details));
 
         List<OperationDetailsToolResult> result = tools.listScheduledOperations(contextOf("kc-dono"));

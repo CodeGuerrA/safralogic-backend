@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -25,18 +26,20 @@ class OperationDetailsToolResultJsonTest {
     @Test
     void javaNamesAreEnglish_andJsonKeepsTheOldNames() throws Exception {
         OperationDetailsToolResult details = OperationDetailsToolResult.from(new OperationResponseDetails("Plantio",
-                LocalDate.of(2026, 3, 21), "A1", "Fazenda Sol", "Sorriso", "MT", "Ana"));
+                LocalDate.of(2026, 3, 21), LocalTime.of(7, 30), "Pendente", "A1", "Fazenda Sol", "Sorriso", "MT", "Ana"));
 
         JsonNode json = mapper.readTree(mapper.writeValueAsString(details));
 
         assertThat(details.type()).isEqualTo("Plantio");
         assertThat(details.fieldName()).isEqualTo("A1");
         assertThat(json.propertyNames()).containsExactlyInAnyOrderElementsOf(
-                List.of("tipo", "data", "nomeTalhao", "nomeFazenda", "cidade", "estado", "nomeProdutor"));
+                List.of("tipo", "data", "hora", "situacao", "nomeTalhao", "nomeFazenda", "cidade", "estado", "nomeProdutor"));
         assertThat(json.get("nomeTalhao").asText()).isEqualTo("A1");
         assertThat(json.get("nomeProdutor").asText()).isEqualTo("Ana");
         assertThat(json.get("tipo").asText()).isEqualTo("Plantio");
         assertThat(json.get("data").asText()).isEqualTo("2026-03-21");
+        assertThat(json.get("hora").asText()).isEqualTo("07:30:00");
+        assertThat(json.get("situacao").asText()).isEqualTo("Pendente");
         assertThat(json.get("nomeFazenda").asText()).isEqualTo("Fazenda Sol");
         assertThat(json.get("cidade").asText()).isEqualTo("Sorriso");
         assertThat(json.get("estado").asText()).isEqualTo("MT");
