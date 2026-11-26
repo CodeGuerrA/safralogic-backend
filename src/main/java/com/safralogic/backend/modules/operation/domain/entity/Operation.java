@@ -148,21 +148,30 @@ public class Operation {
     }
 
     /**
+     * A regra do custo, em um só lugar: não negativo, até 10 dígitos inteiros e 2 casas. Quem valida antes de chamar
+     * {@link #changeCost} (a ferramenta da IA) usa esta mesma regra. {@code null} não é um valor de custo: "sem custo"
+     * é decisão de quem chama.
+     */
+    public static boolean isValidCost(BigDecimal cost) {
+        if (cost == null || cost.signum() < 0) {
+            return false;
+        }
+        BigDecimal normalized = cost.stripTrailingZeros();
+        return normalized.scale() <= MAX_COST_DECIMALS
+                && normalized.precision() - normalized.scale() <= MAX_COST_INTEGER_DIGITS;
+    }
+
+    /**
      * Corrige só o custo, em operação pendente ou finalizada. O custo é dado financeiro, não o registro do que
      * aconteceu no campo; por isso, ao contrário de {@link #update}, não recusa a finalizada. Reabrir para corrigir
      * custo estornaria o estoque do insumo, e esta troca não toca em status nem em mais nada. {@code null} é "sem
-     * custo". O limite é o da API (não negativo, até 10 dígitos inteiros e 2 casas); a entidade o repete porque a
-     * ferramenta da IA chega aqui sem passar pela validação do corpo HTTP.
+     * custo". O limite é o da API (não negativo, até 10 dígitos inteiros e 2 casas); a entidade o confere com
+     * {@link #isValidCost} porque a ferramenta da IA chega aqui sem passar pela validação do corpo HTTP.
      */
     public void changeCost(BigDecimal newCost) {
-        if (newCost != null) {
-            BigDecimal normalized = newCost.stripTrailingZeros();
-            boolean tooManyDecimals = normalized.scale() > MAX_COST_DECIMALS;
-            boolean tooManyIntegerDigits = normalized.precision() - normalized.scale() > MAX_COST_INTEGER_DIGITS;
-            if (newCost.signum() < 0 || tooManyDecimals || tooManyIntegerDigits) {
-                throw new OperationStateException(OperationErrorCode.OPERATION_INVALID_COST,
-                        "Custo inválido: precisa ser 0 ou mais, com até 10 dígitos inteiros e 2 casas.", this.id);
-            }
+        if (newCost != null && !isValidCost(newCost)) {
+            throw new OperationStateException(OperationErrorCode.OPERATION_INVALID_COST,
+                    "Custo inválido: precisa ser 0 ou mais, com até 10 dígitos inteiros e 2 casas.", this.id);
         }
         this.cost = newCost;
     }
