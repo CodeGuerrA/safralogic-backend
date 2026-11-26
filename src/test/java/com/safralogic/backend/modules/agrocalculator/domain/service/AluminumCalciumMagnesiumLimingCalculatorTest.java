@@ -136,6 +136,25 @@ class AluminumCalciumMagnesiumLimingCalculatorTest {
     }
 
     @Test
+    void withoutCropAndMaxAluminumSaturation_theStepsSayThatMtZeroWasAssumed() {
+        AluminumCalciumMagnesiumLiming result = calculator.calculate(new AluminumCalciumMagnesiumLimingDomainRequest(
+                manualSample(), d("60"), null, null, d("3.5"), d("100"), null, null, null));
+
+        assertThat(result.requirementTons()).isEqualByComparingTo("5.70");
+        assertThat(result.steps()).filteredOn(step -> step.label().equals("Saturação por Al tolerada (mt)"))
+                .singleElement()
+                .satisfies(step -> assertThat(step.substitution())
+                        .contains("mt = 0").contains("sem cultura").contains("todo o Al"));
+    }
+
+    @Test
+    void withMaxAluminumSaturationInformed_noAssumptionStepIsAdded() {
+        AluminumCalciumMagnesiumLiming result = calculator.calculate(coffee(d("60"), null, d("100"), null));
+
+        assertThat(result.steps()).extracting(step -> step.label()).doesNotContain("Saturação por Al tolerada (mt)");
+    }
+
+    @Test
     void sampleWithoutSeparateAluminum_isRefused() {
         SoilSample withoutAluminum = new SoilSample(d("0.1"), d("0.1"), d("0.01"), null, null, d("7.8"),
                 CationUnit.CMOLC_DM3);
