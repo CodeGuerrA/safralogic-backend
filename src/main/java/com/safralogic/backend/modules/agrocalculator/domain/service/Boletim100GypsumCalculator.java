@@ -50,7 +50,7 @@ public class Boletim100GypsumCalculator {
         BigDecimal clayGramsPerKg = clayGramsPerKilogram(request);
         Boletim100GypsumCrop crop = request.crop() == null ? Boletim100GypsumCrop.GENERAL : request.crop();
         SubsoilGypsumCriterion criterion = new SubsoilGypsumCriterion(crop.getMaxAluminumSaturation(),
-                MIN_CALCIUM_MMOLC, CationUnit.MMOLC_DM3, UNDETERMINED_REASON);
+                MIN_CALCIUM_MMOLC, CationUnit.MMOLC_DM3, UNDETERMINED_REASON, "na camada de 20-40 cm");
 
         BigDecimal exactDose = CLAY_FACTOR.multiply(clayGramsPerKg);
         BigDecimal dosePerHectare = AgronomicRounding.round(exactDose, DOSE_SCALE);

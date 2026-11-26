@@ -102,6 +102,11 @@ public class AluminumCalciumMagnesiumLimingCalculator {
 
         List<CalculationStep> steps = new ArrayList<>(SoilSampleSteps.conversion(sample));
         steps.add(y.step());
+        if (informedMt == null) {
+            steps.add(new CalculationStep("Saturação por Al tolerada (mt)", "mt informado ou da cultura (Quadro 8.1)",
+                    "sem cultura e sem mt informado: mt = 0, todo o Al é neutralizado", BigDecimal.ZERO, "%",
+                    REFERENCE));
+        }
         steps.add(SoilSampleSteps.sumOfBases(sample));
         steps.addAll(SoilSampleSteps.effectiveCec(sample));
         steps.add(new CalculationStep("Correção da acidez (CA)", "CA = Y × [Al − (mt × t / 100)], no mínimo 0",

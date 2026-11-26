@@ -28,7 +28,6 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.SmpLimingDomainR
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplication;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationDeletePort;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CropDefaultsResolver;
-import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.agrocalculator.parity.CalculatorHarness.Gen;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
@@ -165,7 +164,7 @@ class DiagnosisVectorsTest {
             return SoilCalculation.builder().id(++sequence[0]).build();
         });
         GenerateSoilDiagnosisService service = new GenerateSoilDiagnosisService(soilAnalysisFacade, fieldFinder,
-                farmFacade, saveService, deletePort, new CropDefaultsResolver(), new SoilFertilityIndicesCalculator());
+                farmFacade, saveService, deletePort, new CropDefaultsResolver());
 
         SoilDiagnosis diagnosis = service.generate(14L, USER);
 

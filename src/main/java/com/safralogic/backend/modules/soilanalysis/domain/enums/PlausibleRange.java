@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.soilanalysis.domain.enums;
 
 import java.math.BigDecimal;
 
+import com.safralogic.backend.shared.util.ExchangeablePotassium;
+
 import lombok.Getter;
 
 /**
@@ -49,7 +51,7 @@ public enum PlausibleRange {
     SMP_INDEX("3.0", "7.5"),
     CALCIUM("0", "40"),
     MAGNESIUM("0", "20"),
-    POTASSIUM("0", "3"),
+    POTASSIUM("0", ExchangeablePotassium.MAX_PLAUSIBLE_CMOLC.toPlainString()),
     SODIUM("0", "20"),
     ALUMINUM("0", "15"),
     POTENTIAL_ACIDITY("0", "30"),

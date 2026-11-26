@@ -40,6 +40,7 @@ import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.agrocalculator.application.exception.SoilChoiceRequiredException;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceOption;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilChoicePhase;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
@@ -186,6 +187,22 @@ class FieldSoilCalculationServiceTest {
         assertThat(gypsum.source().layerName()).isEqualTo("camada de 20 a 40 cm");
         assertThat(gypsum.dosePerHectareKg()).isEqualByComparingTo("2100");
         assertThat(gypsum.totalKg()).isEqualByComparingTo(d("2100").multiply(d("120.5")));
+    }
+
+    @Test
+    void calculateGypsum_aluminumSaturationJustAboveTwenty_isIndicatedByTheFullValueNotTheRoundedOne() {
+        field("GO", "Soja");
+        reports(report(14L, "laudo.pdf", LocalDateTime.of(2026, 10, 1, 8, 0)));
+        SoilAnalysisLayer subsurface = layer(12L, 14L, 1, 20, 40).toBuilder().calcium(d("0.5000"))
+                .magnesium(d("0.2000")).potassium(d("0.0996")).aluminum(d("0.2004")).build();
+        layers(14L, layer(11L, 14L, 0, 0, 20), subsurface);
+
+        FieldGypsum gypsum = service.calculateGypsum(1L, CHOSEN, USER);
+
+        // SB 0,7996 + Al 0,2004 = t 1,0000; m% = 20,04, acima do corte de 20 da CT 32 (o arredondado, 20,0, não passa)
+        assertThat(gypsum.recommendation()).isEqualTo(GypsumRecommendation.RECOMMENDED);
+        assertThat(gypsum.inputs()).filteredOn(input -> input.label().startsWith("Saturação por alumínio"))
+                .extracting(input -> input.value()).singleElement().satisfies(m -> assertThat(m).isEqualByComparingTo("20.0"));
     }
 
     @Test
