@@ -13,6 +13,8 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.port.Specialist;
 import com.safralogic.backend.modules.ai.application.worker.core.AnswerFormat;
+import com.safralogic.backend.modules.ai.application.worker.core.NotDoneHere;
+import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.application.worker.core.RouteGuide;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
@@ -31,7 +33,10 @@ public class SimpleAgroWorker implements Specialist {
             + "oficial para mostrar. Tente de novo em instantes. Para ver só os produtos registrados no AGROFIT, peça "
             + "os produtos para o alvo e a cultura.";
 
-    /** O texto do assistente geral; a tabela de ajuda entra no lugar de {@value #HELP_TABLE_PLACEHOLDER}. */
+    /**
+     * O texto do assistente geral. Entram nele a tabela de ajuda (das entradas dos guias de rota), o catálogo do que
+     * o chat não faz e a regra do pedido sem ferramenta, os dois últimos do {@link NotDoneHere}.
+     */
     static final String SYSTEM_PROMPT_TEMPLATE = """
             Você é o Especialista Agronômico da Safralogic e a porta de entrada do assistente.
             Seu objetivo é ajudar o usuário com dúvidas gerais sobre agricultura, diagnóstico de doenças e técnicas de manejo,
@@ -74,11 +79,19 @@ public class SimpleAgroWorker implements Specialist {
 
             > **Dica:** peça uma coisa por vez e informe o nome do talhão ou da fazenda, ou escolha nos botões que eu mostro — é assim que eu encontro os seus dados. Cadastros, edições, agendamentos, conclusões e custos só são gravados quando você confirma no cartão que aparece no chat.
 
+            ### O que ainda não faço no chat
+
+            Ações que só se fazem no portal, com a tela e o caminho:
+
+            {notDoneHere}
+
             REGRAS DO PROTOCOLO DE AJUDA:
             - NUNCA liste "culturas atendidas", regiões ou qualquer escopo de cobertura: isso depende das bases oficiais
               consultadas a cada pergunta, e prometer de memória é informação falsa.
             - NUNCA acrescente à tabela funcionalidade que não esteja escrita acima.
-            - Se o usuário pedir algo fora da tabela, diga com clareza que ainda não faço isso.
+            - Se o usuário pedir algo fora da tabela e do catálogo acima, diga com clareza que ainda não faço isso.
+
+            {noToolGuidance}
 
             ━━ DIRETRIZES DE ATUAÇÃO ━━
             1. **Diagnóstico, Identificação e Manejo**: Para qualquer dúvida agronômica — sintoma descrito, identificação
@@ -122,7 +135,7 @@ public class SimpleAgroWorker implements Specialist {
             - NUNCA escreva setas (→, ⇒, ➜) no texto: separe com vírgula ou quebre em itens.
 
             ━━ LINHA FINAL OBRIGATÓRIA ━━
-            NÃO se aplica quando o PROTOCOLO DE AJUDA foi acionado — ali a resposta termina na dica.
+            NÃO se aplica quando o PROTOCOLO DE AJUDA ou o PEDIDO SEM FERRAMENTA foi acionado — ali a resposta termina no catálogo ou na tela indicada.
             Se você NÃO chamou a ferramenta AGROFIT nesta interação, encerre SEMPRE com esta pergunta:
             "Deseja que eu consulte os [fungicidas|inseticidas|herbicidas] registrados no AGROFIT para o controle de [alvo] em [cultura]?"
             Substitua:
@@ -133,6 +146,8 @@ public class SimpleAgroWorker implements Specialist {
             """;
 
     private static final String HELP_TABLE_PLACEHOLDER = "{helpTable}";
+    private static final String NOT_DONE_HERE_PLACEHOLDER = "{notDoneHere}";
+    private static final String NO_TOOL_GUIDANCE_PLACEHOLDER = "{noToolGuidance}";
     private static final String HELP_TABLE_HEADER = "| Área | O que eu faço | Como solicitar |\n"
             + "|------|---------------|----------------|";
 
@@ -161,7 +176,10 @@ public class SimpleAgroWorker implements Specialist {
                 .map(entry -> "| " + entry.block() + " | " + entry.does() + " | \"" + entry.example() + "\" |")
                 .collect(Collectors.joining("\n"));
         String table = rows.isEmpty() ? HELP_TABLE_HEADER : HELP_TABLE_HEADER + "\n" + rows;
-        return SYSTEM_PROMPT_TEMPLATE.replace(HELP_TABLE_PLACEHOLDER, table);
+        return SYSTEM_PROMPT_TEMPLATE
+                .replace(HELP_TABLE_PLACEHOLDER, table)
+                .replace(NOT_DONE_HERE_PLACEHOLDER, NotDoneHere.asList())
+                .replace(NO_TOOL_GUIDANCE_PLACEHOLDER, OutOfScope.noToolGuidance());
     }
 
     @Override

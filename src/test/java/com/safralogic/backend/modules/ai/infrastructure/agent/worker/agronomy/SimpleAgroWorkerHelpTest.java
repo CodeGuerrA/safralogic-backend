@@ -9,6 +9,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.ai.application.worker.core.HelpEntry;
+import com.safralogic.backend.modules.ai.application.worker.core.NotDoneHere;
+import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.application.worker.core.RouteGuide;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 
@@ -79,5 +81,19 @@ class SimpleAgroWorkerHelpTest {
         String table = helpTableOf(SimpleAgroWorker.systemPrompt(List.of()));
 
         assertThat(table.lines()).hasSize(2);
+    }
+
+    @Test
+    void systemPrompt_helpAnswer_closesWithTheCatalogOfWhatTheChatDoesNot() {
+        String prompt = SimpleAgroWorker.systemPrompt(productionGuides());
+
+        assertThat(prompt).contains("### O que ainda não faço no chat")
+                .contains(NotDoneHere.asList());
+        assertThat(prompt.indexOf(NotDoneHere.asList())).isGreaterThan(prompt.indexOf("> **Dica:**"));
+    }
+
+    @Test
+    void systemPrompt_aRequestWithoutATool_followsTheRuleOfTheOutOfScope() {
+        assertThat(SimpleAgroWorker.systemPrompt(productionGuides())).contains(OutOfScope.noToolGuidance());
     }
 }
