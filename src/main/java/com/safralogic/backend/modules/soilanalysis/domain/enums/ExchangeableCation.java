@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.soilanalysis.domain.enums;
 
 import java.math.BigDecimal;
 
+import com.safralogic.backend.shared.util.ExchangeablePotassium;
+
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -16,7 +18,7 @@ public enum ExchangeableCation {
 
     CALCIUM(new BigDecimal("200.4")),
     MAGNESIUM(new BigDecimal("121.5")),
-    POTASSIUM(new BigDecimal("391.0")),
+    POTASSIUM(ExchangeablePotassium.MG_PER_CMOLC),
     SODIUM(new BigDecimal("229.9")),
     ALUMINUM(new BigDecimal("89.9"));
 

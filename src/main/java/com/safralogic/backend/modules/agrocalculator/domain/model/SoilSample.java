@@ -2,10 +2,13 @@ package com.safralogic.backend.modules.agrocalculator.domain.model;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.math.RoundingMode;
 
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgroCalculationErrorCode;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
+import com.safralogic.backend.modules.agrocalculator.domain.enums.PotassiumUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.exception.AgroCalculationInputException;
+import com.safralogic.backend.shared.util.ExchangeablePotassium;
 
 /**
  * Teores trocáveis de uma amostra de solo, já normalizados para cmolc/dm3.
@@ -36,6 +39,25 @@ public record SoilSample(
         requirePresentAndNotNegative(potentialAcidity, "potentialAcidity");
         requireNotNegativeWhenPresent(sodium, "sodium");
         requireNotNegativeWhenPresent(aluminum, "aluminum");
+    }
+
+    /**
+     * Amostra digitada à mão. O potássio entra na unidade própria (mg/dm3 nos laudos de MG e do Cerrado) e
+     * é guardado na unidade dos demais teores; sem unidade própria, vale a dos demais. Acima do teto
+     * plausível a amostra é recusada: um K desses é quase sempre mg/dm3 digitado como cmolc/dm3.
+     */
+    public static SoilSample ofManualEntry(BigDecimal calcium, BigDecimal magnesium, BigDecimal potassium,
+            PotassiumUnit potassiumUnit, BigDecimal sodium, BigDecimal aluminum, BigDecimal potentialAcidity,
+            CationUnit unit) {
+        CationUnit cationUnit = unit == null ? CationUnit.CMOLC_DM3 : unit;
+        BigDecimal potassiumInCmolc = potassiumUnit == null
+                ? cationUnit.toCmolcPerDm3(potassium)
+                : potassiumUnit.toCmolcPerDm3(potassium);
+        requirePlausiblePotassium(potassiumInCmolc);
+        BigDecimal potassiumInSampleUnit = potassiumUnit == null
+                ? potassium
+                : cationUnit.fromCmolcPerDm3(potassiumInCmolc);
+        return new SoilSample(calcium, magnesium, potassiumInSampleUnit, sodium, aluminum, potentialAcidity, unit);
     }
 
     public BigDecimal sumOfBases() {
@@ -91,6 +113,19 @@ public record SoilSample(
             return null;
         }
         return inCmolc(sodium).multiply(ONE_HUNDRED).divide(totalCec, PRECISION);
+    }
+
+    private static void requirePlausiblePotassium(BigDecimal potassiumInCmolc) {
+        BigDecimal ceiling = ExchangeablePotassium.MAX_PLAUSIBLE_CMOLC;
+        if (potassiumInCmolc == null || potassiumInCmolc.compareTo(ceiling) <= 0) {
+            return;
+        }
+        throw new AgroCalculationInputException(AgroCalculationErrorCode.AGRO_CALCULATION_OUT_OF_RANGE,
+                "Potássio de " + potassiumInCmolc.setScale(2, RoundingMode.HALF_EVEN).toPlainString()
+                        + " cmolc/dm³ acima do plausível (máximo " + ceiling.toPlainString() + " cmolc/dm³, ou "
+                        + ceiling.multiply(ExchangeablePotassium.MG_PER_CMOLC).setScale(0, RoundingMode.HALF_EVEN)
+                                .toPlainString()
+                        + " mg/dm³). Se o laudo traz o potássio em mg/dm³, informe a unidade do potássio.");
     }
 
     private BigDecimal inCmolc(BigDecimal value) {

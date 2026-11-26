@@ -23,6 +23,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.service.interpretati
 import com.safralogic.backend.modules.agrocalculator.domain.service.interpretation.SaoPauloInterpretation;
 import com.safralogic.backend.modules.agrocalculator.domain.service.interpretation.SouthInterpretation;
 import com.safralogic.backend.modules.agrocalculator.domain.service.interpretation.TableChoice;
+import com.safralogic.backend.shared.util.ExchangeablePotassium;
 
 /**
  * Classes de interpretação de uma camada pelo manual da região (INT-01): Ca, Mg, K, V% e m%.
@@ -34,11 +35,8 @@ public class SoilInterpretationService {
 
     /** O subsolo começa em 20 cm: é onde as tabelas de 0 a 20 cm deixam de valer. */
     private static final int SUBSOIL_FROM_CM = 20;
-    /**
-     * 1 cmolc de K = 391 mg (39,1 g/mol, carga 1): o mesmo fator da extração do laudo
-     * (ExchangeableCation, módulo soilanalysis), que este domínio não importa.
-     */
-    private static final BigDecimal POTASSIUM_MG_PER_CMOLC = new BigDecimal("391.0");
+    /** 1 cmolc de K = 391 mg: a mesma fonte única da extração do laudo e da entrada manual. */
+    private static final BigDecimal POTASSIUM_MG_PER_CMOLC = ExchangeablePotassium.MG_PER_CMOLC;
     private static final String UNKNOWN_DEPTH =
             "Profundidade não informada: usada a tabela da camada de 0 a 20 cm.";
     private static final String NO_REGION = "A UF da fazenda não é de uma região com manual na calculadora "
@@ -191,7 +189,7 @@ public class SoilInterpretationService {
             case CMOLC_DM3 -> cmolc;
             case MMOLC_DM3 -> CationUnit.MMOLC_DM3.fromCmolcPerDm3(cmolc);
             case MG_DM3 -> {
-                assumptions.add("K convertido de " + decimal(cmolc) + " cmolc/dm³ para mg/dm³ (1 cmolc = 391 mg de "
+                assumptions.add("K convertido de " + decimal(cmolc) + " cmolc/dm³ para mg/dm³ (1 cmolc = " + POTASSIUM_MG_PER_CMOLC.toBigInteger() + " mg de "
                         + "K): o laudo não imprimiu o K em mg/dm³.");
                 yield cmolc.multiply(POTASSIUM_MG_PER_CMOLC);
             }
