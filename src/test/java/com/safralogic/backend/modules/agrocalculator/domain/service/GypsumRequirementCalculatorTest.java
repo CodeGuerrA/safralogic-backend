@@ -151,11 +151,20 @@ class GypsumRequirementCalculatorTest {
     }
 
     @Test
+    void calculate_passoAPasso_formulaDiz_queAvaliaSoAcamadaInformadaEQueACt32Considera2040e4060() {
+        GypsumRequirement result = calculator.calculate(
+                request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, "10", "1.2", null));
+
+        assertThat(result.steps().get(0).formula()).isEqualTo(
+                "m% > 20 ou Ca < 0,5 cmolc/dm³ na camada subsuperficial informada (a CT 32 considera 20-40 e 40-60 cm)");
+    }
+
+    @Test
     void calculate_passoAPasso_semDadosDaSubsuperficie_indicacaoIndeterminada() {
         GypsumRequirement result = calculator.calculate(
                 request("35", ClayUnit.PERCENT, CropCycleType.ANNUAL, null, null, null));
 
         assertThat(result.steps().get(0).substitution())
-                .isEqualTo("sem m% nem Ca da camada de 20-40 cm: indicação indeterminada");
+                .isEqualTo("sem m% nem Ca da subsuperfície: indicação indeterminada");
     }
 }

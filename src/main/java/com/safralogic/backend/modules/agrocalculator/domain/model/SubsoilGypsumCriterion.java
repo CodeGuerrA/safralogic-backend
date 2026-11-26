@@ -9,7 +9,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.CationUnit;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
 
 /**
- * Critério de indicação do gesso pela camada de 20-40 cm. O formato da decisão é
+ * Critério de indicação do gesso pela subsuperfície. O formato da decisão é
  * um só em todos os manuais: saturação por alumínio acima do limite OU cálcio
  * abaixo do limite indica o gesso; sem nenhum dos dois dados, a indicação fica
  * indeterminada, nunca negativa. Os limites e a unidade do cálcio são de cada
@@ -20,12 +20,14 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommen
  * @param minCalcium cálcio abaixo do qual o gesso é indicado, na unidade do manual
  * @param calciumUnit unidade em que o manual escreve o limite do cálcio
  * @param undeterminedReason o que fazer quando faltam os dados da subsuperfície
+ * @param layerText a camada que o manual avalia, como a fita a escreve ("camada de 20-40 cm" no Boletim 100)
  */
 public record SubsoilGypsumCriterion(
         BigDecimal maxAluminumSaturation,
         BigDecimal minCalcium,
         CationUnit calciumUnit,
-        String undeterminedReason) {
+        String undeterminedReason,
+        String layerText) {
 
     /** Uma decisão só, de onde saem o status, a justificativa e o passo da fita. */
     public record Indication(GypsumRecommendation recommendation, String reason, String stepText) {
@@ -34,7 +36,7 @@ public record SubsoilGypsumCriterion(
     /** A fórmula do passo "Indicação do gesso" da fita. */
     public String formula() {
         return "m% > " + operand(maxAluminumSaturation) + " ou Ca < " + calciumLimit()
-                + " na camada de 20-40 cm";
+                + " " + layerText;
     }
 
     /**
@@ -48,7 +50,7 @@ public record SubsoilGypsumCriterion(
 
         if (aluminumSaturation == null && calciumInManualUnit == null) {
             return new Indication(GypsumRecommendation.UNDETERMINED, undeterminedReason,
-                    "sem m% nem Ca da camada de 20-40 cm: indicação indeterminada");
+                    "sem m% nem Ca da subsuperfície: indicação indeterminada");
         }
         if (aluminumSaturation != null && aluminumSaturation.compareTo(maxAluminumSaturation) > 0) {
             return new Indication(GypsumRecommendation.RECOMMENDED,

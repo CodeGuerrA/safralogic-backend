@@ -38,7 +38,8 @@ public class GypsumRequirementCalculator {
     private static final SubsoilGypsumCriterion CRITERION = new SubsoilGypsumCriterion(
             new BigDecimal("20"), new BigDecimal("0.5"), CationUnit.CMOLC_DM3,
             "Sem dados da camada subsuperficial. Amostre 20-40 cm e 40-60 cm (mais 60-80 cm em "
-                    + "culturas perenes) e informe saturação por alumínio ou cálcio.");
+                    + "culturas perenes) e informe saturação por alumínio ou cálcio.",
+            "na camada subsuperficial informada (a CT 32 considera 20-40 e 40-60 cm)");
     private static final int DOSE_SCALE = 0;
     private static final int CLAY_SCALE = 1;
     private static final String SOURCE = "Circular Técnica 32 (Embrapa Cerrados)";
