@@ -30,7 +30,6 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SoilReportOrig
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationDeletePort;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CropDefaultsResolver;
-import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
@@ -67,7 +66,6 @@ public class GenerateSoilDiagnosisService {
     private final SaveSoilCalculationService saveService;
     private final SoilCalculationDeletePort deletePort;
     private final CropDefaultsResolver cropDefaultsResolver;
-    private final SoilFertilityIndicesCalculator indicesCalculator;
 
     /** O talhão do laudo com o que a cultura e a região dele dizem. */
     private record FieldContext(Long fieldId, BigDecimal area, String crop, SoilRegion region,
@@ -209,8 +207,8 @@ public class GenerateSoilDiagnosisService {
             pending.add("Gesso: " + reason(context));
             return;
         }
-        // m% da própria camada de 20-40 cm, pela mesma regra dos índices.
-        BigDecimal aluminumSaturation = indicesCalculator.calculate(sample).aluminumSaturation();
+        // m% pleno da própria camada de 20-40 cm: o corte do gesso compara sem arredondar (20,04 passa de 20).
+        BigDecimal aluminumSaturation = sample.aluminumSaturation();
         CalculationOrigin origin = CalculationOrigin.automatic(layer.getId());
         if (method == AgronomicMethod.GYPSUM_BOLETIM_100) {
             generated.add(saved(method, layer, saveService.saveBoletim100Gypsum(context.fieldId(),

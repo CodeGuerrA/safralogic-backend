@@ -40,7 +40,6 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.SoilDiagnosis;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.agrocalculator.domain.port.SoilCalculationDeletePort;
 import com.safralogic.backend.modules.agrocalculator.domain.service.CropDefaultsResolver;
-import com.safralogic.backend.modules.agrocalculator.domain.service.SoilFertilityIndicesCalculator;
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
@@ -104,7 +103,22 @@ class GenerateSoilDiagnosisServiceTest {
     @BeforeEach
     void setUp() {
         service = new GenerateSoilDiagnosisService(soilAnalysisFacade, fieldFinder, farmFacade, saveService,
-                deletePort, new CropDefaultsResolver(), new SoilFertilityIndicesCalculator());
+                deletePort, new CropDefaultsResolver());
+    }
+
+    @Test
+    void generate_aluminumSaturationJustAboveTwenty_sendsTheFullValueToTheGypsumCriterion() {
+        SoilAnalysisLayer subsuperficie = camada(12L, 1, 20, 40, ConsistencyStatus.OK).toBuilder()
+                .calcium(d("0.5000")).magnesium(d("0.2000")).potassium(d("0.0996")).aluminum(d("0.2004")).build();
+        talhao("GO", "Soja", List.of(camada(11L, 0, 0, 20, ConsistencyStatus.OK), subsuperficie));
+
+        service.generate(14L, USER);
+
+        ArgumentCaptor<GypsumRequirementDomainRequest> gesso =
+                ArgumentCaptor.forClass(GypsumRequirementDomainRequest.class);
+        verify(saveService).saveGypsum(eq(1L), gesso.capture(), eq(CalculationOrigin.automatic(12L)), eq(USER));
+        // t = 1,0000: m% = 20,04. Arredondado a 1 casa seria 20,0 e perderia o corte "> 20" da CT 32.
+        assertThat(gesso.getValue().subsurfaceAluminumSaturation()).isGreaterThan(d("20"));
     }
 
     @Test
@@ -137,8 +151,9 @@ class GenerateSoilDiagnosisServiceTest {
         assertThat(gesso.getValue().cropCycleType()).isEqualTo(CropCycleType.ANNUAL);
         assertThat(gesso.getValue().clayContent()).isEqualByComparingTo("42");
         assertThat(gesso.getValue().subsurfaceCalcium()).isEqualByComparingTo("1.95");
-        // m% da 20-40: 100 × 0,31 / (1,95 + 0,74 + 0,2404 + 0,31) = 9,6 (a regra dos índices).
-        assertThat(gesso.getValue().subsurfaceAluminumSaturation()).isEqualByComparingTo("9.6");
+        // m% da 20-40: 100 × 0,31 / (1,95 + 0,74 + 0,2404 + 0,31) = 9,5978, enviado pleno (9,6 só na exibição).
+        assertThat(gesso.getValue().subsurfaceAluminumSaturation())
+                .isCloseTo(d("9.6"), org.assertj.core.data.Offset.offset(d("0.05")));
 
         assertThat(diagnosis.generated()).extracting(SoilDiagnosis.Generated::method).containsExactly(
                 AgronomicMethod.SOIL_FERTILITY_INDICES, AgronomicMethod.CATION_BALANCE,

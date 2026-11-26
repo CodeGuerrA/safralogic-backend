@@ -50,6 +50,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.LimeApplicatio
 import com.safralogic.backend.modules.agrocalculator.domain.model.LimingRequirement;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SmpLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilInterpretation;
+import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRounding;
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
@@ -292,7 +293,8 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
         if (crop == null) {
             throw context.noTarget();
         }
-        BigDecimal aluminumSaturation = calculators.calculateFertilityIndices(sample).aluminumSaturation();
+        // O corte do gesso compara o m% pleno: 20,04 passa de 20; o arredondado (20,0) não passaria.
+        BigDecimal aluminumSaturation = sample.aluminumSaturation();
         GypsumRequirement result;
         if (method == AgronomicMethod.GYPSUM_BOLETIM_100) {
             result = calculators.calculateBoletim100Gypsum(new Boletim100GypsumDomainRequest(layer.getClayPercent(),
@@ -309,7 +311,7 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
         List<LabeledAmount> inputs = new ArrayList<>();
         inputs.add(new LabeledAmount("Argila", layer.getClayPercent(), "%"));
         if (aluminumSaturation != null) {
-            inputs.add(new LabeledAmount("Saturação por alumínio (m%)", aluminumSaturation, "%"));
+            inputs.add(new LabeledAmount("Saturação por alumínio (m%)", AgronomicRounding.round(aluminumSaturation, 1), "%"));
         }
         inputs.add(new LabeledAmount("Cálcio", layer.getCalcium(), "cmolc/dm³"));
         return new FieldGypsum(
