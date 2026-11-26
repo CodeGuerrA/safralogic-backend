@@ -19,8 +19,12 @@ import com.safralogic.backend.modules.alert.domain.model.WeatherCheck;
 import com.safralogic.backend.modules.alert.infrastructure.source.WeatherAlertSourceAdapter;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.weather.application.facade.WeatherModuleFacade;
-import com.safralogic.backend.modules.weather.domain.model.OperationWeatherAssessment;
-import com.safralogic.backend.modules.weather.domain.model.WeatherRisk;
+import com.safralogic.backend.modules.weather.domain.dto.DailyForecastView;
+import com.safralogic.backend.modules.weather.domain.dto.FarmForecastView;
+import com.safralogic.backend.modules.weather.domain.dto.OperationWeatherView;
+import com.safralogic.backend.modules.weather.domain.dto.WeatherAvailability;
+import com.safralogic.backend.modules.weather.domain.dto.WeatherRiskLevel;
+import com.safralogic.backend.modules.weather.domain.dto.WeatherRiskView;
 
 class WeatherAlertSourceAdapterTest {
 
@@ -49,7 +53,7 @@ class WeatherAlertSourceAdapterTest {
     void assessedWithHighRisk_becomesHighRisk_joiningTheMessages() {
         var op = operation(1, OperationType.SPRAYING, TODAY.plusDays(1));
         when(assess.assessOperation(10L, OperationType.SPRAYING, op.date(), "ana")).thenReturn(
-                OperationWeatherAssessment.assessed(List.of(WeatherRisk.medium("Umidade baixa."), WeatherRisk.high("Vento forte.")), null));
+                assessed(List.of(new WeatherRiskView(WeatherRiskLevel.MEDIUM, "Umidade baixa."), new WeatherRiskView(WeatherRiskLevel.HIGH, "Vento forte.")), null));
 
         WeatherCheck check = adapter.check(op);
 
@@ -62,7 +66,7 @@ class WeatherAlertSourceAdapterTest {
     void onlyMediumRisks_becomeMedium() {
         var op = operation(1, OperationType.PLANTING, TODAY.plusDays(1));
         when(assess.assessOperation(any(), any(), any(), any())).thenReturn(
-                OperationWeatherAssessment.assessed(List.of(WeatherRisk.medium("Chuva forte.")), null));
+                assessed(List.of(new WeatherRiskView(WeatherRiskLevel.MEDIUM, "Chuva forte.")), null));
 
         assertThat(adapter.check(op).finding().severity()).isEqualTo(AlertSeverity.MEDIUM);
     }
@@ -70,7 +74,7 @@ class WeatherAlertSourceAdapterTest {
     @Test
     void assessedWithoutRisks_isClear() {
         var op = operation(1, OperationType.HARVESTING, TODAY.plusDays(1));
-        when(assess.assessOperation(any(), any(), any(), any())).thenReturn(OperationWeatherAssessment.assessed(List.of(), null));
+        when(assess.assessOperation(any(), any(), any(), any())).thenReturn(assessed(List.of(), null));
 
         assertThat(adapter.check(op).status()).isEqualTo(WeatherCheck.Status.CLEAR);
     }
@@ -79,7 +83,7 @@ class WeatherAlertSourceAdapterTest {
     void forecastWithoutAppliedRule_isNotAssessed_neverClear() {
         var op = operation(1, OperationType.SPRAYING, TODAY.plusDays(1));
         when(assess.assessOperation(any(), any(), any(), any()))
-                .thenReturn(OperationWeatherAssessment.assessedWithoutRule(null));
+                .thenReturn(assessedWithoutRule(null));
 
         assertThat(adapter.check(op).status()).isEqualTo(WeatherCheck.Status.NOT_ASSESSED);
     }
@@ -88,10 +92,26 @@ class WeatherAlertSourceAdapterTest {
     void noForecastOrUnavailable_isNotAssessed_neverClear() {
         var op = operation(1, OperationType.HARVESTING, TODAY.plusDays(1));
         when(assess.assessOperation(any(), any(), any(), any()))
-                .thenReturn(OperationWeatherAssessment.noForecast("sem previsão"))
-                .thenReturn(OperationWeatherAssessment.unavailable("fora do ar"));
+                .thenReturn(noForecast("sem previsão"))
+                .thenReturn(unavailable("fora do ar"));
 
         assertThat(adapter.check(op).status()).isEqualTo(WeatherCheck.Status.NOT_ASSESSED);
         assertThat(adapter.check(op).status()).isEqualTo(WeatherCheck.Status.NOT_ASSESSED);
+    }
+
+    private static OperationWeatherView assessed(List<WeatherRiskView> risks, DailyForecastView forecast) {
+        return new OperationWeatherView(WeatherAvailability.AVAILABLE, risks, forecast, null, true);
+    }
+
+    private static OperationWeatherView assessedWithoutRule(DailyForecastView forecast) {
+        return new OperationWeatherView(WeatherAvailability.AVAILABLE, List.of(), forecast, null, false);
+    }
+
+    private static OperationWeatherView noForecast(String reason) {
+        return new OperationWeatherView(WeatherAvailability.NO_FORECAST, List.of(), null, reason, false);
+    }
+
+    private static OperationWeatherView unavailable(String reason) {
+        return new OperationWeatherView(WeatherAvailability.UNAVAILABLE, List.of(), null, reason, false);
     }
 }
