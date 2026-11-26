@@ -232,7 +232,7 @@ class SmpLimingCalculatorTest {
                 "Dose da Tabela 5.2", "Fator do PRNT (f)", "Dose para o PRNT informado",
                 "Quantidade a aplicar (QC)", "Total para a área");
         assertThat(r.steps()).extracting(CalculationStep::substitution).containsExactly(
-                "SMP 5,74 → linha 5,7; pH em água 6,0 → 4,8",
+                "SMP 5,74 lido como 5,7 (arredondado à décima, ABNT NBR 5891) → linha 5,7; pH em água 6,0 → 4,8",
                 "100 / 75 = 1,3333",
                 "4,8 × 1,3333 = 6,40",
                 "6,4 × 100/100 × 30/20 = 9,60",
@@ -260,5 +260,22 @@ class SmpLimingCalculatorTest {
         assertThat(r.referenceDosePerHectareTons()).isEqualByComparingTo(r.dosePerHectareTons());
         assertThat(r.application().incorporationDepthCm()).isEqualByComparingTo("20");
         assertThat(r.application().coveredSurfacePercent()).isEqualByComparingTo("100");
+    }
+
+    @Test
+    void calculate_smp545_stepShowsThatTheIndexWasRoundedToTheTenth() {
+        SmpLiming r = calculator.calculate(request("5.45", TargetPh.PH_6_0, "100"));
+
+        // NBR 5891 (HALF_EVEN): 5,45 vira 5,4; linha 5,4, pH 6,0 -> 6,8 t/ha
+        assertThat(r.dosePerHectareTons()).isEqualByComparingTo("6.8");
+        assertThat(r.steps().get(0).substitution())
+                .contains("SMP 5,45 lido como 5,4").contains("ABNT NBR 5891").contains("linha 5,4");
+    }
+
+    @Test
+    void calculate_smpAlreadyInTenths_stepDoesNotMentionRounding() {
+        SmpLiming r = calculator.calculate(request("5.7", TargetPh.PH_6_0, "100"));
+
+        assertThat(r.steps().get(0).substitution()).doesNotContain("lido como").doesNotContain("NBR");
     }
 }

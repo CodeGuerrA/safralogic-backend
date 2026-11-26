@@ -225,7 +225,12 @@ public class SmpLimingCalculator {
             return "SMP " + printedSmp + " acima da última linha (" + result(SMP_MAX, 1) + "): sem calcário";
         }
         String rowLabel = row.compareTo(SMP_MIN) == 0 ? "≤ " + result(SMP_MIN, 1) : result(row, 1);
-        return "SMP " + printedSmp + " → linha " + rowLabel + "; pH em água " + target.getLabel() + " → "
+        // O manual não define o arredondamento do SMP; o projeto segue a NBR 5891 e a fita diz quando o aplicou.
+        boolean roundedToTheTenth = smp.compareTo(SMP_MIN) > 0 && smp.compareTo(row) != 0;
+        String reading = roundedToTheTenth
+                ? " lido como " + result(row, 1) + " (arredondado à décima, ABNT NBR 5891)"
+                : "";
+        return "SMP " + printedSmp + reading + " → linha " + rowLabel + "; pH em água " + target.getLabel() + " → "
                 + result(tabulatedDose, TABLE_SCALE);
     }
 
