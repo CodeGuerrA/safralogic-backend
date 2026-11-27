@@ -9,6 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
@@ -29,11 +30,12 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUti
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ToolReplies;
-import com.safralogic.backend.modules.inventory.application.facade.StockItemReader;
+import com.safralogic.backend.modules.inventory.application.exception.InventoryBusinessException;
 import com.safralogic.backend.modules.inventory.application.facade.StockWriter;
 import com.safralogic.backend.modules.inventory.domain.dto.StockChange;
 import com.safralogic.backend.modules.inventory.domain.dto.StockItemView;
 import com.safralogic.backend.modules.inventory.domain.entity.InventoryItem;
+import com.safralogic.backend.modules.inventory.domain.enums.InventoryErrorCode;
 
 import lombok.RequiredArgsConstructor;
 
@@ -52,7 +54,6 @@ public class InventoryWriteTools {
 
     private final ToolCallEventBus toolCallEventBus;
     private final StockItemNameResolver itemResolver;
-    private final StockItemReader items;
     private final StockWriter writer;
     private final ActionProposer pendingActionService;
 
@@ -209,8 +210,8 @@ public class InventoryWriteTools {
         UndoPlan undo = new UndoPlan(
                 List.of("Cancelar a compra: o saldo volta a " + Edits.decimal(change.balanceBefore()) + " " + unit + "."),
                 () -> {
-                    requireBalance(userId, itemId, change.balanceAfter());
-                    writer.cancelStockEntry(itemId, change.movementId(), userId);
+                    undoOnlyWhileBalanceIsUnchanged(() -> writer.cancelStockEntry(itemId, change.movementId(),
+                            change.balanceAfter(), userId));
                     return ActionResult.saved("Compra cancelada: o saldo de " + name + " voltou a "
                             + Edits.decimal(change.balanceBefore()) + " " + unit + ".", LINK);
                 });
@@ -221,15 +222,14 @@ public class InventoryWriteTools {
     /** O Confirmar do ajuste: recusa se o saldo mudou desde o cartão, e entrega o Desfazer. */
     private ActionResult adjustNow(String userId, Long itemId, String name, String unit, BigDecimal shownBalance,
             BigDecimal counted, String reason) {
-        if (!Edits.same(items.findItem(itemId, userId).balance(), shownBalance)) {
-            throw new StaleProposalException();
-        }
-        StockChange change = writer.adjustStockBalance(itemId, counted, reason, userId);
+        // A conferência do saldo do cartão roda dentro do caso de uso, com o insumo travado.
+        StockChange change = refuseWhenBalanceChanged(
+                () -> writer.adjustStockBalance(itemId, counted, shownBalance, reason, userId),
+                StaleProposalException::new);
         UndoPlan undo = new UndoPlan(
                 List.of("Voltar o saldo para " + Edits.decimal(change.balanceBefore()) + " " + unit + "."), () -> {
-                    requireBalance(userId, itemId, change.balanceAfter());
-                    writer.adjustStockBalance(itemId, change.balanceBefore(),
-                            "Desfeito pelo assistente: ajuste de inventário", userId);
+                    undoOnlyWhileBalanceIsUnchanged(() -> writer.adjustStockBalance(itemId, change.balanceBefore(),
+                            change.balanceAfter(), "Desfeito pelo assistente: ajuste de inventário", userId));
                     return ActionResult.saved("O saldo de " + name + " voltou a " + Edits.decimal(change.balanceBefore())
                             + " " + unit + ".", LINK);
                 });
@@ -238,9 +238,20 @@ public class InventoryWriteTools {
     }
 
     /** Só desfaz sobre o saldo que a ação deixou: outro lançamento no meio faria a volta apagá-lo. */
-    private void requireBalance(String userId, Long itemId, BigDecimal expected) {
-        if (!Edits.same(items.findItem(itemId, userId).balance(), expected)) {
-            throw new UndoConflictException();
+    private static void undoOnlyWhileBalanceIsUnchanged(Supplier<StockChange> undo) {
+        refuseWhenBalanceChanged(undo, UndoConflictException::new);
+    }
+
+    /** A recusa de saldo mudado vem do caso de uso, que confere com o insumo travado; aqui vira a recusa do assistente. */
+    private static StockChange refuseWhenBalanceChanged(Supplier<StockChange> write,
+            Supplier<RuntimeException> refusal) {
+        try {
+            return write.get();
+        } catch (InventoryBusinessException e) {
+            if (e.getInventoryErrorCode() == InventoryErrorCode.INVENTORY_BALANCE_CHANGED) {
+                throw refusal.get();
+            }
+            throw e;
         }
     }
 

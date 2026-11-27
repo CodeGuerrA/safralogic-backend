@@ -16,7 +16,8 @@ public class InventoryBusinessException extends BusinessException {
     private static HttpStatus resolveStatus(InventoryErrorCode errorCode) {
         return switch (errorCode) {
             case INVENTORY_ITEM_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case INVENTORY_ITEM_NAME_TAKEN, INVENTORY_ITEM_IN_USE, INVENTORY_MOVEMENT_ALREADY_REVERSED ->
+            case INVENTORY_ITEM_NAME_TAKEN, INVENTORY_ITEM_IN_USE, INVENTORY_MOVEMENT_ALREADY_REVERSED,
+                 INVENTORY_BALANCE_CHANGED ->
                 HttpStatus.CONFLICT;
             case INVENTORY_INSUFFICIENT_STOCK -> HttpStatus.UNPROCESSABLE_ENTITY;
             case INVENTORY_PERSISTENCE_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;

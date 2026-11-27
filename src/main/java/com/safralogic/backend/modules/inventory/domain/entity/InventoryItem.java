@@ -76,6 +76,11 @@ public class InventoryItem {
         this.deactivatedAt = nowDateTime();
     }
 
+    /** O saldo é exatamente este (mesmo valor, qualquer escala): quem desfaz um lançamento só o faz sobre o saldo que ele deixou. */
+    public boolean hasBalance(BigDecimal expected) {
+        return expected != null && balance.compareTo(expected) == 0;
+    }
+
     public boolean covers(BigDecimal quantity) {
         return balance.compareTo(quantity) >= 0;
     }

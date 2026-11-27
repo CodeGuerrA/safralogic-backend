@@ -21,7 +21,8 @@ public enum VisitErrorCode {
     VISIT_PHOTO_TOO_LARGE("visit.photo-too-large"),
     VISIT_PHOTO_LIMIT_REACHED("visit.photo-limit-reached"),
     VISIT_DIAGNOSTIC_ITEM_UNRESOLVED("visit.diagnostic-item-unresolved"),
-    VISIT_DATE_OUTSIDE_CYCLE("visit.date-outside-cycle");
+    VISIT_DATE_OUTSIDE_CYCLE("visit.date-outside-cycle"),
+    VISIT_FINISH_CHANGED("visit.finish-changed");
 
     private final String messageKey;
 }

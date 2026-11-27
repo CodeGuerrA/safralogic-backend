@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -105,6 +106,11 @@ public class Visit {
         this.status = VisitStatus.FINALIZED;
         this.endDate = nowDate();
         this.endTime = nowTime();
+    }
+
+    /** A visita está finalizada exatamente com este fim: é como o assistente a deixou, e ninguém mexeu depois. */
+    public boolean isFinishedAt(LocalDate date, LocalTime time) {
+        return status == VisitStatus.FINALIZED && Objects.equals(endDate, date) && Objects.equals(endTime, time);
     }
 
     /**

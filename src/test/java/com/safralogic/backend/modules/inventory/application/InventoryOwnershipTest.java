@@ -121,7 +121,7 @@ class InventoryOwnershipTest {
         CancelStockEntryService service = new CancelStockEntryService(new FindInventoryItemService(findPort),
                 savePort, movementPort, movementPort);
 
-        assertThatThrownBy(() -> service.execute(7L, 11L, "bia")).isInstanceOf(InventoryBusinessException.class);
+        assertThatThrownBy(() -> service.execute(7L, 11L, java.math.BigDecimal.TEN, "bia")).isInstanceOf(InventoryBusinessException.class);
         verify(savePort, never()).save(any());
         verify(movementPort, never()).save(any());
     }

@@ -19,6 +19,7 @@ public enum InventoryErrorCode {
     INVENTORY_ADJUSTMENT_NO_CHANGE("inventory.adjustment-no-change"),
     INVENTORY_DUPLICATE_INPUT("inventory.duplicate-input"),
     INVENTORY_MOVEMENT_ALREADY_REVERSED("inventory.movement-already-reversed"),
+    INVENTORY_BALANCE_CHANGED("inventory.balance-changed"),
     INVENTORY_PERSISTENCE_FAILED("inventory.persistence-failed");
 
     private final String messageKey;

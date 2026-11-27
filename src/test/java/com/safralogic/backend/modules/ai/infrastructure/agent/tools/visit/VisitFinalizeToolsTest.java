@@ -24,10 +24,12 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEven
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.facade.VisitFinalizer;
 import com.safralogic.backend.modules.visit.application.facade.VisitReopener;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
 /** Finalizar a visita pelo chat: só propõe, finaliza no Confirmar com o dono do contexto e o Desfazer reabre. */
@@ -108,7 +110,7 @@ class VisitFinalizeToolsTest {
 
         var undone = actions.service.undo(saved.undoActionId(), USER);
 
-        verify(reopener).reopenVisit(4L, USER);
+        verify(reopener).reopenVisit(4L, USER, LocalDate.of(2026, 11, 20), LocalTime.of(10, 0));
         assertThat(undone.status()).isEqualTo(ActionStatus.UNDONE);
     }
 
@@ -117,11 +119,12 @@ class VisitFinalizeToolsTest {
         theVisitIsOpen();
         tools.finalizeVisit(4L, context);
         var saved = actions.service.confirm(actions.store.last().id(), USER);
-        stored.set(visit(VisitStatus.FINALIZED, LocalTime.of(11, 30)));
+        // O caso de uso confere o fim com a visita travada e recusa se outra edição mexeu nela.
+        when(reopener.reopenVisit(any(), any(), any(), any()))
+                .thenThrow(new VisitBusinessException(VisitErrorCode.VISIT_FINISH_CHANGED, "mudou"));
 
         var undone = actions.service.undo(saved.undoActionId(), USER);
 
-        verify(reopener, never()).reopenVisit(any(), any());
         assertThat(undone.status()).isEqualTo(ActionStatus.FAILED);
     }
 }

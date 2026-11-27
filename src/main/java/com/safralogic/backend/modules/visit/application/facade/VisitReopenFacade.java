@@ -1,5 +1,8 @@
 package com.safralogic.backend.modules.visit.application.facade;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.visit.application.service.ReopenVisitService;
@@ -23,10 +26,10 @@ public class VisitReopenFacade implements VisitReopener {
     private final ReopenVisitService reopenVisitService;
 
     @Override
-    public Visit reopenVisit(Long visitId, String userId) {
+    public Visit reopenVisit(Long visitId, String userId, LocalDate expectedEndDate, LocalTime expectedEndTime) {
         Visit visit = guard.requireOwned(visitId, userId);
         guard.requireWritableCycle(visit.getCycleId(), userId);
         log.info("Facade: reabrindo visita. id={}", visitId);
-        return reopenVisitService.execute(visitId);
+        return reopenVisitService.execute(visitId, expectedEndDate, expectedEndTime);
     }
 }

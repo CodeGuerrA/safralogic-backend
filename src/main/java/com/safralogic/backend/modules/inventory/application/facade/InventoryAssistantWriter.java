@@ -33,15 +33,16 @@ public class InventoryAssistantWriter implements StockWriter {
     }
 
     @Override
-    public StockChange adjustStockBalance(Long itemId, BigDecimal countedBalance, String reason, String userId) {
+    public StockChange adjustStockBalance(Long itemId, BigDecimal countedBalance, BigDecimal expectedBalance,
+            String reason, String userId) {
         StockMovement movement = adjustService
-                .execute(new AdjustStockService.Request(itemId, countedBalance, reason, userId));
+                .execute(new AdjustStockService.Request(itemId, countedBalance, expectedBalance, reason, userId));
         return change(movement, itemId, userId);
     }
 
     @Override
-    public StockChange cancelStockEntry(Long itemId, Long entryMovementId, String userId) {
-        return change(cancelService.execute(itemId, entryMovementId, userId), itemId, userId);
+    public StockChange cancelStockEntry(Long itemId, Long entryMovementId, BigDecimal expectedBalance, String userId) {
+        return change(cancelService.execute(itemId, entryMovementId, expectedBalance, userId), itemId, userId);
     }
 
     private StockChange change(StockMovement movement, Long itemId, String userId) {

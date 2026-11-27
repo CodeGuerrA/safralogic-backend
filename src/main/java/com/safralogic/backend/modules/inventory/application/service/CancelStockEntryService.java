@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.inventory.application.service;
 
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
 
+import java.math.BigDecimal;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,7 +18,10 @@ import com.safralogic.backend.modules.inventory.domain.port.StockMovementSavePor
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** Cancela uma compra: lança o estorno dela, com o insumo travado até o fim da transação. O lançamento original fica no extrato. */
+/**
+ * Cancela uma compra: trava o insumo, confere sobre ele o saldo que se espera e lança o estorno, tudo na mesma
+ * transação. O lançamento original fica no extrato.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -28,8 +33,13 @@ public class CancelStockEntryService {
     private final StockMovementSavePort movementSaver;
 
     @Transactional
-    public StockMovement execute(Long itemId, Long entryMovementId, String userId) {
+    public StockMovement execute(Long itemId, Long entryMovementId, BigDecimal expectedBalance, String userId) {
         InventoryItem item = findService.executeForUpdate(itemId, userId);
+        // Com o insumo travado: o Desfazer só vale sobre o saldo que a compra deixou, senão apagaria outro lançamento.
+        if (!item.hasBalance(expectedBalance)) {
+            throw new InventoryBusinessException(InventoryErrorCode.INVENTORY_BALANCE_CHANGED,
+                    "O saldo mudou antes do cancelamento: itemId=" + itemId);
+        }
         // A compra é do insumo do usuário; um lançamento de outro insumo responde como "não encontrado".
         StockMovement entry = movementFinder.findById(entryMovementId)
                 .filter(movement -> itemId.equals(movement.getItemId()))

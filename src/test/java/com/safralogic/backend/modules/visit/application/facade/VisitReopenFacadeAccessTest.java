@@ -5,6 +5,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -24,6 +27,9 @@ import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 @ExtendWith(MockitoExtension.class)
 class VisitReopenFacadeAccessTest {
 
+    private static final LocalDate END_DATE = LocalDate.of(2026, 11, 20);
+    private static final LocalTime END_TIME = LocalTime.of(10, 0);
+
     @Mock private VisitAccessGuard guard;
     @Mock private ReopenVisitService reopenVisitService;
 
@@ -34,7 +40,7 @@ class VisitReopenFacadeAccessTest {
         when(guard.requireOwned(1L, "outro")).thenThrow(
                 new FarmNotFoundException(FarmErrorCode.FARM_NOT_FOUND, "Fazenda não encontrada", 3L));
 
-        assertThatThrownBy(() -> facade.reopenVisit(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
+        assertThatThrownBy(() -> facade.reopenVisit(1L, "outro", END_DATE, END_TIME)).isInstanceOf(FarmNotFoundException.class);
         verifyNoInteractions(reopenVisitService);
     }
 
@@ -44,7 +50,7 @@ class VisitReopenFacadeAccessTest {
         when(guard.requireOwned(1L, "dono")).thenReturn(visit);
         org.mockito.Mockito.doThrow(ReadOnlyCycleFixture.refusal()).when(guard).requireWritableCycle(5L, "dono");
 
-        assertThatThrownBy(() -> facade.reopenVisit(1L, "dono"))
+        assertThatThrownBy(() -> facade.reopenVisit(1L, "dono", END_DATE, END_TIME))
                 .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
         verifyNoInteractions(reopenVisitService);
     }
@@ -54,8 +60,8 @@ class VisitReopenFacadeAccessTest {
         Visit visit = Visit.builder().id(1L).fieldId(7L).cycleId(5L).status(VisitStatus.FINALIZED).build();
         when(guard.requireOwned(1L, "dono")).thenReturn(visit);
 
-        facade.reopenVisit(1L, "dono");
+        facade.reopenVisit(1L, "dono", END_DATE, END_TIME);
 
-        verify(reopenVisitService).execute(1L);
+        verify(reopenVisitService).execute(1L, END_DATE, END_TIME);
     }
 }

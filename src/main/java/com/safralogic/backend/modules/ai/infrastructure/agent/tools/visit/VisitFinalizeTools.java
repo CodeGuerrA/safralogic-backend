@@ -3,7 +3,6 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
@@ -20,10 +19,12 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEven
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ToolReplies;
+import com.safralogic.backend.modules.visit.application.exception.VisitBusinessException;
 import com.safralogic.backend.modules.visit.application.facade.VisitFinalizer;
 import com.safralogic.backend.modules.visit.application.facade.VisitReopener;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
+import com.safralogic.backend.modules.visit.domain.enums.VisitErrorCode;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
 
 import lombok.RequiredArgsConstructor;
@@ -87,14 +88,15 @@ public class VisitFinalizeTools {
     private ActionResult finalizeNow(String userId, Long visitId, String title, String link) {
         Visit done = visitFinalizer.finalizeVisit(new FinalizeVisitDomainRequest(visitId), userId);
         UndoPlan undo = new UndoPlan(List.of("Reabrir a visita " + title + " para voltar a editá-la"), () -> {
-            Visit now = visitFinalizer.findById(visitId, userId);
-            boolean untouched = now.getStatus() == VisitStatus.FINALIZED
-                    && Objects.equals(now.getEndDate(), done.getEndDate())
-                    && Objects.equals(now.getEndTime(), done.getEndTime());
-            if (!untouched) {
-                throw new UndoConflictException();
+            // A conferência do fim roda dentro do serviço, sobre a visita travada: outra edição no meio recusa a volta.
+            try {
+                visitReopener.reopenVisit(visitId, userId, done.getEndDate(), done.getEndTime());
+            } catch (VisitBusinessException e) {
+                if (e.getVisitErrorCode() == VisitErrorCode.VISIT_FINISH_CHANGED) {
+                    throw new UndoConflictException();
+                }
+                throw e;
             }
-            visitReopener.reopenVisit(visitId, userId);
             return ActionResult.saved("Visita " + title + " reaberta.", link);
         });
         return ActionResult.savedWithUndo("Visita " + title + " finalizada.", link, undo);
