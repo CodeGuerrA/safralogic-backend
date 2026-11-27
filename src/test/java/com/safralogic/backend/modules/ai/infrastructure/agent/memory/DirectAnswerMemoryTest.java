@@ -21,7 +21,7 @@ import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.tool.annotation.Tool;
 
-import com.safralogic.backend.modules.ai.application.port.DirectAnswerMemory;
+import com.safralogic.backend.modules.ai.application.port.ConversationLine;
 
 import reactor.core.publisher.Flux;
 
@@ -36,7 +36,7 @@ class DirectAnswerMemoryTest {
     private final SessionService sessions = DefaultSessionService.builder()
             .sessionRepository(new ConversationSessionConfig().conversationSessionRepository(Clock.systemUTC()))
             .build();
-    private final DirectAnswerMemory notes = new SessionConversationMemoryAdapter(sessions);
+    private final SessionConversationMemoryAdapter notes = new SessionConversationMemoryAdapter(sessions);
 
     static final class Direct {
 
@@ -93,7 +93,9 @@ class DirectAnswerMemoryTest {
     void keepingDirectAnswer_directToolAnswer_isStoredAsTheAssistantReply() {
         ask(true, "calagem do T1");
 
-        assertThat(log()).containsExactly("USER: calagem do T1", "ASSISTANT: \"Calagem do T1\"");
+        // a troca com a ferramenta fica no log (o advisor precisa dela) e a resposta mostrada entra depois
+        assertThat(log()).containsExactly("USER: calagem do T1", "ASSISTANT: ", "TOOL: ",
+                "ASSISTANT: \"Calagem do T1\"");
     }
 
     @Test
@@ -108,7 +110,16 @@ class DirectAnswerMemoryTest {
         ask(true, "calagem do T1");
         ask(true, "calagem do T2");
 
-        assertThat(log()).containsExactly("USER: calagem do T1", "ASSISTANT: \"Calagem do T1\"",
-                "USER: calagem do T2", "ASSISTANT: \"Calagem do T2\"");
+        assertThat(log()).containsExactly("USER: calagem do T1", "ASSISTANT: ", "TOOL: ",
+                "ASSISTANT: \"Calagem do T1\"", "USER: calagem do T2", "ASSISTANT: ", "TOOL: ",
+                "ASSISTANT: \"Calagem do T2\"");
+    }
+
+    @Test
+    void recentMessages_withToolExchangeInTheLog_returnsOnlyWhatWasSaid() {
+        ask(true, "calagem do T1");
+
+        assertThat(notes.recentMessages("u1", 10)).extracting(ConversationLine::text)
+                .containsExactly("calagem do T1", "\"Calagem do T1\"");
     }
 }

@@ -26,18 +26,17 @@ public class ConversationSessionConfig {
     static final Duration MAX_LIFE = Duration.ofHours(8);
 
     /**
-     * Teto de eventos por conversa: 10 vezes a janela de 20 mensagens que volta ao prompt. Ao chegar nele, saem os
-     * eventos mais antigos, sempre num começo de turno ({@link BoundedSessionRepository}).
+     * Teto de eventos por conversa: 10 vezes a janela de {@link ConversationMemoryAdvisors#WINDOW} eventos que volta
+     * ao prompt. Ao chegar nele, saem os eventos mais antigos, sempre num começo de turno ({@link BoundedSessionRepository}).
      */
-    static final int MAX_EVENTS_PER_SESSION = 200;
+    static final int MAX_EVENTS_PER_SESSION = 10 * ConversationMemoryAdvisors.WINDOW;
 
     @Bean
     public SessionRepository conversationSessionRepository(Clock clock) {
         SessionRepository lifetime = new IdleExpirationSessionRepository(InMemorySessionRepository.builder().build(),
                 ChatRetention.IDLE, MAX_LIFE, clock);
-        SessionRepository bounded = new BoundedSessionRepository(lifetime,
+        return new BoundedSessionRepository(lifetime,
                 Math.toIntExact(ChatRetention.MAX_CONVERSATIONS), MAX_EVENTS_PER_SESSION, ChatRetention.IDLE, clock);
-        return new ToolExchangeSkippingSessionRepository(bounded);
     }
 
     @Bean

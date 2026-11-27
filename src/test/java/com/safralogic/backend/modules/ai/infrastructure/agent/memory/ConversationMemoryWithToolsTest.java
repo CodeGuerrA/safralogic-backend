@@ -11,7 +11,6 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
-import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -25,7 +24,7 @@ import org.springframework.ai.tool.annotation.Tool;
 
 import reactor.core.publisher.Flux;
 
-/** A memória real com ferramentas no meio: a janela conta mensagens de pergunta e resposta, não eventos. */
+/** A memória real com ferramentas no meio: o retorno da ferramenta leva o pedido, e a janela guarda turnos inteiros. */
 class ConversationMemoryWithToolsTest {
 
     private final SessionService sessions = DefaultSessionService.builder()
@@ -86,8 +85,29 @@ class ConversationMemoryWithToolsTest {
         return model.prompts.get(model.prompts.size() - 2).getInstructions();
     }
 
+    private static List<Message> toolReturnPrompt(ToolUsingModel model) {
+        return model.prompts.get(model.prompts.size() - 1).getInstructions();
+    }
+
     @Test
-    void window_conversationWithTools_devolveAsUltimas20MensagensDePerguntaERespostaDe10Trocas() {
+    void toolReturn_promptLevaOPedidoDeFerramentaAntesDoResultado() {
+        ToolUsingModel model = new ToolUsingModel();
+        ask(model, "p1");
+        ask(model, "p2");
+
+        List<Message> prompt = toolReturnPrompt(model);
+
+        Message result = prompt.get(prompt.size() - 1);
+        Message call = prompt.get(prompt.size() - 2);
+        assertThat(result).isInstanceOf(ToolResponseMessage.class);
+        assertThat(call).isInstanceOf(AssistantMessage.class);
+        assertThat(((AssistantMessage) call).getToolCalls()).extracting(AssistantMessage.ToolCall::id)
+                .containsExactlyElementsOf(((ToolResponseMessage) result).getResponses().stream()
+                        .map(ToolResponseMessage.ToolResponse::id).toList());
+    }
+
+    @Test
+    void window_conversationWithTools_devolveTurnosInteirosDasUltimas10Trocas() {
         ToolUsingModel model = new ToolUsingModel();
         for (int i = 1; i <= 25; i++) {
             ask(model, "p" + i);
@@ -95,18 +115,15 @@ class ConversationMemoryWithToolsTest {
 
         List<Message> prompt = ask(model, "p26");
 
-        assertThat(prompt).extracting(Message::getMessageType)
-                .containsOnly(MessageType.USER, MessageType.ASSISTANT);
-        assertThat(prompt).hasSize(21);
+        // 10 trocas com ferramenta (4 eventos cada) cabem nos 40 da janela, mais a pergunta atual
+        assertThat(prompt).hasSize(ConversationMemoryAdvisors.WINDOW + 1);
         assertThat(prompt.get(0).getText()).isEqualTo("p16");
         assertThat(prompt.get(prompt.size() - 1).getText()).isEqualTo("p26");
-    }
-
-    @Test
-    void appendEvent_toolExchange_naoFicaNoLogDaConversa() {
-        ask(new ToolUsingModel(), "p1");
-
-        assertThat(sessions.getMessages("u1")).extracting(Message::getMessageType)
-                .containsExactly(MessageType.USER, MessageType.ASSISTANT);
+        for (int i = 0; i < prompt.size(); i++) {
+            if (prompt.get(i) instanceof ToolResponseMessage) {
+                assertThat(prompt.get(i - 1)).isInstanceOfSatisfying(AssistantMessage.class,
+                        call -> assertThat(call.hasToolCalls()).isTrue());
+            }
+        }
     }
 }
