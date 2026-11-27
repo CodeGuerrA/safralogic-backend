@@ -15,6 +15,7 @@ import com.safralogic.backend.modules.ai.application.port.ActionProposer;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
@@ -56,7 +57,7 @@ public class FieldTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "createField", call -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.CREATE_FIELD, call -> {
             String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
             if (busy != null) {
                 return busy;
@@ -103,7 +104,7 @@ public class FieldTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "updateField", call -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.UPDATE_FIELD, call -> {
             String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
             if (busy != null) {
                 return busy;
@@ -159,7 +160,7 @@ public class FieldTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "listFields",
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_FIELDS,
                 () -> fieldDetailsLister.listFieldDetailsByFarmName(farmName, userId));
     }
 

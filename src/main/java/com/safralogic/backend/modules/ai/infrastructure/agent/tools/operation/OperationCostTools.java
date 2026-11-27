@@ -15,6 +15,7 @@ import com.safralogic.backend.modules.ai.application.port.ActionProposer;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.Proposals;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
@@ -56,7 +57,7 @@ public class OperationCostTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         try {
-            return ToolCalls.track(toolCallEventBus, requestId, "registerOperationCost", call -> {
+            return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.REGISTER_OPERATION_COST, call -> {
                 String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
                 if (busy != null) {
                     return busy;

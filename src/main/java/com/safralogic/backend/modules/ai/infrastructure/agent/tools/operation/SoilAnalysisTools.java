@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.core.OcrWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
@@ -57,7 +58,7 @@ public class SoilAnalysisTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         // Campo ou ciclo ausente e lista vazia terminam em tool_done: a ferramenta respondeu, só não havia o que listar.
-        return ToolCalls.track(toolCallEventBus, requestId, "listSoilAnalysesByField", call -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_SOIL_ANALYSES, call -> {
             FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldIdentification);
             if (!resolution.found()) {
                 // Sem talhão achado ou sem o nome: as opções saem como botões, e o pedido volta inteiro no clique.
@@ -117,7 +118,7 @@ public class SoilAnalysisTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "extractSoilAnalysisData", () -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.EXTRACT_SOIL_ANALYSIS, () -> {
             // A posse do laudo (dono do talhão) é conferida pela facade do módulo, a mesma regra da API.
             SoilAnalysis analysis = soilAnalysisFacade.findById(analysisId, userId);
 

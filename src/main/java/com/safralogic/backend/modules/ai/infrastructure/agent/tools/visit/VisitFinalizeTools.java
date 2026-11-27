@@ -16,6 +16,7 @@ import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.domain.model.UndoPlan;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.Proposals;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ToolReplies;
@@ -52,7 +53,7 @@ public class VisitFinalizeTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "finalizeVisit", call -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.FINALIZE_VISIT, call -> {
             String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
             if (busy != null) {
                 return busy;

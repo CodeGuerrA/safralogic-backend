@@ -90,7 +90,7 @@ class ToolCallEventBusLifecycleTest {
 
         // Sem a marca "já propôs": o id não fica no conjunto para sempre.
         assertThat(bus.proposalAlreadyMade(id.get())).isFalse();
-        ToolCalls.track(bus, id.get(), "createFarm", call -> {
+        ToolCalls.track(bus, id.get(), AssistantTool.CREATE_FARM, call -> {
             assertThat(Proposals.refuseSecond(bus, id.get(), call)).isEqualTo(Proposals.REQUEST_ENDED);
             return null;
         });

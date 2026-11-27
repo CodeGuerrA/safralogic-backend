@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
@@ -50,7 +51,7 @@ public class PlantingWindowTools {
 
         // returnDirect manda a mensagem da exceção crua ao chat: qualquer falha vira uma frase segura.
         try {
-            return ToolCalls.track(toolCallEventBus, requestId, "getPlantingWindow", call -> {
+            return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.GET_PLANTING_WINDOW, call -> {
                 FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldName);
                 if (!resolution.found()) {
                     Choices.offerFields(toolCallEventBus, requestId, call, fieldName, resolution.candidates(),

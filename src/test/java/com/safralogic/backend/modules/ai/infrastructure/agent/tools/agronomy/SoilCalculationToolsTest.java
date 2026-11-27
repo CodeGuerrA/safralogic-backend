@@ -107,8 +107,9 @@ class SoilCalculationToolsTest {
 
         assertThat(text).contains("## Calagem").contains("Base: laudo laudo.pdf").contains("1,43 t/ha")
                 .contains("172,32 t").contains("PRNT 100%").contains("Saturação por bases atual");
-        assertThat(events).containsExactly("{\"event\":\"tool_start\",\"tool\":\"calculateLiming\"}",
-                "{\"event\":\"tool_done\",\"tool\":\"calculateLiming\"}");
+        String card = ",\"tool\":\"calculateLiming\",\"label\":\"Cálculo de calagem\","
+                + "\"loading\":\"Calculando a calagem…\",\"icon\":\"calculator\"}";
+        assertThat(events).containsExactly("{\"event\":\"tool_start\"" + card, "{\"event\":\"tool_done\"" + card);
     }
 
     @Test

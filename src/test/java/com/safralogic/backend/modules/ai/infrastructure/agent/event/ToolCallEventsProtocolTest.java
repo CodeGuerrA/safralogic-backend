@@ -13,6 +13,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.model.ToolContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import com.safralogic.backend.modules.cycle.application.facade.CycleQueryFacade;
 import com.safralogic.backend.modules.producer.application.facade.ProducerQueryFacade;
@@ -48,9 +50,15 @@ import com.safralogic.backend.modules.producer.domain.entity.Producer;
 class ToolCallEventsProtocolTest {
 
     private static final String USER = "kc-dono";
-    private static final String START_FARM = "{\"event\":\"tool_start\",\"tool\":\"createFarm\"}";
-    private static final String DONE_FARM = "{\"event\":\"tool_done\",\"tool\":\"createFarm\"}";
-    private static final String ERROR_FARM = "{\"event\":\"tool_error\",\"tool\":\"createFarm\"}";
+    private static final String START_FARM = event("tool_start");
+    private static final String DONE_FARM = event("tool_done");
+    private static final String ERROR_FARM = event("tool_error");
+
+    /** O evento como o front recebe: o nome técnico em {@code tool} e, ao lado, o nome em português, o carregamento e o ícone. */
+    private static String event(String name) {
+        return "{\"event\":\"" + name + "\",\"tool\":\"createFarm\",\"label\":\"Cadastro de fazenda\","
+                + "\"loading\":\"Preparando o cadastro da fazenda…\",\"icon\":\"tractor\"}";
+    }
 
     private final List<String> events = new ArrayList<>();
     private final ToolCallEventBus bus = new ToolCallEventBus() {
@@ -69,7 +77,7 @@ class ToolCallEventsProtocolTest {
 
     @Test
     void track_normalReturn_startThenDone() {
-        String result = ToolCalls.track(bus, "req-1", "createFarm", () -> "ok");
+        String result = ToolCalls.track(bus, "req-1", AssistantTool.CREATE_FARM, () -> "ok");
 
         assertThat(result).isEqualTo("ok");
         assertThat(events).containsExactly(ev(START_FARM), ev(DONE_FARM));
@@ -77,7 +85,7 @@ class ToolCallEventsProtocolTest {
 
     @Test
     void track_handledRefusal_startThenError_andReturnsTheMessage() {
-        String result = ToolCalls.track(bus, "req-1", "createFarm", call -> call.fail("Erro: não achei"));
+        String result = ToolCalls.track(bus, "req-1", AssistantTool.CREATE_FARM, call -> call.fail("Erro: não achei"));
 
         assertThat(result).isEqualTo("Erro: não achei");
         assertThat(events).containsExactly(ev(START_FARM), ev(ERROR_FARM));
@@ -87,7 +95,7 @@ class ToolCallEventsProtocolTest {
     void track_exception_startThenError_andTheExceptionContinues() {
         IllegalStateException boom = new IllegalStateException("boom");
 
-        assertThatThrownBy(() -> ToolCalls.track(bus, "req-1", "createFarm", () -> {
+        assertThatThrownBy(() -> ToolCalls.track(bus, "req-1", AssistantTool.CREATE_FARM, () -> {
             throw boom;
         })).isSameAs(boom);
 
@@ -98,7 +106,7 @@ class ToolCallEventsProtocolTest {
     void trackVoid_runsTheBodyAndEmitsDone() {
         List<String> ran = new ArrayList<>();
 
-        ToolCalls.trackVoid(bus, "req-1", "createFarm", () -> ran.add("x"));
+        ToolCalls.trackVoid(bus, "req-1", AssistantTool.CREATE_FARM, () -> ran.add("x"));
 
         assertThat(ran).hasSize(1);
         assertThat(events).containsExactly(ev(START_FARM), ev(DONE_FARM));
@@ -108,7 +116,26 @@ class ToolCallEventsProtocolTest {
     void track_withoutRequestId_emitsNothingAndStillRuns() {
         ToolCallEventBus real = new ToolCallEventBus();
 
-        assertThat(ToolCalls.track(real, null, "createFarm", () -> "ok")).isEqualTo("ok");
+        assertThat(ToolCalls.track(real, null, AssistantTool.CREATE_FARM, () -> "ok")).isEqualTo("ok");
+    }
+
+    @Test
+    void track_everyTool_emiteJsonValidoComOsQuatroCampos() {
+        JsonMapper json = JsonMapper.builder().build();
+        for (AssistantTool tool : AssistantTool.values()) {
+            events.clear();
+
+            ToolCalls.track(bus, "req-1", tool, () -> "ok");
+
+            assertThat(events).hasSize(2);
+            for (String line : events) {
+                JsonNode node = json.readTree(line.substring("req-1 ".length()));
+                assertThat(node.get("tool").asString()).isEqualTo(tool.toolName());
+                assertThat(node.get("label").asString()).isEqualTo(tool.label());
+                assertThat(node.get("loading").asString()).isEqualTo(tool.loading());
+                assertThat(node.get("icon").asString()).isEqualTo(tool.icon());
+            }
+        }
     }
 
     // ---------- uma ferramenta de cadastro
@@ -181,8 +208,8 @@ class ToolCallEventsProtocolTest {
 
         assertThat(result).startsWith("Erro ao reagendar operação");
         assertThat(events).containsExactly(
-                ev("{\"event\":\"tool_start\",\"tool\":\"rescheduleOperation\"}"),
-                ev("{\"event\":\"tool_error\",\"tool\":\"rescheduleOperation\"}"));
+                ev(ToolCalls.event("tool_start", AssistantTool.RESCHEDULE_OPERATION)),
+                ev(ToolCalls.event("tool_error", AssistantTool.RESCHEDULE_OPERATION)));
     }
 
     @Test
@@ -198,8 +225,8 @@ class ToolCallEventsProtocolTest {
 
         assertThat(result).contains("Proposta registrada").contains("NADA foi gravado");
         assertThat(events).hasSize(3);
-        assertThat(events.get(0)).isEqualTo(ev("{\"event\":\"tool_start\",\"tool\":\"rescheduleOperation\"}"));
+        assertThat(events.get(0)).isEqualTo(ev(ToolCalls.event("tool_start", AssistantTool.RESCHEDULE_OPERATION)));
         assertThat(events.get(1)).startsWith("req-1 {\"event\":\"pending_action\"");
-        assertThat(events.get(2)).isEqualTo(ev("{\"event\":\"tool_done\",\"tool\":\"rescheduleOperation\"}"));
+        assertThat(events.get(2)).isEqualTo(ev(ToolCalls.event("tool_done", AssistantTool.RESCHEDULE_OPERATION)));
     }
 }

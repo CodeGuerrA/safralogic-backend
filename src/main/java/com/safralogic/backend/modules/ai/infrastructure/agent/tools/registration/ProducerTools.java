@@ -13,6 +13,7 @@ import com.safralogic.backend.modules.ai.application.port.ActionProposer;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
@@ -51,7 +52,7 @@ public class ProducerTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "listProducers",
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_PRODUCERS,
                 () -> producerDetailsLister.listProducerDetails(userId));
     }
 
@@ -61,7 +62,7 @@ public class ProducerTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "createProducer", call -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.CREATE_PRODUCER, call -> {
             String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
             if (busy != null) {
                 return busy;
@@ -95,7 +96,7 @@ public class ProducerTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "updateProducer", call -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.UPDATE_PRODUCER, call -> {
             String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
             if (busy != null) {
                 return busy;

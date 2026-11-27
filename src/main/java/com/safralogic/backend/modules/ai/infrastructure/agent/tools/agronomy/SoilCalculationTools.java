@@ -25,6 +25,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilChoicePhas
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.Choice;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
@@ -83,7 +84,7 @@ public class SoilCalculationTools {
             @ToolParam(required = false, description = "The layer or sample the person chose from the buttons: its number or its text. Omit until the person chooses.") String layer,
             ToolContext toolContext) {
         SoilSelection selection = new SoilSelection(report, layer);
-        return run("interpretSoilLayer", "Erro ao interpretar o solo", fieldName, toolContext,
+        return run(AssistantTool.INTERPRET_SOIL_LAYER, "Erro ao interpretar o solo", fieldName, toolContext,
                 new Request("Interpretar o solo", selection),
                 (field, userId, chosen) -> formatter.interpretation(field.getIdentification(),
                         calculations.interpret(field.getId(), chosen, userId)));
@@ -114,7 +115,7 @@ public class SoilCalculationTools {
         SoilSelection selection = new SoilSelection(report, layer);
         String action = "Calcular a adubação para " + (expectedYield == null ? "" : expectedYield.toPlainString())
                 + (yieldUnit == YieldUnit.TONS_PER_HECTARE ? " t/ha" : " sc/ha");
-        return run("recommendFertilization", "Erro ao calcular a adubação", fieldName, toolContext,
+        return run(AssistantTool.RECOMMEND_FERTILIZATION, "Erro ao calcular a adubação", fieldName, toolContext,
                 new Request(action, selection),
                 (field, userId, chosen) -> formatter.fertilization(field.getIdentification(),
                         yieldUnit == YieldUnit.TONS_PER_HECTARE
@@ -148,7 +149,7 @@ public class SoilCalculationTools {
                     + "ou pela neutralização do alumínio com Ca e Mg; sem escolher, uso o da região da fazenda.";
         }
         SoilSelection selection = new SoilSelection(report, layer, typedNumber ? method.strip() : null);
-        return run("calculateLiming", "Erro ao calcular a calagem", fieldName, toolContext,
+        return run(AssistantTool.CALCULATE_LIMING, "Erro ao calcular a calagem", fieldName, toolContext,
                 new Request("Calcular a calagem", selection, method),
                 (field, userId, chosen) -> formatter.liming(field.getIdentification(),
                         calculations.calculateLiming(field.getId(), named, chosen, userId)));
@@ -167,7 +168,7 @@ public class SoilCalculationTools {
             @ToolParam(required = false, description = "The layer or sample the person chose from the buttons: its number or its text. Omit until the person chooses.") String layer,
             ToolContext toolContext) {
         SoilSelection selection = new SoilSelection(report, layer);
-        return run("calculateGypsum", "Erro ao calcular a gessagem", fieldName, toolContext,
+        return run(AssistantTool.CALCULATE_GYPSUM, "Erro ao calcular a gessagem", fieldName, toolContext,
                 new Request("Calcular a gessagem", selection),
                 (field, userId, chosen) -> formatter.gypsum(field.getIdentification(),
                         calculations.calculateGypsum(field.getId(), chosen, userId)));
@@ -191,7 +192,7 @@ public class SoilCalculationTools {
         } catch (DateTimeParseException e) {
             return "Não entendi a data. Diga o dia, o mês e o ano, por exemplo 15/10/2026.";
         }
-        return run("evaluatePlantingDate", "Erro ao avaliar a data de plantio", fieldName, toolContext,
+        return run(AssistantTool.EVALUATE_PLANTING_DATE, "Erro ao avaliar a data de plantio", fieldName, toolContext,
                 new Request("Avaliar a data de plantio de " + parsed.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), SoilSelection.NONE),
                 (field, userId, chosen) -> formatter.planting(field.getIdentification(),
                         plantingEvaluator.evaluate(field.getId(), userId, parsed),
@@ -199,12 +200,12 @@ public class SoilCalculationTools {
     }
 
     /** Resolve o talhão do dono e roda o cálculo; toda falha vira uma frase segura, porque a resposta vai direto ao chat. */
-    private String run(String toolName, String errorPrefix, String fieldName, ToolContext toolContext,
+    private String run(AssistantTool tool, String errorPrefix, String fieldName, ToolContext toolContext,
             Request request, Calculation calculation) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
         try {
-            return ToolCalls.track(toolCallEventBus, requestId, toolName, call -> {
+            return ToolCalls.track(toolCallEventBus, requestId, tool, call -> {
                 FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldName);
                 if (!resolution.found()) {
                     Choices.offerFields(toolCallEventBus, requestId, call, fieldName, resolution.candidates(),
