@@ -21,6 +21,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommen
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonResultFormatter;
 import com.safralogic.backend.modules.zarc.domain.dto.PlantingEvaluation;
+import com.safralogic.backend.modules.zarc.domain.dto.PlantingWindowSummary;
 import com.safralogic.backend.modules.zarc.domain.enums.PlantingWindowStatus;
 
 /**
@@ -33,6 +34,7 @@ public class SoilCalculationFormatter {
 
     private static final DecimalFormatSymbols BRAZIL = new DecimalFormatSymbols(Locale.of("pt", "BR"));
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DAY_MONTH = DateTimeFormatter.ofPattern("dd/MM");
     private static final String NOT_AVAILABLE = "—";
 
     /**
@@ -136,7 +138,11 @@ public class SoilCalculationFormatter {
     }
 
     private static String unavailable(String fieldName, PlantingWindowStatus reason) {
-        String cause = switch (reason == null ? PlantingWindowStatus.NO_WINDOW : reason) {
+        return "Não consegui avaliar a data no talhão " + fieldName + ": " + cause(reason) + ".";
+    }
+
+    private static String cause(PlantingWindowStatus reason) {
+        return switch (reason == null ? PlantingWindowStatus.NO_WINDOW : reason) {
             case SOURCE_NOT_LOADED -> "a tabela do ZARC ainda não foi carregada neste ambiente";
             case CROP_NOT_SET -> "o talhão não tem cultura informada; preencha na ficha do talhão";
             case CROP_NOT_ZONED -> "a cultura do talhão não tem zoneamento no sistema";
@@ -149,7 +155,55 @@ public class SoilCalculationFormatter {
             case CYCLE_NOT_IN_WINDOW -> "a janela do talhão não tem o grupo de ciclo escolhido na safra";
             case AVAILABLE -> "não foi possível avaliar a data";
         };
-        return "Não consegui avaliar a data no talhão " + fieldName + ": " + cause + ".";
+    }
+
+    /** A janela inteira do talhão: por cultura e grupo de ciclo, os períodos com indicação e o risco de cada um. */
+    public String plantingWindow(String fieldName, PlantingWindowSummary window) {
+        String name = plain(fieldName);
+        if (window.status() != PlantingWindowStatus.AVAILABLE) {
+            return "Não consegui montar a janela de plantio do talhão " + name + ": " + cause(window.status()) + ".";
+        }
+        StringBuilder text = new StringBuilder("## Janela de plantio do ZARC — ").append(name).append("\n\n");
+        text.append("Município: ").append(plain(window.municipality())).append(". Manejo: ")
+                .append(management(window.management())).append(". Solo ").append(soilSource(window.soilSource()))
+                .append(".\n");
+        for (PlantingWindowSummary.Crop crop : window.crops()) {
+            text.append("\n### ").append(plain(crop.name())).append(", safra ").append(plain(crop.safra()))
+                    .append(" (").append(plain(crop.ordinance())).append(")\n\n");
+            text.append("Grupo de solo ").append(plain(crop.soilLabel()));
+            if (crop.managementLevel() != null) {
+                text.append(", nível de manejo NM").append(crop.managementLevel())
+                        .append(crop.managementLevelAssumed() ? " (assumido: o mais restritivo, padrão do programa)" : "");
+            }
+            text.append(".\n");
+            for (PlantingWindowSummary.Cycle cycle : crop.cycles()) {
+                text.append("\n**").append(plain(cycle.label())).append("**\n\n");
+                if (cycle.periods().isEmpty()) {
+                    text.append("Sem indicação de plantio neste grupo de ciclo.\n");
+                    continue;
+                }
+                text.append("| Período | Risco de perda |\n|---|---|\n");
+                for (PlantingWindowSummary.Period period : cycle.periods()) {
+                    row(text, period.from().format(DAY_MONTH) + " a " + period.to().format(DAY_MONTH),
+                            period.riskPercent() + "%");
+                }
+            }
+        }
+        text.append("\nFonte: Tábua de Risco do ZARC, dados abertos do MAPA. Os períodos seguem os decêndios da tábua.");
+        return text.toString().trim();
+    }
+
+    private static String management(String management) {
+        return "IRRIGADO".equals(management) ? "irrigado" : "sequeiro";
+    }
+
+    private static String soilSource(String source) {
+        return switch (source == null ? "" : source) {
+            case "LAB_REPORT" -> "calculado do laudo";
+            case "INFORMED" -> "informado";
+            case "SAVED" -> "salvo no talhão";
+            default -> "do talhão";
+        };
     }
 
     private static String date(PlantingEvaluation evaluation) {

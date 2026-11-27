@@ -1,6 +1,8 @@
 package com.safralogic.backend.modules.zarc.domain.model;
 
 import java.time.LocalDate;
+import java.time.Month;
+import java.time.MonthDay;
 
 /**
  * Decêndios da Tábua de Risco: dec1 a dec36, três por mês.
@@ -25,5 +27,26 @@ public final class Decendio {
         int day = date.getDayOfMonth();
         int withinMonth = day <= FIRST_DECENDIO_LAST_DAY ? 1 : day <= SECOND_DECENDIO_LAST_DAY ? 2 : 3;
         return (date.getMonthValue() - 1) * PER_MONTH + withinMonth;
+    }
+
+    /** O primeiro dia do decêndio (1 a 36): 1, 11 ou 21 do mês dele. */
+    public static MonthDay firstDay(int decendio) {
+        int withinMonth = (decendio - 1) % PER_MONTH;
+        return MonthDay.of(monthOf(decendio), withinMonth * 10 + 1);
+    }
+
+    /**
+     * O último dia do decêndio: 10, 20 ou o fim do mês. Fevereiro conta 28 (o ano não está em jogo na tábua).
+     */
+    public static MonthDay lastDay(int decendio) {
+        int withinMonth = (decendio - 1) % PER_MONTH;
+        Month month = monthOf(decendio) == 0 ? Month.JANUARY : Month.of(monthOf(decendio));
+        int day = withinMonth == 0 ? FIRST_DECENDIO_LAST_DAY : withinMonth == 1 ? SECOND_DECENDIO_LAST_DAY
+                : month.length(false);
+        return MonthDay.of(month, day);
+    }
+
+    private static int monthOf(int decendio) {
+        return (decendio - 1) / PER_MONTH + 1;
     }
 }

@@ -28,6 +28,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.So
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.ProducerTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.PlantingWindowTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonLaunchTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
@@ -111,12 +112,13 @@ class AiConfigToolPrivilegeTest {
     }
 
     @Test
-    void soilCalculationAgent_isReadOnly_withExactlyTheFiveCalculations() {
+    void soilCalculationAgent_isReadOnly_withTheFiveCalculationsAndThePlantingWindow() {
         var model = new CapturingChatModel("ok");
-        var agent = new SoilCalculationAgentConfig().soilCalculationAgent(ChatClient.builder(model), mock(SoilCalculationTools.class), sessionService);
+        var agent = new SoilCalculationAgentConfig().soilCalculationAgent(ChatClient.builder(model),
+                mock(SoilCalculationTools.class), mock(PlantingWindowTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("calculateGypsum", "calculateLiming",
-                "evaluatePlantingDate", "interpretSoilLayer", "recommendFertilization");
+                "evaluatePlantingDate", "getPlantingWindow", "interpretSoilLayer", "recommendFertilization");
     }
 
     @Test
