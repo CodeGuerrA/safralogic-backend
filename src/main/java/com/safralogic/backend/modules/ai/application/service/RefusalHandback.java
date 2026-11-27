@@ -1,7 +1,7 @@
 package com.safralogic.backend.modules.ai.application.service;
 
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 import org.springframework.stereotype.Component;
 
@@ -41,9 +41,11 @@ public class RefusalHandback {
      *
      * @param conversationId a conversa na memória onde o especialista guardou a troca
      * @param question a pergunta da pessoa, como o especialista a recebeu: é a que sai da memória na recusa
+     * @param handOff a resposta de quem assume; recebe {@code true} quando o especialista já mostrou texto antes
+     *        da marca (resposta parcial) e {@code false} quando recusou o pedido inteiro
      */
     public Flux<String> guard(Flux<String> answer, String conversationId, String question,
-            Supplier<Flux<String>> handOff) {
+            Function<Boolean, Flux<String>> handOff) {
         return Flux.defer(() -> {
             Lookahead lookahead = new Lookahead();
             return answer.concatMap(lookahead::accept)
@@ -52,7 +54,8 @@ public class RefusalHandback {
                             return lookahead.release();
                         }
                         conversationMemory.forgetUnansweredQuestion(conversationId, question);
-                        return lookahead.shownText() ? separatedFromWhatWasShown(handOff.get()) : handOff.get();
+                        boolean shown = lookahead.shownText();
+                        return shown ? separatedFromWhatWasShown(handOff.apply(true)) : handOff.apply(false);
                     }));
         });
     }

@@ -23,20 +23,38 @@ class RefusalHandbackTest {
     private final List<String> forgotten = new ArrayList<>();
     private final RefusalHandback handback = new RefusalHandback((conversationId, question) -> forgotten.add(conversationId + "|" + question));
     private final AtomicBoolean handedOff = new AtomicBoolean();
+    private final AtomicBoolean handedOffAfterText = new AtomicBoolean();
 
     private List<String> run(String... chunks) {
         return run(Flux.just(HANDED_OFF), chunks);
     }
 
     private List<String> run(Flux<String> next, String... chunks) {
-        return handback.guard(Flux.just(chunks), "u1", "pergunta", () -> {
+        return handback.guard(Flux.just(chunks), "u1", "pergunta", shown -> {
             handedOff.set(true);
+            handedOffAfterText.set(shown);
             return next;
         }).collectList().block();
     }
 
     private static String joined(List<String> chunks) {
         return String.join("", chunks);
+    }
+
+    @Test
+    void guard_markerAfterOrdinaryText_tellsTheHandOffThatTextWasAlreadyShown() {
+        run("Suas fazendas: Sol.", "[[FORA_DO_ESCOPO]]");
+
+        assertThat(handedOff).isTrue();
+        assertThat(handedOffAfterText).isTrue();
+    }
+
+    @Test
+    void guard_wholeRefusal_tellsTheHandOffThatNothingWasShown() {
+        run("[[FORA_DO_ESCOPO]]");
+
+        assertThat(handedOff).isTrue();
+        assertThat(handedOffAfterText).isFalse();
     }
 
     @Test
@@ -118,7 +136,7 @@ class RefusalHandbackTest {
     @Test
     void guard_eachSubscriptionStartsFresh() {
         Flux<String> guarded = handback.guard(Flux.just("[[FORA_", "DO_ESCOPO]]"), "u1", "pergunta",
-                () -> Flux.just(HANDED_OFF));
+                shown -> Flux.just(HANDED_OFF));
 
         assertThat(guarded.collectList().block()).containsExactly(HANDED_OFF);
         assertThat(guarded.collectList().block()).containsExactly(HANDED_OFF);

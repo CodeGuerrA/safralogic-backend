@@ -151,7 +151,7 @@ class ResumeNoteMemoryTest {
         drift(45);
         cycle.resumeTask(USER, null).collectList().block();
 
-        dispatcher.answer(RouteDecision.FIELD, "a área é 12 hectares", USER, () -> Flux.just("x"))
+        dispatcher.answer(RouteDecision.FIELD, "a área é 12 hectares", USER, shown -> Flux.just("x"))
                 .collectList().block();
 
         assertThat(seenAtCall).hasSize(2);
@@ -172,7 +172,7 @@ class ResumeNoteMemoryTest {
 
     @Test
     void answer_withoutANote_writesNothingBeforeTheSpecialistRuns() {
-        dispatcher.answer(RouteDecision.FIELD, "oi", USER, () -> Flux.just("x")).collectList().block();
+        dispatcher.answer(RouteDecision.FIELD, "oi", USER, shown -> Flux.just("x")).collectList().block();
 
         assertThat(seenAtCall.get(0)).isEmpty();
     }
@@ -192,7 +192,7 @@ class ResumeNoteMemoryTest {
         fieldTaskOnHold();
 
         cycle.answerRouted(USER, FlowState.SIMPLE_AGRO_ACTIVE, RouteDecision.FIELD, "cadastre outro talhão",
-                () -> Flux.just("x")).collectList().block();
+                shown -> Flux.just("x")).collectList().block();
 
         assertThat(seenAtCall.get(0)).extracting(Message::getText).containsExactly(ResumeContext.newTaskNote(fieldTask));
         assertThat(seenAtCall.get(0).get(0)).isInstanceOf(AssistantMessage.class);
@@ -214,7 +214,7 @@ class ResumeNoteMemoryTest {
         fieldTaskOnHold();
 
         cycle.answerRouted(USER, FlowState.SIMPLE_AGRO_ACTIVE, RouteDecision.OPERATION, "registre uma colheita",
-                () -> Flux.just("x")).collectList().block();
+                shown -> Flux.just("x")).collectList().block();
 
         assertThat(readMessages(USER)).extracting(Message::getText).doesNotContain(ResumeContext.newTaskNote(fieldTask));
     }
@@ -223,10 +223,10 @@ class ResumeNoteMemoryTest {
     void answerRouted_secondTurnAlreadyInTheNewTasksFlow_doesNotWriteTheNoteAgain() {
         fieldTaskOnHold();
         cycle.answerRouted(USER, FlowState.SIMPLE_AGRO_ACTIVE, RouteDecision.FIELD, "cadastre outro talhão",
-                () -> Flux.just("x")).collectList().block();
+                shown -> Flux.just("x")).collectList().block();
 
         cycle.answerRouted(USER, FlowState.FIELD_ACTIVE, RouteDecision.FIELD, "chamado Teste Novo",
-                () -> Flux.just("x")).collectList().block();
+                shown -> Flux.just("x")).collectList().block();
 
         assertThat(assistantNotes()).filteredOn(ResumeContext.newTaskNote(fieldTask)::equals).hasSize(1);
     }

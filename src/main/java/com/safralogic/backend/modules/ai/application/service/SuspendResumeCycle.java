@@ -1,7 +1,7 @@
 package com.safralogic.backend.modules.ai.application.service;
 
 import java.util.Optional;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 import org.springframework.stereotype.Service;
 
@@ -63,7 +63,7 @@ public class SuspendResumeCycle {
      * Roda depois de {@link #suspendOnRouteChange}, que pode ter posto a coleta anterior em espera.
      */
     Flux<String> answerRouted(String userId, FlowState currentFlow, RouteDecision decision, String message,
-            Supplier<Flux<String>> onRefusal) {
+            Function<Boolean, Flux<String>> onRefusal) {
         return Flux.defer(() -> specialists.answer(decision, message, userId,
                 newTaskNote(userId, currentFlow, decision), onRefusal));
     }
@@ -96,7 +96,7 @@ public class SuspendResumeCycle {
             return suspendCurrentCollection(userId, flowStateService.getFlow(userId))
                     .thenMany(Flux.defer(() -> specialists.answer(task.route(),
                             ResumeContext.userMessage(currentMessage), userId, ResumeContext.memoryNote(task),
-                            () -> Flux.just(SpecialistDispatcher.NOBODY_ANSWERS))));
+                            shown -> Flux.just(SpecialistDispatcher.NOBODY_ANSWERS))));
         });
     }
 

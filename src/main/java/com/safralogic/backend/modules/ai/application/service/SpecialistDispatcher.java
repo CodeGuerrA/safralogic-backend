@@ -4,7 +4,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 import org.springframework.stereotype.Service;
 
@@ -72,7 +72,7 @@ public class SpecialistDispatcher {
     }
 
     /** Chama o especialista da rota, marca o fluxo dele e vigia a recusa; rota sem especialista cai no geral. */
-    Flux<String> answer(RouteDecision decision, String message, String userId, Supplier<Flux<String>> onRefusal) {
+    Flux<String> answer(RouteDecision decision, String message, String userId, Function<Boolean, Flux<String>> onRefusal) {
         return answer(decision, message, userId, null, onRefusal);
     }
 
@@ -82,7 +82,7 @@ public class SpecialistDispatcher {
      * seguintes e um novo retrato leem o mesmo dado. A gravação acontece na assinatura do fluxo, não na montagem.
      */
     Flux<String> answer(RouteDecision decision, String message, String userId, String resumeNote,
-            Supplier<Flux<String>> onRefusal) {
+            Function<Boolean, Flux<String>> onRefusal) {
         Specialist specialist = byRoute.getOrDefault(decision, byRoute.get(RouteDecision.SIMPLE_AGRO));
         flowStateService.setFlow(userId, specialist.flow());
         Flux<String> reply = Flux.defer(() -> {
