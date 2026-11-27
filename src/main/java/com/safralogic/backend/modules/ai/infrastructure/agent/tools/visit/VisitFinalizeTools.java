@@ -21,6 +21,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ToolReplies;
 import com.safralogic.backend.modules.visit.application.facade.VisitFinalizer;
+import com.safralogic.backend.modules.visit.application.facade.VisitReopener;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
@@ -40,6 +41,7 @@ public class VisitFinalizeTools {
 
     private final ToolCallEventBus toolCallEventBus;
     private final VisitFinalizer visitFinalizer;
+    private final VisitReopener visitReopener;
     private final ActionProposer pendingActionService;
 
     @Tool(description = "Proposes FINALIZING an OPEN technical visit (visita técnica): it gets the end date and time of the moment the user confirms and can no longer be edited. Nothing is saved: the user must click Confirmar on the card shown in the chat (and can undo afterwards, which reopens it). Get the visit ID from listVisitsByField (it is for internal use and must NEVER be shown to the user). Use when the user says: \"finalize a visita\", \"encerre a visita de hoje do talhão 1\".")
@@ -92,7 +94,7 @@ public class VisitFinalizeTools {
             if (!untouched) {
                 throw new UndoConflictException();
             }
-            visitFinalizer.reopenVisit(visitId, userId);
+            visitReopener.reopenVisit(visitId, userId);
             return ActionResult.saved("Visita " + title + " reaberta.", link);
         });
         return ActionResult.savedWithUndo("Visita " + title + " finalizada.", link, undo);

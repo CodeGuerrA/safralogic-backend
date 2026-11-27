@@ -25,6 +25,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUti
 import com.safralogic.backend.modules.farm.application.exception.FarmNotFoundException;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.visit.application.facade.VisitFinalizer;
+import com.safralogic.backend.modules.visit.application.facade.VisitReopener;
 import com.safralogic.backend.modules.visit.domain.dto.FinalizeVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
@@ -42,8 +43,9 @@ class VisitFinalizeToolsTest {
         }
     };
     private final VisitFinalizer finalizer = mock(VisitFinalizer.class);
+    private final VisitReopener reopener = mock(VisitReopener.class);
     private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
-    private final VisitFinalizeTools tools = new VisitFinalizeTools(bus, finalizer, actions.service);
+    private final VisitFinalizeTools tools = new VisitFinalizeTools(bus, finalizer, reopener, actions.service);
     private final ToolContext context = new ToolContext(ExtractUtils.toolContext("req-1", USER));
     private final AtomicReference<Visit> stored = new AtomicReference<>();
 
@@ -106,7 +108,7 @@ class VisitFinalizeToolsTest {
 
         var undone = actions.service.undo(saved.undoActionId(), USER);
 
-        verify(finalizer).reopenVisit(4L, USER);
+        verify(reopener).reopenVisit(4L, USER);
         assertThat(undone.status()).isEqualTo(ActionStatus.UNDONE);
     }
 
@@ -119,7 +121,7 @@ class VisitFinalizeToolsTest {
 
         var undone = actions.service.undo(saved.undoActionId(), USER);
 
-        verify(finalizer, never()).reopenVisit(any(), any());
+        verify(reopener, never()).reopenVisit(any(), any());
         assertThat(undone.status()).isEqualTo(ActionStatus.FAILED);
     }
 }

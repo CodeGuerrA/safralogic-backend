@@ -27,7 +27,6 @@ import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundE
 import com.safralogic.backend.modules.visit.application.service.CreateVisitService;
 import com.safralogic.backend.modules.visit.application.service.DeleteVisitService;
 import com.safralogic.backend.modules.visit.application.service.FinalizeVisitService;
-import com.safralogic.backend.modules.visit.application.service.ReopenVisitService;
 import com.safralogic.backend.modules.visit.application.service.GetVisitPhotoService;
 import com.safralogic.backend.modules.visit.application.service.ListOwnerVisitsService;
 import com.safralogic.backend.modules.visit.application.service.ListVisitsByCycleService;
@@ -53,7 +52,6 @@ class VisitModuleFacadeAccessTest {
     @Mock private CreateVisitService createVisitService;
     @Mock private ListVisitsByCycleService listVisitsByCycleService;
     @Mock private FinalizeVisitService finalizeVisitService;
-    @Mock private ReopenVisitService reopenVisitService;
     @Mock private ListVisitsService listVisitsService;
     @Mock private ListOwnerVisitsService listOwnerVisitsService;
     @Mock private UpdateVisitService updateVisitService;
@@ -174,23 +172,6 @@ class VisitModuleFacadeAccessTest {
         assertThatThrownBy(() -> facade.uploadPhoto(1L, new byte[] { 1 }, null, "dono"))
                 .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
         verifyNoInteractions(deleteVisitService, finalizeVisitService, updateVisitService, uploadVisitPhotoService);
-    }
-
-    @Test
-    void reopen_ofAnotherAccountsVisit_isNotFound_andReopensNothing() {
-        when(guard.requireOwned(1L, "outro")).thenThrow(notTheOwner());
-
-        assertThatThrownBy(() -> facade.reopenVisit(1L, "outro")).isInstanceOf(FarmNotFoundException.class);
-        verifyNoInteractions(reopenVisitService);
-    }
-
-    @Test
-    void reopen_ofAVisitOfACompletedCycle_is422_andReopensNothing() {
-        theVisitBelongsToACompletedCycle(VisitStatus.FINALIZED);
-
-        assertThatThrownBy(() -> facade.reopenVisit(1L, "dono"))
-                .isInstanceOfSatisfying(CycleBusinessException.class, ReadOnlyCycleFixture::assertIsReadOnlyRefusal);
-        verifyNoInteractions(reopenVisitService);
     }
 
     /** Reenvio do app offline de uma finalização que já valeu: não grava nada, então segue respondendo. */
