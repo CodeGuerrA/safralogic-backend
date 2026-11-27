@@ -25,6 +25,8 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.Op
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.weather.WeatherTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.inventory.InventoryAgentConfig;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonAgentConfig;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.visit.VisitAgentConfig;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
@@ -100,7 +102,7 @@ class AiConfigToolPrivilegeTest {
     @Test
     void visitAgent_canOnlyListVisits_andProposeSchedulingEditingOrFinalizing() {
         var model = new CapturingChatModel("ok");
-        var agent = config.visitAgent(ChatClient.builder(model), mock(VisitTools.class),
+        var agent = new VisitAgentConfig().visitAgent(ChatClient.builder(model), mock(VisitTools.class),
                 mock(VisitFinalizeTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactlyInAnyOrder("editVisit", "finalizeVisit",
@@ -110,7 +112,7 @@ class AiConfigToolPrivilegeTest {
     @Test
     void seasonAgent_readsTheResult_andWritesOnlyByProposal() {
         var model = new CapturingChatModel("ok");
-        var agent = config.seasonAgent(ChatClient.builder(model), mock(SeasonTools.class),
+        var agent = new SeasonAgentConfig().seasonAgent(ChatClient.builder(model), mock(SeasonTools.class),
                 mock(SeasonLaunchTools.class), sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("getSeasonResult", "recordHarvest", "startSeason");

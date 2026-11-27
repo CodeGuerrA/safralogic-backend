@@ -31,10 +31,6 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.ProducerTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.reports.ReportTools;
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonLaunchTools;
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitFinalizeTools;
-import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitTools;
 
 @Configuration
 @EnableConfigurationProperties(AgroApiProperties.class)
@@ -159,18 +155,6 @@ public class AiConfig {
         @Bean
         public ChatClient soilAnalysisAgent(ChatClient.Builder builder, SoilAnalysisTools soilAnalysisTools, SessionService sessionService) {
                 return ToolsAgentFactory.create(builder, soilAnalysisTools, sessionService);
-        }
-
-        @Bean
-        public ChatClient visitAgent(ChatClient.Builder builder, VisitTools visitTools,
-                        VisitFinalizeTools finalizeTools, SessionService sessionService) {
-                return ToolsAgentFactory.createWith(builder, sessionService, visitTools, finalizeTools);
-        }
-
-        @Bean
-        public ChatClient seasonAgent(ChatClient.Builder builder, SeasonTools seasonTools,
-                        SeasonLaunchTools launchTools, SessionService sessionService) {
-                return ToolsAgentFactory.createWith(builder, sessionService, seasonTools, launchTools);
         }
 
         @Bean
