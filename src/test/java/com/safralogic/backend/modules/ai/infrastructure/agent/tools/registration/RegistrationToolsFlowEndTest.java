@@ -55,9 +55,9 @@ class RegistrationToolsFlowEndTest {
     private final com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade producerFacade = mock(
             com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade.class);
 
-    private final FarmTools farmTools = new FarmTools(createFarm, farmQuery, new ProducerNameResolver(producerQuery),
+    private final FarmTools farmTools = new FarmTools(createFarm, new ProducerNameResolver(producerQuery),
             mock(FarmNameResolver.class), bus, flow, actions.service);
-    private final FieldTools fieldTools = new FieldTools(createField, fieldQuery, bus, flow,
+    private final FieldTools fieldTools = new FieldTools(createField, bus, flow,
             new FarmNameResolver(farmQuery, producerFacade::findProducerById),
             mock(com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver.class),
             actions.service);

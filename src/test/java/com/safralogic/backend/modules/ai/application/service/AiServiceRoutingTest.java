@@ -243,7 +243,7 @@ class AiServiceRoutingTest {
     }
 
     @Test
-    void sendMessage_partialAnswerThenTheNextRefusesWithoutText_generalAssistantStillAnswers() {
+    void sendMessage_partialAnswerThenTheNextRefusesWithoutText_closesWithTheRestUnansweredWithoutTheGeneralAssistant() {
         FakeSpecialist farmPart = new FakeSpecialist(RouteDecision.FARM, FlowState.FARM_ACTIVE, "Suas fazendas." + REFUSAL);
         FakeSpecialist refusingOperation = new FakeSpecialist(RouteDecision.OPERATION, FlowState.OPERATION_ACTIVE,
                 REFUSAL);
@@ -253,7 +253,21 @@ class AiServiceRoutingTest {
 
         String screen = String.join("", send(RouteDecision.FARM, FlowState.NONE));
 
-        assertThat(screen).contains("Suas fazendas.").contains("a");
+        assertThat(screen).contains("Suas fazendas.").contains(SpecialistDispatcher.REST_UNANSWERED);
+        assertThat(simpleAgro.calls).isEmpty();
+    }
+
+    @Test
+    void sendMessage_nothingShownThenTheNextRefusesWithoutText_generalAssistantStillAnswers() {
+        FakeSpecialist refusingFarm = new FakeSpecialist(RouteDecision.FARM, FlowState.FARM_ACTIVE, REFUSAL);
+        FakeSpecialist refusingOperation = new FakeSpecialist(RouteDecision.OPERATION, FlowState.OPERATION_ACTIVE,
+                REFUSAL);
+        service = newService(producer, refusingFarm, field, refusingOperation, soil, visit, season, simpleAgro);
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.FARM))
+                .thenReturn(Mono.just(RouteDecision.OPERATION));
+
+        send(RouteDecision.FARM, FlowState.NONE);
+
         assertThat(simpleAgro.calls).hasSize(1);
     }
 

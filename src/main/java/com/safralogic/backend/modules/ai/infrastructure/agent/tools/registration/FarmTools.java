@@ -7,7 +7,6 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.farm.application.facade.FarmDetailsLister;
 import com.safralogic.backend.modules.ai.application.port.FlowCloser;
 import com.safralogic.backend.modules.ai.application.port.ActionProposer;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
@@ -27,7 +26,6 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUti
 import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.dto.request.CreateFarmDomainRequest;
 import com.safralogic.backend.modules.farm.domain.dto.request.UpdateFarmDomainRequest;
-import com.safralogic.backend.modules.farm.domain.dto.response.FarmResponseDetails;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
 
@@ -38,7 +36,6 @@ import lombok.RequiredArgsConstructor;
 public class FarmTools {
 
     private final FarmModuleFacade farmFacade;
-    private final FarmDetailsLister farmDetailsLister;
     private final ProducerNameResolver producerNameResolver;
     private final FarmNameResolver farmNameResolver;
     private final ToolCallEventBus toolCallEventBus;
@@ -136,16 +133,6 @@ public class FarmTools {
             }
             return ToolReplies.awaitingConfirmation("edição da fazenda " + current.getName());
         });
-    }
-
-    // Ferramenta para listar fazendas do usuário
-    @Tool(description = "Lists all active farms (fazendas) associated with the authenticated user. This is helpful when you need to know which farms are available for the current user to perform other actions like creating fields or operations. Returns a list with farm details including name, location, and field count.")
-    public List<FarmResponseDetails> getFarms(ToolContext toolContext) {
-        String requestId = ExtractUtils.extractRequestId(toolContext);
-        String userId = ExtractUtils.requireUserId(toolContext);
-
-        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.GET_FARMS,
-                () -> farmDetailsLister.listFarmDetails(userId));
     }
 
     /** O pedido inteiro que o botão do produtor envia: leva os dados que a pessoa já deu; campo ausente não entra. */

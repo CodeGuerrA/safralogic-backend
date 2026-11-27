@@ -104,9 +104,9 @@ class ProposalToolsTest {
 
     private final ProducerTools producerTools = new ProducerTools(producerFacade, producerQuery,
             new ProducerNameResolver(producerQuery), bus, flow, actions.service);
-    private final FarmTools farmTools = new FarmTools(farmFacade, farmQuery, new ProducerNameResolver(producerQuery),
+    private final FarmTools farmTools = new FarmTools(farmFacade, new ProducerNameResolver(producerQuery),
             farmResolver, bus, flow, actions.service);
-    private final FieldTools fieldTools = new FieldTools(fieldFacade, fieldQuery, bus, flow, farmResolver,
+    private final FieldTools fieldTools = new FieldTools(fieldFacade, bus, flow, farmResolver,
             resolver, actions.service);
     private final ActiveCycleLookup activeCycleLookup = mock(ActiveCycleLookup.class);
     private final VisitTools visitTools = new VisitTools(visitFacade, resolver, bus, actions.service,

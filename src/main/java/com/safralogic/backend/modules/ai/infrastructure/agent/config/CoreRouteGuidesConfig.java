@@ -38,7 +38,7 @@ public class CoreRouteGuidesConfig {
                         new HelpEntry("Fazendas",
                                 "Cadastrar, editar e listar fazendas",
                                 "Liste minhas fazendas",
-                                List.of("FarmTools.getFarms", "FarmTools.createFarm", "FarmTools.updateFarm"))));
+                                List.of("FarmLookupTools.getFarms", "FarmTools.createFarm", "FarmTools.updateFarm"))));
     }
 
     @Bean
@@ -50,7 +50,7 @@ public class CoreRouteGuidesConfig {
                         new HelpEntry("Talhões",
                                 "Cadastrar, editar e listar talhões de uma fazenda",
                                 "Cadastre o Talhão Norte na Fazenda Esperança",
-                                List.of("FieldTools.listFields", "FieldTools.createField", "FieldTools.updateField"))));
+                                List.of("FieldLookupTools.listFields", "FieldTools.createField", "FieldTools.updateField"))));
     }
 
     @Bean

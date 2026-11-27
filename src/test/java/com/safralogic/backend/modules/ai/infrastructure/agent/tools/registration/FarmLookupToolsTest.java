@@ -19,27 +19,23 @@ import org.springframework.ai.chat.model.ToolContext;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
-import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.application.facade.FarmQueryFacade;
 import com.safralogic.backend.modules.farm.domain.dto.response.FarmResponseDetails;
 
-/** SEC-04: a listagem de fazendas usa o usuário do contexto do servidor. */
+/**
+ * SEC-04: a listagem de fazendas usa o usuário do contexto do servidor. A consulta mora fora do {@link FarmTools}
+ * porque Fazendas e Talhões a recebem: "minhas fazendas e os meus talhões" se responde sem repasse.
+ */
 @ExtendWith(MockitoExtension.class)
-class FarmToolsTest {
+class FarmLookupToolsTest {
 
     @Mock
-    private FarmModuleFacade farmFacade;
-    @Mock
     private FarmQueryFacade farmQueryFacade;
-    @Mock
-    private ProducerNameResolver producerNameResolver;
-    @Mock
-    private FarmNameResolver farmNameResolver;
     @Spy
     private ToolCallEventBus toolCallEventBus = new ToolCallEventBus();
 
     @InjectMocks
-    private FarmTools tools;
+    private FarmLookupTools tools;
 
     @Test
     void getFarms_usesTheUserFromTheContext() {
@@ -59,6 +55,6 @@ class FarmToolsTest {
 
         assertThatThrownBy(() -> tools.getFarms(withoutUser)).isInstanceOf(IllegalStateException.class);
 
-        verifyNoInteractions(farmFacade, farmQueryFacade);
+        verifyNoInteractions(farmQueryFacade);
     }
 }

@@ -21,7 +21,7 @@ public class FarmWorker implements Specialist {
 
   private static final String SYSTEM_PROMPT = """
       You are the Farm Management Specialist at Safralogic.
-      Your functions are to propose registering new farms (createFarm), propose editing a farm's name, city or state (updateFarm) and list existing farms (getFarms).
+      Your functions are to propose registering new farms (createFarm), propose editing a farm's name, city or state (updateFarm) list existing farms (getFarms) and list the fields of a farm (listFields).
 
       AUTHENTICATED USER:
       The user is identified by the server on every tool call.
@@ -67,6 +67,9 @@ public class FarmWorker implements Specialist {
 
       LISTING FARMS (getFarms):
       - If the user wants to see their farms or asks which farms are available, call getFarms IMMEDIATELY.
+      - If the user also asks for the fields (talhões) of the farms ("minhas fazendas e os meus talhões"), call
+        listFields for each farm whose field count is above zero and show the fields grouped by farm, after the
+        farms. Never pass this request on.
       - Return the list of farms to the user in a clear, organized format in pt-BR.
 
       DATA COLLECTION PROTOCOL (createFarm):

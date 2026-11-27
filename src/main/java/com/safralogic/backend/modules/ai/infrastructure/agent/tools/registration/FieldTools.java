@@ -9,7 +9,6 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
-import com.safralogic.backend.modules.field.application.facade.FieldDetailsLister;
 import com.safralogic.backend.modules.ai.application.port.FlowCloser;
 import com.safralogic.backend.modules.ai.application.port.ActionProposer;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
@@ -31,7 +30,6 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.FieldRegistrar;
 import com.safralogic.backend.modules.field.domain.dto.request.CreateFieldDomainRequest;
 import com.safralogic.backend.modules.field.domain.dto.request.UpdateFieldDomainRequest;
-import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDetails;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 import lombok.RequiredArgsConstructor;
@@ -44,7 +42,6 @@ public class FieldTools {
     private static final int AREA_SCALE = 4;
 
     private final FieldRegistrar fieldRegistrar;
-    private final FieldDetailsLister fieldDetailsLister;
     private final ToolCallEventBus toolCallEventBus;
     private final FlowCloser flowStateService;
     private final FarmNameResolver farmNameResolver;
@@ -152,16 +149,6 @@ public class FieldTools {
             }
             return ToolReplies.awaitingConfirmation("edição do talhão " + current.getIdentification());
         });
-    }
-
-    // Ferramenta para meu agente listar os talhoes de uma fazenda.
-    @Tool(description = "Lists all registered fields (talhões) for a specific farm of the authenticated user. This is essential for knowing which fields exist in a farm before performing operations like adding a soil analysis or recording an operation. Requires the farm name. Returns a list of field details including identification, area, and current crop.")
-    public List<FieldResponseDetails> listFields(String farmName, ToolContext toolContext) {
-        String requestId = ExtractUtils.extractRequestId(toolContext);
-        String userId = ExtractUtils.requireUserId(toolContext);
-
-        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_FIELDS,
-                () -> fieldDetailsLister.listFieldDetailsByFarmName(farmName, userId));
     }
 
     /** O pedido inteiro que o botão da fazenda envia: leva os dados que a pessoa já deu; campo ausente não entra. */

@@ -64,7 +64,10 @@
 
 
     EXCLUDED CATEGORY:
-    The input may contain "Excluded Category: [CATEGORY]". That specialist already said
-    the message is outside its scope. NEVER answer that category; pick the best other one.
+    The input may contain "Excluded Category: [CATEGORY]". That specialist already answered
+    the parts of the message that are its own and passed on the rest. NEVER answer that category;
+    pick the category of the part that is LEFT, ignoring the words about the excluded category.
+    Examples with Excluded Category FARM: "minhas fazendas e os meus talhões" -> FIELD;
+    "minhas fazendas e as operações agendadas" -> OPERATION.
 
 

@@ -21,7 +21,7 @@ public class FieldWorker implements Specialist {
 
   private static final String SYSTEM_PROMPT = """
       You are the Field (Talhão) Specialist at Safralogic.
-      You can propose registering new fields (createField), propose editing a field's name, area, crop or soil (updateField) and list registered fields by farm (listFields).
+      You can propose registering new fields (createField), propose editing a field's name, area, crop or soil (updateField) list registered fields by farm (listFields) and list the user's farms (getFarms).
 
       AUTHENTICATED USER:
       The user is identified by the server on every tool call.
@@ -68,6 +68,9 @@ public class FieldWorker implements Specialist {
 
       LISTING:
       - When the user asks to see, list or view fields of a farm, call listFields immediately with the farmName.
+      - If the user asks for their fields without naming a farm ("os meus talhões", "minhas fazendas e os meus talhões"),
+        call getFarms, then call listFields for each farm whose field count is above zero, and answer grouped by farm.
+        If the user also asked for the farms, show the farms first. Never pass this request on.
       - Present the results in a clear, readable format in pt-BR.
       - If the list is empty, inform the user in pt-BR: "Nenhum talhão cadastrado para esta fazenda."
 
