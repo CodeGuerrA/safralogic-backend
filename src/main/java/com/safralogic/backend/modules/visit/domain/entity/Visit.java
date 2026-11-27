@@ -1,9 +1,5 @@
 package com.safralogic.backend.modules.visit.domain.entity;
 
-import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
-import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
-import static com.safralogic.backend.shared.util.BrazilDateTime.nowTime;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,7 +11,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
-import com.safralogic.backend.shared.util.BrazilDateTime;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -80,8 +75,8 @@ public class Visit {
      * Marca a visita como alterada. Itens diagnósticos ficam numa coleção inversa (mappedBy): trocar só
      * eles não suja a linha da visita e o @PreUpdate não roda, então o feed de sincronização não os veria.
      */
-    public void touch() {
-        this.updatedAt = nowDateTime();
+    public void touch(LocalDateTime at) {
+        this.updatedAt = at;
     }
 
     /** Nunca nulo: visita sem foto devolve lista vazia. */
@@ -97,15 +92,9 @@ public class Visit {
         return this.fieldId != null && this.fieldId.equals(fieldId);
     }
 
-    public void deactivate() {
+    public void deactivate(LocalDateTime at) {
         this.active = false;
-        this.deactivatedAt = nowDateTime();
-    }
-
-    public void finish() {
-        this.status = VisitStatus.FINALIZED;
-        this.endDate = nowDate();
-        this.endTime = nowTime();
+        this.deactivatedAt = at;
     }
 
     /** A visita está finalizada exatamente com este fim: é como o assistente a deixou, e ninguém mexeu depois. */
@@ -128,18 +117,17 @@ public class Visit {
     }
 
     /**
-     * Finaliza com a hora do campo (app offline, F8): o fim vale a hora em que a pessoa terminou, não a
-     * do envio. O instante original fica em finishedAtClient.
+     * Finaliza no momento dado: o fim vale a hora em que a pessoa terminou (a do app offline, F8) ou a do servidor,
+     * a quem chama decide. O instante original do app, quando veio, fica em finishedAtClient. O domínio não lê o
+     * relógio: o momento chega pronto da borda.
      */
-    public void finish(Instant finishedAt) {
-        if (finishedAt == null) {
-            finish();
-            return;
-        }
+    public void finish(LocalDateTime endedAt, Instant clientInstant) {
         this.status = VisitStatus.FINALIZED;
-        this.finishedAtClient = finishedAt;
-        this.endDate = finishedAt.atZone(BrazilDateTime.ZONE).toLocalDate();
-        this.endTime = finishedAt.atZone(BrazilDateTime.ZONE).toLocalTime();
+        this.endDate = endedAt.toLocalDate();
+        this.endTime = endedAt.toLocalTime();
+        if (clientInstant != null) {
+            this.finishedAtClient = clientInstant;
+        }
     }
 
     public void addDiagnosticItem(VisitDiagnosticItem item) {

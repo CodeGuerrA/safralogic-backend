@@ -276,4 +276,26 @@ class InventoryItemTest {
                 .occurredOn(movement.getOccurredOn()).operationId(movement.getOperationId())
                 .cycleId(movement.getCycleId()).build();
     }
+
+    @Test
+    void deactivate_keepsTheMomentTheCallerGives_withoutReadingTheClock() {
+        InventoryItem item = item();
+        java.time.LocalDateTime at = java.time.LocalDateTime.of(2026, 11, 20, 10, 0);
+
+        item.deactivate(at);
+
+        assertThat(item.isActive()).isFalse();
+        assertThat(item.getDeactivatedAt()).isEqualTo(at);
+    }
+
+    @Test
+    void hasBalance_comparesTheValue_notTheScale() {
+        InventoryItem item = item();
+        item.registerEntry(bd("150"), bd("2"), DAY, null, "ana");
+
+        assertThat(item.hasBalance(bd("150"))).isTrue();
+        assertThat(item.hasBalance(bd("150.000"))).isTrue();
+        assertThat(item.hasBalance(bd("149.999"))).isFalse();
+        assertThat(item.hasBalance(null)).isFalse();
+    }
 }

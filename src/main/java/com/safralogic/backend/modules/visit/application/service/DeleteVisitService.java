@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.visit.application.service;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import org.springframework.stereotype.Service;
 
 import com.safralogic.backend.modules.visit.application.exception.VisitNotFoundException;
@@ -24,7 +26,7 @@ public class DeleteVisitService {
         Visit visit = findPort.findById(id)
                 .orElseThrow(() -> new VisitNotFoundException(id));
 
-        visit.deactivate();
+        visit.deactivate(nowDateTime());
         savePort.save(visit);
 
         log.info("Visita desativada: id={}", id);

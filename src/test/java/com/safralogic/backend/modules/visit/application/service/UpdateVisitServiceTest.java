@@ -169,7 +169,7 @@ class UpdateVisitServiceTest {
     @Test
     void should_throw_VisitBusinessException_when_visit_is_finalized() {
         Visit visit = Visit.builder().id(1L).title("V1").build();
-        visit.finish();
+        visit.finish(java.time.LocalDateTime.of(2026, 11, 20, 10, 0), null);
 
         when(lockPort.findByIdForUpdate(1L)).thenReturn(Optional.of(visit));
 

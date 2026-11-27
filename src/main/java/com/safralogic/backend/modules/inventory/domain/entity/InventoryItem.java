@@ -1,7 +1,5 @@
 package com.safralogic.backend.modules.inventory.domain.entity;
 
-import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -71,9 +69,9 @@ public class InventoryItem {
         this.minimumBalance = minimumBalance == null ? null : scaleQuantity(minimumBalance);
     }
 
-    public void deactivate() {
+    public void deactivate(LocalDateTime at) {
         this.active = false;
-        this.deactivatedAt = nowDateTime();
+        this.deactivatedAt = at;
     }
 
     /** O saldo é exatamente este (mesmo valor, qualquer escala): quem desfaz um lançamento só o faz sobre o saldo que ele deixou. */
