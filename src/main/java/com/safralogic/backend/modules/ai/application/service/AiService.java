@@ -83,15 +83,18 @@ public class AiService {
                                 ? suspendResumeCycle.resumeTask(userId, message)
                                 : suspendResumeCycle.suspendOnRouteChange(userId, currentFlow, decision)
                                         .thenMany(suspendResumeCycle.answerRouted(userId, currentFlow, decision,
-                                                message, () -> handOff(decision, message, userId, currentFlow)))));
+                                                message, shown -> handOff(decision, message, userId, currentFlow, shown)))));
     }
 
     /**
      * O especialista escolhido disse que o pedido não é dele: o fluxo preso nele acaba e o classificador decide de
      * novo, sem poder voltar para quem recusou (se insistir, vai ao assistente geral). Um repasse só; se o
      * segundo também recusar, responde o assistente geral, e ele nunca é chamado duas vezes na mesma mensagem.
+     * Exceção: se o primeiro já mostrou a sua parte e o segundo também mostrou a dele antes de devolver a marca, o
+     * pedido está respondido por inteiro e a cadeia para (o assistente geral, sem ferramenta, só inventaria).
      */
-    private Flux<String> handOff(RouteDecision refused, String message, String userId, FlowState startFlow) {
+    private Flux<String> handOff(RouteDecision refused, String message, String userId, FlowState startFlow,
+            boolean answeredInPart) {
         return suspendResumeCycle.suspendIfStillInTheRefusedCollection(userId, startFlow, refused)
                 .then(Mono.defer(() -> {
                     flowStateService.clearFlow(userId);
@@ -105,7 +108,7 @@ public class AiService {
                         : next == refused
                                 ? Flux.just(SpecialistDispatcher.NOBODY_ANSWERS)
                                 : suspendResumeCycle.answerRouted(userId, FlowState.NONE, next, message,
-                                        () -> lastResort(next, message, userId)));
+                                        shown -> answeredInPart && shown ? Flux.empty() : lastResort(next, message, userId)));
     }
 
     private Flux<String> lastResort(RouteDecision refusedAgain, String message, String userId) {
@@ -114,6 +117,6 @@ public class AiService {
         }
         log.info("AI handback: from={} to={}", refusedAgain, RouteDecision.SIMPLE_AGRO);
         return specialists.answer(RouteDecision.SIMPLE_AGRO, message, userId,
-                () -> Flux.just(SpecialistDispatcher.NOBODY_ANSWERS));
+                shown -> Flux.just(SpecialistDispatcher.NOBODY_ANSWERS));
     }
 }

@@ -8,7 +8,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +58,10 @@ class OperationToolsTest {
     @Spy
     private PendingActionService pendingActionService = actions.service;
 
+    /** "Hoje" é 21/03/2026 em Brasília. */
+    @Spy
+    private Clock clock = Clock.fixed(Instant.parse("2026-03-21T15:00:00Z"), ZoneId.of("America/Sao_Paulo"));
+
     @InjectMocks
     private OperationTools tools;
 
@@ -70,8 +77,24 @@ class OperationToolsTest {
 
         List<OperationDetailsToolResult> result = tools.listScheduledOperations(contextOf("kc-dono"));
 
-        assertThat(result).containsExactly(OperationDetailsToolResult.from(details));
+        assertThat(result).containsExactly(OperationDetailsToolResult.from(details, LocalDate.of(2026, 3, 21)));
         verify(operationAssistant).listScheduled("kc-dono");
+    }
+
+    @Test
+    void listScheduledOperations_pendingBeforeToday_isMarkedOverdue() {
+        when(operationAssistant.listScheduled("kc-dono")).thenReturn(List.of(
+                pendingOn(LocalDate.of(2026, 3, 19)), pendingOn(LocalDate.of(2026, 3, 21)),
+                pendingOn(LocalDate.of(2026, 3, 25))));
+
+        List<OperationDetailsToolResult> result = tools.listScheduledOperations(contextOf("kc-dono"));
+
+        assertThat(result).extracting(OperationDetailsToolResult::overdue).containsExactly(true, false, false);
+    }
+
+    private static OperationResponseDetails pendingOn(LocalDate date) {
+        return new OperationResponseDetails("Plantio", date, LocalTime.of(7, 30), "Pendente", "A1", "Fazenda Sol",
+                "Sorriso", "MT", "Ana");
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.event;
 
+import java.time.Clock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -151,7 +152,7 @@ class ToolCallEventsProtocolTest {
 
     private OperationTools operationTools(OperationModuleFacade operations, FieldModuleFacade fields) {
         return new OperationTools(bus, operations, mock(FieldNameResolver.class), mock(CycleQueryFacade.class), fields,
-                actions.service, new FlowStateService());
+                actions.service, new FlowStateService(), Clock.systemDefaultZone());
     }
 
     private static Producer producer() {

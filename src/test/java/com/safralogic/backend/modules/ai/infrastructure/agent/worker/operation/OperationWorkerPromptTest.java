@@ -37,4 +37,11 @@ class OperationWorkerPromptTest {
         assertThat(OperationWorker.SYSTEM_PROMPT).contains("NEVER invent the report")
                 .contains("NEVER estimate, sum or compute a cost");
     }
+
+    @Test
+    void prompt_agenda_showsOverdueFirstMarkedAndInvitesToRescheduleByRealFieldName() {
+        assertThat(OperationWorker.SYSTEM_PROMPT).contains("\"atrasada\": true")
+                .contains("Show the overdue ones (atrasada = true) FIRST")
+                .contains("reschedule them by the REAL field name");
+    }
 }

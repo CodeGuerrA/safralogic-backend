@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -55,6 +56,7 @@ public class OperationTools {
     private final OwnedFieldFinder fieldFinder;
     private final ActionProposer pendingActionService;
     private final FlowCloser flowStateService;
+    private final Clock clock;
 
     @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
     public List<OperationAIPendingResponse> searchPendingOperationsByField(
@@ -134,14 +136,15 @@ public class OperationTools {
                         .map(OperationDetailsToolResult::from).toList());
     }
 
-    @Tool(description = "Lists all scheduled agricultural operations (agenda, activities, to-do list) across all farms and fields of the authenticated user. Essential when the user asks for 'all operations', 'all scheduled activities', 'my agenda', or 'what needs to be done' without specifying a single field.")
+    @Tool(description = "Lists all pending agricultural operations, overdue ones included (each one carries \"atrasada\" = true when its date has passed) (agenda, activities, to-do list) across all farms and fields of the authenticated user. Essential when the user asks for 'all operations', 'all scheduled activities', 'my agenda', or 'what needs to be done' without specifying a single field.")
     public List<OperationDetailsToolResult> listScheduledOperations(ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
+        LocalDate today = LocalDate.now(clock);
         return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_SCHEDULED_OPERATIONS,
                 () -> operationAssistant.listScheduled(userId).stream()
-                        .map(OperationDetailsToolResult::from).toList());
+                        .map(details -> OperationDetailsToolResult.from(details, today)).toList());
     }
 
     @Tool(description = "Proposes scheduling a new agricultural operation for a specific field by its name. Nothing is saved: the user must click Confirmar on the card shown in the chat. The agent MUST ask for specific fields depending on the type: For PLANTING, SPRAYING, FERTILIZING, LIMING, or OTHER, it MUST ask for 'productDescription' and 'dosage'. For HARVESTING (Colheita), it MUST ask for 'cropVariety', 'estimatedYield', 'grainMoisture', and 'destination'. Date (YYYY-MM-DD), time (HH:mm), area (ha), equipment, and operator are mandatory for ALL types. If the field name matches none or several, the options are shown to the user as buttons.")

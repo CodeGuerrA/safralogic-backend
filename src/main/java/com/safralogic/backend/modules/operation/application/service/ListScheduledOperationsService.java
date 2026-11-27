@@ -21,7 +21,7 @@ public class ListScheduledOperationsService {
     private final ScheduledOperationListPort listPort;
 
     /**
-     * Lista todas as operações agendadas vinculadas ao usuário.
+     * Lista todas as operações pendentes do usuário, as atrasadas inclusive.
      *
      * @param userId ID do usuário autenticado
      * @return Lista de detalhes das operações agendadas

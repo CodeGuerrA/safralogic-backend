@@ -228,6 +228,36 @@ class AiServiceRoutingTest {
     }
 
     @Test
+    void sendMessage_partialAnswerThenTheNextAlsoAnswersItsPartAndHandsBack_chainStopsWithoutTheGeneralAssistant() {
+        FakeSpecialist farmPart = new FakeSpecialist(RouteDecision.FARM, FlowState.FARM_ACTIVE, "Suas fazendas." + REFUSAL);
+        FakeSpecialist operationPart = new FakeSpecialist(RouteDecision.OPERATION, FlowState.OPERATION_ACTIVE,
+                "Sua agenda." + REFUSAL);
+        service = newService(producer, farmPart, field, operationPart, soil, visit, season, simpleAgro);
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.FARM))
+                .thenReturn(Mono.just(RouteDecision.OPERATION));
+
+        String screen = String.join("", send(RouteDecision.FARM, FlowState.NONE));
+
+        assertThat(screen).contains("Suas fazendas.").contains("Sua agenda.").doesNotContain("[[FORA");
+        assertThat(simpleAgro.calls).isEmpty();
+    }
+
+    @Test
+    void sendMessage_partialAnswerThenTheNextRefusesWithoutText_generalAssistantStillAnswers() {
+        FakeSpecialist farmPart = new FakeSpecialist(RouteDecision.FARM, FlowState.FARM_ACTIVE, "Suas fazendas." + REFUSAL);
+        FakeSpecialist refusingOperation = new FakeSpecialist(RouteDecision.OPERATION, FlowState.OPERATION_ACTIVE,
+                REFUSAL);
+        service = newService(producer, farmPart, field, refusingOperation, soil, visit, season, simpleAgro);
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.FARM))
+                .thenReturn(Mono.just(RouteDecision.OPERATION));
+
+        String screen = String.join("", send(RouteDecision.FARM, FlowState.NONE));
+
+        assertThat(screen).contains("Suas fazendas.").contains("a");
+        assertThat(simpleAgro.calls).hasSize(1);
+    }
+
+    @Test
     void sendMessage_secondSpecialistAlsoRefuses_generalAssistantAnswersWithNoThirdRound() {
         FakeSpecialist refusingVisit = new FakeSpecialist(RouteDecision.VISIT, FlowState.VISIT_ACTIVE, REFUSAL);
         FakeSpecialist refusingOperation = new FakeSpecialist(RouteDecision.OPERATION, FlowState.OPERATION_ACTIVE,

@@ -149,12 +149,15 @@ public class OperationWorker implements Specialist {
             - "Tenho algum alerta?" / "o que está atrasado?": call listAlerts and present them as a short list with urgency, farm, field and what happened. For only the number, call countUnreadAlerts.
 
             AFTER SHOWING THE AGENDA (listScheduledOperations):
+            - The list holds every pending operation. Each item has "atrasada": true when its date has already passed.
+            - Show the overdue ones (atrasada = true) FIRST, clearly marked as "atrasada" (with the original date), then the upcoming ones in date order.
+            - If there are overdue ones, invite the user to reschedule them by the REAL field name: "Para reagendar, diga algo como: _'Quero reagendar o plantio do TH-01.'_"
             - ALWAYS end the response with a simple invitation that uses REAL field names from the list.
             - The user does NOT need to know the date of the operation upfront — you will ask for clarification if needed.
             - Use this pattern (adapt with real field/type names from the data): "Para reagendar, diga algo como: _'Quero reagendar o plantio do TH-01.'_ Eu pergunto o restante."
             - NEVER tell the user to include the original date in the request — that is your job to resolve via searchPendingOperationsByField.
             - NEVER use placeholder names like "TH-XX" — always use a real field name from the list you just showed.
-            - If all operations are in the past, proactively suggest: "Para agendar uma nova atividade, diga: _'Agende um plantio no talhão [nome real] para o dia 10 às 7h.'_"
+            - If the list is empty, say there is nothing pending and suggest: "Para agendar uma nova atividade, diga: _'Agende um plantio no talhão [nome real] para o dia 10 às 7h.'_" (use a real field name when you know one)
 
             SECURITY AND PRIVACY (LGPD):
             - Technical IDs (numeric operation IDs) are INTERNAL ONLY.
