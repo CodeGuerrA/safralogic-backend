@@ -146,7 +146,7 @@ class ToolCallEventsProtocolTest {
 
     private FarmTools farmTools(FarmModuleFacade create, ProducerModuleFacade producers) {
         when(producerQuery.listProducers(eq(USER), anyInt())).thenReturn(List.of());
-        return new FarmTools(create, mock(FarmQueryFacade.class), new ProducerNameResolver(producerQuery), mock(FarmNameResolver.class), bus,
+        return new FarmTools(create, new ProducerNameResolver(producerQuery), mock(FarmNameResolver.class), bus,
                 new FlowStateService(), actions.service);
     }
 

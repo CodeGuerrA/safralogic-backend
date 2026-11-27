@@ -70,9 +70,9 @@ class RegistrationToolsLookupTest {
         }
     };
 
-    private final FarmTools farmTools = new FarmTools(farms, farmQuery, new ProducerNameResolver(producerQuery),
+    private final FarmTools farmTools = new FarmTools(farms, new ProducerNameResolver(producerQuery),
             mock(FarmNameResolver.class), recordingBus, flow, actions.service);
-    private final FieldTools fieldTools = new FieldTools(fields, fieldQuery, recordingBus, flow, new FarmNameResolver(farmQuery, producers::findProducerById),
+    private final FieldTools fieldTools = new FieldTools(fields, recordingBus, flow, new FarmNameResolver(farmQuery, producers::findProducerById),
             mock(com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver.class),
             actions.service);
     private final ProducerTools producerTools = new ProducerTools(producers, producerQuery, new ProducerNameResolver(producerQuery), bus, flow, actions.service);
@@ -172,14 +172,6 @@ class RegistrationToolsLookupTest {
     }
 
     @Test
-    void listFields_usesTheUserFromTheContext() {
-        List<FieldResponseDetails> expected = List.of();
-        when(fieldQuery.listFieldDetailsByFarmName("Esperança", USER)).thenReturn(expected);
-
-        assertThat(fieldTools.listFields("Esperança", context)).isSameAs(expected);
-    }
-
-    @Test
     void listProducers_usesTheUserFromTheContext() {
         List<ProducerResponseDetails> expected = List.of();
         when(producerQuery.listProducerDetails(USER)).thenReturn(expected);
@@ -193,7 +185,6 @@ class RegistrationToolsLookupTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> fieldTools.createField(fieldRequest(), withoutUser))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> fieldTools.listFields("x", withoutUser)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> producerTools.listProducers(withoutUser)).isInstanceOf(IllegalStateException.class);
 
         verifyNoInteractions(farms, fields, producers);
@@ -244,7 +235,7 @@ class RegistrationToolsLookupTest {
         when(fieldResolver.resolve(USER, null)).thenReturn(
                 new com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver.Resolution(
                         null, "Qual talhão você quer usar?", List.of("Talhão 1, fazenda Boa Vista", "Talhão 2")));
-        FieldTools tools = new FieldTools(fields, fieldQuery, recordingBus, flow,
+        FieldTools tools = new FieldTools(fields, recordingBus, flow,
                 new FarmNameResolver(farmQuery, producers::findProducerById), fieldResolver, actions.service);
 
         tools.updateField(new com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.FieldUpdateRequest(null,

@@ -28,7 +28,9 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.worker.inventory.I
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonAgentConfig;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.visit.VisitAgentConfig;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmLookupTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldLookupTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.ProducerTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.PlantingWindowTools;
@@ -67,19 +69,21 @@ class AiConfigToolPrivilegeTest {
     }
 
     @Test
-    void farmAgent_hasOnlyFarmTools() {
+    void farmAgent_writesOnlyFarms_andReadsFarmsAndFields() {
         var model = new CapturingChatModel("ok");
-        var agent = config.farmAgent(ChatClient.builder(model), mock(FarmTools.class), sessionService);
+        var agent = config.farmAgent(ChatClient.builder(model), mock(FarmTools.class), mock(FarmLookupTools.class),
+                mock(FieldLookupTools.class), sessionService);
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("createFarm", "getFarms", "updateFarm");
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("createFarm", "getFarms", "listFields", "updateFarm");
     }
 
     @Test
-    void fieldAgent_hasOnlyFieldTools() {
+    void fieldAgent_writesOnlyFields_andReadsFarmsAndFields() {
         var model = new CapturingChatModel("ok");
-        var agent = config.fieldAgent(ChatClient.builder(model), mock(FieldTools.class), sessionService);
+        var agent = config.fieldAgent(ChatClient.builder(model), mock(FieldTools.class), mock(FarmLookupTools.class),
+                mock(FieldLookupTools.class), sessionService);
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("createField", "listFields", "updateField");
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("createField", "getFarms", "listFields", "updateField");
     }
 
     @Test

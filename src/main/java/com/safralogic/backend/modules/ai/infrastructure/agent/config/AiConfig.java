@@ -27,7 +27,9 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.Op
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.weather.WeatherTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmLookupTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldLookupTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.ProducerTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.reports.ReportTools;
@@ -134,13 +136,17 @@ public class AiConfig {
         }
 
         @Bean
-        public ChatClient farmAgent(ChatClient.Builder builder, FarmTools farmTools, SessionService sessionService) {
-                return ToolsAgentFactory.create(builder, farmTools, sessionService);
+        /** Grava só fazendas; lê fazendas e talhões, para "minhas fazendas e os meus talhões" sair sem repasse. */
+        public ChatClient farmAgent(ChatClient.Builder builder, FarmTools farmTools, FarmLookupTools farmLookup,
+                        FieldLookupTools fieldLookup, SessionService sessionService) {
+                return ToolsAgentFactory.createWith(builder, sessionService, farmTools, farmLookup, fieldLookup);
         }
 
         @Bean
-        public ChatClient fieldAgent(ChatClient.Builder builder, FieldTools fieldTools, SessionService sessionService) {
-                return ToolsAgentFactory.create(builder, fieldTools, sessionService);
+        /** Grava só talhões; lê fazendas e talhões, pelo mesmo motivo do agente de fazendas. */
+        public ChatClient fieldAgent(ChatClient.Builder builder, FieldTools fieldTools, FarmLookupTools farmLookup,
+                        FieldLookupTools fieldLookup, SessionService sessionService) {
+                return ToolsAgentFactory.createWith(builder, sessionService, fieldTools, farmLookup, fieldLookup);
         }
 
         @Bean

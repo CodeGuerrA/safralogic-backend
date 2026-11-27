@@ -86,6 +86,29 @@ class OutOfScopePartsPromptTest {
         });
     }
 
+    /** 27/11: "As informações dos talhões estão disponíveis com o especialista responsável" saiu na tela. */
+    @Test
+    void rule_partWithoutTool_neverAnnouncesThatThePartWasPassedOn() {
+        assertThat(OutOfScope.RULE)
+                .contains("never say that the part was passed on")
+                .contains("encaminhei")
+                .contains("especialista responsável");
+    }
+
+    /** "Minhas fazendas e os meus talhões": os dois especialistas têm as duas consultas e respondem sem repasse. */
+    @Test
+    void farmAndFieldSpecialists_farmsAndFieldsInOneQuestion_answerBothPartsWithoutPassingItOn() {
+        SystemPromptCapture farmModel = new SystemPromptCapture();
+        new FarmWorker(ChatClient.create(farmModel), bus).answer("liste", "u1").collectList().block();
+        SystemPromptCapture fieldModel = new SystemPromptCapture();
+        new FieldWorker(ChatClient.create(fieldModel), bus).answer("liste", "u1").collectList().block();
+
+        assertThat(farmModel.systemText).contains("listFields for each farm whose field count is above zero");
+        assertThat(fieldModel.systemText).contains("call getFarms, then call listFields for each farm");
+        assertThat(farmModel.systemText).contains("Never pass this request on.");
+        assertThat(fieldModel.systemText).contains("Never pass this request on.");
+    }
+
     @Test
     void rule_partWithoutTool_endsTheReplyWithTheMarkerSoTheServerPassesTheRest() {
         assertThat(OutOfScope.RULE).contains("end your reply with " + OutOfScope.MARKER);
