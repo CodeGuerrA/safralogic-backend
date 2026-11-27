@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory;
 import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -172,7 +173,7 @@ public class InventoryWriteTools {
                     return call.fail(resolution.message());
                 }
                 StockItemView item = resolution.item();
-                if (Edits.same(item.balance(), countedBalance.setScale(3, java.math.RoundingMode.HALF_EVEN))) {
+                if (Edits.same(item.balance(), countedBalance.setScale(3, RoundingMode.HALF_EVEN))) {
                     return call.fail("Nada para ajustar: o saldo de " + item.name() + " já é "
                             + Edits.decimal(item.balance()) + " " + InventoryLabels.unit(item.unit()) + ".");
                 }

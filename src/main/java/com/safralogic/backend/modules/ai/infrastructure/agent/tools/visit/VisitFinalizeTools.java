@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
@@ -86,8 +87,8 @@ public class VisitFinalizeTools {
         UndoPlan undo = new UndoPlan(List.of("Reabrir a visita " + title + " para voltar a editá-la"), () -> {
             Visit now = visitFinalizer.findById(visitId, userId);
             boolean untouched = now.getStatus() == VisitStatus.FINALIZED
-                    && java.util.Objects.equals(now.getEndDate(), done.getEndDate())
-                    && java.util.Objects.equals(now.getEndTime(), done.getEndTime());
+                    && Objects.equals(now.getEndDate(), done.getEndDate())
+                    && Objects.equals(now.getEndTime(), done.getEndTime());
             if (!untouched) {
                 throw new UndoConflictException();
             }
