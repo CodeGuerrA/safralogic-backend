@@ -33,6 +33,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.reports.ReportTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonLaunchTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitFinalizeTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitTools;
 
 @Configuration
@@ -161,8 +162,9 @@ public class AiConfig {
         }
 
         @Bean
-        public ChatClient visitAgent(ChatClient.Builder builder, VisitTools visitTools, SessionService sessionService) {
-                return ToolsAgentFactory.create(builder, visitTools, sessionService);
+        public ChatClient visitAgent(ChatClient.Builder builder, VisitTools visitTools,
+                        VisitFinalizeTools finalizeTools, SessionService sessionService) {
+                return ToolsAgentFactory.createWith(builder, sessionService, visitTools, finalizeTools);
         }
 
         @Bean

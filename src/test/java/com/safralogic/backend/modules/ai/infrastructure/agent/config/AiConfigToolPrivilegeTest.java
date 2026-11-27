@@ -30,9 +30,11 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.ProducerTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.PlantingWindowTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationHistoryTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonLaunchTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitFinalizeTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitTools;
 
 /**
@@ -96,11 +98,13 @@ class AiConfigToolPrivilegeTest {
     }
 
     @Test
-    void visitAgent_canOnlyListVisits_andProposeSchedulingOrEditing() {
+    void visitAgent_canOnlyListVisits_andProposeSchedulingEditingOrFinalizing() {
         var model = new CapturingChatModel("ok");
-        var agent = config.visitAgent(ChatClient.builder(model), mock(VisitTools.class), sessionService);
+        var agent = config.visitAgent(ChatClient.builder(model), mock(VisitTools.class),
+                mock(VisitFinalizeTools.class), sessionService);
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("editVisit", "listVisitsByField", "scheduleVisit");
+        assertThat(toolNamesSentTo(agent, model)).containsExactlyInAnyOrder("editVisit", "finalizeVisit",
+                "listVisitsByField", "scheduleVisit");
     }
 
     @Test
@@ -113,13 +117,15 @@ class AiConfigToolPrivilegeTest {
     }
 
     @Test
-    void soilCalculationAgent_isReadOnly_withTheFiveCalculationsAndThePlantingWindow() {
+    void soilCalculationAgent_isReadOnly_withTheFiveCalculations_thePlantingWindowAndTheHistory() {
         var model = new CapturingChatModel("ok");
         var agent = new SoilCalculationAgentConfig().soilCalculationAgent(ChatClient.builder(model),
-                mock(SoilCalculationTools.class), mock(PlantingWindowTools.class), sessionService);
+                mock(SoilCalculationTools.class), mock(PlantingWindowTools.class), mock(SoilCalculationHistoryTools.class),
+                sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("calculateGypsum", "calculateLiming",
-                "evaluatePlantingDate", "getPlantingWindow", "interpretSoilLayer", "recommendFertilization");
+                "evaluatePlantingDate", "getPlantingWindow", "interpretSoilLayer", "listSoilCalculationHistory",
+                "recommendFertilization");
     }
 
     @Test

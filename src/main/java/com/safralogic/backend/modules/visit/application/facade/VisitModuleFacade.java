@@ -17,6 +17,7 @@ import com.safralogic.backend.modules.visit.domain.entity.Visit;
  * {@link VisitEditor}, {@link VisitCreator} ou {@link VisitAssistantAccess}); a lista completa fica para o controlador.
  */
 public interface VisitModuleFacade extends VisitPageLister, VisitAssistantAccess {
+    @Override
     Visit finalizeVisit(FinalizeVisitDomainRequest request, String userId);
     /** Todas as visitas do usuário; {@code fieldId}, {@code from} e {@code to} são filtros opcionais. */
     Page<Visit> listByOwner(String userId, Long fieldId, LocalDate from, LocalDate to, Pageable pageable);

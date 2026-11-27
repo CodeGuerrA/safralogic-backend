@@ -108,6 +108,20 @@ public class Visit {
     }
 
     /**
+     * Reabre uma visita finalizada: volta a OPEN e apaga o fim. É o Desfazer da finalização feita pelo assistente;
+     * visita aberta não tem o que reabrir.
+     */
+    public void reopen() {
+        if (this.status != VisitStatus.FINALIZED) {
+            throw new IllegalStateException("Só uma visita finalizada pode ser reaberta");
+        }
+        this.status = VisitStatus.OPEN;
+        this.endDate = null;
+        this.endTime = null;
+        this.finishedAtClient = null;
+    }
+
+    /**
      * Finaliza com a hora do campo (app offline, F8): o fim vale a hora em que a pessoa terminou, não a
      * do envio. O instante original fica em finishedAtClient.
      */

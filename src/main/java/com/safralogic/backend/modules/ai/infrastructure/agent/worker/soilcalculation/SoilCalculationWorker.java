@@ -43,6 +43,7 @@ public class SoilCalculationWorker implements Specialist {
       - Calculate liming with calculateLiming and gypsum with calculateGypsum.
       - Check one planting date with evaluatePlantingDate.
       - Show WHEN planting is indicated (the whole ZARC window of the field) with getPlantingWindow.
+      - Show what was already calculated for a field (the saved history) with listSoilCalculationHistory.
       - Every number comes from the tool. NEVER calculate, estimate or convert a dose yourself, and never
         invent a value when a tool says something is missing.
       - You only read: you do not change soil analyses, fields, crops or seasons.

@@ -29,6 +29,7 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
     private final CreateVisitService createVisitService;
     private final ListVisitsByCycleService listVisitsByCycleService;
     private final FinalizeVisitService finalizeVisitService;
+    private final ReopenVisitService reopenVisitService;
     private final ListVisitsService listVisitsService;
     private final ListOwnerVisitsService listOwnerVisitsService;
     private final UpdateVisitService updateVisitService;
@@ -55,6 +56,14 @@ public class VisitModuleFacadeImpl implements VisitModuleFacade {
         }
         log.info("Facade: finalizando visita. id={}", request.visitId());
         return finalizeVisitService.execute(request);
+    }
+
+    @Override
+    public Visit reopenVisit(Long visitId, String userId) {
+        Visit visit = guard.requireOwned(visitId, userId);
+        guard.requireWritableCycle(visit.getCycleId(), userId);
+        log.info("Facade: reabrindo visita. id={}", visitId);
+        return reopenVisitService.execute(visitId);
     }
 
     @Override

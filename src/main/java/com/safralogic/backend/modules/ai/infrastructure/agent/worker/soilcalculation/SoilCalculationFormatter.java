@@ -15,6 +15,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldGypsum;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldLiming;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.FieldSoilInterpretation;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.LabeledAmount;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationHistoryItem;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationSource;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
@@ -35,6 +36,8 @@ public class SoilCalculationFormatter {
     private static final DecimalFormatSymbols BRAZIL = new DecimalFormatSymbols(Locale.of("pt", "BR"));
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DAY_MONTH = DateTimeFormatter.ofPattern("dd/MM");
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final int RESULT_FIELDS_SHOWN = 6;
     private static final String NOT_AVAILABLE = "—";
 
     /**
@@ -271,6 +274,44 @@ public class SoilCalculationFormatter {
         for (String item : items) {
             text.append("- ").append(plain(item)).append("\n");
         }
+    }
+
+    /** O histórico do talhão: o mais recente primeiro, com o método, a origem dos teores e o resultado gravado. */
+    public String calculationHistory(String fieldName, List<SoilCalculationHistoryItem> items) {
+        String name = plain(fieldName);
+        if (items.isEmpty()) {
+            return "O talhão " + name + " ainda não tem cálculo no histórico.";
+        }
+        StringBuilder text = new StringBuilder("## Histórico de cálculos — ").append(name).append("\n");
+        for (SoilCalculationHistoryItem item : items) {
+            text.append("\n**").append(plain(item.methodName())).append("**, ")
+                    .append(item.createdAt() == null ? NOT_AVAILABLE : item.createdAt().format(DATE_TIME))
+                    .append(item.generatedAutomatically() ? " (gerado pelo diagnóstico automático do laudo)" : "")
+                    .append("\n\n");
+            text.append("Fórmula: ").append(plain(item.formula())).append(". Fonte: ").append(plain(item.source()))
+                    .append(".\n");
+            if (item.reportOrigin() != null) {
+                text.append("Teores de: ").append(plain(item.reportOrigin())).append(".\n");
+            }
+            String result = resultLine(item.result());
+            if (!result.isEmpty()) {
+                text.append("Resultado: ").append(result).append(".\n");
+            }
+        }
+        return text.toString();
+    }
+
+    /** Só os valores simples do resultado gravado (número, texto, sim ou não); estruturas aninhadas ficam na tela. */
+    private static String resultLine(java.util.Map<String, Object> result) {
+        if (result == null) {
+            return "";
+        }
+        return result.entrySet().stream()
+                .filter(entry -> entry.getValue() instanceof Number || entry.getValue() instanceof String
+                        || entry.getValue() instanceof Boolean)
+                .limit(RESULT_FIELDS_SHOWN)
+                .map(entry -> plain(entry.getKey()) + " " + plain(String.valueOf(entry.getValue())))
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     private static void row(StringBuilder text, String... cells) {

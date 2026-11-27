@@ -96,13 +96,14 @@ public class CoreRouteGuidesConfig {
     @Bean
     public RouteGuide visitRouteGuide() {
         return new RouteGuide(RouteDecision.VISIT,
-                "- VISIT: user asks about technical visits (visita, visita tecnica) of a field, or wants to schedule, register (\"agendar\", \"marcar\", \"registrar\") or edit one. It must name a visit/vistoria: \"marque uma visita no talhão 3\" or \"agende uma vistoria\" is VISIT, while \"agende o plantio no talhão 3\" is OPERATION.",
+                "- VISIT: user asks about technical visits (visita, visita tecnica) of a field, or wants to schedule, register (\"agendar\", \"marcar\", \"registrar\"), edit or finalize (\"finalize a visita\", \"encerre a visita\") one. It must name a visit/vistoria: \"marque uma visita no talhão 3\" or \"agende uma vistoria\" is VISIT, while \"agende o plantio no talhão 3\" is OPERATION.",
                 true, List.of("Current Flow OPERATION_ACTIVE + \"agende uma visita técnica amanhã\" -> VISIT", "Current Flow SEASON_ACTIVE + \"quais visitas o talhão 2 teve?\" -> VISIT"),
                 List.of(
                         new HelpEntry("Visitas",
-                                "Consultar, agendar e editar o texto das visitas técnicas",
+                                "Consultar, agendar, editar o texto e finalizar as visitas técnicas, com Confirmar e Desfazer",
                                 "Marque uma visita no Talhão Norte na sexta, para conferir a emergência",
-                                List.of("VisitTools.listVisitsByField", "VisitTools.scheduleVisit", "VisitTools.editVisit"))));
+                                List.of("VisitTools.listVisitsByField", "VisitTools.scheduleVisit", "VisitTools.editVisit",
+                                        "VisitFinalizeTools.finalizeVisit"))));
     }
 
     @Bean
