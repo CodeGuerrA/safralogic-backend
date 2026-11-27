@@ -218,6 +218,58 @@ class InventoryItemTest {
         assertThat(item.shortageFor(bd("10"))).isEqualByComparingTo("0");
     }
 
+    @Test
+    void isValidEntry_requiresPositiveQuantityAndNonNegativeCost() {
+        assertThat(InventoryItem.isValidEntry(bd("1"), bd("0"))).isTrue();
+        assertThat(InventoryItem.isValidEntry(bd("0"), bd("1"))).isFalse();
+        assertThat(InventoryItem.isValidEntry(bd("1"), bd("-0.01"))).isFalse();
+        assertThat(InventoryItem.isValidEntry(null, bd("1"))).isFalse();
+        assertThat(InventoryItem.isValidEntry(bd("1"), null)).isFalse();
+    }
+
+    @Test
+    void isValidCount_acceptsZeroAndAbove() {
+        assertThat(InventoryItem.isValidCount(bd("0"))).isTrue();
+        assertThat(InventoryItem.isValidCount(bd("-1"))).isFalse();
+        assertThat(InventoryItem.isValidCount(null)).isFalse();
+    }
+
+    @Test
+    void cancelEntry_takesTheEntryOutAndRestoresTheAverageCostBeforeIt() {
+        InventoryItem item = item();
+        item.registerEntry(bd("100"), bd("2.00"), DAY, null, "ana");
+        StockMovement entry = movementWithId(item.registerEntry(bd("300"), bd("3.00"), DAY, null, "ana"), 9L);
+
+        StockMovement reversal = item.cancelEntry(entry, DAY, "ana");
+
+        assertThat(item.getBalance()).isEqualByComparingTo("100");
+        assertThat(item.getAverageCost()).isEqualByComparingTo("2.0000");
+        assertThat(reversal.getType()).isEqualTo(MovementType.REVERSAL);
+        assertThat(reversal.getQuantity()).isEqualByComparingTo("-300");
+        assertThat(reversal.getTotalCost()).isEqualByComparingTo("-900.00");
+        assertThat(reversal.getReversesMovementId()).isEqualTo(9L);
+    }
+
+    @Test
+    void cancelEntry_refusesWhenTheBalanceNoLongerCoversTheEntry() {
+        InventoryItem item = item();
+        StockMovement entry = movementWithId(item.registerEntry(bd("100"), bd("2.00"), DAY, null, "ana"), 9L);
+        item.registerOutput(bd("30"), DAY, 1L, 1L, "ana");
+
+        assertThatThrownBy(() -> item.cancelEntry(entry, DAY, "ana")).isInstanceOf(InventoryRuleException.class)
+                .extracting("errorCode").isEqualTo(InventoryErrorCode.INVENTORY_INSUFFICIENT_STOCK);
+        assertThat(item.getBalance()).isEqualByComparingTo("70");
+    }
+
+    @Test
+    void cancelEntry_refusesAMovementThatIsNotAnEntry() {
+        InventoryItem item = item();
+        item.registerEntry(bd("100"), bd("2.00"), DAY, null, "ana");
+        StockMovement adjustment = movementWithId(item.adjustTo(bd("120"), "contagem", DAY, "ana"), 5L);
+
+        assertThatThrownBy(() -> item.cancelEntry(adjustment, DAY, "ana")).isInstanceOf(InventoryRuleException.class);
+    }
+
     private static StockMovement movementWithId(StockMovement movement, Long id) {
         return StockMovement.builder().id(id).itemId(movement.getItemId()).type(movement.getType())
                 .quantity(movement.getQuantity()).unitCost(movement.getUnitCost()).totalCost(movement.getTotalCost())

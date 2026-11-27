@@ -18,6 +18,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.C
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationAgentConfig;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.alert.AlertTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory.InventoryTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory.InventoryWriteTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCompletionTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCostLookupTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCostTools;
@@ -151,11 +152,13 @@ class AiConfigToolPrivilegeTest {
     }
 
     @Test
-    void inventoryAgent_isReadOnly() {
+    void inventoryAgent_readsAndOnlyProposesPurchaseAndAdjustment() {
         var model = new CapturingChatModel("ok");
-        var agent = new InventoryAgentConfig().inventoryAgent(ChatClient.builder(model), mock(InventoryTools.class), sessionService);
+        var agent = new InventoryAgentConfig().inventoryAgent(ChatClient.builder(model), mock(InventoryTools.class),
+                mock(InventoryWriteTools.class), sessionService);
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("listInventoryItems", "listStockMovements");
+        assertThat(toolNamesSentTo(agent, model)).containsExactlyInAnyOrder("listInventoryItems",
+                "listStockMovements", "registerStockEntry", "adjustStock");
     }
 
     private ChatClient operationAgent(CapturingChatModel model) {

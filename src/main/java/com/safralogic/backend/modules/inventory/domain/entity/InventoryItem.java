@@ -159,6 +159,42 @@ public class InventoryItem {
                 .reversesMovementId(output.getId()).createdBy(createdBy).build();
     }
 
+    /** A compra é válida: quantidade maior que zero e preço de 0 para cima. Quem confere antes de propor usa a mesma regra do {@link #registerEntry}. */
+    public static boolean isValidEntry(BigDecimal quantity, BigDecimal unitCost) {
+        return quantity != null && quantity.signum() > 0 && unitCost != null && unitCost.signum() >= 0;
+    }
+
+    /** O saldo contado é válido: 0 ou mais. Mesma regra do {@link #adjustTo}. */
+    public static boolean isValidCount(BigDecimal countedBalance) {
+        return countedBalance != null && countedBalance.signum() >= 0;
+    }
+
+    /**
+     * Cancela uma compra: tira do saldo o que ela somou e refaz o custo médio de antes dela. Só vale se o saldo
+     * ainda cobre a compra (nada foi gasto dela). A compra original fica no extrato, com o estorno ao lado.
+     */
+    public StockMovement cancelEntry(StockMovement entry, LocalDate date, String createdBy) {
+        if (entry.getType() != MovementType.ENTRY) {
+            throw new InventoryRuleException(InventoryErrorCode.INVENTORY_INVALID_QUANTITY,
+                    "Só uma compra pode ser cancelada");
+        }
+        BigDecimal qty = entry.getQuantity();
+        if (!covers(qty)) {
+            throw new InventoryRuleException(InventoryErrorCode.INVENTORY_INSUFFICIENT_STOCK,
+                    "Saldo insuficiente de " + name + " para cancelar a compra: saldo " + balance + ", compra " + qty);
+        }
+        BigDecimal remaining = balance.subtract(qty);
+        if (remaining.signum() > 0) {
+            BigDecimal weighted = balance.multiply(averageCost).subtract(qty.multiply(entry.getUnitCost()));
+            this.averageCost = weighted.signum() <= 0 ? BigDecimal.ZERO.setScale(COST_SCALE)
+                    : weighted.divide(remaining, COST_SCALE, ROUNDING);
+        }
+        this.balance = remaining;
+        return StockMovement.builder().itemId(id).type(MovementType.REVERSAL).quantity(qty.negate())
+                .unitCost(entry.getUnitCost()).totalCost(entry.getTotalCost().negate()).occurredOn(date)
+                .reversesMovementId(entry.getId()).note("Compra cancelada").createdBy(createdBy).build();
+    }
+
     /** Média ponderada: (saldo x média + entrada x custo) / novo saldo; saldo zerado adota o custo da entrada. */
     private void absorb(BigDecimal quantity, BigDecimal unitCost) {
         BigDecimal newBalance = balance.add(quantity);

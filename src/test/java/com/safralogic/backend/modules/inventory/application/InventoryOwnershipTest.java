@@ -21,6 +21,9 @@ import com.safralogic.backend.modules.farm.application.facade.FarmModuleFacade;
 import com.safralogic.backend.modules.farm.domain.enums.FarmErrorCode;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.modules.inventory.application.exception.InventoryBusinessException;
+import com.safralogic.backend.modules.inventory.application.service.CancelStockEntryService;
+import com.safralogic.backend.modules.inventory.application.service.FindInventoryItemService;
 import com.safralogic.backend.modules.inventory.application.service.CreateInventoryItemService;
 import com.safralogic.backend.modules.inventory.application.service.InventoryAccessGuard;
 import com.safralogic.backend.modules.inventory.application.service.ListInventoryItemsService;
@@ -110,5 +113,16 @@ class InventoryOwnershipTest {
 
         assertThat(owned.farmId()).isEqualTo(2L);
         assertThat(owned.operation()).isSameAs(operation);
+    }
+
+    @Test
+    void cancellingAPurchaseOfSomeoneElsesItem_isNotFound_andWritesNothing() {
+        when(findPort.lockByIdAndUserId(7L, "bia")).thenReturn(java.util.Optional.empty());
+        CancelStockEntryService service = new CancelStockEntryService(new FindInventoryItemService(findPort),
+                savePort, movementPort);
+
+        assertThatThrownBy(() -> service.execute(7L, 11L, "bia")).isInstanceOf(InventoryBusinessException.class);
+        verify(savePort, never()).save(any());
+        verify(movementPort, never()).save(any());
     }
 }

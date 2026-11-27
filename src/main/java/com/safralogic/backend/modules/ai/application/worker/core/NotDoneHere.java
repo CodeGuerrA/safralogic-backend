@@ -60,8 +60,8 @@ public final class NotDoneHere {
                     "ficha da fazenda (Marcar a localização da fazenda) e ficha do talhão, aba Vigor "
                             + "(Marcar ponto no mapa)",
                     "/fazendas"),
-            new Item("Cadastrar insumo, registrar entrada ou ajuste de estoque",
-                    "Estoque (Cadastrar insumo) e ficha do insumo (Registrar entrada, Registrar ajuste)", "/estoque"),
+            new Item("Cadastrar um insumo novo no estoque",
+                    "Estoque (Cadastrar insumo)", "/estoque"),
             new Item("Gerar o relatório em PDF e enviar por e-mail",
                     "Documentação e relatórios (Gerar relatório, Enviar e-mail)", "/relatorios"),
             new Item("Cadastrar item na biblioteca agrícola",
