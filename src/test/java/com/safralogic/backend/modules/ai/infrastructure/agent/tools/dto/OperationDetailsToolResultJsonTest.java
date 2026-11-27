@@ -44,4 +44,18 @@ class OperationDetailsToolResultJsonTest {
         assertThat(json.get("cidade").asText()).isEqualTo("Sorriso");
         assertThat(json.get("estado").asText()).isEqualTo("MT");
     }
+
+    @Test
+    void scheduledResult_carriesTheOverdueFlagUnderTheJsonKeyAtrasada() throws Exception {
+        OperationResponseDetails details = new OperationResponseDetails("Plantio", LocalDate.of(2026, 3, 19),
+                LocalTime.of(7, 30), "Pendente", "A1", "Fazenda Sol", "Sorriso", "MT", "Ana");
+
+        JsonNode late = mapper.readTree(mapper.writeValueAsString(
+                OperationDetailsToolResult.from(details, LocalDate.of(2026, 3, 21))));
+        JsonNode onTime = mapper.readTree(mapper.writeValueAsString(
+                OperationDetailsToolResult.from(details, LocalDate.of(2026, 3, 19))));
+
+        assertThat(late.get("atrasada").asBoolean()).isTrue();
+        assertThat(onTime.get("atrasada").asBoolean()).isFalse();
+    }
 }

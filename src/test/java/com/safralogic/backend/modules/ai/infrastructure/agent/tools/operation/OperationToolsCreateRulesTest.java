@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation;
 
+import java.time.Clock;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,7 +56,7 @@ class OperationToolsCreateRulesTest {
     private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
     private final FlowStateService flow = new FlowStateService();
     private final OperationTools tools = new OperationTools(bus, operations, resolver, cycles,
-            mock(FieldModuleFacade.class), actions.service, flow);
+            mock(FieldModuleFacade.class), actions.service, flow, Clock.systemDefaultZone());
     private final ToolContext context = new ToolContext(ExtractUtils.toolContext("req-1", USER));
 
     private final Field field = Field.builder().id(1L).farmId(3L).identification("Talhão 1").build();
