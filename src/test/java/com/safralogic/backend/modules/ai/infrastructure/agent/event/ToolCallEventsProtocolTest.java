@@ -120,7 +120,7 @@ class ToolCallEventsProtocolTest {
     }
 
     @Test
-    void everyEventIsValidJsonWithTheFourFields_forEveryTool() {
+    void track_everyTool_emiteJsonValidoComOsQuatroCampos() {
         JsonMapper json = JsonMapper.builder().build();
         for (AssistantTool tool : AssistantTool.values()) {
             events.clear();

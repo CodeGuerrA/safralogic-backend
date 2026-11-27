@@ -77,13 +77,13 @@ class AssistantToolTest {
             "settings", "shield-check", "sprout", "tractor", "user-plus", "users", "wheat");
 
     @Test
-    void theConstantsAreExactlyTheOnesInTheTable() {
+    void assistantTool_values_somenteAsDaTabelaAprovada() {
         assertThat(AssistantTool.values()).containsExactlyInAnyOrderElementsOf(TABLE.stream().map(Row::tool).toList());
         assertThat(TABLE).hasSize(45);
     }
 
     @Test
-    void everyConstantCarriesTheTextsOfItsRow() {
+    void assistantTool_cadaConstante_carregaOsTextosDaSuaLinha() {
         for (Row row : TABLE) {
             assertThat(row.tool().toolName()).as(row.tool().name()).isEqualTo(row.toolName());
             assertThat(row.tool().label()).as(row.tool().name()).isEqualTo(row.label());
@@ -93,7 +93,7 @@ class AssistantToolTest {
     }
 
     @Test
-    void noTextIsBlankAndTheIconIsInTheClosedSet() {
+    void assistantTool_textosEIcone_naoVaziosEIconeNoConjuntoFechado() {
         for (AssistantTool tool : AssistantTool.values()) {
             assertThat(tool.label()).as(tool.name()).isNotBlank();
             assertThat(tool.loading()).as(tool.name()).isNotBlank().endsWith("…");
@@ -102,7 +102,7 @@ class AssistantToolTest {
     }
 
     @Test
-    void technicalNamesAreUnique() {
+    void assistantTool_toolName_naoRepete() {
         Set<String> names = new HashSet<>();
         Arrays.stream(AssistantTool.values()).forEach(t -> assertThat(names.add(t.toolName())).as(t.toolName()).isTrue());
     }
