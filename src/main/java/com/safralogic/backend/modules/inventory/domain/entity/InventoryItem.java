@@ -1,7 +1,5 @@
 package com.safralogic.backend.modules.inventory.domain.entity;
 
-import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -71,9 +69,14 @@ public class InventoryItem {
         this.minimumBalance = minimumBalance == null ? null : scaleQuantity(minimumBalance);
     }
 
-    public void deactivate() {
+    public void deactivate(LocalDateTime at) {
         this.active = false;
-        this.deactivatedAt = nowDateTime();
+        this.deactivatedAt = at;
+    }
+
+    /** O saldo é exatamente este (mesmo valor, qualquer escala): quem desfaz um lançamento só o faz sobre o saldo que ele deixou. */
+    public boolean hasBalance(BigDecimal expected) {
+        return expected != null && balance.compareTo(expected) == 0;
     }
 
     public boolean covers(BigDecimal quantity) {
@@ -128,7 +131,7 @@ public class InventoryItem {
      * muda. Contagem igual ao saldo não tem o que lançar.
      */
     public StockMovement adjustTo(BigDecimal countedBalance, String reason, LocalDate date, String createdBy) {
-        if (countedBalance == null || countedBalance.signum() < 0) {
+        if (!isValidCount(countedBalance)) {
             throw new InventoryRuleException(InventoryErrorCode.INVENTORY_INVALID_QUANTITY,
                     "O saldo contado não pode ser negativo");
         }
@@ -159,6 +162,58 @@ public class InventoryItem {
                 .reversesMovementId(output.getId()).createdBy(createdBy).build();
     }
 
+    /**
+     * A compra é válida: quantidade maior que zero e preço de 0 para cima. É a fonte única da regra: o
+     * {@link #registerEntry} a aplica (pelos mesmos predicados) e quem confere antes de propor chama este método.
+     */
+    public static boolean isValidEntry(BigDecimal quantity, BigDecimal unitCost) {
+        return isPositiveQuantity(quantity) && isValidUnitCost(unitCost);
+    }
+
+    /** O saldo contado é válido: 0 ou mais. É a regra que o {@link #adjustTo} aplica. */
+    public static boolean isValidCount(BigDecimal countedBalance) {
+        return countedBalance != null && countedBalance.signum() >= 0;
+    }
+
+    /** A data da compra é válida: existe e não é futura em relação a {@code today} (o relógio é da borda, não do domínio). */
+    public static boolean isValidEntryDate(LocalDate date, LocalDate today) {
+        return date != null && !date.isAfter(today);
+    }
+
+    private static boolean isPositiveQuantity(BigDecimal quantity) {
+        return quantity != null && quantity.signum() > 0;
+    }
+
+    private static boolean isValidUnitCost(BigDecimal unitCost) {
+        return unitCost != null && unitCost.signum() >= 0;
+    }
+
+    /**
+     * Cancela uma compra: tira do saldo o que ela somou e refaz o custo médio de antes dela. Só vale se o saldo
+     * ainda cobre a compra (nada foi gasto dela). A compra original fica no extrato, com o estorno ao lado.
+     */
+    public StockMovement cancelEntry(StockMovement entry, LocalDate date, String createdBy) {
+        if (entry.getType() != MovementType.ENTRY) {
+            throw new InventoryRuleException(InventoryErrorCode.INVENTORY_INVALID_QUANTITY,
+                    "Só uma compra pode ser cancelada");
+        }
+        BigDecimal qty = entry.getQuantity();
+        if (!covers(qty)) {
+            throw new InventoryRuleException(InventoryErrorCode.INVENTORY_INSUFFICIENT_STOCK,
+                    "Saldo insuficiente de " + name + " para cancelar a compra: saldo " + balance + ", compra " + qty);
+        }
+        BigDecimal remaining = balance.subtract(qty);
+        if (remaining.signum() > 0) {
+            BigDecimal weighted = balance.multiply(averageCost).subtract(qty.multiply(entry.getUnitCost()));
+            this.averageCost = weighted.signum() <= 0 ? BigDecimal.ZERO.setScale(COST_SCALE)
+                    : weighted.divide(remaining, COST_SCALE, ROUNDING);
+        }
+        this.balance = remaining;
+        return StockMovement.builder().itemId(id).type(MovementType.REVERSAL).quantity(qty.negate())
+                .unitCost(entry.getUnitCost()).totalCost(entry.getTotalCost().negate()).occurredOn(date)
+                .reversesMovementId(entry.getId()).note("Compra cancelada").createdBy(createdBy).build();
+    }
+
     /** Média ponderada: (saldo x média + entrada x custo) / novo saldo; saldo zerado adota o custo da entrada. */
     private void absorb(BigDecimal quantity, BigDecimal unitCost) {
         BigDecimal newBalance = balance.add(quantity);
@@ -180,7 +235,7 @@ public class InventoryItem {
     }
 
     private static BigDecimal requirePositive(BigDecimal quantity) {
-        if (quantity == null || quantity.signum() <= 0) {
+        if (!isPositiveQuantity(quantity)) {
             throw new InventoryRuleException(InventoryErrorCode.INVENTORY_INVALID_QUANTITY,
                     "A quantidade deve ser maior que zero");
         }
@@ -188,7 +243,7 @@ public class InventoryItem {
     }
 
     private static BigDecimal requireCost(BigDecimal unitCost) {
-        if (unitCost == null || unitCost.signum() < 0) {
+        if (!isValidUnitCost(unitCost)) {
             throw new InventoryRuleException(InventoryErrorCode.INVENTORY_INVALID_COST,
                     "O preço unitário não pode ser negativo");
         }

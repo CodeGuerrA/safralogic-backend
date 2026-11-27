@@ -15,7 +15,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUti
 
 import reactor.core.publisher.Flux;
 
-/** Saldo dos insumos e extrato de movimentos do estoque; só leitura. */
+/** Saldo dos insumos, extrato de movimentos e, com Confirmar e Desfazer, a compra e o ajuste de estoque. */
 @Component
 public class InventoryWorker implements Specialist {
 
@@ -30,9 +30,13 @@ public class InventoryWorker implements Specialist {
             SCOPE:
             - List the stock with listInventoryItems (all, by name, or only what is below the minimum).
             - Show the statement of one input with listStockMovements.
-            - You only read: you do not register purchases, adjust balances or change inputs.
-              If the user asks to register a purchase or adjust the stock, say clearly that you cannot do that yet and
-              that it is done on the Estoque screen.
+            - Register a purchase with registerStockEntry: the input name, the quantity and the price of ONE unit.
+              If the user did not say the price, ask for it first; never guess it.
+            - Adjust the balance after a count with adjustStock: the input name, the counted balance (the new balance,
+              not the difference) and the reason. If the user did not say the reason, ask for it first; never invent it.
+            - Both only PROPOSE: the card shown in the chat has the Confirmar button, and nothing is saved before the
+              user clicks it. Never say the purchase or the adjustment is done; say it is waiting for the confirmation.
+            - Registering a new input, changing it or deleting it is not done here: it is done on the Estoque screen.
             - {outOfScopeRule}
 
             TOOL INVOCATION — STRICT RULES:

@@ -71,9 +71,9 @@ class SimpleAgroWorkerHelpTest {
         String table = helpTableOf(SimpleAgroWorker.systemPrompt(productionGuides()));
 
         assertThat(productionGuides()).filteredOn(guide -> guide.route() == RouteDecision.SOIL_CALCULATION)
-                .singleElement().satisfies(guide -> assertThat(guide.help()).hasSize(5));
+                .singleElement().satisfies(guide -> assertThat(guide.help()).hasSize(7));
         assertThat(table).contains("| Interpretação do solo |", "| Adubação |", "| Calagem |", "| Gessagem |",
-                "| Data de plantio |");
+                "| Data de plantio |", "| Janela de plantio |", "| Histórico de cálculos |");
     }
 
     @Test

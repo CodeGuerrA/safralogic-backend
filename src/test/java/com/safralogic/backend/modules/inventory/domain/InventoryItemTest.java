@@ -218,10 +218,94 @@ class InventoryItemTest {
         assertThat(item.shortageFor(bd("10"))).isEqualByComparingTo("0");
     }
 
+    @Test
+    void isValidEntry_requiresPositiveQuantityAndNonNegativeCost() {
+        assertThat(InventoryItem.isValidEntry(bd("1"), bd("0"))).isTrue();
+        assertThat(InventoryItem.isValidEntry(bd("0"), bd("1"))).isFalse();
+        assertThat(InventoryItem.isValidEntry(bd("1"), bd("-0.01"))).isFalse();
+        assertThat(InventoryItem.isValidEntry(null, bd("1"))).isFalse();
+        assertThat(InventoryItem.isValidEntry(bd("1"), null)).isFalse();
+    }
+
+    @Test
+    void isValidCount_acceptsZeroAndAbove() {
+        assertThat(InventoryItem.isValidCount(bd("0"))).isTrue();
+        assertThat(InventoryItem.isValidCount(bd("-1"))).isFalse();
+        assertThat(InventoryItem.isValidCount(null)).isFalse();
+    }
+
+    @Test
+    void cancelEntry_takesTheEntryOutAndRestoresTheAverageCostBeforeIt() {
+        InventoryItem item = item();
+        item.registerEntry(bd("100"), bd("2.00"), DAY, null, "ana");
+        StockMovement entry = movementWithId(item.registerEntry(bd("300"), bd("3.00"), DAY, null, "ana"), 9L);
+
+        StockMovement reversal = item.cancelEntry(entry, DAY, "ana");
+
+        assertThat(item.getBalance()).isEqualByComparingTo("100");
+        assertThat(item.getAverageCost()).isEqualByComparingTo("2.0000");
+        assertThat(reversal.getType()).isEqualTo(MovementType.REVERSAL);
+        assertThat(reversal.getQuantity()).isEqualByComparingTo("-300");
+        assertThat(reversal.getTotalCost()).isEqualByComparingTo("-900.00");
+        assertThat(reversal.getReversesMovementId()).isEqualTo(9L);
+    }
+
+    @Test
+    void cancelEntry_refusesWhenTheBalanceNoLongerCoversTheEntry() {
+        InventoryItem item = item();
+        StockMovement entry = movementWithId(item.registerEntry(bd("100"), bd("2.00"), DAY, null, "ana"), 9L);
+        item.registerOutput(bd("30"), DAY, 1L, 1L, "ana");
+
+        assertThatThrownBy(() -> item.cancelEntry(entry, DAY, "ana")).isInstanceOf(InventoryRuleException.class)
+                .extracting("errorCode").isEqualTo(InventoryErrorCode.INVENTORY_INSUFFICIENT_STOCK);
+        assertThat(item.getBalance()).isEqualByComparingTo("70");
+    }
+
+    @Test
+    void cancelEntry_refusesAMovementThatIsNotAnEntry() {
+        InventoryItem item = item();
+        item.registerEntry(bd("100"), bd("2.00"), DAY, null, "ana");
+        StockMovement adjustment = movementWithId(item.adjustTo(bd("120"), "contagem", DAY, "ana"), 5L);
+
+        assertThatThrownBy(() -> item.cancelEntry(adjustment, DAY, "ana")).isInstanceOf(InventoryRuleException.class);
+    }
+
     private static StockMovement movementWithId(StockMovement movement, Long id) {
         return StockMovement.builder().id(id).itemId(movement.getItemId()).type(movement.getType())
                 .quantity(movement.getQuantity()).unitCost(movement.getUnitCost()).totalCost(movement.getTotalCost())
                 .occurredOn(movement.getOccurredOn()).operationId(movement.getOperationId())
                 .cycleId(movement.getCycleId()).build();
+    }
+
+    @Test
+    void deactivate_keepsTheMomentTheCallerGives_withoutReadingTheClock() {
+        InventoryItem item = item();
+        java.time.LocalDateTime at = java.time.LocalDateTime.of(2026, 11, 20, 10, 0);
+
+        item.deactivate(at);
+
+        assertThat(item.isActive()).isFalse();
+        assertThat(item.getDeactivatedAt()).isEqualTo(at);
+    }
+
+    @Test
+    void hasBalance_comparesTheValue_notTheScale() {
+        InventoryItem item = item();
+        item.registerEntry(bd("150"), bd("2"), DAY, null, "ana");
+
+        assertThat(item.hasBalance(bd("150"))).isTrue();
+        assertThat(item.hasBalance(bd("150.000"))).isTrue();
+        assertThat(item.hasBalance(bd("149.999"))).isFalse();
+        assertThat(item.hasBalance(null)).isFalse();
+    }
+
+    @Test
+    void isValidEntryDate_acceptsTodayAndThePast_notTheFuture() {
+        LocalDate today = LocalDate.of(2026, 11, 20);
+
+        assertThat(InventoryItem.isValidEntryDate(today, today)).isTrue();
+        assertThat(InventoryItem.isValidEntryDate(today.minusDays(40), today)).isTrue();
+        assertThat(InventoryItem.isValidEntryDate(today.plusDays(1), today)).isFalse();
+        assertThat(InventoryItem.isValidEntryDate(null, today)).isFalse();
     }
 }

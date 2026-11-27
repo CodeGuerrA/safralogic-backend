@@ -1,13 +1,17 @@
 package com.safralogic.backend.modules.inventory.application.service;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDate;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.safralogic.backend.modules.inventory.application.exception.InventoryBusinessException;
 import com.safralogic.backend.modules.inventory.domain.entity.InventoryItem;
 import com.safralogic.backend.modules.inventory.domain.entity.StockMovement;
+import com.safralogic.backend.modules.inventory.domain.enums.InventoryErrorCode;
 import com.safralogic.backend.modules.inventory.domain.port.InventoryItemSavePort;
 import com.safralogic.backend.modules.inventory.domain.port.StockMovementPort;
 
@@ -30,6 +34,10 @@ public class RegisterStockEntryService {
 
     @Transactional
     public StockMovement execute(Request request) {
+        if (!InventoryItem.isValidEntryDate(request.date(), nowDate())) {
+            throw new InventoryBusinessException(InventoryErrorCode.INVENTORY_FUTURE_DATE,
+                    "A data da compra não pode ser futura: " + request.date());
+        }
         InventoryItem item = findService.executeForUpdate(request.itemId(), request.userId());
         StockMovement movement = item.registerEntry(request.quantity(), request.unitCost(), request.date(),
                 request.note(), request.userId());

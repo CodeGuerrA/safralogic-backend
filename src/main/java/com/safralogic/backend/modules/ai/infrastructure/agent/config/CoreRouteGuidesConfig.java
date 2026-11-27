@@ -96,25 +96,30 @@ public class CoreRouteGuidesConfig {
     @Bean
     public RouteGuide visitRouteGuide() {
         return new RouteGuide(RouteDecision.VISIT,
-                "- VISIT: user asks about technical visits (visita, visita tecnica) of a field, or wants to schedule, register (\"agendar\", \"marcar\", \"registrar\") or edit one. It must name a visit/vistoria: \"marque uma visita no talhão 3\" or \"agende uma vistoria\" is VISIT, while \"agende o plantio no talhão 3\" is OPERATION.",
+                "- VISIT: user asks about technical visits (visita, visita tecnica) of a field, or wants to schedule, register (\"agendar\", \"marcar\", \"registrar\"), edit or finalize (\"finalize a visita\", \"encerre a visita\") one. It must name a visit/vistoria: \"marque uma visita no talhão 3\" or \"agende uma vistoria\" is VISIT, while \"agende o plantio no talhão 3\" is OPERATION.",
                 true, List.of("Current Flow OPERATION_ACTIVE + \"agende uma visita técnica amanhã\" -> VISIT", "Current Flow SEASON_ACTIVE + \"quais visitas o talhão 2 teve?\" -> VISIT"),
                 List.of(
                         new HelpEntry("Visitas",
-                                "Consultar, agendar e editar o texto das visitas técnicas",
+                                "Consultar, agendar, editar o texto e finalizar as visitas técnicas, com Confirmar e Desfazer",
                                 "Marque uma visita no Talhão Norte na sexta, para conferir a emergência",
-                                List.of("VisitTools.listVisitsByField", "VisitTools.scheduleVisit", "VisitTools.editVisit"))));
+                                List.of("VisitTools.listVisitsByField", "VisitTools.scheduleVisit", "VisitTools.editVisit",
+                                        "VisitFinalizeTools.finalizeVisit"))));
     }
 
     @Bean
     public RouteGuide seasonRouteGuide() {
         return new RouteGuide(RouteDecision.SEASON_RESULT,
-                "- SEASON_RESULT: user asks for the result of a crop season (safra) of a field: cost, profit, productivity, revenue, break-even, \"deu lucro\", \"quanto gastei\"",
+                "- SEASON_RESULT: user asks for the result of a crop season (safra) of a field: cost, profit, productivity, revenue, break-even, \"deu lucro\", \"quanto gastei\"; or wants to start the season of a field (\"inicie a safra do talhão 1\") or record its harvest (\"colhi 7200 sacas no talhão 1\", \"lance a colheita\"). Recording the bags harvested of a season is SEASON_RESULT, while scheduling the harvest work (\"agende a colheita\") is OPERATION.",
                 true, List.of(),
                 List.of(
                         new HelpEntry("Resultado da safra",
                                 "Custo, produtividade e lucro da safra de um talhão",
                                 "Qual o resultado da safra do Talhão Norte?",
-                                List.of("SeasonTools.getSeasonResult"))));
+                                List.of("SeasonTools.getSeasonResult")),
+                        new HelpEntry("Safra: iniciar e colheita",
+                                "Iniciar a safra do talhão e lançar a colheita (sacas, área e preço); a colheita dá para desfazer",
+                                "Lance a colheita do Talhão Norte: 7.200 sacas a R$ 118,50",
+                                List.of("SeasonLaunchTools.startSeason", "SeasonLaunchTools.recordHarvest"))));
     }
 
     @Bean

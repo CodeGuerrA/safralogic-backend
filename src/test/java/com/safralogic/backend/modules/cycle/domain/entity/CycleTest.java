@@ -125,4 +125,48 @@ class CycleTest {
 
         assertThat(cycle.getExpectedSalePricePerBag()).isEqualByComparingTo("120");
     }
+
+    // ---------- as regras dos números da colheita (fonte única: a API e o assistente) ----------
+
+    @Test
+    void isValidHarvest_acceptsTheRomaneioFigures_andTheOptionalOnes() {
+        assertThat(Cycle.isValidHarvest(bd("500"), null, null)).isTrue();
+        assertThat(Cycle.isValidHarvest(bd("0"), bd("8.5"), bd("70.00"))).isTrue();
+        assertThat(Cycle.isValidHarvest(bd("1234567890.12"), bd("12345678.1234"), bd("12345678.99"))).isTrue();
+    }
+
+    @Test
+    void isValidHarvest_refusesWhatTheApiRefuses() {
+        assertThat(Cycle.isValidHarvest(null, null, null)).as("sem sacas").isFalse();
+        assertThat(Cycle.isValidHarvest(bd("-1"), null, null)).as("sacas negativas").isFalse();
+        assertThat(Cycle.isValidHarvest(bd("10.001"), null, null)).as("3 casas nas sacas").isFalse();
+        assertThat(Cycle.isValidHarvest(bd("12345678901"), null, null)).as("11 dígitos inteiros").isFalse();
+        assertThat(Cycle.isValidHarvest(bd("500"), bd("0"), null)).as("área zero").isFalse();
+        assertThat(Cycle.isValidHarvest(bd("500"), bd("1.00001"), null)).as("5 casas na área").isFalse();
+        assertThat(Cycle.isValidHarvest(bd("500"), null, bd("0"))).as("preço zero").isFalse();
+        assertThat(Cycle.isValidHarvest(bd("500"), null, bd("70.001"))).as("preço com 3 casas").isFalse();
+    }
+
+    @Test
+    void recordHarvest_withInvalidFigures_isRefusedWithoutChangingAnything() {
+        Cycle cycle = Cycle.builder().id(1L).status(CycleStatus.ACTIVE).build();
+
+        assertThatThrownBy(() -> cycle.recordHarvest(bd("-5"), null, null, bd("10")))
+                .isInstanceOfSatisfying(CycleHarvestException.class, e -> assertThat(e.getErrorCode())
+                        .isEqualTo(CycleErrorCode.CYCLE_HARVEST_INVALID_VALUE));
+
+        assertThat(cycle.getHarvestedBags()).isNull();
+    }
+
+    @Test
+    void restoreHarvest_putsBackTheExactPreviousValues_withoutFillingTheAreaFromTheField() {
+        Cycle cycle = Cycle.builder().id(1L).status(CycleStatus.ACTIVE).build();
+        cycle.recordHarvest(bd("500"), null, bd("70"), bd("10"));
+
+        cycle.restoreHarvest(null, null, null);
+
+        assertThat(cycle.getHarvestedBags()).isNull();
+        assertThat(cycle.getHarvestedAreaHectares()).isNull();
+        assertThat(cycle.getSalePricePerBag()).isNull();
+    }
 }

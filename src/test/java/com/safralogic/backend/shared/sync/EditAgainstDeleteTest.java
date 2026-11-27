@@ -151,7 +151,7 @@ class EditAgainstDeleteTest {
                 .date(LocalDate.of(2026, 3, 21)).startTime(LocalTime.NOON).build());
         Visit mine = visitQuery.findById(saved.getId()).orElseThrow();
         Visit theOther = visitQuery.findById(saved.getId()).orElseThrow();
-        theOther.deactivate();
+        theOther.deactivate(LocalDateTime.now());
         visits.save(theOther);
         mine.update("Outro título", null, null, null);
 

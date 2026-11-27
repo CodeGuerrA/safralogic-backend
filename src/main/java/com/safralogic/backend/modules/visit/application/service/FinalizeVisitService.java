@@ -1,6 +1,9 @@
 package com.safralogic.backend.modules.visit.application.service;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.time.Instant;
+import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +16,7 @@ import com.safralogic.backend.modules.visit.domain.port.VisitLockPort;
 import com.safralogic.backend.modules.visit.domain.port.VisitSavePort;
 
 import com.safralogic.backend.shared.sync.ClientClock;
+import com.safralogic.backend.shared.util.BrazilDateTime;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +46,9 @@ public class FinalizeVisitService {
         }
 
         // Hora do campo (app offline) vale mais que a do envio; mais de 24 h no futuro é recusado.
-        visit.finish(ClientClock.requireNotFarFuture(request.finishedAt(), "finishedAt", Instant.now()));
+        Instant clientInstant = ClientClock.requireNotFarFuture(request.finishedAt(), "finishedAt", Instant.now());
+        visit.finish(clientInstant == null ? nowDateTime() : LocalDateTime.ofInstant(clientInstant, BrazilDateTime.ZONE),
+                clientInstant);
 
         Visit saved = savePort.save(visit);
         log.info("Visita finalizada: id={}, dataFim={}, horaFim={}", saved.getId(), saved.getEndDate(), saved.getEndTime());

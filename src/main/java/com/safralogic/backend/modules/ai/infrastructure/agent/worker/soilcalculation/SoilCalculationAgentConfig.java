@@ -11,6 +11,8 @@ import com.safralogic.backend.modules.ai.application.worker.core.HelpEntry;
 import com.safralogic.backend.modules.ai.application.worker.core.RouteGuide;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.config.ToolsAgentFactory;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.PlantingWindowTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationHistoryTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationTools;
 
 /**
@@ -24,7 +26,7 @@ public class SoilCalculationAgentConfig {
     public RouteGuide soilCalculationRouteGuide() {
         return new RouteGuide(RouteDecision.SOIL_CALCULATION,
                 """
-                - SOIL_CALCULATION: user asks the assistant to INTERPRET or CALCULATE from the soil analysis already stored for a field (talhão): how fertile it is ("interprete a análise do talhão 1", "como está a fertilidade do talhão 3"), liming ("quanto calcário o talhão 2 precisa", "calagem do talhão 2"), gypsum ("preciso de gesso no talhão 2"), fertilization for an expected yield ("adubação para 60 sacas por hectare no talhão 1"), or whether a planting date fits the ZARC ("posso plantar soja dia 10/10 no talhão 1"). The numbers come from the server, never typed by the user.
+                - SOIL_CALCULATION: user asks the assistant to INTERPRET or CALCULATE from the soil analysis already stored for a field (talhão): how fertile it is ("interprete a análise do talhão 1", "como está a fertilidade do talhão 3"), liming ("quanto calcário o talhão 2 precisa", "calagem do talhão 2"), gypsum ("preciso de gesso no talhão 2"), fertilization for an expected yield ("adubação para 60 sacas por hectare no talhão 1"), whether a planting date fits the ZARC ("posso plantar soja dia 10/10 no talhão 1"), or when planting is indicated, the whole ZARC window ("quando posso plantar soja no talhão 1", "janela de plantio do talhão 2"), or what was already calculated for a field ("o que já calculei no talhão 1", "histórico de cálculos do talhão 2"). The numbers come from the server, never typed by the user.
                   BOUNDARIES of SOIL_CALCULATION:
                   - Only listing or reading the stored analyses is SOIL_ANALYSIS, not a calculation: "extraia a análise 2" or "quais análises o talhão 1 tem" is SOIL_ANALYSIS, while "interprete a análise do talhão 1" is SOIL_CALCULATION.
                   - An expected yield for fertilization is not a season result: "adubação para 60 sacas por hectare no talhão 1" is SOIL_CALCULATION, while "quanto produzi no talhão 1" or "deu lucro na safra do talhão 1" is SEASON_RESULT.
@@ -51,13 +53,23 @@ public class SoilCalculationAgentConfig {
                         new HelpEntry("Data de plantio",
                                 "Se uma data está dentro da janela do ZARC no talhão",
                                 "Posso plantar soja dia 10/10 no Talhão Norte?",
-                                List.of("SoilCalculationTools.evaluatePlantingDate"))));
+                                List.of("SoilCalculationTools.evaluatePlantingDate")),
+                        new HelpEntry("Janela de plantio",
+                                "Os períodos do ano em que o ZARC indica plantio no talhão e o risco de perda de cada um, por grupo de cultivar",
+                                "Quando posso plantar soja no Talhão Norte?",
+                                List.of("PlantingWindowTools.getPlantingWindow")),
+                        new HelpEntry("Histórico de cálculos",
+                                "Os cálculos já gravados no talhão, do mais recente ao mais antigo, com o método, a origem dos teores e o resultado",
+                                "O que já calculei no Talhão Norte?",
+                                List.of("SoilCalculationHistoryTools.listSoilCalculationHistory"))));
     }
 
-    /** Só as cinco ferramentas de cálculo, todas de leitura (menor privilégio). */
+    /** Só ferramentas de cálculo e de consulta do ZARC, todas de leitura (menor privilégio). */
     @Bean
     public ChatClient soilCalculationAgent(ChatClient.Builder builder, SoilCalculationTools soilCalculationTools,
+            PlantingWindowTools plantingWindowTools, SoilCalculationHistoryTools historyTools,
             SessionService sessionService) {
-        return ToolsAgentFactory.create(builder, soilCalculationTools, sessionService);
+        return ToolsAgentFactory.createWith(builder, sessionService, soilCalculationTools, plantingWindowTools,
+                historyTools);
     }
 }

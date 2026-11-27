@@ -50,6 +50,17 @@ public final class ReversibleEdit {
      */
     public static <S> ActionCommand of(Supplier<S> readCurrent, S shown, List<Edits.Field<S>> fields,
             BiConsumer<S, Values> write, String savedMessage, String undoSummary, String undoMessage, String link) {
+        return of(readCurrent, shown, fields, write, write, savedMessage, undoSummary, undoMessage, link);
+    }
+
+    /**
+     * Como {@link #of(Supplier, Object, List, BiConsumer, String, String, String, String)}, com uma gravação própria
+     * para o desfazer: serve ao registro cuja volta ao "sem valor" não é o mesmo comando da ida (a colheita, que na
+     * ida completa a área com a do talhão e na volta devolve o que estava).
+     */
+    public static <S> ActionCommand of(Supplier<S> readCurrent, S shown, List<Edits.Field<S>> fields,
+            BiConsumer<S, Values> write, BiConsumer<S, Values> undoWrite, String savedMessage, String undoSummary,
+            String undoMessage, String link) {
         return () -> {
             S before = readCurrent.get();
             List<Edits.Field<S>> changed = Edits.changed(before, fields);
@@ -77,7 +88,7 @@ public final class ReversibleEdit {
                 if (!untouched) {
                     throw new UndoConflictException();
                 }
-                write.accept(now, new Values(previous));
+                undoWrite.accept(now, new Values(previous));
                 return ActionResult.saved(undoMessage, link);
             });
             return ActionResult.savedWithUndo(savedMessage, link, undo);

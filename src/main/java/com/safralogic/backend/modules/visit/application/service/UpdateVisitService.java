@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.visit.application.service;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -57,7 +59,7 @@ public class UpdateVisitService {
                 : List.of();
 
         // Só os itens podem ter mudado: sem isto o updated_at ficaria parado (F10 do estudo de offline).
-        visit.touch();
+        visit.touch(nowDateTime());
 
         Visit saved = savePort.save(visit);
         // Só depois do commit: gravação recusada (412) ou transação desfeita deixam as fotos no storage, e a

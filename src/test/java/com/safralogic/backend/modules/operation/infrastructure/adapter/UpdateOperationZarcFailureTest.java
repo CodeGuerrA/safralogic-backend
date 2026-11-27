@@ -55,6 +55,7 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.mapper
 import com.safralogic.backend.modules.zarc.application.facade.ZarcPlantingFacade;
 import com.safralogic.backend.modules.zarc.application.service.EvaluatePlantingService;
 import com.safralogic.backend.modules.zarc.application.service.FieldZarcContextResolver;
+import com.safralogic.backend.modules.zarc.application.service.GetFieldPlantingWindowService;
 import com.safralogic.backend.modules.zarc.domain.port.ZarcCyclePlanReader;
 import com.safralogic.backend.modules.zarc.infrastructure.persistence.ZarcFieldProfileJpaAdapter;
 import com.safralogic.backend.shared.sync.IfMatchPrecondition;
@@ -108,6 +109,8 @@ class UpdateOperationZarcFailureTest {
     @Autowired private PlatformTransactionManager tm;
     @MockitoBean private OperationAccessGuard cycleGuard;
     @MockitoBean private FieldFindPort fieldFindPort;
+    // A fachada do ZARC também lê a janela inteira (assistente); este teste só exercita a avaliação da data.
+    @MockitoBean private GetFieldPlantingWindowService windowService;
     @MockitoBean private FieldReader fieldReader;
     @MockitoBean private FieldActiveCycleReader activeCycleReader;
     @MockitoBean private ZarcCyclePlanReader planReader;

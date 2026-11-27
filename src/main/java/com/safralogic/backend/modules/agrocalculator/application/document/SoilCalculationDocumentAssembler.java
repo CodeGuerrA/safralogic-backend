@@ -86,6 +86,11 @@ public class SoilCalculationDocumentAssembler {
         return unit == null ? null : CationUnit.valueOf(unit.toString()).getSymbol();
     }
 
+    /** Só o resultado do cálculo, com o mesmo rótulo e a mesma unidade do documento (quem lista o histórico usa). */
+    public List<DocumentValue> assembleResults(SoilCalculation calculation) {
+        return results(calculation.getResult() == null ? Map.of() : calculation.getResult());
+    }
+
     private List<DocumentValue> results(Map<String, Object> result) {
         List<DocumentValue> values = new ArrayList<>();
         for (ResultLabel label : SnapshotLabels.RESULTS) {

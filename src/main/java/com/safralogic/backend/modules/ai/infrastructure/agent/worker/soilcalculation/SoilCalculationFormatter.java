@@ -1,12 +1,13 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation;
 
+import static com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.MarkdownFormat.NOT_AVAILABLE;
+import static com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.MarkdownFormat.number;
+import static com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.MarkdownFormat.plain;
+import static com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.MarkdownFormat.row;
+
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
 
 import org.springframework.stereotype.Component;
 
@@ -19,21 +20,18 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationS
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
-import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonResultFormatter;
 import com.safralogic.backend.modules.zarc.domain.dto.PlantingEvaluation;
 import com.safralogic.backend.modules.zarc.domain.enums.PlantingWindowStatus;
 
 /**
- * Monta, em Markdown, a resposta dos cálculos do solo. Os números chegam prontos das calculadoras: aqui só se
+ * Monta, em Markdown, a resposta dos cálculos do solo e da avaliação de uma data de plantio (a janela inteira e o histórico têm formatador próprio). Os números chegam prontos das calculadoras: aqui só se
  * formata. Todo texto vindo do banco (nome do talhão, do laudo, da cultura) entra como texto puro, e cada
  * resposta diz de qual laudo e camada saiu a conta.
  */
 @Component
 public class SoilCalculationFormatter {
 
-    private static final DecimalFormatSymbols BRAZIL = new DecimalFormatSymbols(Locale.of("pt", "BR"));
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final String NOT_AVAILABLE = "—";
 
     /**
      * A próxima fase da calculadora: só a pergunta. As opções vão em botões, e o chat desenha o número, o título e o
@@ -136,20 +134,7 @@ public class SoilCalculationFormatter {
     }
 
     private static String unavailable(String fieldName, PlantingWindowStatus reason) {
-        String cause = switch (reason == null ? PlantingWindowStatus.NO_WINDOW : reason) {
-            case SOURCE_NOT_LOADED -> "a tabela do ZARC ainda não foi carregada neste ambiente";
-            case CROP_NOT_SET -> "o talhão não tem cultura informada; preencha na ficha do talhão";
-            case CROP_NOT_ZONED -> "a cultura do talhão não tem zoneamento no sistema";
-            case MUNICIPALITY_NOT_FOUND -> "a fazenda não tem cidade, ou o município não consta no zoneamento; "
-                    + "confira o cadastro da fazenda";
-            case SOIL_DATA_MISSING -> "faltam argila, silte e areia no laudo de solo, ou eles não fecham 100%; "
-                    + "revise a análise de solo do talhão";
-            case SOIL_NOT_ZONABLE -> "o solo é arenoso demais para ter janela no ZARC";
-            case NO_WINDOW -> "o ZARC não indica plantio nenhum para esta cultura neste município e solo";
-            case CYCLE_NOT_IN_WINDOW -> "a janela do talhão não tem o grupo de ciclo escolhido na safra";
-            case AVAILABLE -> "não foi possível avaliar a data";
-        };
-        return "Não consegui avaliar a data no talhão " + fieldName + ": " + cause + ".";
+        return "Não consegui avaliar a data no talhão " + fieldName + ": " + PlantingWindowCauses.of(reason) + ".";
     }
 
     private static String date(PlantingEvaluation evaluation) {
@@ -219,10 +204,6 @@ public class SoilCalculationFormatter {
         }
     }
 
-    private static void row(StringBuilder text, String... cells) {
-        text.append("| ").append(String.join(" | ", cells)).append(" |\n");
-    }
-
     private static String range(BigDecimal minimum, BigDecimal maximum) {
         return maximum == null || minimum.compareTo(maximum) == 0 ? number(minimum)
                 : number(minimum) + " a " + number(maximum);
@@ -233,19 +214,5 @@ public class SoilCalculationFormatter {
             return NOT_AVAILABLE;
         }
         return unit == null || unit.isBlank() ? number(value) : number(value) + " " + plain(unit);
-    }
-
-    private static String number(BigDecimal value) {
-        if (value == null) {
-            return NOT_AVAILABLE;
-        }
-        // HALF_UP como as calculadoras (o padrão do DecimalFormat é HALF_EVEN).
-        DecimalFormat format = new DecimalFormat("#,##0.##", BRAZIL);
-        format.setRoundingMode(RoundingMode.HALF_UP);
-        return format.format(value);
-    }
-
-    private static String plain(String value) {
-        return SeasonResultFormatter.plain(value);
     }
 }

@@ -12,7 +12,9 @@ import com.safralogic.backend.modules.cycle.domain.dto.CycleRef;
 import com.safralogic.backend.modules.zarc.application.service.EvaluatePlantingService;
 import com.safralogic.backend.modules.zarc.application.service.FieldZarcContext;
 import com.safralogic.backend.modules.zarc.application.service.FieldZarcContextResolver;
+import com.safralogic.backend.modules.zarc.application.service.GetFieldPlantingWindowService;
 import com.safralogic.backend.modules.zarc.domain.dto.PlantingEvaluation;
+import com.safralogic.backend.modules.zarc.domain.dto.PlantingWindowSummary;
 import com.safralogic.backend.modules.zarc.domain.dto.ZarcSeasonPlan;
 import com.safralogic.backend.modules.zarc.domain.model.CultivarCycle;
 import com.safralogic.backend.modules.zarc.domain.port.ZarcCyclePlanReader;
@@ -25,12 +27,13 @@ import lombok.RequiredArgsConstructor;
  */
 @Component
 @RequiredArgsConstructor
-public class ZarcPlantingFacade implements PlantingEvaluator, SeasonPlanLookup {
+public class ZarcPlantingFacade implements PlantingEvaluator, SeasonPlanLookup, PlantingWindowReader {
 
     private final FieldZarcContextResolver contextResolver;
     private final EvaluatePlantingService evaluateService;
     private final OwnedCycleReader cycleReader;
     private final ZarcCyclePlanReader planReader;
+    private final GetFieldPlantingWindowService windowService;
 
     /**
      * Transação própria, separada da de quem chama (a operação de plantio): uma leitura do ZARC que falha dentro de
@@ -47,6 +50,14 @@ public class ZarcPlantingFacade implements PlantingEvaluator, SeasonPlanLookup {
         return contextResolver.activePlan(context)
                 .map(active -> evaluateService.execute(context, userId, date, active.plan().cultivarCycleCode()))
                 .orElseGet(() -> PlantingEvaluation.planMissing(date));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PlantingWindowSummary summarize(Long fieldId, String userId) {
+        // O contexto confere o dono do talhão (404 para o de outra conta) antes de qualquer consulta da tábua.
+        FieldZarcContext context = contextResolver.resolve(fieldId, userId);
+        return PlantingWindowSummary.of(windowService.execute(context, userId, null, null, null));
     }
 
     @Override

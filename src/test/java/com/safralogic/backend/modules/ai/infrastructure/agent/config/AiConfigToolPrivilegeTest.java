@@ -18,18 +18,25 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.C
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationAgentConfig;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.alert.AlertTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory.InventoryTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory.InventoryWriteTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCompletionTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCostLookupTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationCostTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.weather.WeatherTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.inventory.InventoryAgentConfig;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonAgentConfig;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.visit.VisitAgentConfig;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.ProducerTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.PlantingWindowTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationHistoryTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonLaunchTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitFinalizeTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitTools;
 
 /**
@@ -93,28 +100,34 @@ class AiConfigToolPrivilegeTest {
     }
 
     @Test
-    void visitAgent_canOnlyListVisits_andProposeSchedulingOrEditing() {
+    void visitAgent_canOnlyListVisits_andProposeSchedulingEditingOrFinalizing() {
         var model = new CapturingChatModel("ok");
-        var agent = config.visitAgent(ChatClient.builder(model), mock(VisitTools.class), sessionService);
+        var agent = new VisitAgentConfig().visitAgent(ChatClient.builder(model), mock(VisitTools.class),
+                mock(VisitFinalizeTools.class), sessionService);
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("editVisit", "listVisitsByField", "scheduleVisit");
+        assertThat(toolNamesSentTo(agent, model)).containsExactlyInAnyOrder("editVisit", "finalizeVisit",
+                "listVisitsByField", "scheduleVisit");
     }
 
     @Test
-    void seasonAgent_isReadOnly() {
+    void seasonAgent_readsTheResult_andWritesOnlyByProposal() {
         var model = new CapturingChatModel("ok");
-        var agent = config.seasonAgent(ChatClient.builder(model), mock(SeasonTools.class), sessionService);
+        var agent = new SeasonAgentConfig().seasonAgent(ChatClient.builder(model), mock(SeasonTools.class),
+                mock(SeasonLaunchTools.class), sessionService);
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("getSeasonResult");
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("getSeasonResult", "recordHarvest", "startSeason");
     }
 
     @Test
-    void soilCalculationAgent_isReadOnly_withExactlyTheFiveCalculations() {
+    void soilCalculationAgent_isReadOnly_withTheFiveCalculations_thePlantingWindowAndTheHistory() {
         var model = new CapturingChatModel("ok");
-        var agent = new SoilCalculationAgentConfig().soilCalculationAgent(ChatClient.builder(model), mock(SoilCalculationTools.class), sessionService);
+        var agent = new SoilCalculationAgentConfig().soilCalculationAgent(ChatClient.builder(model),
+                mock(SoilCalculationTools.class), mock(PlantingWindowTools.class), mock(SoilCalculationHistoryTools.class),
+                sessionService);
 
         assertThat(toolNamesSentTo(agent, model)).containsExactly("calculateGypsum", "calculateLiming",
-                "evaluatePlantingDate", "interpretSoilLayer", "recommendFertilization");
+                "evaluatePlantingDate", "getPlantingWindow", "interpretSoilLayer", "listSoilCalculationHistory",
+                "recommendFertilization");
     }
 
     @Test
@@ -147,11 +160,13 @@ class AiConfigToolPrivilegeTest {
     }
 
     @Test
-    void inventoryAgent_isReadOnly() {
+    void inventoryAgent_readsAndOnlyProposesPurchaseAndAdjustment() {
         var model = new CapturingChatModel("ok");
-        var agent = new InventoryAgentConfig().inventoryAgent(ChatClient.builder(model), mock(InventoryTools.class), sessionService);
+        var agent = new InventoryAgentConfig().inventoryAgent(ChatClient.builder(model), mock(InventoryTools.class),
+                mock(InventoryWriteTools.class), sessionService);
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("listInventoryItems", "listStockMovements");
+        assertThat(toolNamesSentTo(agent, model)).containsExactlyInAnyOrder("listInventoryItems",
+                "listStockMovements", "registerStockEntry", "adjustStock");
     }
 
     private ChatClient operationAgent(CapturingChatModel model) {

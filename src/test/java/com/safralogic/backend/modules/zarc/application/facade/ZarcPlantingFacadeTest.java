@@ -45,6 +45,8 @@ class ZarcPlantingFacadeTest {
     private OwnedCycleReader cycleLookup;
     @Mock
     private ZarcCyclePlanReader planPort;
+    @Mock
+    private com.safralogic.backend.modules.zarc.application.service.GetFieldPlantingWindowService windowService;
 
     @InjectMocks
     private ZarcPlantingFacade facade;
@@ -103,5 +105,30 @@ class ZarcPlantingFacadeTest {
         when(planPort.findByCycleId(55L)).thenReturn(Optional.empty());
 
         assertTrue(facade.findSeasonPlan(55L, "user-a", null).isEmpty());
+    }
+
+    @Test
+    @DisplayName("summarize de talhão de outra conta: o contexto recusa e a tábua nem é consultada")
+    void summarize_talhaoDeOutraConta_naoConsultaATabua() {
+        when(contextResolver.resolve(3L, "kc-outro")).thenThrow(new IllegalStateException("não é o dono"));
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> facade.summarize(3L, "kc-outro"));
+        verifyNoInteractions(windowService);
+    }
+
+    @Test
+    @DisplayName("summarize do dono: lê a janela do perfil salvo, sem simulação, e devolve o resumo")
+    void summarize_doDono_leAJanelaDoPerfilSalvo() {
+        FieldZarcContext context = new FieldZarcContext(
+                new FieldSummary(3L, 1L, "Soja"), Optional.empty());
+        when(contextResolver.resolve(3L, "kc-dono")).thenReturn(context);
+        when(windowService.execute(context, "kc-dono", null, null, null)).thenReturn(
+                com.safralogic.backend.modules.zarc.domain.model.FieldPlantingWindow.without(
+                        com.safralogic.backend.modules.zarc.domain.enums.PlantingWindowStatus.CROP_NOT_SET, null, null,
+                        java.util.List.of()));
+
+        assertEquals(com.safralogic.backend.modules.zarc.domain.enums.PlantingWindowStatus.CROP_NOT_SET,
+                facade.summarize(3L, "kc-dono").status());
     }
 }

@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.inventory.application.service;
 
+import static com.safralogic.backend.shared.util.BrazilDateTime.nowDateTime;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +29,7 @@ public class DeleteInventoryItemService {
             throw new InventoryBusinessException(InventoryErrorCode.INVENTORY_ITEM_IN_USE,
                     "Insumo usado em operação ainda não finalizada: id=" + id);
         }
-        item.deactivate();
+        item.deactivate(nowDateTime());
         savePort.save(item);
     }
 }

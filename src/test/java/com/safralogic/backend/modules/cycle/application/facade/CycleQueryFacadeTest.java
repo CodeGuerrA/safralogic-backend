@@ -98,4 +98,29 @@ class CycleQueryFacadeTest {
         assertThatThrownBy(() -> facade.listCyclesByField(1L, "kc-outro")).isInstanceOf(RuntimeException.class);
         verifyNoInteractions(listCycles);
     }
+
+    @Test
+    void findActiveSeason_ownedField_returnsTheViewWithoutTheEntity() {
+        when(port.findActiveByFieldId(1L)).thenReturn(Optional.of(Cycle.builder().id(9L).fieldId(1L).name("Soja 2026").build()));
+
+        assertThat(facade.findActiveSeason(1L, "kc-dono")).get().satisfies(view -> {
+            assertThat(view.cycleId()).isEqualTo(9L);
+            assertThat(view.name()).isEqualTo("Soja 2026");
+        });
+    }
+
+    @Test
+    void findActiveSeason_fieldOfAnotherUser_failsBeforeReadingAnyCycle() {
+        when(guard.requireOwnedField(1L, "kc-outro")).thenThrow(new RuntimeException("not the owner"));
+
+        assertThatThrownBy(() -> facade.findActiveSeason(1L, "kc-outro")).isInstanceOf(RuntimeException.class);
+        verifyNoInteractions(port);
+    }
+
+    @Test
+    void findSeason_cycleOfAnotherUser_failsWithTheGuardsRefusal() {
+        when(guard.requireOwned(9L, "kc-outro")).thenThrow(new RuntimeException("not the owner"));
+
+        assertThatThrownBy(() -> facade.findSeason(9L, "kc-outro")).isInstanceOf(RuntimeException.class);
+    }
 }

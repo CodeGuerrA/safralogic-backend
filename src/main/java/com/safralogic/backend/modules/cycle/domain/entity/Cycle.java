@@ -72,6 +72,10 @@ public class Cycle {
      */
     public void recordHarvest(BigDecimal bags, BigDecimal areaHectares, BigDecimal pricePerBag,
             BigDecimal fieldAreaHectares) {
+        if (!isValidHarvest(bags, areaHectares, pricePerBag)) {
+            throw new CycleHarvestException(CycleErrorCode.CYCLE_HARVEST_INVALID_VALUE,
+                    "Valores da colheita inválidos: safra id=" + this.id);
+        }
         BigDecimal area = areaHectares != null ? areaHectares : fieldAreaHectares;
         if (area != null && fieldAreaHectares != null && area.compareTo(fieldAreaHectares) > 0) {
             throw new CycleHarvestException(CycleErrorCode.CYCLE_HARVEST_AREA_EXCEEDS_FIELD,
@@ -80,6 +84,34 @@ public class Cycle {
         this.harvestedBags = bags;
         this.harvestedAreaHectares = area;
         this.salePricePerBag = pricePerBag;
+    }
+
+    /**
+     * Devolve a colheita ao que era antes de um lançamento (o Desfazer do assistente): grava os valores como
+     * estavam, inclusive o "sem colheita", sem completar a área com a do talhão.
+     */
+    public void restoreHarvest(BigDecimal bags, BigDecimal areaHectares, BigDecimal pricePerBag) {
+        this.harvestedBags = bags;
+        this.harvestedAreaHectares = areaHectares;
+        this.salePricePerBag = pricePerBag;
+    }
+
+    /**
+     * Os números da colheita são válidos? Sacas obrigatórias (0 ou mais, até 10 inteiros e 2 casas); área e preço,
+     * quando vêm, maiores que zero (área até 8 inteiros e 4 casas; preço até 8 inteiros e 2 casas). A mesma regra
+     * serve à API (que a repete em Bean Validation, para a mensagem do campo) e ao assistente, antes de propor.
+     */
+    public static boolean isValidHarvest(BigDecimal bags, BigDecimal areaHectares, BigDecimal pricePerBag) {
+        return bags != null && bags.signum() >= 0 && fits(bags, 10, 2)
+                && (areaHectares == null || (areaHectares.signum() > 0 && fits(areaHectares, 8, 4)))
+                && (pricePerBag == null || (pricePerBag.signum() > 0 && fits(pricePerBag, 8, 2)));
+    }
+
+    private static boolean fits(BigDecimal value, int integerDigits, int fractionDigits) {
+        BigDecimal stripped = value.signum() == 0 ? BigDecimal.ZERO : value.stripTrailingZeros();
+        int fraction = Math.max(stripped.scale(), 0);
+        int integer = Math.max(stripped.precision() - stripped.scale(), 1);
+        return integer <= integerDigits && fraction <= fractionDigits;
     }
 
     /**
