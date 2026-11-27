@@ -8,6 +8,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.external.embrapa.agrofit.AgrofitClient;
 import com.safralogic.backend.modules.ai.infrastructure.agent.external.embrapa.agrofit.dto.AgrofitSearchResponse;
@@ -38,7 +39,7 @@ public class AgrofitTools {
         public String searchProdutosFormulados(String cultura, String praga, String daninha,
                         ToolContext toolContext) {
                 String requestId = ExtractUtils.extractRequestId(toolContext);
-                return ToolCalls.track(toolCallEventBus, requestId, "searchProdutosFormulados", () -> {
+                return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.SEARCH_REGISTERED_PESTICIDES, () -> {
                         List<AgrofitSearchResponse> products = agrofitClient.searchProdutosFormulados(cultura, praga,
                                         daninha, MAX_RESULTS);
 

@@ -19,6 +19,7 @@ import com.safralogic.backend.modules.ai.application.port.FlowCloser;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
@@ -69,7 +70,7 @@ public class VisitTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "listVisitsByField", call -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_FIELD_VISITS, call -> {
             FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldName);
             if (!resolution.found()) {
                 return VisitSearchResult.note(Choices.offerFields(toolCallEventBus, requestId, call, fieldName,
@@ -87,7 +88,7 @@ public class VisitTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "editVisit", call -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.EDIT_VISIT, call -> {
             String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
             if (busy != null) {
                 return busy;
@@ -144,7 +145,7 @@ public class VisitTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "scheduleVisit", call -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.SCHEDULE_VISIT, call -> {
             String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
             if (busy != null) {
                 return busy;

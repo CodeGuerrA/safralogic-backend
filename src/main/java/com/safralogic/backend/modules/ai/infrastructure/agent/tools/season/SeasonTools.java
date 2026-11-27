@@ -15,6 +15,7 @@ import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonResultFormatter;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.Choice;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
@@ -61,7 +62,7 @@ public class SeasonTools {
 
         // returnDirect manda a mensagem da exceção crua ao chat: qualquer falha vira uma frase segura.
         try {
-            return ToolCalls.track(toolCallEventBus, requestId, "getSeasonResult",
+            return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.GET_SEASON_RESULT,
                     call -> read(call, requestId, userId, fieldName, seasonName));
         } catch (Exception e) {
             return UserFacingError.of("Erro ao consultar o resultado da safra", e);

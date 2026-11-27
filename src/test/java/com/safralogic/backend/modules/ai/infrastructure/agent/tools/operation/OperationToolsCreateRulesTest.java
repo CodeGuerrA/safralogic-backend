@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation;
 
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -38,7 +40,7 @@ import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 class OperationToolsCreateRulesTest {
 
     private static final String USER = "kc-dono";
-    private static final String ERROR_EVENT = "{\"event\":\"tool_error\",\"tool\":\"createOperationByFieldName\"}";
+    private static final String ERROR_EVENT = ToolCalls.event("tool_error", AssistantTool.CREATE_OPERATION);
 
     private final List<String> events = new ArrayList<>();
     private final ToolCallEventBus bus = new ToolCallEventBus() {

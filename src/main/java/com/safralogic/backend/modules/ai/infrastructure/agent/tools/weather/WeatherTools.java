@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
@@ -59,7 +60,7 @@ public class WeatherTools {
 
         // returnDirect manda a mensagem da exceção crua ao chat: qualquer falha vira uma frase segura.
         try {
-            return ToolCalls.track(toolCallEventBus, requestId, "assessOperationWeatherRisk",
+            return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.ASSESS_OPERATION_WEATHER_RISK,
                     call -> assess(call, requestId, userId, fieldName, type, date));
         } catch (Exception e) {
             return UserFacingError.of("Erro ao consultar o clima", e);
@@ -102,7 +103,7 @@ public class WeatherTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         try {
-            return ToolCalls.track(toolCallEventBus, requestId, "getFarmForecast",
+            return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.GET_FARM_FORECAST,
                     call -> forecast(call, requestId, userId, farmName));
         } catch (Exception e) {
             return UserFacingError.of("Erro ao consultar a previsão", e);

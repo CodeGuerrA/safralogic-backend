@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.alert.application.facade.AlertReader;
 import com.safralogic.backend.modules.alert.domain.entity.Alert;
 import com.safralogic.backend.modules.alert.domain.enums.AlertSeverity;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
@@ -51,7 +52,7 @@ public class AlertTools {
         String userId = ExtractUtils.requireUserId(toolContext);
         LocalDate today = LocalDate.now(clock);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "listAlerts",
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_ALERTS,
                 () -> alerts.list(userId, Boolean.TRUE.equals(includeResolved), FIRST_PAGE).stream()
                         .map(alert -> toResult(alert, today)).toList());
     }
@@ -64,7 +65,7 @@ public class AlertTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "countUnreadAlerts",
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.COUNT_UNREAD_ALERTS,
                 () -> new UnreadAlertsToolResult(alerts.countUnread(userId)));
     }
 

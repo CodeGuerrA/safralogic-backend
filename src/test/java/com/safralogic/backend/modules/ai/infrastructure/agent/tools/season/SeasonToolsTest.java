@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.tools.season;
 
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -80,8 +82,8 @@ class SeasonToolsTest {
         String text = tools.getSeasonResult("Talhão 1", null, context);
 
         assertThat(text).contains("Resultado da safra — Safra Soja 2025/26 (Talhão 1)").contains("R$ 15.339,50");
-        assertThat(events).containsExactly("{\"event\":\"tool_start\",\"tool\":\"getSeasonResult\"}",
-                "{\"event\":\"tool_done\",\"tool\":\"getSeasonResult\"}");
+        assertThat(events).containsExactly(ToolCalls.event("tool_start", AssistantTool.GET_SEASON_RESULT),
+                ToolCalls.event("tool_done", AssistantTool.GET_SEASON_RESULT));
     }
 
     @Test
@@ -182,7 +184,7 @@ class SeasonToolsTest {
                 "Talhão 'Pivô' não encontrado para este usuário."));
 
         assertThat(tools.getSeasonResult("Pivô", null, context)).contains("não encontrado");
-        assertThat(events).last().isEqualTo("{\"event\":\"tool_error\",\"tool\":\"getSeasonResult\"}");
+        assertThat(events).last().isEqualTo(ToolCalls.event("tool_error", AssistantTool.GET_SEASON_RESULT));
     }
 
     @Test

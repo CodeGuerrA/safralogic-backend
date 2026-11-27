@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import com.safralogic.backend.modules.agrocalculator.application.facade.SoilCalculationHistoryReader;
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
@@ -52,7 +53,7 @@ public class SoilCalculationHistoryTools {
 
         // returnDirect manda a mensagem da exceção crua ao chat: qualquer falha vira uma frase segura.
         try {
-            return ToolCalls.track(toolCallEventBus, requestId, "listSoilCalculationHistory", call -> {
+            return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_SOIL_CALCULATIONS, call -> {
                 FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldName);
                 if (!resolution.found()) {
                     Choices.offerFields(toolCallEventBus, requestId, call, fieldName, resolution.candidates(),

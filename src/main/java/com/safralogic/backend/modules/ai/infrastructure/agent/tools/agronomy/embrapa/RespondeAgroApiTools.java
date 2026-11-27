@@ -7,6 +7,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.external.embrapa.respondeAgro.RespondeAgro;
 import com.safralogic.backend.modules.ai.infrastructure.agent.external.embrapa.respondeAgro.RespondeAgroApiResult;
@@ -65,7 +66,7 @@ public class RespondeAgroApiTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         var tally = KnowledgeSearchTally.from(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "searchAgroKnowledge", () -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.SEARCH_AGRO_KNOWLEDGE, () -> {
             List<RespondeAgroApiResult> results;
             try {
                 results = respondeAgro.search(query, MAX_RESULTS);

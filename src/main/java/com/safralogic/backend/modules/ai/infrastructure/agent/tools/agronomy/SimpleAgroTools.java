@@ -8,6 +8,7 @@ import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy.embrapa.AgrofitWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.agronomy.embrapa.RespondeAgroWorker;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.KnowledgeSearchTally;
@@ -35,7 +36,7 @@ public class SimpleAgroTools {
     public String consultarEspecialistaManejo(String duvidaOuManejo, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        return ToolCalls.track(toolCallEventBus, requestId, "consultarEspecialistaManejo",
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.CONSULT_MANAGEMENT_EXPERT,
                 () -> extractTextOnly(respondeAgroWorker.queryAsSubAgent(duvidaOuManejo, userId, requestId,
                         KnowledgeSearchTally.from(toolContext).orElseGet(KnowledgeSearchTally::new))));
     }
@@ -50,7 +51,7 @@ public class SimpleAgroTools {
     public String consultarLegislacaoAgrofit(String query, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
-        return ToolCalls.track(toolCallEventBus, requestId, "consultarLegislacaoAgrofit",
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.CONSULT_AGROFIT_REGISTRY,
                 () -> extractTextOnly(agrofitWorker.queryAsSubAgent(query, userId, requestId)));
     }
 

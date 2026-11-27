@@ -1,11 +1,17 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.event;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Fonte única do trio de eventos que o front recebe de cada ferramenta do chat:
  * {@code tool_start} ao entrar, e {@code tool_done} ou {@code tool_error} ao sair.
+ *
+ * <p>Os três levam os mesmos campos: {@code tool}, {@code label}, {@code loading} e {@code icon}.
  *
  * <p>Regras (as mesmas que cada ferramenta tinha à mão):
  * <ul>
@@ -16,6 +22,8 @@ import java.util.function.Supplier;
  * </ul>
  */
 public final class ToolCalls {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private ToolCalls() {
     }
@@ -34,7 +42,7 @@ public final class ToolCalls {
         }
     }
 
-    public static <T> T track(ToolCallEventBus bus, String requestId, String tool, Function<Call, T> body) {
+    public static <T> T track(ToolCallEventBus bus, String requestId, AssistantTool tool, Function<Call, T> body) {
         bus.emit(requestId, event("tool_start", tool));
         Call call = new Call();
         T result;
@@ -49,19 +57,29 @@ public final class ToolCalls {
     }
 
     /** Ferramenta sem recusa tratada: {@code tool_done} ou, se lançar, {@code tool_error}. */
-    public static <T> T track(ToolCallEventBus bus, String requestId, String tool, Supplier<T> body) {
+    public static <T> T track(ToolCallEventBus bus, String requestId, AssistantTool tool, Supplier<T> body) {
         return track(bus, requestId, tool, (Call call) -> body.get());
     }
 
     /** Ferramenta que não devolve nada ao modelo. */
-    public static void trackVoid(ToolCallEventBus bus, String requestId, String tool, Runnable body) {
+    public static void trackVoid(ToolCallEventBus bus, String requestId, AssistantTool tool, Runnable body) {
         track(bus, requestId, tool, () -> {
             body.run();
             return null;
         });
     }
 
-    private static String event(String name, String tool) {
-        return "{\"event\":\"" + name + "\",\"tool\":\"" + tool + "\"}";
+    /**
+     * {@code tool} segue sendo o nome técnico (quem já lia só ele não quebra); {@code label}, {@code loading} e
+     * {@code icon} são o que o cartão mostra. Montado com o mapper: o texto tem acento e reticências.
+     */
+    public static String event(String name, AssistantTool tool) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("event", name);
+        fields.put("tool", tool.toolName());
+        fields.put("label", tool.label());
+        fields.put("loading", tool.loading());
+        fields.put("icon", tool.icon());
+        return JSON.writeValueAsString(fields);
     }
 }

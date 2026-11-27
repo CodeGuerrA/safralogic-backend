@@ -13,6 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
@@ -59,7 +60,7 @@ public class InventoryTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "listInventoryItems", () -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_INVENTORY_ITEMS, () -> {
             Map<Long, String> farmNames = new HashMap<>();
             return search(userId, query, Boolean.TRUE.equals(belowMinimumOnly)).stream()
                     .map(item -> toResult(item, farmName(userId, item.getFarmId(), farmNames))).toList();
@@ -79,7 +80,7 @@ public class InventoryTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "listStockMovements", call -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_STOCK_MOVEMENTS, call -> {
             if (NameRefs.isMissing(itemName)) {
                 return call.fail(StockMovementsToolResult.notice("Qual insumo você quer ver o extrato?"));
             }

@@ -8,6 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 
 /** O texto que o botão envia ao chat e o que a ferramenta diz quando não há nada a oferecer. */
@@ -22,7 +23,7 @@ class ChoicesTest {
     };
 
     private String offer(String typed, List<String> matches, java.util.function.Function<String, String> request) {
-        return ToolCalls.track(bus, "req-1", "tool",
+        return ToolCalls.track(bus, "req-1", AssistantTool.CREATE_FARM,
                 call -> Choices.offer(bus, "req-1", call, "talhão", typed, matches, List::of, labels -> labels,
                         request));
     }

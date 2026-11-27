@@ -16,6 +16,7 @@ import com.safralogic.backend.modules.ai.application.port.FlowCloser;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.domain.model.ActionResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
@@ -62,7 +63,7 @@ public class OperationTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "searchPendingOperationsByField",
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.SEARCH_PENDING_OPERATIONS,
                 () -> operationAssistant.listPendingByFieldName(fieldName, userId));
     }
 
@@ -74,7 +75,7 @@ public class OperationTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         try {
-            return ToolCalls.track(toolCallEventBus, requestId, "rescheduleOperation", call -> {
+            return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.RESCHEDULE_OPERATION, call -> {
                 String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
                 if (busy != null) {
                     return busy;
@@ -128,7 +129,7 @@ public class OperationTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "listOperationsByFieldName",
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_FIELD_OPERATIONS,
                 () -> operationAssistant.listByFieldName(fieldName, userId).stream()
                         .map(OperationDetailsToolResult::from).toList());
     }
@@ -138,7 +139,7 @@ public class OperationTools {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, "listScheduledOperations",
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_SCHEDULED_OPERATIONS,
                 () -> operationAssistant.listScheduled(userId).stream()
                         .map(OperationDetailsToolResult::from).toList());
     }
@@ -152,7 +153,7 @@ public class OperationTools {
         String userId = ExtractUtils.requireUserId(toolContext);
 
         try {
-            return ToolCalls.track(toolCallEventBus, requestId, "createOperationByFieldName", call -> {
+            return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.CREATE_OPERATION, call -> {
                 String busy = Proposals.refuseSecond(toolCallEventBus, requestId, call);
                 if (busy != null) {
                     return busy;

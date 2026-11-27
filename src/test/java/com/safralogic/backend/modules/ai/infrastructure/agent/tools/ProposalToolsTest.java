@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.tools;
 
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -239,7 +241,7 @@ class ProposalToolsTest {
                 "Uma alteração por vez: peça para a pessoa confirmar ou cancelar esta antes da próxima.");
         assertThat(actions.store.all()).hasSize(1);
         assertThat(events.stream().filter(e -> e.contains("pending_action"))).hasSize(1);
-        assertThat(events).contains("{\"event\":\"tool_error\",\"tool\":\"createProducer\"}");
+        assertThat(events).contains(ToolCalls.event("tool_error", AssistantTool.CREATE_PRODUCER));
         assertThat(actions.service.confirm(first, USER).status()).isEqualTo(ActionStatus.SAVED);
     }
 
@@ -572,7 +574,7 @@ class ProposalToolsTest {
 
         assertThat(reply).isEqualTo("Informe a área do talhão em hectares.");
         assertThat(actions.store.all()).isEmpty();
-        assertThat(events).contains("{\"event\":\"tool_error\",\"tool\":\"createField\"}");
+        assertThat(events).contains(ToolCalls.event("tool_error", AssistantTool.CREATE_FIELD));
     }
 
     // ---------- visita
