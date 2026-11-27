@@ -119,7 +119,7 @@ class InventoryOwnershipTest {
     void cancellingAPurchaseOfSomeoneElsesItem_isNotFound_andWritesNothing() {
         when(findPort.lockByIdAndUserId(7L, "bia")).thenReturn(java.util.Optional.empty());
         CancelStockEntryService service = new CancelStockEntryService(new FindInventoryItemService(findPort),
-                savePort, movementPort);
+                savePort, movementPort, movementPort);
 
         assertThatThrownBy(() -> service.execute(7L, 11L, "bia")).isInstanceOf(InventoryBusinessException.class);
         verify(savePort, never()).save(any());
