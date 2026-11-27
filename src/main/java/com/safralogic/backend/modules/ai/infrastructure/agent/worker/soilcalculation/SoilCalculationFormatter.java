@@ -171,7 +171,7 @@ public class SoilCalculationFormatter {
                 .append(management(window.management())).append(". Solo ").append(soilSource(window.soilSource()))
                 .append(".\n");
         for (PlantingWindowSummary.Crop crop : window.crops()) {
-            text.append("\n### ").append(plain(crop.name())).append(", safra ").append(plain(crop.safra()))
+            text.append("\n### ").append(plain(crop.name())).append(", safra ").append(plain(crop.season()))
                     .append(" (").append(plain(crop.ordinance())).append(")\n\n");
             text.append("Grupo de solo ").append(plain(crop.soilLabel()));
             if (crop.managementLevel() != null) {

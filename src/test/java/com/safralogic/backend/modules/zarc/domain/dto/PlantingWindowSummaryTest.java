@@ -48,6 +48,7 @@ class PlantingWindowSummaryTest {
         assertThat(summary.management()).isEqualTo("SEQUEIRO");
         PlantingWindowSummary.Crop crop = summary.crops().get(0);
         assertThat(crop.name()).isEqualTo("Soja");
+        assertThat(crop.season()).isEqualTo("2026/2027");
         assertThat(crop.soilLabel()).isEqualTo("AD3");
         assertThat(crop.managementLevel()).isEqualTo(1);
         assertThat(crop.managementLevelAssumed()).isTrue();

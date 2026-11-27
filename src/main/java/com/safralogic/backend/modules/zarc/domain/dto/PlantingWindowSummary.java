@@ -21,7 +21,7 @@ import com.safralogic.backend.modules.zarc.domain.model.RiskLevel;
 public record PlantingWindowSummary(PlantingWindowStatus status, String cropText, String municipality,
         String soilSource, String management, List<Crop> crops) {
 
-    public record Crop(String name, String safra, String ordinance, String soilLabel, Integer managementLevel,
+    public record Crop(String name, String season, String ordinance, String soilLabel, Integer managementLevel,
             boolean managementLevelAssumed, List<Cycle> cycles) {
     }
 
