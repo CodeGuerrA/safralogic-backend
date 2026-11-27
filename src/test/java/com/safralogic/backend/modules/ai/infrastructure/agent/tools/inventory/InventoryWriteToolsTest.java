@@ -24,7 +24,7 @@ import com.safralogic.backend.modules.ai.domain.enums.ActionStatus;
 import com.safralogic.backend.modules.ai.domain.enums.ActionType;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
-import com.safralogic.backend.modules.inventory.application.facade.StockItemFinder;
+import com.safralogic.backend.modules.inventory.application.facade.StockItemReader;
 import com.safralogic.backend.modules.inventory.application.facade.StockWriter;
 import com.safralogic.backend.modules.inventory.domain.dto.StockChange;
 import com.safralogic.backend.modules.inventory.domain.dto.StockItemView;
@@ -44,7 +44,7 @@ class InventoryWriteToolsTest {
         }
     };
     private final StockItemNameResolver resolver = mock(StockItemNameResolver.class);
-    private final StockItemFinder finder = mock(StockItemFinder.class);
+    private final StockItemReader finder = mock(StockItemReader.class);
     private final StockWriter writer = mock(StockWriter.class);
     private final PendingActionFixtures.Setup actions = PendingActionFixtures.setup();
     private final InventoryWriteTools tools = new InventoryWriteTools(bus, resolver, finder, writer, actions.service);

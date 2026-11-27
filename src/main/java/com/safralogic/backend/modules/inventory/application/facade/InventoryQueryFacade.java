@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 /** Consultas de estoque para quem lê de fora do módulo (o assistente). Só lê: a gravação fica na {@link InventoryModuleFacade}. */
 @Component
 @RequiredArgsConstructor
-public class InventoryQueryFacade implements StockItemFinder {
+public class InventoryQueryFacade implements StockItemNameSearch, StockItemReader {
 
     private static final int PAGE_SIZE = 20;
 

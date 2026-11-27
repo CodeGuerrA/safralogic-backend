@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.farm.application.facade.FarmReader;
-import com.safralogic.backend.modules.inventory.application.facade.StockItemFinder;
+import com.safralogic.backend.modules.inventory.application.facade.StockItemNameSearch;
 import com.safralogic.backend.modules.inventory.domain.dto.StockItemView;
 
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class StockItemNameResolver {
     /** Quantos nomes de insumo se mostram quando a pessoa precisa escolher entre vários. */
     private static final int CANDIDATES_SHOWN = 5;
 
-    private final StockItemFinder finder;
+    private final StockItemNameSearch finder;
     private final FarmReader farmReader;
 
     /** O insumo achado ({@code item}) ou o texto para o modelo dizer à pessoa ({@code message}). */

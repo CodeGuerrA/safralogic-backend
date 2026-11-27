@@ -29,7 +29,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUti
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ToolReplies;
-import com.safralogic.backend.modules.inventory.application.facade.StockItemFinder;
+import com.safralogic.backend.modules.inventory.application.facade.StockItemReader;
 import com.safralogic.backend.modules.inventory.application.facade.StockWriter;
 import com.safralogic.backend.modules.inventory.domain.dto.StockChange;
 import com.safralogic.backend.modules.inventory.domain.dto.StockItemView;
@@ -52,7 +52,7 @@ public class InventoryWriteTools {
 
     private final ToolCallEventBus toolCallEventBus;
     private final StockItemNameResolver itemResolver;
-    private final StockItemFinder items;
+    private final StockItemReader items;
     private final StockWriter writer;
     private final ActionProposer pendingActionService;
 
