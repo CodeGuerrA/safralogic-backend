@@ -50,8 +50,6 @@ public final class NotDoneHere {
             new Item("Editar, reabrir ou excluir uma operação",
                     "Agendamento, no detalhe da operação (Editar operação, Reabrir operação, Excluir operação)",
                     "/dashboard"),
-            new Item("Iniciar a safra e lançar a colheita",
-                    "ficha do talhão, aba Safras (Iniciar safra, Lançar colheita)", "/talhoes"),
             new Item("Finalizar a visita técnica e anexar fotos",
                     "ficha do talhão, aba Visitas (Finalizar visita)", "/talhoes"),
             new Item("Salvar o laudo no talhão e revisar a leitura",

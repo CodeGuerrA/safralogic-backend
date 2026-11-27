@@ -108,13 +108,17 @@ public class CoreRouteGuidesConfig {
     @Bean
     public RouteGuide seasonRouteGuide() {
         return new RouteGuide(RouteDecision.SEASON_RESULT,
-                "- SEASON_RESULT: user asks for the result of a crop season (safra) of a field: cost, profit, productivity, revenue, break-even, \"deu lucro\", \"quanto gastei\"",
+                "- SEASON_RESULT: user asks for the result of a crop season (safra) of a field: cost, profit, productivity, revenue, break-even, \"deu lucro\", \"quanto gastei\"; or wants to start the season of a field (\"inicie a safra do talhão 1\") or record its harvest (\"colhi 7200 sacas no talhão 1\", \"lance a colheita\"). Recording the bags harvested of a season is SEASON_RESULT, while scheduling the harvest work (\"agende a colheita\") is OPERATION.",
                 true, List.of(),
                 List.of(
                         new HelpEntry("Resultado da safra",
                                 "Custo, produtividade e lucro da safra de um talhão",
                                 "Qual o resultado da safra do Talhão Norte?",
-                                List.of("SeasonTools.getSeasonResult"))));
+                                List.of("SeasonTools.getSeasonResult")),
+                        new HelpEntry("Safra: iniciar e colheita",
+                                "Iniciar a safra do talhão e lançar a colheita (sacas, área e preço); a colheita dá para desfazer",
+                                "Lance a colheita do Talhão Norte: 7.200 sacas a R$ 118,50",
+                                List.of("SeasonLaunchTools.startSeason", "SeasonLaunchTools.recordHarvest"))));
     }
 
     @Bean

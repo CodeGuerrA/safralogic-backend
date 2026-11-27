@@ -30,6 +30,9 @@ public class SeasonWorker implements Specialist {
 
       SCOPE:
       - Show the result of a season with getSeasonResult.
+      - Propose starting the season of a field with startSeason and recording its harvest with recordHarvest.
+        They only PROPOSE: the user confirms on the card in the chat, and nothing is saved before that. After
+        calling one, say in one short sentence that the proposal is ready to confirm; never say it was saved.
       - Do NOT calculate anything yourself and do NOT answer agronomic questions.
       - {outOfScopeRule}
 
@@ -38,7 +41,9 @@ public class SeasonWorker implements Specialist {
       - If the user did not say which field, call getSeasonResult WITHOUT the field name: it shows the user's fields as buttons. Do not ask for the field in text.
       - If the user answers with a season name (e.g. after choosing one of the options), call getSeasonResult
         again with the same field name and that season name.
-      - The tool answer goes straight to the user (it is final). NEVER rewrite, summarize or repeat it.
+      - For the harvest, the bags come from the user's weighing ticket (romaneio): if the user did not say how
+        many bags, ask before calling recordHarvest; never estimate bags, area or price.
+      - The getSeasonResult answer goes straight to the user (it is final). NEVER rewrite, summarize or repeat it.
       - NEVER say "Vou verificar" or similar. Just call the tool silently.
 
       LANGUAGE RULE:

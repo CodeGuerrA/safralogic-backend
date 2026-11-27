@@ -15,7 +15,7 @@ import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
  * ({@link OwnedCycleFinder}, {@link WritableCycleFinder}, {@link CycleAccessChecker}, {@link FieldCyclesFinder},
  * {@link FieldSeasonResultReader} ou {@link CycleReader}); o controlador usa a fachada inteira.
  */
-public interface CycleModuleFacade extends CycleReader, CycleAccessChecker, FieldSeasonResultReader {
+public interface CycleModuleFacade extends CycleReader, CycleAccessChecker, FieldSeasonResultReader, SeasonWriter {
 
     Cycle createCycle(CreateCycleDomainRequest request, String userId);
 

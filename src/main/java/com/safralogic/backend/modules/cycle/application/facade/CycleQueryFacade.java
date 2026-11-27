@@ -9,6 +9,7 @@ import com.safralogic.backend.modules.cycle.application.service.CycleAccessGuard
 import com.safralogic.backend.modules.cycle.application.service.ListCyclesService;
 import com.safralogic.backend.modules.cycle.domain.dto.CycleRef;
 import com.safralogic.backend.modules.cycle.domain.dto.CycleSummary;
+import com.safralogic.backend.modules.cycle.domain.dto.SeasonView;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.domain.port.ActiveCycleFindPort;
 import com.safralogic.backend.modules.cycle.domain.port.CycleIdSearchPort;
@@ -23,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class CycleQueryFacade implements ActiveCycleLookup, CycleIdSearch, OwnedCycleReader, WritableCycleReader,
-        FieldActiveCycleReader, FieldCyclesLister {
+        FieldActiveCycleReader, FieldCyclesLister, SeasonReader {
 
     private final ActiveCycleFindPort activeCycleFindPort;
     private final CycleAccessGuard guard;
@@ -62,6 +63,17 @@ public class CycleQueryFacade implements ActiveCycleLookup, CycleIdSearch, Owned
     @Override
     public CycleRef requireWritableCycle(Long cycleId, String userId) {
         return toRef(guard.requireOwnedWritable(cycleId, userId));
+    }
+
+    @Override
+    public Optional<SeasonView> findActiveSeason(Long fieldId, String userId) {
+        guard.requireOwnedField(fieldId, userId);
+        return activeCycleFindPort.findActiveByFieldId(fieldId).map(SeasonView::of);
+    }
+
+    @Override
+    public SeasonView findSeason(Long cycleId, String userId) {
+        return SeasonView.of(guard.requireOwned(cycleId, userId));
     }
 
     private static CycleRef toRef(Cycle cycle) {

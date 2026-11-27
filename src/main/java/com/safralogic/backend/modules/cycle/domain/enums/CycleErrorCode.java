@@ -17,6 +17,7 @@ public enum CycleErrorCode {
     CYCLE_HAS_OPEN_VISITS("cycle.has-open-visits"),
     CYCLE_HAS_PENDING_OPERATIONS("cycle.has-pending-operations"),
     CYCLE_HARVEST_AREA_EXCEEDS_FIELD("cycle.harvest-area-exceeds-field"),
+    CYCLE_HARVEST_INVALID_VALUE("cycle.harvest-invalid-value"),
     CYCLE_EXPECTED_PRICE_NOT_POSITIVE("cycle.expected-price-not-positive"),
     CYCLE_CONCURRENT_MODIFICATION("cycle.concurrent-modification"),
 

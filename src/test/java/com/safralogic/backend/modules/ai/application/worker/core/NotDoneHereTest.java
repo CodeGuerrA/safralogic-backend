@@ -28,7 +28,7 @@ class NotDoneHereTest {
     void items_coverTheThingsThePortalDoesAndTheChatDoesNot() {
         List<String> actions = NotDoneHere.items().stream().map(NotDoneHere.Item::action).toList();
 
-        assertThat(String.join(" | ", actions)).contains("Excluir", "safra", "colheita", "relatório", "estoque",
+        assertThat(String.join(" | ", actions)).contains("Excluir", "relatório", "estoque",
                 "laudo", "mapa");
     }
 

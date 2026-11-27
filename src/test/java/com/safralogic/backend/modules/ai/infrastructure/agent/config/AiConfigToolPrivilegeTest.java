@@ -29,6 +29,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.ProducerTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SoilCalculationTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonLaunchTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitTools;
 
@@ -101,11 +102,12 @@ class AiConfigToolPrivilegeTest {
     }
 
     @Test
-    void seasonAgent_isReadOnly() {
+    void seasonAgent_readsTheResult_andWritesOnlyByProposal() {
         var model = new CapturingChatModel("ok");
-        var agent = config.seasonAgent(ChatClient.builder(model), mock(SeasonTools.class), sessionService);
+        var agent = config.seasonAgent(ChatClient.builder(model), mock(SeasonTools.class),
+                mock(SeasonLaunchTools.class), sessionService);
 
-        assertThat(toolNamesSentTo(agent, model)).containsExactly("getSeasonResult");
+        assertThat(toolNamesSentTo(agent, model)).containsExactly("getSeasonResult", "recordHarvest", "startSeason");
     }
 
     @Test

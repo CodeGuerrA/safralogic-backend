@@ -53,6 +53,15 @@ public class CycleSeasonService {
         return saved;
     }
 
+    /** Devolve a colheita aos valores de antes (o Desfazer do assistente); a safra em andamento é conferida antes, no guard. */
+    @Transactional
+    public Cycle restoreHarvest(Cycle cycle, BigDecimal bags, BigDecimal areaHectares, BigDecimal pricePerBag) {
+        cycle.restoreHarvest(bags, areaHectares, pricePerBag);
+        Cycle saved = savePort.save(cycle);
+        log.info("Colheita devolvida ao estado anterior: cycleId={}", saved.getId());
+        return saved;
+    }
+
     /** Informa, corrige ou apaga o preço esperado da saca; a safra em andamento é conferida antes, no guard. */
     @Transactional
     public Cycle changeExpectedSalePrice(Cycle cycle, BigDecimal price) {
