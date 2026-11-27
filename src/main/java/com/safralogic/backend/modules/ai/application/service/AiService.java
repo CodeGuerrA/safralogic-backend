@@ -90,8 +90,8 @@ public class AiService {
      * O especialista escolhido disse que o pedido não é dele: o fluxo preso nele acaba e o classificador decide de
      * novo, sem poder voltar para quem recusou (se insistir, vai ao assistente geral). Um repasse só; se o
      * segundo também recusar, responde o assistente geral, e ele nunca é chamado duas vezes na mesma mensagem.
-     * Exceção: se o primeiro já mostrou a sua parte e o segundo também mostrou a dele antes de devolver a marca, o
-     * pedido está respondido por inteiro e a cadeia para (o assistente geral, sem ferramenta, só inventaria).
+     * Exceção: se o primeiro já mostrou a sua parte, o assistente geral não entra como terceiro (ver
+     * {@link #closePartialAnswer}).
      */
     private Flux<String> handOff(RouteDecision refused, String message, String userId, FlowState startFlow,
             boolean answeredInPart) {
@@ -108,7 +108,17 @@ public class AiService {
                         : next == refused
                                 ? Flux.just(SpecialistDispatcher.NOBODY_ANSWERS)
                                 : suspendResumeCycle.answerRouted(userId, FlowState.NONE, next, message,
-                                        shown -> answeredInPart && shown ? Flux.empty() : lastResort(next, message, userId)));
+                                        shown -> answeredInPart ? closePartialAnswer(shown)
+                                                : lastResort(next, message, userId)));
+    }
+
+    /**
+     * Já houve resposta parcial: se o segundo também mostrou a sua parte, está tudo respondido; se não, o fecho diz
+     * que o resto ficou sem resposta. O assistente geral não entra, porque sem ferramenta de dados ele só negaria o
+     * que acabou de aparecer na tela ("Não tenho acesso aos seus dados", 27/11).
+     */
+    private static Flux<String> closePartialAnswer(boolean secondShownItsPart) {
+        return secondShownItsPart ? Flux.empty() : Flux.just("\n\n" + SpecialistDispatcher.REST_UNANSWERED);
     }
 
     private Flux<String> lastResort(RouteDecision refusedAgain, String message, String userId) {

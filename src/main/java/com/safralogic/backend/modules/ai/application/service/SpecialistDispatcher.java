@@ -24,6 +24,8 @@ public class SpecialistDispatcher {
 
     /** Quando até o assistente geral recusa (só acontece se a mensagem o induzir a isso). */
     static final String NOBODY_ANSWERS = "Não consegui atender esse pedido. Pode dizer de outro jeito?";
+    /** Fecho depois de uma resposta parcial: a parte mostrada vale, o resto não teve quem respondesse. */
+    static final String REST_UNANSWERED = "Não consegui responder o resto da pergunta. Pode perguntar essa parte separado?";
 
     private final Map<RouteDecision, Specialist> byRoute;
     private final Map<FlowState, Specialist> byFlow;

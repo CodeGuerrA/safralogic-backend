@@ -126,4 +126,18 @@ class RouterSystemPromptTest {
         assertThatThrownBy(() -> new RouteGuide(RouteDecision.FARM, " ", true, List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    /**
+     * No repasse, o especialista excluído já respondeu a parte que era dele: o classificador escolhe pela parte que
+     * sobrou. Sem isso, "minhas fazendas e os meus talhões" com FARM excluído foi para PRODUCER (log de 27/11, 13:05).
+     */
+    @Test
+    void routerSystemPrompt_excludedCategory_choosesByThePartThatIsLeft() {
+        String prompt = routerSystemPrompt(productionGuides());
+
+        assertThat(prompt)
+                .contains("the parts of the message that are its own and passed on the rest")
+                .contains("pick the category of the part that is LEFT")
+                .contains("\"minhas fazendas e os meus talhões\" -> FIELD");
+    }
 }
