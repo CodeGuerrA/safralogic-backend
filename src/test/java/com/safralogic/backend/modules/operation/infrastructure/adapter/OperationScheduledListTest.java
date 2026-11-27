@@ -29,7 +29,7 @@ import com.safralogic.backend.modules.operation.infrastructure.repository.mapper
 import com.safralogic.backend.shared.sync.SyncTestSupport;
 import com.safralogic.backend.shared.sync.SyncTestSupport.Hierarchy;
 
-/** "Agendadas" é a agenda: só pendentes, de hoje em diante, e só do usuário. */
+/** "Agendadas" é a agenda: todas as pendentes do usuário (as atrasadas primeiro) e nenhuma concluída. */
 @DataJpaTest
 @Import({ CrossModulePortsTestConfig.class, com.safralogic.backend.shared.sync.IfMatchPrecondition.class, OperationPersistenceAdapter.class,
         OperationQueryAdapter.class, OperationPersistenceMapperImpl.class, OperationDetailsMapperImpl.class,
@@ -57,7 +57,7 @@ class OperationScheduledListTest {
     }
 
     @Test
-    void returnsOnlyPendingOperationsFromTodayOnwards_inDateOrder() {
+    void listScheduledDetailsByUserId_overduePending_appearsFirstInDateOrder() {
         LocalDate today = LocalDate.now();
         save(today.plusDays(3), OperationStatus.PENDING);
         save(today.minusDays(1), OperationStatus.PENDING);
@@ -67,7 +67,14 @@ class OperationScheduledListTest {
         List<OperationResponseDetails> scheduled = query.listScheduledDetailsByUserId("ana");
 
         assertThat(scheduled).extracting(OperationResponseDetails::date)
-                .containsExactly(today, today.plusDays(3));
+                .containsExactly(today.minusDays(1), today, today.plusDays(3));
+    }
+
+    @Test
+    void listScheduledDetailsByUserId_completedOverdueOperation_staysOut() {
+        save(LocalDate.now().minusDays(2), OperationStatus.COMPLETED);
+
+        assertThat(query.listScheduledDetailsByUserId("ana")).isEmpty();
     }
 
     @Test

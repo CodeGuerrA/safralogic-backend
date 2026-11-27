@@ -254,7 +254,7 @@ public class OperationQueryAdapter implements OperationFindPort, OperationByUser
             if (fields.isEmpty()) {
                 return List.of();
             }
-            return repository.findAllScheduledByFieldIdIn(fields.keySet(), LocalDate.now())
+            return repository.findAllScheduledByFieldIdIn(fields.keySet())
                     .stream()
                     .map(op -> detailsMapper.toDetails(op, fields.get(op.getFieldId())))
                     .toList();
