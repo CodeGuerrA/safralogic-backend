@@ -65,15 +65,16 @@ trabalho; quem decide é o `submit`. Premissa: uma réplica só (o estado vive n
 A conversa de cada pessoa fica na session memory do Spring AI (`ConversationSessionConfig`), em memória.
 
 - **Os eventos podem sumir, por decisão.** A documentação da session memory garante que o log só recebe
-  eventos. O `BoundedSessionRepository` quebra isso de propósito: ao chegar em 200 eventos (10 vezes a janela de
-  20 mensagens que volta ao prompt), saem os mais antigos e ficam cerca de 100, cortando num começo de turno do
+  eventos. O `BoundedSessionRepository` quebra isso de propósito: ao chegar em 400 eventos (10 vezes a janela de
+  40 eventos que volta ao prompt), saem os mais antigos e ficam cerca de 200, cortando num começo de turno do
   usuário, para nenhuma troca ficar sem a pergunta (um "sim" de confirmação continua com o histórico). A conversa
   mantém o id, a data de criação (a vida máxima de 8 horas não recomeça) e os metadados. Sem o teto, o log de
   quem não para de conversar cresceria sem limite. O mesmo repositório limita a 5.000 conversas (sai a menos
   usada) e, com o `IdleExpirationSessionRepository`, a conversa vence em 30 minutos sem uso e em 8 horas de vida,
   o que o Caffeine de antes já fazia.
-- **O log só guarda pergunta e resposta.** A chamada de ferramenta e o resultado dela não entram
-  (`ToolExchangeSkippingSessionRepository`), então a janela de 20 conta mensagens, como o `maxMessages(20)` de antes.
+- **O log guarda também a troca com as ferramentas.** O advisor remonta a partir dele o prompt de cada volta do
+  laço de ferramentas; sem o pedido de ferramenta no log, o resultado ia sozinho e a Anthropic recusava com 400
+  (27/11/2026). A janela é de 40 eventos e o `lastN` nunca corta um turno ao meio.
 - **Premissa explícita (uma réplica):** a conversa vive na memória do processo. Reiniciar descarta tudo, e com mais
   de uma réplica cada uma tem a sua, então o assistente pode "esquecer" o que foi dito se o pedido cair em outra.
   É a mesma premissa da decisão 1 (e igual ao que o Caffeine fazia); a saída para várias réplicas é um

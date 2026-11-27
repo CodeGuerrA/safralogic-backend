@@ -15,11 +15,13 @@ import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 public final class ConversationMemoryAdvisors {
 
     /**
-     * O que volta ao prompt: as últimas 20 mensagens, como o {@code maxMessages(20)} de antes, sem cortar turno ao
-     * meio. Vale como mensagens porque o log só guarda pergunta e resposta
-     * ({@link ToolExchangeSkippingSessionRepository}).
+     * O que volta ao prompt: os últimos 40 eventos, sem cortar turno ao meio (o {@code lastN} estende a janela até o
+     * começo do turno, então um pedido de ferramenta nunca volta sem o resultado). O log guarda a troca com as
+     * ferramentas porque o advisor remonta, a partir dele, o prompt de cada volta do laço de ferramentas: sem o
+     * pedido de ferramenta no log, o resultado ia sozinho e a Anthropic recusava (400). Uma troca com ferramenta
+     * tem 4 eventos (pergunta, pedido, resultado e resposta) e uma simples, 2: 40 cobrem de 10 a 20 trocas.
      */
-    static final int WINDOW = 20;
+    static final int WINDOW = 40;
 
     /** Resposta de recusa de escopo ({@link OutOfScope#MARKER}) nunca entra no log: não ensina o "não se faz aqui". */
     static final MessageFilter KEEP_ANSWERS_IN_SCOPE = message -> !(message.getMessageType() == MessageType.ASSISTANT

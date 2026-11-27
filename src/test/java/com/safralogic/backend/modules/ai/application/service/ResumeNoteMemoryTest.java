@@ -116,10 +116,10 @@ class ResumeNoteMemoryTest {
         return memory.findById(conversationId) == null ? List.of() : memory.getMessages(conversationId);
     }
 
-    /** A janela que o advisor de memória devolve ao prompt: as últimas 20 mensagens do log. */
+    /** A janela que o advisor de memória devolve ao prompt: os últimos 40 eventos do log, em turnos inteiros. */
     private List<Message> readWindow(String conversationId) {
         return memory.findById(conversationId) == null ? List.of()
-                : memory.getEvents(conversationId, EventFilter.lastN(20)).stream()
+                : memory.getEvents(conversationId, EventFilter.lastN(40)).stream()
                         .map(SessionEvent::getMessage).toList();
     }
 
@@ -147,8 +147,8 @@ class ResumeNoteMemoryTest {
     }
 
     @Test
-    void answer_secondTurnAfterMoreThanTwentyMessagesOfDetour_stillHasTheNoteInTheWindow() {
-        drift(25);
+    void answer_secondTurnAfterADetourLongerThanTheWindow_stillHasTheNoteInTheWindow() {
+        drift(45);
         cycle.resumeTask(USER, null).collectList().block();
 
         dispatcher.answer(RouteDecision.FIELD, "a área é 12 hectares", USER, () -> Flux.just("x"))
@@ -156,7 +156,7 @@ class ResumeNoteMemoryTest {
 
         assertThat(seenAtCall).hasSize(2);
         assertThat(seenAtCall.get(1)).extracting(Message::getText).contains(ResumeContext.memoryNote(fieldTask));
-        assertThat(seenAtCall.get(1)).hasSizeLessThanOrEqualTo(20);
+        assertThat(seenAtCall.get(1)).hasSizeLessThanOrEqualTo(40);
     }
 
     @Test

@@ -120,15 +120,16 @@ class SessionConversationMemoryAdapterTest {
     }
 
     @Test
-    void advisors_moreThanTheWindow_mantemSoAsUltimas20SemCortarUmTurno() {
-        for (int i = 1; i <= 12; i++) {
+    void advisors_moreThanTheWindow_mantemSoAsUltimas40SemCortarUmTurno() {
+        for (int i = 1; i <= 22; i++) {
             ask(new CapturingChatModel("r" + i), "u1", "p" + i);
         }
 
-        List<String> prompt = ask(new CapturingChatModel("ok"), "u1", "p13");
+        List<String> prompt = ask(new CapturingChatModel("ok"), "u1", "p23");
 
-        // 12 trocas guardadas (24 mensagens): voltam as 20 últimas (p3..r12) mais a pergunta nova.
-        assertThat(prompt).hasSize(21).startsWith("p3", "r3").endsWith("p12", "r12", "p13");
+        // 22 trocas guardadas (44 mensagens): voltam as 40 últimas (p3..r22) mais a pergunta nova.
+        assertThat(prompt).hasSize(ConversationMemoryAdvisors.WINDOW + 1).startsWith("p3", "r3")
+                .endsWith("p22", "r22", "p23");
     }
 
     @Test

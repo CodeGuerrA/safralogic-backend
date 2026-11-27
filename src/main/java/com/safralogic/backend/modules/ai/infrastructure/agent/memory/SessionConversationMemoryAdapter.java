@@ -52,11 +52,31 @@ public class SessionConversationMemoryAdapter implements ConversationMemoryPort,
         if (shownText == null || shownText.isBlank() || sessionService.findById(conversationId) == null) {
             return;
         }
-        List<Message> messages = sessionService.getMessages(conversationId);
-        Message last = messages.isEmpty() ? null : messages.get(messages.size() - 1);
-        if (last != null && last.getMessageType() == MessageType.USER && question.equals(last.getText())) {
+        if (endsWithUnansweredQuestion(sessionService.getMessages(conversationId), question)) {
             sessionService.appendMessage(conversationId, new AssistantMessage(shownText));
         }
+    }
+
+    /**
+     * A pergunta é a última fala da pessoa e, depois dela, só veio a troca com as ferramentas (o log guarda o pedido e
+     * o resultado): a ferramenta respondeu direto e nenhuma resposta do modelo entrou.
+     */
+    private static boolean endsWithUnansweredQuestion(List<Message> messages, String question) {
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            Message message = messages.get(i);
+            if (message.getMessageType() == MessageType.USER) {
+                return question.equals(message.getText());
+            }
+            if (!isToolExchange(message)) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isToolExchange(Message message) {
+        return message.getMessageType() == MessageType.TOOL
+                || message instanceof AssistantMessage assistant && assistant.hasToolCalls();
     }
 
     @Override
@@ -74,6 +94,7 @@ public class SessionConversationMemoryAdapter implements ConversationMemoryPort,
     }
 
     private static boolean isSpoken(Message message) {
-        return message.getMessageType() == MessageType.USER || message.getMessageType() == MessageType.ASSISTANT;
+        return (message.getMessageType() == MessageType.USER || message.getMessageType() == MessageType.ASSISTANT)
+                && !isToolExchange(message);
     }
 }
