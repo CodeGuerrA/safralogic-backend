@@ -131,7 +131,7 @@ public class InventoryItem {
      * muda. Contagem igual ao saldo não tem o que lançar.
      */
     public StockMovement adjustTo(BigDecimal countedBalance, String reason, LocalDate date, String createdBy) {
-        if (countedBalance == null || countedBalance.signum() < 0) {
+        if (!isValidCount(countedBalance)) {
             throw new InventoryRuleException(InventoryErrorCode.INVENTORY_INVALID_QUANTITY,
                     "O saldo contado não pode ser negativo");
         }
@@ -162,14 +162,30 @@ public class InventoryItem {
                 .reversesMovementId(output.getId()).createdBy(createdBy).build();
     }
 
-    /** A compra é válida: quantidade maior que zero e preço de 0 para cima. Quem confere antes de propor usa a mesma regra do {@link #registerEntry}. */
+    /**
+     * A compra é válida: quantidade maior que zero e preço de 0 para cima. É a fonte única da regra: o
+     * {@link #registerEntry} a aplica (pelos mesmos predicados) e quem confere antes de propor chama este método.
+     */
     public static boolean isValidEntry(BigDecimal quantity, BigDecimal unitCost) {
-        return quantity != null && quantity.signum() > 0 && unitCost != null && unitCost.signum() >= 0;
+        return isPositiveQuantity(quantity) && isValidUnitCost(unitCost);
     }
 
-    /** O saldo contado é válido: 0 ou mais. Mesma regra do {@link #adjustTo}. */
+    /** O saldo contado é válido: 0 ou mais. É a regra que o {@link #adjustTo} aplica. */
     public static boolean isValidCount(BigDecimal countedBalance) {
         return countedBalance != null && countedBalance.signum() >= 0;
+    }
+
+    /** A data da compra é válida: existe e não é futura em relação a {@code today} (o relógio é da borda, não do domínio). */
+    public static boolean isValidEntryDate(LocalDate date, LocalDate today) {
+        return date != null && !date.isAfter(today);
+    }
+
+    private static boolean isPositiveQuantity(BigDecimal quantity) {
+        return quantity != null && quantity.signum() > 0;
+    }
+
+    private static boolean isValidUnitCost(BigDecimal unitCost) {
+        return unitCost != null && unitCost.signum() >= 0;
     }
 
     /**
@@ -219,7 +235,7 @@ public class InventoryItem {
     }
 
     private static BigDecimal requirePositive(BigDecimal quantity) {
-        if (quantity == null || quantity.signum() <= 0) {
+        if (!isPositiveQuantity(quantity)) {
             throw new InventoryRuleException(InventoryErrorCode.INVENTORY_INVALID_QUANTITY,
                     "A quantidade deve ser maior que zero");
         }
@@ -227,7 +243,7 @@ public class InventoryItem {
     }
 
     private static BigDecimal requireCost(BigDecimal unitCost) {
-        if (unitCost == null || unitCost.signum() < 0) {
+        if (!isValidUnitCost(unitCost)) {
             throw new InventoryRuleException(InventoryErrorCode.INVENTORY_INVALID_COST,
                     "O preço unitário não pode ser negativo");
         }

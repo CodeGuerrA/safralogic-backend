@@ -95,7 +95,7 @@ public class InventoryWriteTools {
                     } catch (DateTimeParseException e) {
                         return call.fail("Não entendi a data da compra. Diga o dia, o mês e o ano, por exemplo 20/11/2026.");
                     }
-                    if (day.isAfter(nowDate())) {
+                    if (!InventoryItem.isValidEntryDate(day, nowDate())) {
                         return call.fail("A data da compra não pode ser futura.");
                     }
                 }

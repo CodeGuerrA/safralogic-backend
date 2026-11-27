@@ -298,4 +298,14 @@ class InventoryItemTest {
         assertThat(item.hasBalance(bd("149.999"))).isFalse();
         assertThat(item.hasBalance(null)).isFalse();
     }
+
+    @Test
+    void isValidEntryDate_acceptsTodayAndThePast_notTheFuture() {
+        LocalDate today = LocalDate.of(2026, 11, 20);
+
+        assertThat(InventoryItem.isValidEntryDate(today, today)).isTrue();
+        assertThat(InventoryItem.isValidEntryDate(today.minusDays(40), today)).isTrue();
+        assertThat(InventoryItem.isValidEntryDate(today.plusDays(1), today)).isFalse();
+        assertThat(InventoryItem.isValidEntryDate(null, today)).isFalse();
+    }
 }
