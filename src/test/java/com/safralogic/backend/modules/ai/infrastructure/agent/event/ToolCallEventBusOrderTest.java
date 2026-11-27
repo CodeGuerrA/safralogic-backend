@@ -2,7 +2,9 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.event;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.RepeatedTest;
@@ -61,5 +63,38 @@ class ToolCallEventBusOrderTest {
 
         assertThat(out).last().isEqualTo("Falhou.");
         assertThat(bus.isFinished(seenId.get())).isTrue();
+    }
+
+    /** Duas ferramentas emitindo ao mesmo tempo (threads diferentes) não podem perder evento nenhum. */
+    @Test
+    void streamWithToolEvents_eventsFromTwoThreadsAtOnce_noneIsLost() {
+        int perThread = 5_000;
+        List<String> out = bus.streamWithToolEvents(id -> Flux.defer(() -> {
+            CountDownLatch start = new CountDownLatch(1);
+            Runnable burst = () -> {
+                try {
+                    start.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                for (int i = 0; i < perThread; i++) {
+                    bus.emit(id, START);
+                }
+            };
+            Thread a = new Thread(burst);
+            Thread b = new Thread(burst);
+            a.start();
+            b.start();
+            start.countDown();
+            try {
+                a.join();
+                b.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return Flux.<String>empty();
+        }).subscribeOn(Schedulers.boundedElastic()), e -> "erro").collectList().block(Duration.ofSeconds(30));
+
+        assertThat(out).hasSize(2 * perThread);
     }
 }

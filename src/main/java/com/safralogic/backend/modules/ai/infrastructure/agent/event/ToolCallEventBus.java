@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.event;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,20 +18,25 @@ import tools.jackson.databind.json.JsonMapper;
 import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.domain.model.PendingAction;
 
+import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
+import reactor.core.publisher.Sinks.EmitFailureHandler;
 
 /**
  * Bus de eventos para tool calls do Spring AI.
  *
  * Cada request cria um Sinks.Many registrado por requestId.
- * As tools emitem eventos via emit() (ver {@link ToolCalls}), os workers consomem via
- * {@link #streamWithToolEvents} e o bus encerra o canal no doFinally() do stream de texto.
+ * As tools emitem eventos via emit() (ver {@link ToolCalls}) e o texto do modelo entra no mesmo canal; os workers
+ * consomem via {@link #streamWithToolEvents} e o bus encerra o canal quando o texto termina ou o consumidor cancela.
  */
 @Component
 public class ToolCallEventBus {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    /** Quanto uma emissão espera a vez quando outra thread está emitindo no mesmo canal (o mínimo útil é 100 ms). */
+    private static final Duration SERIALIZATION_WAIT = Duration.ofSeconds(1);
 
     private final ConcurrentHashMap<String, Sinks.Many<String>> sinks = new ConcurrentHashMap<>();
 
@@ -69,8 +75,17 @@ public class ToolCallEventBus {
         if (requestId == null) return;
         Sinks.Many<String> sink = sinks.get(requestId);
         if (sink != null) {
-            sink.tryEmitNext(eventJson);
+            push(sink, eventJson);
         }
+    }
+
+    /**
+     * Emite serializado: duas threads no mesmo canal (ferramentas em paralelo) esperam a vez em vez de o Reactor
+     * recusar a segunda com {@code FAIL_NON_SERIALIZED} e o evento se perder. Uma instância do tratador por chamada,
+     * como o Reactor pede.
+     */
+    private static void push(Sinks.Many<String> sink, String chunk) {
+        sink.emitNext(chunk, EmitFailureHandler.busyLooping(SERIALIZATION_WAIT));
     }
 
     /**
@@ -130,7 +145,7 @@ public class ToolCallEventBus {
         requests.asMap().compute(requestId, (id, state) -> RequestState.FINISHED);
         Sinks.Many<String> sink = sinks.remove(requestId);
         if (sink != null) {
-            sink.tryEmitComplete();
+            sink.emitComplete(EmitFailureHandler.busyLooping(SERIALIZATION_WAIT));
         }
     }
 
@@ -153,14 +168,24 @@ public class ToolCallEventBus {
             Function<String, Flux<String>> textStreamFor,
             Function<Throwable, String> userMessageOnError) {
         String requestId = UUID.randomUUID().toString();
-        Sinks.Many<String> toolEvents = Sinks.many().unicast().onBackpressureBuffer();
-        register(requestId, toolEvents);
+        Sinks.Many<String> channel = Sinks.many().unicast().onBackpressureBuffer();
+        register(requestId, channel);
 
-        Flux<String> textStream = ModelText.safe(textStreamFor.apply(requestId))
-                .doFinally(signal -> complete(requestId))
+        Flux<String> text = ModelText.safe(textStreamFor.apply(requestId))
                 .onErrorResume(e -> Flux.just(userMessageOnError.apply(e)));
 
-        return withTurnBreaks(withoutToolAnnouncement(Flux.merge(toolEvents.asFlux(), textStream)));
+        // Um canal só: o texto e os eventos das ferramentas entram nele na ordem em que acontecem (o texto de antes
+        // da ferramenta já foi emitido quando ela emite), então a ordem vale por construção. Um merge de duas
+        // fontes drena cada fila por vez e deixava o evento passar na frente do texto que veio antes.
+        Flux<String> ordered = Flux.<String>defer(() -> {
+            Disposable model = text.subscribe(chunk -> push(channel, chunk), e -> complete(requestId),
+                    () -> complete(requestId));
+            return channel.asFlux().doOnCancel(() -> {
+                model.dispose();
+                complete(requestId);
+            });
+        });
+        return withTurnBreaks(withoutToolAnnouncement(ordered));
     }
 
     /** Até este tamanho, o começo da resposta fica guardado: pode ser só o anúncio de uma ferramenta. */
