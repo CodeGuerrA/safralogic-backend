@@ -3,14 +3,20 @@ package com.safralogic.backend.modules.ai.application.worker.core;
 /**
  * Recusa de escopo dos agentes de ferramentas. Em vez de uma frase pronta (que o modelo reescrevia e que deixava a
  * pessoa sem resposta), o agente devolve só a marca; o servidor a reconhece, nunca a mostra e repassa o pedido ao
- * especialista certo.
+ * especialista certo. Quando só uma parte do pedido é dele, ele responde essa parte e fecha com a marca: o texto já
+ * mostrado fica na tela ({@code RefusalHandback}) e o resto passa ao especialista certo.
  */
 public final class OutOfScope {
 
     public static final String MARKER = "[[FORA_DO_ESCOPO]]";
 
     /** A regra que cada agente de escopo fechado põe no prompt, no lugar da antiga frase de recusa. */
-    public static final String RULE = "If the request is outside your scope, or asks for an action you have no tool for, "
+    public static final String RULE = "Scope: answer only what your tools can answer. "
+            + "If the request has several parts, call the tools for the parts you have a tool for and answer those parts. "
+            + "For a part you have no tool for, NEVER write a refusal, an apology, \"fora do meu escopo\", "
+            + "\"não posso\" or \"entre em contato com o especialista\": say nothing about it in the text, and end your reply "
+            + "with " + MARKER + " on its own line, so the server hands the rest to the right specialist. "
+            + "If NO part of the request is yours (outside your scope, or an action you have no tool for), "
             + "reply with exactly " + MARKER + " and nothing else: no apology, no explanation, no other text. "
             + "The server hands the request to the right specialist.";
 
