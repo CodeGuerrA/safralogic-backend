@@ -148,24 +148,4 @@ class CycleModuleFacadeAccessTest {
 
         verify(guard).requireOwnedWritable(5L, "dono");
     }
-
-    @Test
-    void startSeason_inAnotherUsersField_createsNothing() {
-        doThrow(notTheOwner()).when(guard).requireOwnedField(7L, "outro");
-
-        assertThatThrownBy(() -> facade.startSeason(7L, "outro", null)).isInstanceOf(FarmNotFoundException.class);
-        verifyNoInteractions(createCycleService);
-    }
-
-    @Test
-    void recordHarvest_andRestoreHarvest_ofAnotherUsersCycle_writeNothing() {
-        when(guard.requireOwnedWithField(5L, "outro")).thenThrow(notTheOwner());
-        when(guard.requireOwnedWritable(5L, "outro")).thenThrow(notTheOwner());
-
-        assertThatThrownBy(() -> facade.recordHarvest(5L, BigDecimal.TEN, null, null, "outro"))
-                .isInstanceOf(FarmNotFoundException.class);
-        assertThatThrownBy(() -> facade.restoreHarvest(5L, null, null, null, "outro"))
-                .isInstanceOf(FarmNotFoundException.class);
-        verifyNoInteractions(cycleSeasonService);
-    }
 }

@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.cycle.application.facade;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -15,7 +14,6 @@ import com.safralogic.backend.modules.cycle.application.service.ListCyclesServic
 import com.safralogic.backend.modules.cycle.domain.dto.CompleteCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.CreateCycleDomainRequest;
 import com.safralogic.backend.modules.cycle.domain.dto.RecordHarvestDomainRequest;
-import com.safralogic.backend.modules.cycle.domain.dto.SeasonView;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 
 import lombok.RequiredArgsConstructor;
@@ -78,26 +76,6 @@ public class CycleModuleFacadeImpl implements CycleModuleFacade {
         Cycle cycle = guard.requireOwnedWritable(cycleId, userId);
         log.info("Facade: alterando o preço esperado da saca. cycleId={}", cycleId);
         return cycleSeasonService.changeExpectedSalePrice(cycle, price);
-    }
-
-    @Override
-    public SeasonView startSeason(Long fieldId, String userId, LocalDate startedOn) {
-        return SeasonView.of(createCycle(new CreateCycleDomainRequest(fieldId, userId, null, startedOn), userId));
-    }
-
-    @Override
-    public SeasonView recordHarvest(Long cycleId, BigDecimal bags, BigDecimal areaHectares, BigDecimal pricePerBag,
-            String userId) {
-        return SeasonView.of(recordHarvest(new RecordHarvestDomainRequest(cycleId, bags, areaHectares, pricePerBag),
-                userId));
-    }
-
-    @Override
-    public SeasonView restoreHarvest(Long cycleId, BigDecimal bags, BigDecimal areaHectares, BigDecimal pricePerBag,
-            String userId) {
-        Cycle cycle = guard.requireOwnedWritable(cycleId, userId);
-        log.info("Facade: devolvendo a colheita ao estado anterior. cycleId={}", cycleId);
-        return SeasonView.of(cycleSeasonService.restoreHarvest(cycle, bags, areaHectares, pricePerBag));
     }
 
     @Override
