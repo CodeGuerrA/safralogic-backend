@@ -10,9 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.model.ToolContext;
@@ -23,7 +21,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationH
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver;
-import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationFormatter;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.CalculationHistoryFormatter;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
@@ -43,14 +41,13 @@ class SoilCalculationHistoryToolsTest {
     private final FieldNameResolver resolver = mock(FieldNameResolver.class);
     private final SoilCalculationHistoryReader reader = mock(SoilCalculationHistoryReader.class);
     private final SoilCalculationHistoryTools tools = new SoilCalculationHistoryTools(resolver, reader,
-            new SoilCalculationFormatter(), bus);
+            new CalculationHistoryFormatter(), bus);
     private final ToolContext context = new ToolContext(ExtractUtils.toolContext("req-1", USER));
     private final Field field = Field.builder().id(3L).identification("Talhão 1").build();
 
     private static SoilCalculationHistoryItem item() {
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("limeTonsPerHectare", 2.5);
-        result.put("nested", Map.of("a", 1));
+        List<SoilCalculationHistoryItem.ResultValue> result = List
+                .of(new SoilCalculationHistoryItem.ResultValue("Dose de calcário a aplicar", "2,5", "t/ha"));
         return new SoilCalculationHistoryItem("Calagem por saturação por bases", "NC = (V2 - V1) x T / PRNT",
                 "Boletim 100", "laudo.pdf, camada de 0 a 20 cm", false, result, LocalDateTime.of(2026, 11, 20, 9, 30));
     }
@@ -71,7 +68,7 @@ class SoilCalculationHistoryToolsTest {
         String answer = tools.listSoilCalculationHistory("Talhão 1", context);
 
         assertThat(answer).contains("Histórico de cálculos", "Talhão 1", "Calagem por saturação por bases",
-                "20/11/2026 09:30", "laudo.pdf", "Boletim 100", "limeTonsPerHectare 2\\.5").doesNotContain("nested");
+                "20/11/2026 09:30", "laudo.pdf", "Boletim 100", "Dose de calcário a aplicar: 2,5 t/ha").doesNotContain("limeTonsPerHectare");
         verify(reader).recentHistory(3L, USER, SoilCalculationHistoryTools.HISTORY_SHOWN);
     }
 

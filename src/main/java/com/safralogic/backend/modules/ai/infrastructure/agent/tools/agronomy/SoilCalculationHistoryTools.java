@@ -14,7 +14,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonResultFormatter;
-import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationFormatter;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.CalculationHistoryFormatter;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 import lombok.RequiredArgsConstructor;
@@ -32,7 +32,7 @@ public class SoilCalculationHistoryTools {
 
     private final FieldNameResolver fieldNameResolver;
     private final SoilCalculationHistoryReader historyReader;
-    private final SoilCalculationFormatter formatter;
+    private final CalculationHistoryFormatter formatter;
     private final ToolCallEventBus toolCallEventBus;
 
     @Tool(description = """
@@ -62,7 +62,7 @@ public class SoilCalculationHistoryTools {
                             : "Qual talhão você quer? Escolha uma das opções.";
                 }
                 Field field = resolution.field();
-                return formatter.calculationHistory(field.getIdentification(),
+                return formatter.history(field.getIdentification(),
                         historyReader.recentHistory(field.getId(), userId, HISTORY_SHOWN));
             });
         } catch (Exception e) {

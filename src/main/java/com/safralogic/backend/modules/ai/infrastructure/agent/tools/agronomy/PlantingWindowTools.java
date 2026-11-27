@@ -13,7 +13,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonResultFormatter;
-import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationFormatter;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.PlantingWindowFormatter;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.zarc.application.facade.PlantingWindowReader;
 
@@ -30,7 +30,7 @@ public class PlantingWindowTools {
 
     private final FieldNameResolver fieldNameResolver;
     private final PlantingWindowReader windowReader;
-    private final SoilCalculationFormatter formatter;
+    private final PlantingWindowFormatter formatter;
     private final ToolCallEventBus toolCallEventBus;
 
     @Tool(description = """
@@ -62,7 +62,7 @@ public class PlantingWindowTools {
                 }
                 Field field = resolution.field();
                 // A fachada do ZARC confere o dono do talhão em cada leitura.
-                return formatter.plantingWindow(field.getIdentification(), windowReader.summarize(field.getId(), userId));
+                return formatter.window(field.getIdentification(), windowReader.summarize(field.getId(), userId));
             });
         } catch (Exception e) {
             return SeasonResultFormatter.plain(UserFacingError.of("Erro ao consultar a janela de plantio", e));

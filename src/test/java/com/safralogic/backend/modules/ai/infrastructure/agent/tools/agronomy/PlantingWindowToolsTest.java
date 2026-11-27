@@ -17,7 +17,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver;
-import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.SoilCalculationFormatter;
+import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.PlantingWindowFormatter;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
@@ -39,7 +39,7 @@ class PlantingWindowToolsTest {
     };
     private final FieldNameResolver resolver = mock(FieldNameResolver.class);
     private final PlantingWindowReader reader = mock(PlantingWindowReader.class);
-    private final PlantingWindowTools tools = new PlantingWindowTools(resolver, reader, new SoilCalculationFormatter(),
+    private final PlantingWindowTools tools = new PlantingWindowTools(resolver, reader, new PlantingWindowFormatter(),
             bus);
     private final ToolContext context = new ToolContext(ExtractUtils.toolContext("req-1", USER));
     private final Field field = Field.builder().id(3L).identification("Talhão 1").build();
