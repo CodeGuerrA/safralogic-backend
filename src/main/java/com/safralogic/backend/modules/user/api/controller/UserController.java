@@ -75,9 +75,9 @@ public class UserController {
         @DeleteMapping("/{id}")
         @PreAuthorize("hasRole('DEV')")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        @Operation(summary = "Deletar usuário", description = "Remove um usuário do sistema e do Keycloak permanentemente.")
+        @Operation(summary = "Deletar usuário", description = "Desativa o usuário (exclusão lógica): o registro é mantido no banco e o acesso é bloqueado no sistema e no Keycloak. Para restaurar, use PATCH /users/{id}/reactivate. Requer role DEV.")
         @ApiResponses({
-                        @ApiResponse(responseCode = "204", description = "Usuário deletado com sucesso"),
+                        @ApiResponse(responseCode = "204", description = "Usuário desativado com sucesso"),
                         @ApiResponse(responseCode = "404", description = "Usuário não encontrado", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class))),
                         @ApiResponse(responseCode = "500", description = "Erro interno do servidor", content = @Content(schema = @Schema(implementation = AdvancedErrorResponse.class)))
         })
