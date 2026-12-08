@@ -122,7 +122,9 @@ public class PdfBoxSoilReportRedactionAdapter implements SoilReportRedactionPort
         for (int index = 0; index < pages; index++) {
             PDPage page = source.getPage(index);
             PDRectangle box = page.getCropBox();
-            double unit = page.getUserUnit();
+            // O PDFRenderer ignora o UserUnit: um UserUnit menor que 1 não pode encolher a medida; maior que 1 conta,
+            // caso uma versão futura passe a aplicá-lo.
+            double unit = Math.max(page.getUserUnit(), 1);
             // Como o PDFRenderer mede: cada lado arredondado para baixo e com no mínimo 1 pixel. Pela área sem
             // arredondar, uma página larguíssima e quase sem altura passava e virava bilhões x 1 pixel. Em double,
             // para não estourar; NaN e infinito caem na recusa.
