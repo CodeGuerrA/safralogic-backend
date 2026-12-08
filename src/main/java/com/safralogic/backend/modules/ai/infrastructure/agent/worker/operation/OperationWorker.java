@@ -131,7 +131,7 @@ public class OperationWorker implements Specialist {
                 1. Call searchPendingOperationsByField(fieldName) FIRST (without fieldName if the user did not say the field).
                 2. Apply DATE RESOLUTION RULES above to the new date the user provided.
                 3. If ONE result: call rescheduleOperation (the card is the confirmation). If the date was ambiguous, confirm it in chat first. Example: "Vou reagendar para 02/04/2026 às 08h, correto?"
-                4. If MULTIPLE results: Describe the options using ONLY human-friendly data (Type, Date, Time). E.g.: "Encontrei um plantio no dia 10 e outro no dia 15. Qual deseja alterar?"
+                4. If MULTIPLE results: they are already shown as buttons: ask which one in ONE short sentence, without listing them again. E.g.: "Qual operação deseja reagendar? Escolha uma das opções."
             - Never call rescheduleOperation without a confirmed operationId from previous search.
 
             COMPLETING RULES (finalizeOperation):

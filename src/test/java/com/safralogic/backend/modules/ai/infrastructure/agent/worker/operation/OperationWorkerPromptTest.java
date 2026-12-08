@@ -53,4 +53,12 @@ class OperationWorkerPromptTest {
                 .contains("NEVER ask in text which field")
                 .contains("searchPendingOperationsByField(fieldName) FIRST (without fieldName if the user did not say the field)");
     }
+
+    /** Várias pendentes: a ferramenta já mostra os botões; repetir as opções em texto duplica a escolha na tela. */
+    @Test
+    void prompt_severalPending_asksWhichOneWithoutListingTheButtonsAgain() {
+        assertThat(OperationWorker.SYSTEM_PROMPT)
+                .contains("they are already shown as buttons: ask which one in ONE short sentence, without listing them again")
+                .doesNotContain("Encontrei um plantio no dia 10 e outro no dia 15");
+    }
 }
