@@ -123,12 +123,19 @@ public class PdfBoxSoilReportRedactionAdapter implements SoilReportRedactionPort
             PDPage page = source.getPage(index);
             PDRectangle box = page.getCropBox();
             double unit = page.getUserUnit();
-            double pixels = box.getWidth() * unit * scale * box.getHeight() * unit * scale;
+            // Como o PDFRenderer mede: cada lado arredondado para baixo e com no mínimo 1 pixel. Pela área sem
+            // arredondar, uma página larguíssima e quase sem altura passava e virava bilhões x 1 pixel. Em double,
+            // para não estourar; NaN e infinito caem na recusa.
+            double pixels = sidePixels(box.getWidth() * unit * scale) * sidePixels(box.getHeight() * unit * scale);
             if (!(pixels <= MAX_PAGE_PIXELS)) {
                 throw new IllegalArgumentException("A página " + (index + 1) + " do laudo passa do tamanho máximo "
                         + "(A2); envie o laudo em A4 ou ofício.");
             }
         }
+    }
+
+    private static double sidePixels(double side) {
+        return Math.max(Math.floor(side), 1);
     }
 
     /**

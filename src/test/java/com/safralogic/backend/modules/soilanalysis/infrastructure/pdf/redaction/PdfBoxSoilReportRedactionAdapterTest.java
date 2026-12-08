@@ -266,6 +266,24 @@ class PdfBoxSoilReportRedactionAdapterTest {
                 .hasMessageContaining("tamanho");
     }
 
+    /**
+     * O renderizador arredonda cada lado para no mínimo 1 pixel: uma página muito larga e quase sem altura tem área
+     * pequena, mas vira 1,9 bilhão x 1 pixel (mais de 5 GB). Sem texto, para a prova não chegar a renderizar.
+     */
+    @Test
+    void redact_pageWithTinyHeightAndHugeWidth_isRefusedBeforeRendering() throws IOException {
+        byte[] thin;
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            doc.addPage(new PDPage(new PDRectangle(7.0e8f, 1.0e-4f)));
+            doc.save(out);
+            thin = out.toByteArray();
+        }
+
+        assertThatThrownBy(() -> adapter.redact(thin, PersonalDataTerms.none()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("tamanho");
+    }
+
     @Test
     void redact_unreadableFile_isRefused() {
         assertThatThrownBy(() -> adapter.redact("não é PDF".getBytes(), PersonalDataTerms.none()))
