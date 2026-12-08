@@ -227,7 +227,7 @@ a linha órfã, a aplicação recusa antes de gravar.
 ./mvnw test
 ```
 
-Os testes ficam em `src/test` (568 arquivos `*Test.java`):
+Os testes ficam em `src/test` (628 arquivos `*Test.java`):
 
 - unitários de domínio e serviços com mocks;
 - testes de arquitetura (pacote `architecture`) que leem os imports e as chamadas de log de
@@ -395,7 +395,7 @@ flowchart TD
 | Ações com confirmação | As ferramentas que escrevem só propõem; quem grava é o clique em `POST /ai/actions/{id}/confirm`. Detalhes, prazos e premissas: [`modules/ai/README.md`](src/main/java/com/safralogic/backend/modules/ai/README.md). |
 | Ferramentas | `ProducerTools`, `FarmTools`, `FieldTools`, `OperationTools`, `SoilAnalysisTools`, `VisitTools`, `SeasonTools`, `SoilCalculationTools` e `SimpleAgroTools` chamam os módulos; o modelo não grava nada diretamente. O `SimpleAgroWorker` usa o `AgrofitWorker` e o `RespondeAgroWorker`. |
 | Embrapa AgroAPI | `RespondeAgro` (perguntas técnicas) e `AGROFIT` (defensivos registrados), com um único par de credenciais e token OAuth. Timeouts de 5 s (conexão) e 20 s (leitura); a busca inteira do AGROFIT tem teto de 30 s (`agroapi.agrofit-search-budget`). |
-| Memória de conversa | Session memory do Spring AI 2.1, janela de 20 mensagens, no máximo 5.000 conversas, 30 minutos de ociosidade e 8 horas de vida (`ChatRetention`, `ConversationSessionConfig`). |
+| Memória de conversa | Session memory do Spring AI 2.1. Voltam ao prompt os últimos 40 eventos, de 10 a 20 trocas, sem cortar um turno ao meio (`ConversationMemoryAdvisors.WINDOW`). No máximo 5.000 conversas, 30 minutos de ociosidade e 8 horas de vida (`ChatRetention`, `ConversationSessionConfig`). |
 | Limite por pessoa | 60 mensagens por hora por usuário, por padrão (`AiLimitProperties`; muda em `safralogic.ai.limit.messages-per-hour-per-user`). |
 | Tempo de resposta do modelo | `spring.ai.anthropic.timeout=300s`, porque a leitura de laudo em PDF precisa de até 300 s. |
 
@@ -425,7 +425,9 @@ flowchart TD
     K & L & M & O --> P["SoilAnalysisExtractedEvent<br/>diagnóstico automático"]
 ```
 
-O upload aceita arquivos de até 20 MB (`spring.servlet.multipart.max-file-size`). O estado do laudo
+O laudo em PDF pode ter até 15 MB (`SoilAnalysisPdfLimits`), o mesmo teto do anexo no chat; acima
+disso, o `SoilAnalysisPdfValidator` recusa. Os 20 MB de `spring.servlet.multipart.max-file-size` só
+cortam antes o pedido grande demais. O estado do laudo
 começa em `PENDING` e termina em `EXTRACTED` ou `FAILED`. Depois da revisão manual de uma camada, o
 laudo passa a `REVIEWED`, e uma nova extração sobre laudo revisado exige `force`. A reextração sai
 por `POST /soil-analyses/{id}/extract`. O modelo usado fica gravado junto do resultado, com a versão
