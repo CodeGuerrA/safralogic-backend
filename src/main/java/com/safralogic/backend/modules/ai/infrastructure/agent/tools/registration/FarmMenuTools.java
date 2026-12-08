@@ -28,14 +28,22 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FarmMenuTools {
 
-    /** O que se oferece numa fazenda: o rótulo do botão e o começo do pedido que ele manda. */
-    record MenuItem(String label, String request) {
+    /**
+     * O que se oferece numa fazenda: o rótulo do botão e o começo do pedido que ele manda. O que depende de um talhão
+     * ({@code perField}) pede a escolha do talhão daquela fazenda, em botões, pelo {@link FieldMenuTools}: sem isso, o
+     * especialista perguntava o talhão em texto.
+     */
+    record MenuItem(String label, String request, boolean perField) {
+
+        MenuItem(String label, String request) {
+            this(label, request, false);
+        }
     }
 
     static final List<MenuItem> MENU = List.of(
             new MenuItem("Talhões", "Liste os talhões"),
-            new MenuItem("Histórico de cálculos", "Mostrar o histórico de cálculos de um talhão"),
-            new MenuItem("Operações", "Liste as operações dos talhões"),
+            new MenuItem("Histórico de cálculos", null, true),
+            new MenuItem("Operações", null, true),
             new MenuItem("Safras", "Liste as safras"),
             new MenuItem("Visitas técnicas", "Liste as visitas técnicas"),
             new MenuItem("Previsão do tempo", "Previsão do tempo"));
@@ -76,8 +84,9 @@ public class FarmMenuTools {
                 }
                 String farm = resolution.farm().getName().strip();
                 toolCallEventBus.emitChoices(requestId, MENU.stream()
-                        .map(item -> new Choice(item.label(),
-                                Choices.normalized(item.request() + " " + Choices.ref("da fazenda", farm))))
+                        .map(item -> new Choice(item.label(), Choices.normalized(item.perField()
+                                ? "Escolha o talhão " + Choices.ref("da fazenda", farm) + " para: " + item.label()
+                                : item.request() + " " + Choices.ref("da fazenda", farm))))
                         .toList());
                 return SeasonResultFormatter.plain("O que você quer ver na fazenda " + farm
                         + "? Escolha uma das opções.");

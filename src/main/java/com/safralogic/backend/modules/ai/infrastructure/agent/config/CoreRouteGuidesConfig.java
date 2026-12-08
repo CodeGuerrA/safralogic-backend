@@ -48,7 +48,8 @@ public class CoreRouteGuidesConfig {
         return new RouteGuide(RouteDecision.FIELD,
                 "- FIELD: user wants to register, add, list or manage a field/talhão; also when the user wants to see or do "
                 + "something about a field WITHOUT saying exactly what (\"o que posso ver no talhão 01\", \"menu do talhão\"): "
-                + "FIELD shows the field menu as buttons",
+                + "FIELD shows the field menu as buttons; and \"Escolha o talhão da fazenda X para: ...\" (from the farm menu) "
+                + "is FIELD",
                 true, List.of(),
                 List.of(
                         new HelpEntry("Talhões",

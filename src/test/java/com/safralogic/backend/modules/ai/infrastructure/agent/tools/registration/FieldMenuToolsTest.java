@@ -23,6 +23,8 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.Choice;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver;
+import com.safralogic.backend.modules.farm.domain.entity.Farm;
+import com.safralogic.backend.modules.field.application.facade.FieldLister;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 
 /** O menu do talhão: sem o talhão, os talhões em botões; com ele, o que dá para ver nele, em botões. */
@@ -33,6 +35,10 @@ class FieldMenuToolsTest {
     private ToolCallEventBus toolCallEventBus = new ToolCallEventBus();
     @Mock
     private FieldNameResolver fieldNameResolver;
+    @Mock
+    private FarmNameResolver farmNameResolver;
+    @Mock
+    private FieldLister fieldLister;
 
     @InjectMocks
     private FieldMenuTools tools;
@@ -53,7 +59,7 @@ class FieldMenuToolsTest {
         when(fieldNameResolver.resolve("kc-dono", null)).thenReturn(new FieldNameResolver.Resolution(null,
                 "Qual talhão você quer usar?", List.of("Talhão 1, fazenda Boa Vista", "Talhão 1, fazenda Esperança")));
 
-        String answer = tools.showFieldMenu(null, context());
+        String answer = tools.showFieldMenu(null, null, null, context());
 
         assertThat(answer).isEqualTo("Qual talhão você quer? Escolha uma das opções.");
         assertThat(shownChoices()).extracting(Choice::value).containsExactly(
@@ -68,7 +74,7 @@ class FieldMenuToolsTest {
                 .thenReturn(new FieldNameResolver.Resolution(field, null, List.of()));
         when(fieldNameResolver.labelOf("kc-dono", field)).thenReturn("Talhão 01");
 
-        String answer = tools.showFieldMenu("talhao 01", context());
+        String answer = tools.showFieldMenu("talhao 01", null, null, context());
 
         assertThat(answer).isEqualTo("O que você quer ver no talhão Talhão 01? Escolha uma das opções.");
         List<Choice> choices = shownChoices();
@@ -83,7 +89,7 @@ class FieldMenuToolsTest {
         when(fieldNameResolver.resolve("kc-dono", null)).thenReturn(
                 new FieldNameResolver.Resolution(null, "Você não tem nenhum talhão cadastrado.", List.of()));
 
-        String answer = tools.showFieldMenu(null, context());
+        String answer = tools.showFieldMenu(null, null, null, context());
 
         assertThat(answer).startsWith("Você não tem nenhum talhão cadastrado.").contains("Cadastre o talhão");
         verify(toolCallEventBus, never()).emitChoices(any(), anyList());
@@ -94,9 +100,53 @@ class FieldMenuToolsTest {
         when(fieldNameResolver.resolve("kc-dono", "Pivô")).thenReturn(
                 new FieldNameResolver.Resolution(null, "Talhão \"Pivô\" não encontrado.", List.of()));
 
-        String answer = tools.showFieldMenu("Pivô", context());
+        String answer = tools.showFieldMenu("Pivô", null, null, context());
 
         assertThat(answer).startsWith("Talhão \"Pivô\" não encontrado.");
+        verify(toolCallEventBus, never()).emitChoices(any(), anyList());
+    }
+
+    /** Do menu da fazenda: "Operações" mostra só os talhões daquela fazenda, e cada botão já pede as operações dele. */
+    @Test
+    void fromTheFarmMenu_withATopic_showsOnlyThatFarmsFields_eachButtonAskingForTheTopic() {
+        Farm boaVista = Farm.builder().id(3L).name("Fazenda Boa Vista").build();
+        Field one = Field.builder().id(7L).farmId(3L).identification("Talhão 01").build();
+        Field other = Field.builder().id(8L).farmId(9L).identification("Talhão Sede").build();
+        when(farmNameResolver.resolve("kc-dono", "Fazenda Boa Vista"))
+                .thenReturn(new FarmNameResolver.Resolution(boaVista, null, List.of()));
+        when(fieldLister.listFields("kc-dono")).thenReturn(List.of(one, other));
+        when(fieldNameResolver.labelOf("kc-dono", one)).thenReturn("Talhão 01");
+
+        String answer = tools.showFieldMenu(null, "Fazenda Boa Vista", "Operações", context());
+
+        assertThat(answer).isEqualTo("Qual talhão da fazenda Fazenda Boa Vista? Escolha uma das opções.");
+        assertThat(shownChoices()).extracting(Choice::value).containsExactly("Liste as operações do \"Talhão 01\"");
+    }
+
+    @Test
+    void fromTheFarmMenu_withoutATopic_eachFieldButtonOpensTheFieldMenu() {
+        Farm boaVista = Farm.builder().id(3L).name("Fazenda Boa Vista").build();
+        Field one = Field.builder().id(7L).farmId(3L).identification("Talhão 01").build();
+        when(farmNameResolver.resolve("kc-dono", "Fazenda Boa Vista"))
+                .thenReturn(new FarmNameResolver.Resolution(boaVista, null, List.of()));
+        when(fieldLister.listFields("kc-dono")).thenReturn(List.of(one));
+        when(fieldNameResolver.labelOf("kc-dono", one)).thenReturn("Talhão 01");
+
+        tools.showFieldMenu(null, "Fazenda Boa Vista", null, context());
+
+        assertThat(shownChoices()).extracting(Choice::value).containsExactly("O que posso ver no \"Talhão 01\"?");
+    }
+
+    @Test
+    void fromTheFarmMenu_farmWithoutFields_saysSo_andShowsNoButtons() {
+        Farm boaVista = Farm.builder().id(3L).name("Fazenda Boa Vista").build();
+        when(farmNameResolver.resolve("kc-dono", "Fazenda Boa Vista"))
+                .thenReturn(new FarmNameResolver.Resolution(boaVista, null, List.of()));
+        when(fieldLister.listFields("kc-dono")).thenReturn(List.of());
+
+        String answer = tools.showFieldMenu(null, "Fazenda Boa Vista", "Operações", context());
+
+        assertThat(answer).startsWith("A fazenda Fazenda Boa Vista ainda não tem talhão cadastrado.");
         verify(toolCallEventBus, never()).emitChoices(any(), anyList());
     }
 }
