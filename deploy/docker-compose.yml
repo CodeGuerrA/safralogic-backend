@@ -12,6 +12,13 @@
 # volumes novos e vazios (safe-delivery.md, item 11).
 name: safralogic
 
+# Fuso de Brasília em tudo (logs, backups, banco): o servidor e as imagens vêm
+# em UTC. TZ vale nas imagens com tzdata; nas Alpine (Caddy, Redis, Postgres)
+# o arquivo de fuso não vem, então o /etc/localtime do servidor entra só para
+# leitura. O servidor também está em America/Sao_Paulo (timedatectl).
+x-tz-env: &tz-env
+  TZ: America/Sao_Paulo
+
 networks:
   backend:
     driver: bridge
@@ -31,11 +38,16 @@ services:
   postgres:
     image: postgres:16.11-alpine
     restart: unless-stopped
+    # Fuso do banco por -c (docs da imagem oficial: qualquer opção do .conf).
+    # A API não depende dele: o driver JDBC manda o fuso da JVM na conexão.
+    command: ["postgres", "-c", "timezone=America/Sao_Paulo", "-c", "log_timezone=America/Sao_Paulo"]
     environment:
+      <<: *tz-env
       POSTGRES_DB: safralogic
       POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d safralogic"]
@@ -49,12 +61,14 @@ services:
     image: mysql:8.4.7
     restart: unless-stopped
     environment:
+      <<: *tz-env
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}
       MYSQL_DATABASE: keycloak
       MYSQL_USER: ${KEYCLOAK_DB_USER:?defina KEYCLOAK_DB_USER no .env}
       MYSQL_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env}
     command: ["--innodb-buffer-pool-size=128M", "--performance-schema=OFF"]
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
@@ -71,8 +85,11 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.7
     restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
     command: ["start", "--hostname", "http://keycloak:8080", "--http-enabled", "true"]
     environment:
+      <<: *tz-env
       KC_DB: mysql
       KC_DB_URL_HOST: keycloak-db
       KC_DB_URL_DATABASE: keycloak
@@ -91,8 +108,10 @@ services:
   redis:
     image: redis:7.4.7-alpine
     restart: unless-stopped
+    environment: *tz-env
     command: redis-server --appendonly yes
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -107,6 +126,7 @@ services:
     image: chrislusf/seaweedfs:4.40
     restart: unless-stopped
     environment:
+      <<: *tz-env
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:-root}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env}
       S3_BUCKET: ${MINIO_BUCKET_NAME:-safralogic}
@@ -117,6 +137,7 @@ services:
         printf '{"sts":{"tokenDuration":"1h","maxSessionLength":"12h","issuer":"seaweedfs-sts","signingKey":"%s"}}' "$$(head -c 32 /dev/urandom | base64)" > /tmp/iam.json
         exec weed server -s3 -s3.config=/tmp/s3.json -s3.iam.config=/tmp/iam.json -dir=/data
     volumes:
+      - /etc/localtime:/etc/localtime:ro
       - seaweedfs_data:/data
     healthcheck:
       test: ["CMD-SHELL", "nc -z 127.0.0.1 8333 || nc -z $$(hostname -i) 8333 || exit 1"]
@@ -146,6 +167,8 @@ services:
       dockerfile: Dockerfile.api
     image: safralogic/api:local
     restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -156,6 +179,7 @@ services:
       seaweedfs-init:
         condition: service_completed_successfully
     environment:
+      <<: *tz-env
       SPRING_PROFILES_ACTIVE: prod
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/safralogic
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -190,15 +214,20 @@ services:
     image: caddy:2.11.9-alpine
     restart: unless-stopped
     environment:
+      <<: *tz-env
       PUBLIC_HOST: ${PUBLIC_HOST:?defina PUBLIC_HOST no .env}
     # Borda pública de propósito: é o único serviço que a internet alcança (o
     # nginx do asbraer publica 0.0.0.0:80 e 0.0.0.0:443 do mesmo jeito). Preso
     # ao 127.0.0.1, ninguém abriria o portal nem o Let's Encrypt validaria o IP.
-    ports:
+    ports: # nosemgrep: trailofbits.yaml.docker-compose.port-all-interfaces.port-all-interfaces — borda pública, ver comentário acima
       - "80:80" # nosemgrep: trailofbits.yaml.docker-compose.port-all-interfaces.port-all-interfaces — borda pública (HTTP-01 do Let's Encrypt e redirecionamento)
       - "443:443" # nosemgrep: trailofbits.yaml.docker-compose.port-all-interfaces.port-all-interfaces — borda pública (HTTPS)
       - "443:443/udp" # nosemgrep: trailofbits.yaml.docker-compose.port-all-interfaces.port-all-interfaces — borda pública (HTTP/3)
     volumes:
+      - /etc/localtime:/etc/localtime:ro
+      # A imagem do Caddy não traz a base de fusos: sem ela o TZ cai em UTC
+      # (medido em 08/12/2026), então entra a do servidor, só leitura.
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./frontend:/srv/web:ro
       - caddy_data:/data
