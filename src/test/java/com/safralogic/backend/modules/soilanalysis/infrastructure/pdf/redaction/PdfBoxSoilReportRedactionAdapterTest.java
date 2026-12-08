@@ -284,6 +284,23 @@ class PdfBoxSoilReportRedactionAdapterTest {
                 .hasMessageContaining("tamanho");
     }
 
+    /** O renderizador ignora o UserUnit: um UserUnit minúsculo não pode esconder uma página de 3000 x 3000 pt. */
+    @Test
+    void redact_tinyUserUnit_doesNotHideAHugePage() throws IOException {
+        byte[] scaled;
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(new PDRectangle(3000, 3000));
+            page.setUserUnit(0.001f);
+            doc.addPage(page);
+            doc.save(out);
+            scaled = out.toByteArray();
+        }
+
+        assertThatThrownBy(() -> adapter.redact(scaled, PersonalDataTerms.none()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("tamanho");
+    }
+
     @Test
     void redact_unreadableFile_isRefused() {
         assertThatThrownBy(() -> adapter.redact("não é PDF".getBytes(), PersonalDataTerms.none()))
