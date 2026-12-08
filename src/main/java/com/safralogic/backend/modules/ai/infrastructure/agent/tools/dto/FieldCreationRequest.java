@@ -11,8 +11,8 @@ public record FieldCreationRequest(
 
                 @ToolParam(description = "The area of the field in hectares.") BigDecimal area,
 
-                @ToolParam(description = "The current crop being grown in the field (e.g., SOJA, MILHO).") String currentCrop,
+                @ToolParam(required = false, description = "The current crop being grown in the field (e.g., SOJA, MILHO). Only if the person said it.") String currentCrop,
 
-                @ToolParam(description = "The type of soil in the field (e.g., ARGILOSO, ARENOSO).") String soilType) {
+                @ToolParam(required = false, description = "The type of soil in the field (e.g., ARGILOSO, ARENOSO). Only if the person said it.") String soilType) {
 
 }

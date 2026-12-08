@@ -75,8 +75,13 @@ public class FieldTools {
             summary.add("Talhão: " + request.identification());
             summary.add("Fazenda: " + farm.getName());
             summary.add("Área: " + Edits.decimal(columnScale(request.area())) + " ha");
-            summary.add("Cultura: " + request.currentCrop());
-            summary.add("Solo: " + request.soilType());
+            // Cultura e solo são opcionais: sem eles, a linha some do cartão em vez de mostrar "null".
+            if (!NameRefs.isMissing(request.currentCrop())) {
+                summary.add("Cultura: " + request.currentCrop());
+            }
+            if (!NameRefs.isMissing(request.soilType())) {
+                summary.add("Solo: " + request.soilType());
+            }
 
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
                     () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),

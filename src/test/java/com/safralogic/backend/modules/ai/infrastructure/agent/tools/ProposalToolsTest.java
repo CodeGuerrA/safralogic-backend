@@ -596,6 +596,18 @@ class ProposalToolsTest {
         assertThat(events).contains(ToolCalls.event("tool_error", AssistantTool.CREATE_FIELD));
     }
 
+    /** Cultura e solo são opcionais: sem eles, o cartão não mostra "Cultura: null". */
+    @Test
+    void createField_withoutCropAndSoil_summaryLeavesThemOut() {
+        farmIsStored(farm("Esperança", "Sorriso", "MT"));
+
+        fieldTools.createField(new com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto
+                .FieldCreationRequest("Esperança", "Talhão Norte", new java.math.BigDecimal("12"), null, null), context);
+
+        assertThat(actions.store.last().summaryLines()).containsExactly("Talhão: Talhão Norte",
+                "Fazenda: Esperança", "Área: 12 ha");
+    }
+
     // ---------- visita
 
     private final AtomicReference<Visit> storedVisit = new AtomicReference<>();
