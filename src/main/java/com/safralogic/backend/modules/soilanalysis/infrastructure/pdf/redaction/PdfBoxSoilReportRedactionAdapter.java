@@ -39,6 +39,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.model.PersonalDataTerm
 import com.safralogic.backend.modules.soilanalysis.domain.model.RedactedSoilReport;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportRedactionPort;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.PdfNormalizer;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.PdfPageRenderer;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.redaction.PageTextCollector.PageText;
 
 import lombok.RequiredArgsConstructor;
@@ -66,6 +67,18 @@ public class PdfBoxSoilReportRedactionAdapter implements SoilReportRedactionPort
     /** Folga em pontos em volta de cada glifo: o antisserrilhado da borda da letra não pode escapar da caixa. */
     static final double PADDING = 1.0;
 
+    /**
+     * Teto de páginas: o mesmo da leitura por imagem ({@link PdfPageRenderer#MAX_PAGINAS}). Cada página com achado vira
+     * imagem; sem teto, um PDF de 15 MB com milhares de páginas esgota a memória do processo.
+     */
+    static final int MAX_PAGES = PdfPageRenderer.MAX_PAGINAS;
+
+    /**
+     * Teto de pixels de uma página a {@link #DPI}: perto do A2 (16 Mpx, 48 MB em RGB). Laudo é A4 ou ofício
+     * (3,9 a 4,8 Mpx); uma caixa de página gigante, mesmo malformada (PDFBOX-4718), derrubaria o processo.
+     */
+    static final double MAX_PAGE_PIXELS = 16_000_000;
+
     private final PdfNormalizer normalizer;
     private final PersonalDataDetector detector;
 
@@ -77,6 +90,7 @@ public class PdfBoxSoilReportRedactionAdapter implements SoilReportRedactionPort
     public RedactedSoilReport redact(byte[] pdfBytes, PersonalDataTerms terms) {
         byte[] normalized = normalizer.normalize(pdfBytes);
         try (PDDocument source = Loader.loadPDF(normalized)) {
+            refuseOversized(source);
             Map<PersonalDataKind, Integer> findings = new EnumMap<>(PersonalDataKind.class);
             List<Integer> pagesWithoutText = new ArrayList<>();
             Map<Integer, PagePlan> plans = plan(source, terms, findings, pagesWithoutText);
@@ -95,6 +109,25 @@ public class PdfBoxSoilReportRedactionAdapter implements SoilReportRedactionPort
                     findings);
         } catch (IOException e) {
             throw new IllegalArgumentException("Não foi possível proteger os dados pessoais do laudo", e);
+        }
+    }
+
+    /** Recusa, antes de ler o texto e de renderizar, o PDF que custaria memória demais para virar imagem. */
+    private static void refuseOversized(PDDocument source) {
+        int pages = source.getNumberOfPages();
+        if (pages > MAX_PAGES) {
+            throw new IllegalArgumentException("O laudo tem " + pages + " páginas; o limite é " + MAX_PAGES + ".");
+        }
+        double scale = DPI / 72.0;
+        for (int index = 0; index < pages; index++) {
+            PDPage page = source.getPage(index);
+            PDRectangle box = page.getCropBox();
+            double unit = page.getUserUnit();
+            double pixels = box.getWidth() * unit * scale * box.getHeight() * unit * scale;
+            if (!(pixels <= MAX_PAGE_PIXELS)) {
+                throw new IllegalArgumentException("A página " + (index + 1) + " do laudo passa do tamanho máximo "
+                        + "(A2); envie o laudo em A4 ou ofício.");
+            }
         }
     }
 

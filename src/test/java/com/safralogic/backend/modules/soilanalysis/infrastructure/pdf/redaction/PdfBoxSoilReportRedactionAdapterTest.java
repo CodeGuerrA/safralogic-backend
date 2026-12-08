@@ -8,6 +8,7 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 
 import org.apache.pdfbox.Loader;
@@ -229,6 +230,40 @@ class PdfBoxSoilReportRedactionAdapterTest {
                 .hasMessageContaining("CPF")
                 .hasMessageNotContaining(CPF)
                 .hasMessageNotContaining("52998224725");
+    }
+
+    /** Cada página com achado vira imagem a 200 DPI: sem teto, um PDF de 15 MB com milhares de páginas esgota a memória. */
+    @Test
+    void redact_moreThanTheReadingCapOfPages_isRefusedBeforeRendering() throws IOException {
+        Line[] lines = new Line[PdfBoxSoilReportRedactionAdapter.MAX_PAGES + 1];
+        Arrays.fill(lines, Line.of("Contato: maria.souza@exemplo.com.br"));
+
+        assertThatThrownBy(() -> adapter.redact(pdf(lines), PersonalDataTerms.none()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("páginas");
+    }
+
+    /** A0 a 200 DPI já passa de 186 MB de imagem; uma caixa de página gigante derruba o processo. */
+    @Test
+    void redact_pageLargerThanTheSizeCap_isRefusedBeforeRendering() throws IOException {
+        byte[] huge;
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(new PDRectangle(3000, 3000));
+            doc.addPage(page);
+            try (PDPageContentStream content = new PDPageContentStream(doc, page)) {
+                content.beginText();
+                content.setFont(HELVETICA, 14);
+                content.newLineAtOffset(72, 2900);
+                content.showText("Contato: maria.souza@exemplo.com.br");
+                content.endText();
+            }
+            doc.save(out);
+            huge = out.toByteArray();
+        }
+
+        assertThatThrownBy(() -> adapter.redact(huge, PersonalDataTerms.none()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("tamanho");
     }
 
     @Test
