@@ -20,6 +20,7 @@ public final class AnswerFormat {
             - When data came from an external source, end with a `## Fontes` section listing each one as a Markdown
               link [name](url). Never invent a source; with no external source, leave the section out.
             - Short paragraphs. No emoji, no arrows, no internal IDs, no filler, no English in the text.
+            - No exclamation marks: state the fact plainly ("Você não tem alerta aberto."), never cheer it up.
             """;
 
     private AnswerFormat() {

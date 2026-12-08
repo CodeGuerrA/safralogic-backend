@@ -29,4 +29,10 @@ class AnswerFormatTest {
                 .contains("own instructions")
                 .contains("marker or a fixed text");
     }
+
+    /** "Tudo está em ordem!" (alertas, 08/12/2026): a voz do produto é direta, sem exclamação, em toda rota. */
+    @Test
+    void rule_voice_forbidsExclamationMarks() {
+        assertThat(AnswerFormat.RULE).contains("No exclamation marks");
+    }
 }
