@@ -24,11 +24,18 @@ import org.springframework.boot.convert.DurationStyle;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
+import com.safralogic.backend.modules.producer.application.validator.DocumentNumberValidator;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
+import com.safralogic.backend.modules.soilanalysis.domain.model.PersonalDataTerms;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportRedactionPort;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.extraction.SpringAiSoilReportExtractionAdapter;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.extraction.accuracy.ExtractionAccuracy.FieldCheck;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.PdfNormalizer;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.PdfPageRenderer;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.redaction.PdfBoxSoilReportRedactionAdapter;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.redaction.PersonalDataDetector;
+
+import jakarta.validation.Validation;
 
 /**
  * Dataset-ouro (EXT-04): lê cada laudo de src/test/resources/soil-reports pelo adaptador de
@@ -49,7 +56,18 @@ class SoilReportExtractionAccuracyTest {
     private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final Path MAIN_PROPERTIES = Path.of("src", "main", "resources", "application.properties");
 
-    private record Case(String id, String pdf, String expected, List<String> covers) {
+    /**
+     * @param knownPeople nomes de pessoa que o sistema teria cadastrados para o talhão do laudo (o produtor), para a
+     *                    leitura passar pela redação como em produção
+     * @param knownPlaces nomes de lugar (a fazenda), idem
+     */
+    private record Case(String id, String pdf, String expected, List<String> covers, List<String> knownPeople,
+            List<String> knownPlaces) {
+
+        PersonalDataTerms terms() {
+            return PersonalDataTerms.of(knownPeople == null ? List.of() : knownPeople,
+                    knownPlaces == null ? List.of() : knownPlaces);
+        }
     }
 
     private record Manifest(List<Case> cases) {
@@ -64,12 +82,12 @@ class SoilReportExtractionAccuracyTest {
         Properties config = applicationProperties();
         String model = config.getProperty("safralogic.ai.ocr-model");
         SpringAiSoilReportExtractionAdapter adapter = new SpringAiSoilReportExtractionAdapter(
-                ocrAgent(apiKey, model, config), new PdfNormalizer(), new PdfPageRenderer());
+                ocrAgent(apiKey, model, config), redactor(), new PdfPageRenderer());
 
         List<FieldCheck> checks = new ArrayList<>();
         for (Case report : JSON.readValue(resource("manifest.json"), Manifest.class).cases()) {
             ExtractedSoilReport expected = JSON.readValue(resource(report.expected()), ExtractedSoilReport.class);
-            ExtractedSoilReport actual = adapter.extract(resource(report.pdf()).readAllBytes());
+            ExtractedSoilReport actual = adapter.extract(resource(report.pdf()).readAllBytes(), report.terms());
             Files.createDirectories(REPORT_DIR);
             JSON.writerWithDefaultPrettyPrinter().writeValue(REPORT_DIR.resolve(report.id() + ".lido.json").toFile(),
                     actual);
@@ -85,6 +103,12 @@ class SoilReportExtractionAccuracyTest {
         assertThat(result.meetsTargets())
                 .as("metas: cátions ≥ 95 %% e unidades 100 %% (veja %s)", markdown)
                 .isTrue();
+    }
+
+    /** A redação de produção, com o validador de CPF/CNPJ do cadastro de produtor. */
+    private static SoilReportRedactionPort redactor() {
+        return new PdfBoxSoilReportRedactionAdapter(new PdfNormalizer(), new PersonalDataDetector(
+                new DocumentNumberValidator(Validation.buildDefaultValidatorFactory().getValidator())));
     }
 
     /**

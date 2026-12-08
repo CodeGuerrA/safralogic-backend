@@ -15,6 +15,7 @@ import com.safralogic.backend.modules.ai.application.exception.AiIntegrationExce
 import com.safralogic.backend.modules.ai.application.port.AttachmentReader;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ModelText;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.SoilAnalysisResultFormatter;
+import com.safralogic.backend.modules.soilanalysis.application.facade.SoilReportRedaction;
 
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
@@ -55,12 +56,17 @@ public class OcrWorker implements AttachmentReader {
   private static final Set<String> ALLOWED_MIME_TYPES = Set.of(
       "image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf");
 
+  private static final String PDF = "application/pdf";
+
   private final ChatClient ocrAgent;
   private final SoilAnalysisResultFormatter resultFormatter;
+  private final SoilReportRedaction soilReportRedaction;
 
-  public OcrWorker(@Qualifier("ocrAgent") ChatClient ocrAgent, SoilAnalysisResultFormatter resultFormatter) {
+  public OcrWorker(@Qualifier("ocrAgent") ChatClient ocrAgent, SoilAnalysisResultFormatter resultFormatter,
+      SoilReportRedaction soilReportRedaction) {
     this.ocrAgent = ocrAgent;
     this.resultFormatter = resultFormatter;
+    this.soilReportRedaction = soilReportRedaction;
   }
 
   /** Texto do laudo já seguro para o chat; {@link #extractTextStream} fica para quem precisa do texto cru. */
@@ -69,7 +75,17 @@ public class OcrWorker implements AttachmentReader {
     return ModelText.safe(extractTextStream(fileBase64, mimeType));
   }
 
+  /** Anexo solto, sem talhão: a redação do PDF procura só os padrões (CPF, CNPJ, e-mail e telefone). */
   public Flux<String> extractTextStream(String fileBase64, String mimeType) {
+    return extractTextStream(fileBase64, mimeType, null, null);
+  }
+
+  /**
+   * @param fieldId talhão do laudo guardado, para a redação cobrir também o nome do produtor e da fazenda; nulo no
+   *                anexo solto
+   * @param userId  usuário do token, que lê esses nomes pelas fachadas com a posse conferida
+   */
+  public Flux<String> extractTextStream(String fileBase64, String mimeType, Long fieldId, String userId) {
     if (fileBase64 == null || fileBase64.isEmpty()) {
       return Flux.error(new AiIntegrationException("Arquivo obrigatório para extração OCR"));
     }
@@ -84,6 +100,18 @@ public class OcrWorker implements AttachmentReader {
       fileBytes = Base64.getDecoder().decode(fileBase64);
     } catch (IllegalArgumentException e) {
       return Flux.error(new AiIntegrationException("Base64 inválido: o arquivo enviado está corrompido ou incompleto.", e));
+    }
+
+    // LGPD: o PDF sai sem os dados pessoais, pela mesma redação da leitura de laudos. Imagem não tem camada de texto
+    // para achar o dado e vai como chegou (limite conhecido). Falha na redação para aqui: o modelo não é chamado.
+    if (PDF.equals(mimeType)) {
+      try {
+        fileBytes = soilReportRedaction.redactForModel(fileBytes, fieldId, userId);
+      } catch (RuntimeException e) {
+        log.warn("Laudo não enviado ao modelo: a proteção dos dados pessoais falhou ({})", e.getClass().getSimpleName());
+        return Flux.error(new AiIntegrationException(
+            "Não foi possível proteger os dados pessoais do documento; ele não foi enviado.", e));
+      }
     }
 
     return extractRaw(fileBytes, mimeType)

@@ -9,8 +9,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -25,9 +30,18 @@ import com.anthropic.errors.BadRequestException;
 import com.anthropic.errors.InternalServerException;
 import com.anthropic.errors.RateLimitException;
 
+import com.safralogic.backend.modules.producer.application.validator.DocumentNumberValidator;
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
+import com.safralogic.backend.modules.soilanalysis.domain.exception.PersonalDataLeakException;
+import com.safralogic.backend.modules.soilanalysis.domain.model.PersonalDataTerms;
+import com.safralogic.backend.modules.soilanalysis.domain.model.RedactedSoilReport;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportRedactionPort;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.PdfNormalizer;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.PdfPageRenderer;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.redaction.PdfBoxSoilReportRedactionAdapter;
+import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.redaction.PersonalDataDetector;
+
+import jakarta.validation.Validation;
 
 /**
  * Guardas de entrada e o caminho da leitura. A chamada ao modelo usa um
@@ -39,7 +53,7 @@ class SpringAiSoilReportExtractionAdapterTest {
 
     private final SpringAiSoilReportExtractionAdapter adapter =
             new SpringAiSoilReportExtractionAdapter(
-                    mock(ChatClient.class), new PdfNormalizer(), new PdfPageRenderer());
+                    mock(ChatClient.class), redactor(), new PdfPageRenderer());
 
     private static byte[] onePagePdf() throws Exception {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -51,7 +65,7 @@ class SpringAiSoilReportExtractionAdapterTest {
 
     private static SpringAiSoilReportExtractionAdapter adapterOver(org.springframework.ai.chat.model.ChatModel model) {
         return new SpringAiSoilReportExtractionAdapter(
-                ChatClient.create(model), new PdfNormalizer(), new PdfPageRenderer());
+                ChatClient.create(model), redactor(), new PdfPageRenderer());
     }
 
     private static String mediaType(Prompt prompt) {
@@ -60,14 +74,14 @@ class SpringAiSoilReportExtractionAdapterTest {
 
     @Test
     void extract_emptyPdf_lancaIllegalArgument() {
-        assertThatThrownBy(() -> adapter.extract(new byte[0]))
+        assertThatThrownBy(() -> adapter.extract(new byte[0], PersonalDataTerms.none()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("vazio");
     }
 
     @Test
     void extract_nullPdf_lancaIllegalArgument() {
-        assertThatThrownBy(() -> adapter.extract(null))
+        assertThatThrownBy(() -> adapter.extract(null, PersonalDataTerms.none()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("vazio");
     }
@@ -82,7 +96,7 @@ class SpringAiSoilReportExtractionAdapterTest {
         ScriptedChatModel model = new ScriptedChatModel("não é JSON",
                 SoilReportOutputValidationAdvisorTest.VALID);
 
-        ExtractedSoilReport report = adapterOver(model).extract(onePagePdf());
+        ExtractedSoilReport report = adapterOver(model).extract(onePagePdf(), PersonalDataTerms.none());
 
         assertThat(report.layers()).hasSize(1);
         // EXT-06: a leitura sai carimbada com a versão do prompt em uso (v3 desde a EXT-05).
@@ -99,7 +113,7 @@ class SpringAiSoilReportExtractionAdapterTest {
         ScriptedChatModel model = new ScriptedChatModel("não é JSON", "não é JSON", "não é JSON",
                 SoilReportOutputValidationAdvisorTest.VALID);
 
-        ExtractedSoilReport report = adapterOver(model).extract(onePagePdf());
+        ExtractedSoilReport report = adapterOver(model).extract(onePagePdf(), PersonalDataTerms.none());
 
         assertThat(report.layers()).hasSize(1);
         assertThat(model.prompts()).hasSize(4);
@@ -147,7 +161,7 @@ class SpringAiSoilReportExtractionAdapterTest {
                 .body(JsonValue.from(Map.of("error", "rate_limit_error")))
                 .build());
 
-        assertThatThrownBy(() -> adapterOver(model).extract(onePagePdf()))
+        assertThatThrownBy(() -> adapterOver(model).extract(onePagePdf(), PersonalDataTerms.none()))
                 .isInstanceOf(RateLimitException.class);
 
         assertThat(model.callCount()).isEqualTo(1);
@@ -161,7 +175,7 @@ class SpringAiSoilReportExtractionAdapterTest {
                 .body(JsonValue.from(Map.of("error", "overloaded")))
                 .build());
 
-        assertThatThrownBy(() -> adapterOver(model).extract(onePagePdf())).isInstanceOf(InternalServerException.class);
+        assertThatThrownBy(() -> adapterOver(model).extract(onePagePdf(), PersonalDataTerms.none())).isInstanceOf(InternalServerException.class);
 
         assertThat(model.callCount()).isEqualTo(1);
     }
@@ -174,10 +188,84 @@ class SpringAiSoilReportExtractionAdapterTest {
                 .body(JsonValue.from(Map.of("message", "The PDF specified was not valid")))
                 .build());
 
-        ExtractedSoilReport report = adapterOver(model).extract(onePagePdf());
+        ExtractedSoilReport report = adapterOver(model).extract(onePagePdf(), PersonalDataTerms.none());
 
         assertThat(report.layers()).hasSize(1);
         assertThat(model.callCount()).isEqualTo(2);
         assertThat(mediaType(model.lastPrompt())).isEqualTo("image/png");
+    }
+
+    private static SoilReportRedactionPort redactor() {
+        return new PdfBoxSoilReportRedactionAdapter(new PdfNormalizer(), new PersonalDataDetector(
+                new DocumentNumberValidator(Validation.buildDefaultValidatorFactory().getValidator())));
+    }
+
+    private static byte[] pdfWithText(String text) throws Exception {
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            try (PDPageContentStream content = new PDPageContentStream(doc, page)) {
+                content.beginText();
+                content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+                content.newLineAtOffset(72, 700);
+                content.showText(text);
+                content.endText();
+            }
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    private static String textOf(byte[] pdf) throws Exception {
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            return new PDFTextStripper().getText(doc);
+        }
+    }
+
+    /* LGPD: o arquivo que chega ao modelo já é o redigido, sem o CPF nem o nome conhecido do produtor. */
+    @Test
+    void extract_pdfEnviadoAoModelo_naoTemOsDadosPessoais() throws Exception {
+        ScriptedChatModel model = new ScriptedChatModel(SoilReportOutputValidationAdvisorTest.VALID);
+
+        adapterOver(model).extract(pdfWithText("Produtor: Jose Pereira CPF 529.982.247-25 pH 5,4"),
+                PersonalDataTerms.of(List.of("José Pereira da Silva"), List.of()));
+
+        byte[] sent = model.prompts().get(0).getUserMessage().getMedia().get(0).getDataAsByteArray();
+        assertThat(textOf(sent)).doesNotContain("529.982.247-25").doesNotContainIgnoringCase("pereira");
+    }
+
+    /* A queda para imagem renderiza o laudo já redigido (aqui, um de 2 páginas), não o original de 1. */
+    @Test
+    void extract_quedaParaImagens_renderizaOLaudoRedigido() throws Exception {
+        byte[] redactedTwoPages;
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            doc.addPage(new PDPage());
+            doc.addPage(new PDPage());
+            doc.save(out);
+            redactedTwoPages = out.toByteArray();
+        }
+        SoilReportRedactionPort fixedRedaction = (pdf, terms) -> new RedactedSoilReport(redactedTwoPages, 2,
+                List.of(1), List.of(), Map.of());
+        ScriptedChatModel model = new ScriptedChatModel("não é JSON", "não é JSON", "não é JSON",
+                SoilReportOutputValidationAdvisorTest.VALID);
+
+        new SpringAiSoilReportExtractionAdapter(ChatClient.create(model), fixedRedaction, new PdfPageRenderer())
+                .extract(onePagePdf(), PersonalDataTerms.none());
+
+        assertThat(model.prompts().get(3).getUserMessage().getMedia()).hasSize(2);
+    }
+
+    /* Falha segura: se a conferência achar dado pessoal sobrando, o modelo nem é chamado. */
+    @Test
+    void extract_redacaoRecusada_naoChamaOModelo() throws Exception {
+        SoilReportRedactionPort leaking = (pdf, terms) -> {
+            throw new PersonalDataLeakException("Sobrou dado pessoal");
+        };
+        ScriptedChatModel model = new ScriptedChatModel(SoilReportOutputValidationAdvisorTest.VALID);
+
+        assertThatThrownBy(() -> new SpringAiSoilReportExtractionAdapter(ChatClient.create(model), leaking,
+                new PdfPageRenderer()).extract(onePagePdf(), PersonalDataTerms.none()))
+                .isInstanceOf(PersonalDataLeakException.class);
+        assertThat(model.prompts()).isEmpty();
     }
 }

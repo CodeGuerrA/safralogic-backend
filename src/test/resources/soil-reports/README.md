@@ -27,6 +27,15 @@ laudo.
 - Metas: teores de cátions ≥ 95 % e unidades 100 %. Os demais grupos são medidos, sem meta.
 - Cabeçalho (laboratório, data, protocolo) fica no gabarito, mas não entra na nota.
 
+## Redação dos dados pessoais (LGPD)
+
+Desde 07/12/2026 a leitura passa pela redação antes do modelo, também neste teste: a página com
+CPF, CNPJ, e-mail, telefone ou nome conhecido vira imagem com o achado coberto. `knownPeople` e
+`knownPlaces` no `manifest.json` simulam o produtor e a fazenda cadastrados para o talhão do laudo
+(no AGROLAB, os nomes fictícios que o próprio laudo imprime). A medição sem modelo, com os achados
+por laudo e os algarismos cobertos por engano, é o `SoilReportRedactionDatasetTest`
+(`target/soil-report-redaction/relatorio.md`), que roda no build padrão.
+
 ## Laudos
 
 | Caso | Origem | Cobre |

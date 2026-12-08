@@ -28,6 +28,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.model.LabDivergenceWin
 import com.safralogic.backend.modules.soilanalysis.domain.dto.LayerContents;
 import com.safralogic.backend.modules.soilanalysis.domain.model.LayerReconciliation;
 import com.safralogic.backend.modules.soilanalysis.domain.model.OutOfRangeValue;
+import com.safralogic.backend.modules.soilanalysis.domain.model.PersonalDataTerms;
 import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionMetricsPort;
 import com.safralogic.backend.modules.soilanalysis.domain.port.ExtractionQualityPort;
 import com.safralogic.backend.modules.soilanalysis.domain.service.LayerReadingConverter;
@@ -77,6 +78,7 @@ public class ExtractSoilAnalysisService {
     private final ExtractionQualityPort quality;
     private final ApplicationEventPublisher eventPublisher;
     private final SoilAnalysisLayerListPort layerListPort;
+    private final SoilReportPersonalTermsLoader termsLoader;
 
     @Value("${safralogic.ai.ocr-model:desconhecido}")
     private String ocrModel;
@@ -88,7 +90,10 @@ public class ExtractSoilAnalysisService {
 
         try {
             byte[] pdf = readPdf(analysis.getObjectKey());
-            ExtractedSoilReport report = extractionPort.extract(pdf);
+            // LGPD: os nomes do talhão vão junto para a redação cobri-los antes do modelo. Se a busca falhar, o
+            // catch abaixo marca FAILED e o laudo não sai: melhor reprocessar do que mandar o nome descoberto.
+            PersonalDataTerms knownTerms = termsLoader.load(analysis.getFieldId(), userId);
+            ExtractedSoilReport report = extractionPort.extract(pdf, knownTerms);
 
             List<SoilAnalysisLayer> layers = new ArrayList<>();
             for (int i = 0; i < report.layers().size(); i++) {

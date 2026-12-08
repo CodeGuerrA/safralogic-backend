@@ -20,7 +20,9 @@
         "camadas por profundidade",
         "argila em g/kg",
         "laudo de teste (fictício)"
-      ]
+      ],
+      "knownPeople": ["Jose Pereira"],
+      "knownPlaces": ["Fazenda Boa Vista"]
     },
     {
       "id": "agrolab-cerrado-2-camadas-escaneado",
@@ -28,7 +30,9 @@
       "expected": "agrolab-cerrado-2-camadas.expected.json",
       "covers": [
         "laudo escaneado (só imagem, sem texto)"
-      ]
+      ],
+      "knownPeople": ["Jose Pereira"],
+      "knownPlaces": ["Fazenda Boa Vista"]
     }
   ]
 }

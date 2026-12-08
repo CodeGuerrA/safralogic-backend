@@ -17,8 +17,9 @@ import com.anthropic.errors.BadRequestException;
 import tools.jackson.core.JacksonException;
 
 import com.safralogic.backend.modules.soilanalysis.domain.dto.ExtractedSoilReport;
+import com.safralogic.backend.modules.soilanalysis.domain.model.PersonalDataTerms;
 import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportExtractionPort;
-import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.PdfNormalizer;
+import com.safralogic.backend.modules.soilanalysis.domain.port.SoilReportRedactionPort;
 import com.safralogic.backend.modules.soilanalysis.infrastructure.pdf.PdfPageRenderer;
 
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +28,8 @@ import lombok.extern.slf4j.Slf4j;
  * Lê o laudo em PDF pelo modelo multimodal e devolve os valores tipados.
  *
  * O módulo Anthropic do Spring AI aceita PDF como entrada multimodal, então o
- * arquivo vai inteiro, sem OCR intermediário.
+ * arquivo vai inteiro, sem OCR intermediário — mas só depois da redação dos dados
+ * pessoais ({@link SoilReportRedactionPort}).
  */
 @Slf4j
 @Component
@@ -47,31 +49,33 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
     private static final SoilReportExtractionPrompt PROMPT = SoilReportExtractionPrompt.load();
 
     private final ChatClient ocrAgent;
-    private final PdfNormalizer normalizer;
+    private final SoilReportRedactionPort redaction;
     private final PdfPageRenderer pageRenderer;
     // Só nesta chamada: o bean ocrAgent é compartilhado com o OcrWorker.
     private final SoilReportOutputValidationAdvisor outputValidation =
             new SoilReportOutputValidationAdvisor(MAX_SCHEMA_RETRIES);
 
     public SpringAiSoilReportExtractionAdapter(@Qualifier("ocrAgent") ChatClient ocrAgent,
-            PdfNormalizer normalizer, PdfPageRenderer pageRenderer) {
+            SoilReportRedactionPort redaction, PdfPageRenderer pageRenderer) {
         this.ocrAgent = ocrAgent;
-        this.normalizer = normalizer;
+        this.redaction = redaction;
         this.pageRenderer = pageRenderer;
     }
 
     @Override
-    public ExtractedSoilReport extract(byte[] pdfBytes) {
+    public ExtractedSoilReport extract(byte[] pdfBytes, PersonalDataTerms knownTerms) {
         if (pdfBytes == null || pdfBytes.length == 0) {
             throw new IllegalArgumentException("PDF vazio: nada a extrair");
         }
 
         log.info("Extraindo laudo de solo: {} bytes", pdfBytes.length);
 
-        byte[] normalized = normalizer.normalize(pdfBytes);
+        // LGPD: antes de qualquer envio, nos dois caminhos (PDF e imagens). A redação já devolve o PDF
+        // normalizado; se a conferência achar dado pessoal sobrando, ela lança e nada sai daqui.
+        byte[] redacted = redaction.redact(pdfBytes, knownTerms).pdf();
 
         try {
-            return readAsPdf(normalized).withPromptVersion(SoilReportExtractionPrompt.VERSION);
+            return readAsPdf(redacted).withPromptVersion(SoilReportExtractionPrompt.VERSION);
         } catch (RuntimeException pdfFailure) {
             // Se a API recusou o arquivo, retentar a MESMA chamada não adianta: a
             // segunda tentativa vai por outro caminho — cada página como imagem, que
@@ -86,7 +90,7 @@ public class SpringAiSoilReportExtractionAdapter implements SoilReportExtraction
             }
             log.warn("Leitura como PDF falhou ({}); caindo para imagem por página",
                     pdfFailure.getMessage());
-            return readAsImages(normalized).withPromptVersion(SoilReportExtractionPrompt.VERSION);
+            return readAsImages(redacted).withPromptVersion(SoilReportExtractionPrompt.VERSION);
         }
     }
 
