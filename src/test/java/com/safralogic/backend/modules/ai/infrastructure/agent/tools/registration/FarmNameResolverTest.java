@@ -58,6 +58,37 @@ class FarmNameResolverTest {
         assertThat(result.candidates()).hasSize(Choices.MAX_SUGGESTIONS);
     }
 
+    /**
+     * A busca do banco ({@code LOWER(name) LIKE}) diferencia acento: "Sao Joao" não acha "São João". A fazenda tem de
+     * ser achada do mesmo jeito, senão o chat volta aos botões a cada clique.
+     */
+    @Test
+    void resolve_nameWithoutTheAccent_findsTheFarmTheDatabaseSearchMissed() {
+        Farm saoJoao = Farm.builder().id(1L).name("Fazenda São João").build();
+        when(lookup.listFarms(USER, FarmNameResolver.OWN_FARMS_SCANNED))
+                .thenReturn(List.of(saoJoao, Farm.builder().id(2L).name("Boa Vista").build()));
+        when(lookup.searchFarmsByName("Fazenda Sao Joao", USER)).thenReturn(List.of());
+
+        FarmNameResolver.Resolution result = resolver.resolve(USER, "Fazenda Sao Joao");
+
+        assertThat(result.found()).isTrue();
+        assertThat(result.farm().getId()).isEqualTo(1L);
+    }
+
+    /** O banco acha só a parecida ("Sao Joao 2"); o nome exato sem acento ("São João") é o que vale. */
+    @Test
+    void resolve_exactNameWithoutTheAccent_winsOverALongerNameTheDatabaseFound() {
+        Farm saoJoao = Farm.builder().id(1L).name("São João").build();
+        Farm saoJoao2 = Farm.builder().id(3L).name("Sao Joao 2").build();
+        when(lookup.listFarms(USER, FarmNameResolver.OWN_FARMS_SCANNED)).thenReturn(List.of(saoJoao, saoJoao2));
+        when(lookup.searchFarmsByName("Sao Joao", USER)).thenReturn(List.of(saoJoao2));
+
+        FarmNameResolver.Resolution result = resolver.resolve(USER, "Sao Joao");
+
+        assertThat(result.found()).isTrue();
+        assertThat(result.farm().getId()).isEqualTo(1L);
+    }
+
     @Test
     void resolve_blankNameWithoutFarms_onlyTheNotice() {
         when(lookup.listFarms(USER, Choices.MAX_SUGGESTIONS)).thenReturn(List.of());

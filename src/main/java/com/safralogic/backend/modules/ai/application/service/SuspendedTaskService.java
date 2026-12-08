@@ -66,7 +66,13 @@ public class SuspendedTaskService {
         return store.take(userId);
     }
 
-    public void discard(String userId) {
-        store.discard(userId);
+    /** Tira do cofre a tarefa guardada se ela é a mesma que {@code resumed} ({@link SuspendedTask#isSameTaskAs}). */
+    public void forgetIfSameAs(String userId, SuspendedTask resumed) {
+        store.find(userId).filter(stored -> stored.isSameTaskAs(resumed)).ifPresent(stored -> store.take(userId));
+    }
+
+    /** Tira a tarefa guardada e devolve o que tirou (vazio se não havia), para o descarte deixar a nota dela. */
+    public Optional<SuspendedTask> discard(String userId) {
+        return store.take(userId);
     }
 }

@@ -66,6 +66,14 @@ class SoilReportPicker {
     private record Offer(SoilAnalysis report, List<SoilAnalysisLayer> layers) {
     }
 
+    /** Um laudo do talhão que não serve à conta e o porquê, para a pergunta citar em vez de sumir com ele. */
+    private record Excluded(SoilAnalysis report, String reason) {
+    }
+
+    /** Os laudos que servem à conta e os que ficaram de fora, com o motivo. */
+    private record Offers(List<Offer> usable, List<Excluded> excluded) {
+    }
+
     /** "27/08/2026, 10h09": o dia e a hora da leitura, como a pessoa os lê. */
     private static final DateTimeFormatter READ_AT = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH'h'mm");
     private static final String RECOMMENDED = "Recomendada";
@@ -79,32 +87,53 @@ class SoilReportPicker {
      */
     Picked pick(Field field, String userId, Depth depth, SoilSelection selection) {
         String name = field.getIdentification();
-        List<Offer> offers = offers(field, userId, depth);
+        Offers found = offers(field, userId, depth);
+        List<Offer> offers = found.usable();
         List<SoilChoiceOption> reportOptions = offers.stream().map(o -> reportOption(o.report())).toList();
-        String reportQuestion = "Qual laudo do talhão " + name + " você quer usar?";
+        String reportQuestion = "Qual laudo do talhão " + name + " você quer usar?" + leftOut(found.excluded());
         if (isBlank(selection.report())) {
             throw new SoilChoiceRequiredException(SoilChoicePhase.REPORT, reportQuestion, reportOptions);
         }
-        Offer offer = offers.get(chosen(selection.report(), titles(reportOptions),
-                offers.stream().map(o -> o.report().getFileName()).toList())
-                .orElseThrow(() -> new SoilChoiceRequiredException(SoilChoicePhase.REPORT,
-                        "Não achei esse laudo entre os do talhão " + name + ". " + reportQuestion, reportOptions)));
+        OptionalInt index = chosen(selection.report(), reportOptions,
+                offers.stream().map(o -> o.report().getFileName()).toList());
+        if (index.isEmpty()) {
+            // O laudo pedido existe, mas não serve a esta conta: o motivo vem antes das opções que servem.
+            Optional<Excluded> unusable = excludedNamed(selection.report(), found.excluded());
+            String why = unusable.map(e -> "O laudo " + e.report().getFileName() + " " + e.reason() + ". ")
+                    .orElse("Não achei esse laudo entre os do talhão " + name + ". ");
+            throw new SoilChoiceRequiredException(SoilChoicePhase.REPORT,
+                    why + "Qual laudo do talhão " + name + " você quer usar?", reportOptions);
+        }
+        Offer offer = offers.get(index.getAsInt());
         SoilAnalysisLayer layer = layer(offer, depth, selection, name);
         Picked picked = new Picked(offer.report(), layer);
         requireConsistent(picked, name);
         return picked;
     }
 
-    /** Os laudos lidos, do mais recente ao mais antigo, que têm camada do talhão na profundidade da conta. */
-    private List<Offer> offers(Field field, String userId, Depth depth) {
+    /**
+     * Os laudos lidos, do mais recente ao mais antigo, que têm camada do talhão na profundidade da conta; e os outros
+     * laudos do talhão (os que a aba mostra), cada um com o motivo de não servir.
+     */
+    private Offers offers(Field field, String userId, Depth depth) {
         String name = field.getIdentification();
-        List<SoilAnalysis> reports = soilAnalysis.listByField(field.getId(), Pageable.unpaged(), userId).getContent()
+        List<SoilAnalysis> all = soilAnalysis.listByField(field.getId(), Pageable.unpaged(), userId).getContent()
                 .stream()
-                .filter(r -> r.getExtractionStatus() == ExtractionStatus.EXTRACTED
-                        || r.getExtractionStatus() == ExtractionStatus.REVIEWED)
                 .sorted(Comparator.comparing(SoilAnalysis::getCreatedAt,
                         Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
+        List<Excluded> excluded = new ArrayList<>();
+        List<SoilAnalysis> reports = new ArrayList<>();
+        for (SoilAnalysis report : all) {
+            if (report.getExtractionStatus() == ExtractionStatus.EXTRACTED
+                    || report.getExtractionStatus() == ExtractionStatus.REVIEWED) {
+                reports.add(report);
+            } else {
+                excluded.add(new Excluded(report, report.getExtractionStatus() == ExtractionStatus.FAILED
+                        ? "não entra: a leitura do laudo falhou; reprocesse na aba do talhão"
+                        : "não entra: a leitura do laudo ainda não terminou"));
+            }
+        }
         if (reports.isEmpty()) {
             throw new SoilCalculationUnavailableException("O talhão " + name + " ainda não tem laudo de solo lido. "
                     + "Envie o laudo na aba Análises de solo do talhão.");
@@ -124,10 +153,15 @@ class SoilReportPicker {
             };
             if (!usable.isEmpty()) {
                 offers.add(new Offer(report, usable));
+            } else if (ofField.isEmpty()) {
+                excluded.add(new Excluded(report, "não entra: as amostras dele ainda não foram ligadas a este talhão"));
+            } else {
+                excluded.add(new Excluded(report, "não tem a camada de " + (depth == Depth.SUBSURFACE
+                        ? "20 a 40 cm, que a gessagem usa" : "0 a 20 cm, que a calagem usa")));
             }
         }
         if (!offers.isEmpty()) {
-            return offers;
+            return new Offers(offers, excluded);
         }
         if (!anyLinked) {
             throw new SoilCalculationUnavailableException("O laudo do talhão " + name + " tem amostras que ainda "
@@ -136,6 +170,24 @@ class SoilReportPicker {
         throw new SoilCalculationUnavailableException("O laudo do talhão " + name + " não tem a camada de "
                 + (depth == Depth.SUBSURFACE ? "20 a 40 cm que o gesso usa" : "0 a 20 cm que a calagem usa")
                 + ". Informe a profundidade da amostra na revisão da análise de solo.");
+    }
+
+    /** A frase que cita os laudos do talhão fora da lista, com o motivo; vazia quando todos servem. */
+    private static String leftOut(List<Excluded> excluded) {
+        StringBuilder text = new StringBuilder();
+        for (Excluded item : excluded) {
+            String reason = item.reason().startsWith("não entra") ? item.reason() : "não entra: " + item.reason();
+            text.append(" O laudo ").append(item.report().getFileName()).append(' ').append(reason).append('.');
+        }
+        return text.toString();
+    }
+
+    /** O laudo fora da lista que a pessoa citou pelo nome do arquivo, quando é um só. */
+    private static Optional<Excluded> excludedNamed(String typed, List<Excluded> excluded) {
+        List<Excluded> named = excluded.stream()
+                .filter(e -> e.report().getFileName() != null && normalize(e.report().getFileName()).equals(normalize(typed)))
+                .toList();
+        return named.size() == 1 ? Optional.of(named.get(0)) : Optional.empty();
     }
 
     /** Uma camada só é usada sem perguntar; com mais de uma, a pessoa escolhe, como na tela. */
@@ -155,7 +207,7 @@ class SoilReportPicker {
         }
         List<String> aliases = layers.stream()
                 .map(l -> isBlank(l.getSampleLabel()) ? describe(l) : "amostra " + l.getSampleLabel()).toList();
-        return layers.get(chosen(selection.layer(), titles(options), aliases).orElseThrow(
+        return layers.get(chosen(selection.layer(), options, aliases).orElseThrow(
                 () -> new SoilChoiceRequiredException(SoilChoicePhase.LAYER, "Não achei essa camada. " + question,
                         options)));
     }
@@ -166,7 +218,14 @@ class SoilReportPicker {
      * último o número, que é a posição que a tela desenhou ao lado da opção. Os botões antigos, com o número na frente
      * e "(recomendada)" atrás, continuam valendo.
      */
-    private static OptionalInt chosen(String typed, List<String> titles, List<String> aliases) {
+    private static OptionalInt chosen(String typed, List<SoilChoiceOption> options, List<String> aliases) {
+        List<String> titles = titles(options);
+        // O texto exato de um botão ("laudo.pdf, lido em 27/08/2026, 10h09") acha a opção dele, sem caixa nem acento.
+        String token = normalize(typed);
+        OptionalInt byToken = only(options.size(), i -> normalize(SoilChoiceToken.of(options, i)).equals(token));
+        if (byToken.isPresent()) {
+            return byToken;
+        }
         Optional<SoilChoiceToken.Place> place = SoilChoiceToken.parsePlace(typed);
         if (place.isPresent()) {
             int index = place.get().index();

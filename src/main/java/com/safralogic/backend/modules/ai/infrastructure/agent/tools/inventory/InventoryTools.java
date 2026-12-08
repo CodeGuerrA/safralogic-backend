@@ -3,7 +3,6 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
@@ -16,6 +15,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEven
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.InventoryItemToolResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.StockMovementToolResult;
@@ -24,6 +24,7 @@ import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.inventory.application.facade.InventoryAssistantAccess;
 import com.safralogic.backend.modules.inventory.application.facade.StockMovementEntry;
 import com.safralogic.backend.modules.inventory.domain.dto.ItemSearch;
+import com.safralogic.backend.modules.inventory.domain.dto.StockItemView;
 import com.safralogic.backend.modules.inventory.domain.entity.InventoryItem;
 import com.safralogic.backend.modules.inventory.domain.entity.StockMovement;
 
@@ -38,12 +39,11 @@ import lombok.RequiredArgsConstructor;
 public class InventoryTools {
 
     private static final int PAGE_SIZE = 20;
-    /** Quantos nomes de insumo se mostram quando a pessoa precisa escolher entre vários. */
-    private static final int CANDIDATES_SHOWN = 5;
 
     private final ToolCallEventBus toolCallEventBus;
     private final InventoryAssistantAccess inventory;
     private final FarmReader farmReader;
+    private final StockItemNameResolver itemResolver;
 
     @Tool(description = """
             Lists the user's stock of inputs (insumos: seeds, fertilizers, soil correctives, pesticides) with the
@@ -71,7 +71,8 @@ public class InventoryTools {
             Shows the statement (extrato) of one input of the user's stock: purchases (Entrada), uses by operations
             (Saída), inventory adjustments and reversals, most recent first (up to 20), with the current balance.
             Read-only. Use for: "o que movimentou o glifosato?", "extrato do adubo NPK", "quando comprei sulfato?".
-            Pass the input name. If it matches several inputs the tool answers with a question: ask the user which one.
+            Pass the input name, or the exact option text the user clicked ("Glifosato, fazenda Boa Vista"). If it
+            matches several inputs, the options are shown to the user as buttons: ask, in one short sentence, which one.
             Never show internal IDs.
             """)
     public StockMovementsToolResult listStockMovements(
@@ -84,45 +85,29 @@ public class InventoryTools {
             if (NameRefs.isMissing(itemName)) {
                 return call.fail(StockMovementsToolResult.notice("Qual insumo você quer ver o extrato?"));
             }
-            List<InventoryItem> found = search(userId, itemName.strip(), false);
-            InventoryItem item = onlyOne(found, itemName.strip());
-            if (item == null) {
-                return call.fail(StockMovementsToolResult.notice(notFoundOrAmbiguous(userId, found, itemName.strip())));
+            StockItemNameResolver.Resolution resolution = itemResolver.resolve(userId, itemName);
+            if (!resolution.found()) {
+                // Vários insumos: o quadro de botões, cada um com o pedido inteiro; nenhum: o aviso.
+                return resolution.candidates().isEmpty()
+                        ? call.fail(StockMovementsToolResult.notice(resolution.message()))
+                        : StockMovementsToolResult.notice(Choices.offerLabels(toolCallEventBus, requestId, call,
+                                "insumo", itemName, resolution.candidates(), resolution.message(),
+                                label -> "Mostrar o extrato do insumo " + Choices.quote(label)));
             }
+            StockItemView item = resolution.item();
             // A fachada confere o dono do insumo antes de abrir o extrato.
             List<StockMovementToolResult> movements = inventory
-                    .listMovements(item.getId(), userId, PageRequest.of(0, PAGE_SIZE,
+                    .listMovements(item.itemId(), userId, PageRequest.of(0, PAGE_SIZE,
                             Sort.by(Sort.Direction.DESC, "occurredOn", "id")))
                     .stream().map(InventoryTools::toResult).toList();
-            return new StockMovementsToolResult(null, item.getName(), InventoryLabels.unit(item.getUnit()),
-                    item.getBalance(), movements);
+            return new StockMovementsToolResult(null, item.name(), InventoryLabels.unit(item.unit()),
+                    item.balance(), movements);
         });
     }
 
     private List<InventoryItem> search(String userId, String name, boolean belowMinimumOnly) {
         return inventory.listItems(userId, new ItemSearch(null, NameRefs.isMissing(name) ? null : name.strip(),
                 belowMinimumOnly), PageRequest.of(0, PAGE_SIZE, Sort.by("name"))).getContent();
-    }
-
-    /** O insumo único: o único que bateu, ou o único de nome exato entre vários; nulo quando é preciso escolher. */
-    private static InventoryItem onlyOne(List<InventoryItem> found, String typed) {
-        if (found.size() == 1) {
-            return found.get(0);
-        }
-        List<InventoryItem> exact = found.stream()
-                .filter(item -> item.getName() != null && item.getName().strip().equalsIgnoreCase(typed)).toList();
-        return exact.size() == 1 ? exact.get(0) : null;
-    }
-
-    private String notFoundOrAmbiguous(String userId, List<InventoryItem> found, String typed) {
-        if (found.isEmpty()) {
-            return "Não encontrei nenhum insumo com o nome '" + typed + "' no seu estoque.";
-        }
-        Map<Long, String> farmNames = new HashMap<>();
-        String names = found.stream().limit(CANDIDATES_SHOWN)
-                .map(item -> item.getName() + " (fazenda " + farmName(userId, item.getFarmId(), farmNames) + ")")
-                .collect(Collectors.joining("; "));
-        return "Encontrei mais de um insumo para '" + typed + "': " + names + ". Pergunte à pessoa qual deles ela quer.";
     }
 
     private String farmName(String userId, Long farmId, Map<Long, String> cache) {

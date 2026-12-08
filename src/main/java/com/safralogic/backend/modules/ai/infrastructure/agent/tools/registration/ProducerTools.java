@@ -7,6 +7,7 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.producer.application.facade.DocumentNumberCheck;
 import com.safralogic.backend.modules.producer.application.facade.ProducerDetailsLister;
 import com.safralogic.backend.modules.ai.application.port.FlowCloser;
 import com.safralogic.backend.modules.ai.application.port.ActionProposer;
@@ -16,6 +17,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEven
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.DocumentInputCommand;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.Proposals;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ReversibleEdit;
@@ -45,9 +47,10 @@ public class ProducerTools {
     private final ToolCallEventBus toolCallEventBus;
     private final FlowCloser flowStateService;
     private final ActionProposer pendingActionService;
+    private final DocumentNumberCheck documentCheck;
 
     // Ferramenta para meu agente listar os produtores.
-    @Tool(description = "Lists all active producers (produtores) associated with the authenticated user. This should be the first step when the user wants to manage, update, or associate farms with a producer. It returns detailed information about each producer, including name, contact info, and documents.")
+    @Tool(description = "Lists all active producers (produtores) associated with the authenticated user. This should be the first step when the user wants to manage, update, or associate farms with a producer. It returns detailed information about each producer, including name, contact info and the document type; the CPF/CNPJ number is never returned (the document field is always a mask).")
     public List<ProducerResponseDetails> listProducers(ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
@@ -57,7 +60,7 @@ public class ProducerTools {
     }
 
     // Ferramenta para meu agente PROPOR o cadastro de um produtor (grava só no Confirmar).
-    @Tool(description = "Proposes the registration of a new agricultural producer (produtor). Nothing is saved: the user must click Confirmar on the card shown in the chat. It requires the producer's name, email, WhatsApp, document number, document type (must be either 'CPF' for individuals or 'CNPJ' for companies). This is a foundational step before adding farms or fields.")
+    @Tool(description = "Proposes the registration of a new agricultural producer (produtor). Nothing is saved: the user must click Confirmar on the card shown in the chat. It requires the producer's name, email and WhatsApp. The CPF/CNPJ is NOT a parameter: the user types it in the field of the confirmation card, and it never goes through the chat. This is a foundational step before adding farms or fields.")
     public String createProducer(ProducerCreationRequest request, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
@@ -67,26 +70,27 @@ public class ProducerTools {
             if (busy != null) {
                 return busy;
             }
-            CreateProducerDomainRequest domain = new CreateProducerDomainRequest(request.name(), request.email(),
-                    request.whatsapp(), request.document(), request.documentType(), userId);
-            // O CPF/CNPJ nunca entra no resumo: o cartão mostra só o tipo do documento (LGPD).
+            // O CPF/CNPJ não passa pelo modelo (LGPD): a pessoa digita no campo do cartão e ele chega no confirmar.
             List<String> summary = List.of(String.format("Produtor: %s", request.name()),
-                    String.format("E-mail: %s", request.email()), String.format("WhatsApp: %s", request.whatsapp()),
-                    String.format("Documento: %s", request.documentType()));
+                    String.format("E-mail: %s", request.email()), String.format("WhatsApp: %s", request.whatsapp()));
 
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
-                    () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
-                                ActionType.CREATE, summary, null, () -> {
-                Producer created = producerFacade.createProducer(domain);
-                return ActionResult.saved("Produtor " + created.getName() + " cadastrado.",
-                        "/produtores/" + created.getId());
-            }));
+                    () -> pendingActionService.proposeWithInput(userId,
+                            ExtractUtils.conversationId(toolContext, userId), ActionType.CREATE, summary, null,
+                            DocumentInputCommand.of(documentCheck, document -> {
+                                Producer created = producerFacade.createProducer(new CreateProducerDomainRequest(
+                                        request.name(), request.email(), request.whatsapp(), document.digits(),
+                                        document.type(), userId));
+                                return ActionResult.saved("Produtor " + created.getName() + " cadastrado.",
+                                        "/produtores/" + created.getId());
+                            })));
             if (refused != null) {
                 return refused;
             }
             // A conversa do cadastro acaba aqui: o que falta é o clique, sem depender do texto do modelo.
             flowStateService.clearFlow(userId);
-            return ToolReplies.awaitingConfirmation("cadastro do produtor " + request.name());
+            return ToolReplies.awaitingConfirmation("cadastro do produtor " + request.name())
+                    + " Diga também que o CPF ou CNPJ se digita no campo do cartão, sem escrever no chat.";
         });
     }
 

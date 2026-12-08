@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class RefusalHandbackTest {
     private final List<String> forgotten = new ArrayList<>();
     private final RefusalHandback handback = new RefusalHandback((conversationId, question) -> forgotten.add(conversationId + "|" + question));
     private final AtomicBoolean handedOff = new AtomicBoolean();
-    private final AtomicBoolean handedOffAfterText = new AtomicBoolean();
+    private final AtomicReference<String> shownBeforeHandOff = new AtomicReference<>();
 
     private List<String> run(String... chunks) {
         return run(Flux.just(HANDED_OFF), chunks);
@@ -32,7 +33,7 @@ class RefusalHandbackTest {
     private List<String> run(Flux<String> next, String... chunks) {
         return handback.guard(Flux.just(chunks), "u1", "pergunta", shown -> {
             handedOff.set(true);
-            handedOffAfterText.set(shown);
+            shownBeforeHandOff.set(shown);
             return next;
         }).collectList().block();
     }
@@ -42,11 +43,11 @@ class RefusalHandbackTest {
     }
 
     @Test
-    void guard_markerAfterOrdinaryText_tellsTheHandOffThatTextWasAlreadyShown() {
-        run("Suas fazendas: Sol.", "[[FORA_DO_ESCOPO]]");
+    void guard_markerAfterOrdinaryText_givesTheHandOffTheTextAlreadyShown() {
+        run("Suas fazendas: ", "Sol.", "{\"event\":\"done\"}", "\n[[FORA_DO_", "ESCOPO]]");
 
         assertThat(handedOff).isTrue();
-        assertThat(handedOffAfterText).isTrue();
+        assertThat(shownBeforeHandOff).hasValue("Suas fazendas: Sol.");
     }
 
     @Test
@@ -54,7 +55,7 @@ class RefusalHandbackTest {
         run("[[FORA_DO_ESCOPO]]");
 
         assertThat(handedOff).isTrue();
-        assertThat(handedOffAfterText).isFalse();
+        assertThat(shownBeforeHandOff).hasValue("");
     }
 
     @Test

@@ -41,11 +41,11 @@ public class RefusalHandback {
      *
      * @param conversationId a conversa na memória onde o especialista guardou a troca
      * @param question a pergunta da pessoa, como o especialista a recebeu: é a que sai da memória na recusa
-     * @param handOff a resposta de quem assume; recebe {@code true} quando o especialista já mostrou texto antes
-     *        da marca (resposta parcial) e {@code false} quando recusou o pedido inteiro
+     * @param handOff a resposta de quem assume; recebe o texto que o especialista já mostrou antes da marca
+     *        (resposta parcial), ou vazio quando ele recusou o pedido inteiro
      */
     public Flux<String> guard(Flux<String> answer, String conversationId, String question,
-            Function<Boolean, Flux<String>> handOff) {
+            Function<String, Flux<String>> handOff) {
         return Flux.defer(() -> {
             Lookahead lookahead = new Lookahead();
             return answer.concatMap(lookahead::accept)
@@ -54,8 +54,8 @@ public class RefusalHandback {
                             return lookahead.release();
                         }
                         conversationMemory.forgetUnansweredQuestion(conversationId, question);
-                        boolean shown = lookahead.shownText();
-                        return shown ? separatedFromWhatWasShown(handOff.apply(true)) : handOff.apply(false);
+                        String shown = lookahead.shown();
+                        return shown.isEmpty() ? handOff.apply("") : separatedFromWhatWasShown(handOff.apply(shown));
                     }));
         });
     }
@@ -74,6 +74,7 @@ public class RefusalHandback {
         private static final String MARKER = OutOfScope.MARKER;
 
         private final StringBuilder held = new StringBuilder();
+        private final StringBuilder shown = new StringBuilder();
         private boolean shownText;
         private boolean refused;
 
@@ -105,8 +106,9 @@ public class RefusalHandback {
             return refused;
         }
 
-        boolean shownText() {
-            return shownText;
+        /** O texto que já foi para a tela, sem os eventos; vazio se nada apareceu. */
+        String shown() {
+            return shownText ? shown.toString().strip() : "";
         }
 
         /** Fim da resposta sem recusa: o que ficou retido não era a marca. */
@@ -122,6 +124,7 @@ public class RefusalHandback {
                 return Flux.empty();
             }
             shownText = true;
+            shown.append(text);
             return Flux.just(text);
         }
 

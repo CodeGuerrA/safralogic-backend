@@ -48,6 +48,27 @@ class FieldNameResolverTest {
         assertThat(result.field().getId()).isEqualTo(1L);
     }
 
+    /** O modelo corrige "Talhao" para "Talhão": o acento não pode fazer o talhão sumir. */
+    @Test
+    void accents_doNotMatter_inEitherDirection() {
+        userHas(field(7, "Talhao Guerra"), field(8, "Talhão Sede"), field(9, "Talhão 01"));
+
+        assertThat(resolver.resolve("kc-dono", "Talhão Guerra").field().getId()).isEqualTo(7L);
+        assertThat(resolver.resolve("kc-dono", "talhao sede").field().getId()).isEqualTo(8L);
+        assertThat(resolver.resolve("kc-dono", "guérra").field().getId()).isEqualTo(7L);
+    }
+
+    /** O modelo às vezes repassa o nome com as aspas do botão: elas não podem fazer o talhão sumir (laço). */
+    @Test
+    void quotesAroundTheName_doNotMatter() {
+        userHas(field(7, "Talhao Guerra"), field(8, "Talhão Sede"));
+
+        assertThat(resolver.resolve("kc-dono", "\"Talhao Guerra\"").field().getId()).isEqualTo(7L);
+        assertThat(resolver.resolve("kc-dono", "“Talhão Guerra”").field().getId()).isEqualTo(7L);
+        assertThat(resolver.resolve("kc-dono", "talhão \"Talhao Guerra\"").field().getId()).isEqualTo(7L);
+        assertThat(resolver.resolve("kc-dono", "'Talhão Sede'").field().getId()).isEqualTo(8L);
+    }
+
     @Test
     void partialName_withASingleMatch_isAccepted() {
         userHas(field(5, "Talhão Norte"), field(6, "Sede"));

@@ -77,15 +77,15 @@ class PendingActionCancelMemoryTest {
     }
 
     @Test
-    void cancel_proposal_theNoteSaysThePersonCancelledAndNotToProposeAgainWithoutANewRequest() {
+    void cancel_proposal_theNoteSaysThePersonDiscardedAndNotToProposeAgainUnlessAsked() {
         PendingAction action = proposeReschedule(OWNER);
 
         service.cancel(action.id(), OWNER);
 
         assertThat(messagesOf(OWNER).get(0).getText())
-                .contains("cancelled")
-                .contains("Do NOT propose it again")
-                .contains("new request");
+                .contains("descartou")
+                .contains("Nada foi gravado")
+                .contains("a menos que ela peça");
     }
 
     @Test
@@ -95,7 +95,7 @@ class PendingActionCancelMemoryTest {
         service.cancel(action.id(), OWNER);
 
         assertThat(messagesOf(OWNER).get(0).getText())
-                .contains("RESCHEDULE")
+                .contains("remarcação")
                 .contains("Operação: Plantio de soja")
                 .contains("Talhão: Talhão 1")
                 .contains("Nova data: 12/12/2026")
@@ -123,7 +123,7 @@ class PendingActionCancelMemoryTest {
         say(OWNER, new AssistantMessage("Qual operação?"));
 
         assertThat(messagesOf(OWNER)).extracting(Message::getText)
-                .anyMatch(text -> text.contains("cancelled"));
+                .anyMatch(text -> text.contains("descartou"));
     }
 
     @Test
@@ -139,12 +139,14 @@ class PendingActionCancelMemoryTest {
     }
 
     @Test
-    void confirm_writesNoCancellationNote() {
+    void confirm_writesTheConfirmationNote_notACancellation() {
         PendingAction action = proposeReschedule(OWNER);
 
         service.confirm(action.id(), OWNER);
 
-        assertThat(messagesOf(OWNER)).isEmpty();
+        assertThat(messagesOf(OWNER)).extracting(Message::getText).singleElement().asString()
+                .contains("confirmou")
+                .doesNotContain("descartou");
     }
 
     @Test

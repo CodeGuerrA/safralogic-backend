@@ -39,6 +39,7 @@ import com.safralogic.backend.modules.field.domain.dto.response.FieldResponseDet
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.producer.domain.dto.response.ProducerResponseDetails;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingFixtures;
 
 /**
  * O que as ferramentas de cadastro fazem com o nome que a pessoa digitou: um só resultado vira proposta (e só
@@ -75,7 +76,7 @@ class RegistrationToolsLookupTest {
     private final FieldTools fieldTools = new FieldTools(fields, recordingBus, flow, new FarmNameResolver(farmQuery, producers::findProducerById),
             mock(com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver.class),
             actions.service);
-    private final ProducerTools producerTools = new ProducerTools(producers, producerQuery, new ProducerNameResolver(producerQuery), bus, flow, actions.service);
+    private final ProducerTools producerTools = new ProducerTools(producers, producerQuery, new ProducerNameResolver(producerQuery), bus, flow, actions.service, DocumentMaskingFixtures.documentCheck());
 
     private List<String> choiceEvents() {
         return events.stream().filter(event -> event.startsWith("{\"event\":\"choices\"")).toList();

@@ -47,9 +47,4 @@ public class CaffeineSuspendedTaskStore implements SuspendedTaskStore {
     public Optional<SuspendedTask> take(String userId) {
         return Optional.ofNullable(byUser.asMap().remove(userId));
     }
-
-    @Override
-    public void discard(String userId) {
-        byUser.invalidate(userId);
-    }
 }

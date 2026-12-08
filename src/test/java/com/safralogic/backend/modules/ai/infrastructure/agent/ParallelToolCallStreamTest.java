@@ -28,6 +28,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import com.safralogic.backend.modules.ai.infrastructure.agent.memory.ConversationMemoryAdvisors;
 import com.safralogic.backend.modules.ai.infrastructure.agent.memory.ConversationSessionConfig;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingFixtures;
 
 /**
  * Reprodução do 400 da Anthropic "unexpected tool_use_id found in tool_result blocks": quando o modelo pede duas
@@ -71,7 +72,7 @@ class ParallelToolCallStreamTest {
                 sessions.conversationSessionRepository(Clock.systemUTC()));
         ChatClient agent = ChatClient.builder(model)
                 .defaultTools(new Tools())
-                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService))
+                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService, DocumentMaskingFixtures.advisor()))
                 .build();
 
         ask(agent, "Oi");

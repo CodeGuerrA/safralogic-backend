@@ -30,7 +30,7 @@ import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.FieldModuleFacade;
 import com.safralogic.backend.modules.producer.application.facade.ProducerModuleFacade;
 import com.safralogic.backend.modules.producer.domain.entity.Producer;
-import com.safralogic.backend.modules.producer.domain.enums.DocumentType;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingFixtures;
 
 /**
  * B1: o fluxo de conversa de cadastro acaba quando a ferramenta de criação propõe com sucesso (o que falta é
@@ -62,7 +62,7 @@ class RegistrationToolsFlowEndTest {
             mock(com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver.class),
             actions.service);
     private final ProducerTools producerTools = new ProducerTools(createProducer, producerQuery,
-            new ProducerNameResolver(producerQuery), bus, flow, actions.service);
+            new ProducerNameResolver(producerQuery), bus, flow, actions.service, DocumentMaskingFixtures.documentCheck());
 
     private static Producer producer(String name) {
         return Producer.builder().id(7L).name(name).build();
@@ -127,7 +127,7 @@ class RegistrationToolsFlowEndTest {
         startFlow(FlowState.REGISTRATION_ACTIVE);
 
         producerTools.createProducer(
-                new ProducerCreationRequest("João", "j@x.com", "6599999999", "52998224725", DocumentType.CPF), context);
+                new ProducerCreationRequest("João", "j@x.com", "6599999999"), context);
 
         assertThat(flow.getFlow(USER)).isEqualTo(FlowState.NONE);
     }
@@ -137,10 +137,11 @@ class RegistrationToolsFlowEndTest {
         startFlow(FlowState.REGISTRATION_ACTIVE);
 
         producerTools.createProducer(
-                new ProducerCreationRequest("João", "j@x.com", "6599999999", "52998224725", DocumentType.CPF), context);
+                new ProducerCreationRequest("João", "j@x.com", "6599999999"), context);
 
         org.mockito.Mockito.verifyNoInteractions(createProducer);
-        actions.service.confirm(actions.store.last().id(), USER);
+        actions.service.confirm(actions.store.last().id(), USER,
+                new com.safralogic.backend.modules.ai.domain.model.ActionInput("529.982.247-25"));
         org.mockito.Mockito.verify(createProducer).createProducer(any());
     }
 }

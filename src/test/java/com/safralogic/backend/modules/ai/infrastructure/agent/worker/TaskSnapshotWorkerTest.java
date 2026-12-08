@@ -171,4 +171,24 @@ class TaskSnapshotWorkerTest {
         verify(agent.prompt(), atLeastOnce()).user(sent.capture());
         assertThat(sent.getAllValues().getLast()).contains("Assistente: Resuming.", "- Fazenda: Esperança");
     }
+
+    /** O print de 07/12: "Falta: Mês" com a data 09/12 já informada. */
+    @Test
+    void snapshot_missingOnlyAPartOfAnInformedDate_isEmpty() {
+        remember("posso pulverizar o talhão 01 dia 09/12?");
+        modelReturns(new TaskSnapshot(true, "verificação de risco de pulverização no talhão 01",
+                List.of(new CollectedItem("Talhão", "Talhão 01"), new CollectedItem("Data", "09/12")),
+                List.of("Mês")));
+
+        assertThat(run()).isNull();
+    }
+
+    @Test
+    void snapshot_missingWhatIsAlreadyInformed_dropsIt_andKeepsWhatReallyMisses() {
+        remember("cadastrar talhão Boa Vista");
+        modelReturns(new TaskSnapshot(true, "cadastro do talhão Boa Vista",
+                List.of(new CollectedItem("Fazenda", "Esperança")), List.of("fazenda", "Área")));
+
+        assertThat(run().missing()).containsExactly("Área");
+    }
 }

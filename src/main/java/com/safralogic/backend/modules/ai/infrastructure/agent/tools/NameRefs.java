@@ -1,5 +1,8 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.tools;
 
+import java.text.Normalizer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
@@ -72,14 +75,14 @@ public final class NameRefs {
      */
     public static <T> Lookup<T> find(String typed, Function<String, List<T>> search, Function<T, String> name,
             Function<T, Long> id, List<Function<T, String>> details) {
-        String text = isMissing(typed) ? "" : typed.strip();
+        String text = isMissing(typed) ? "" : unquoted(typed);
 
         // 1. O texto é o rótulo de uma das opções que mostramos? Recalcula o grupo de mesmo nome.
         List<T> byLabel = new ArrayList<>();
         for (String base : basesOf(text)) {
             List<T> group = search.apply(base).stream().filter(item -> sameName(name.apply(item), base)).toList();
             Map<T, String> labels = labels(group, name, id, details);
-            group.stream().filter(item -> labels.get(item).equalsIgnoreCase(text)).forEach(byLabel::add);
+            group.stream().filter(item -> fold(labels.get(item)).equals(fold(text))).forEach(byLabel::add);
             if (!byLabel.isEmpty()) {
                 break;
             }
@@ -205,8 +208,35 @@ public final class NameRefs {
     }
 
     private static boolean sameName(String a, String b) {
-        return a != null && b != null && a.strip().equalsIgnoreCase(b.strip());
+        return a != null && b != null && fold(a).equals(fold(b));
     }
+
+    /**
+     * O nome do jeito de comparar: sem espaço nas pontas, minúsculo e sem acento. A pessoa escreve "Talhao Guerra",
+     * o modelo corrige para "Talhão Guerra", e os dois têm de achar o mesmo talhão.
+     */
+    /**
+     * O nome sem as aspas que o modelo às vezes copia do botão ({@code "Talhão 1"}, {@code “Talhão 1”},
+     * {@code talhão "Talhão 1"}): com elas, a busca não achava nada e os mesmos botões voltavam (laço). Só o trecho
+     * entre o primeiro par de aspas fica; sem aspas, o texto volta como veio, sem os brancos das pontas.
+     */
+    public static String unquoted(String typed) {
+        String text = typed == null ? "" : typed.strip();
+        Matcher quoted = QUOTED.matcher(text);
+        return quoted.matches() ? quoted.group(1).strip() : text;
+    }
+
+    private static final Pattern QUOTED = Pattern.compile("[^\"“”'‘’«»]*[\"“'‘«](.+?)[\"”'’»]\\s*");
+
+    public static String fold(String name) {
+        if (name == null) {
+            return "";
+        }
+        return ACCENTS.matcher(Normalizer.normalize(name.strip(), Normalizer.Form.NFD)).replaceAll("")
+                .toLowerCase(Locale.ROOT);
+    }
+
+    private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
 
     private static String key(String name) {
         return name == null ? "" : name.strip().toLowerCase(Locale.ROOT);

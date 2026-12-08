@@ -46,12 +46,16 @@ public class WeatherTools {
             (wind drift, rain washing the product, wet grain). Read-only.
             Use for: "posso pulverizar amanhã no Talhão Norte?", "como está o tempo para colher na sexta?".
             The date must be a future or current day inside the forecast window (about 16 days) as yyyy-MM-dd; if the
-            user said "amanhã" or "sexta", resolve it with today's date first. Pass the field name (omit it when the
-            user did not say: the tool shows the fields as buttons).
+            user said "amanhã" or "sexta", resolve it with today's date first.
+            Follow-ups keep the context: "e se fosse pulverizar?", "e no sábado?", "e no outro talhão?" reuse the
+            field, the date and the type of the previous weather answer in this conversation, changing only what the
+            person changed. Pass the field the person said now or, in a follow-up, the field of that previous answer;
+            omit it only when neither exists (the tool then shows the fields as buttons). Never ask for the field or
+            the date in text: call this tool.
             The answer goes straight to the user: do not rewrite it, and never say an operation is safe on your own.
             """, returnDirect = true, resultConverter = SoilAnalysisTools.PlainTextResultConverter.class)
     public String assessOperationWeatherRisk(
-            @ToolParam(required = false, description = "The name (identification) of the field, e.g. 'Talhão 1'. Omit when the user did not say.") String fieldName,
+            @ToolParam(required = false, description = "The name (identification) of the field, e.g. 'Talhão 1': the one the user said now or, in a follow-up, the one of the previous weather answer. Omit only when neither exists.") String fieldName,
             @ToolParam(description = "The operation type: PLANTING, SPRAYING, FERTILIZING, HARVESTING, LIMING or OTHER.") OperationType type,
             @ToolParam(description = "The date of the operation as yyyy-MM-dd.") String date,
             ToolContext toolContext) {

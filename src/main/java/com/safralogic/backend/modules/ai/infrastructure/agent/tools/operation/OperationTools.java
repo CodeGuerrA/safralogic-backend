@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +28,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ToolReplies;
 import static com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationLabels.operationsLink;
 import static com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.OperationLabels.whenOf;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationByFieldNameCreationRequest;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationDetailsToolResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.RescheduleOperationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
@@ -58,15 +60,29 @@ public class OperationTools {
     private final FlowCloser flowStateService;
     private final Clock clock;
 
-    @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user.")
+    @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user. When several are returned and the person did not say which one, they are also shown as buttons: ask which one in one short sentence, without listing them again.")
     public List<OperationAIPendingResponse> searchPendingOperationsByField(
             @ToolParam(description = "The name of the field to search for.") String fieldName,
             ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.SEARCH_PENDING_OPERATIONS,
-                () -> operationAssistant.listPendingByFieldName(fieldName, userId));
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.SEARCH_PENDING_OPERATIONS, () -> {
+            FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldName);
+            if (!resolution.found()) {
+                return operationAssistant.listPendingByFieldName(fieldName, userId);
+            }
+            // O nome do cadastro, e só o talhão dele: a busca do módulo diferencia acento e traz o "Talhão 10" junto.
+            Field field = resolution.field();
+            List<OperationAIPendingResponse> pending = operationAssistant
+                    .listPendingByFieldName(field.getIdentification(), userId).stream()
+                    .filter(operation -> sameName(operation.fieldName(), field.getIdentification())).toList();
+            // Mais de uma: o quadro de botões, cada um com a operação e o pedido da pessoa.
+            Choices.offerInRequest(toolCallEventBus, requestId, ExtractUtils.userMessage(toolContext), pending,
+                    OperationTools::when, operation -> when(operation) + " no talhão " + operation.fieldName(),
+                    operation -> null);
+            return pending;
+        });
     }
 
     @Tool(description = "Proposes a new date and time for an existing pending operation. Nothing is saved: the user must click Confirmar on the card shown in the chat (and can undo afterwards). Use searchPendingOperationsByField first to get the correct operation ID if not sure. Date format: YYYY-MM-DD, Time format: HH:mm.")
@@ -126,14 +142,37 @@ public class OperationTools {
     }
 
     // Ferramenta para meu agente listar as operações de um talhão pelo nome.
-    @Tool(description = "Lists all agricultural operations (activities/history) for a specific field (talhão) given its identification name. This is essential when a user asks about the history, activities, or what has been done in a specific field. It returns comprehensive details including operation type, date, time, situation (Pendente or Concluída), field identification, farm name, and location.")
+    @Tool(description = "Lists all agricultural operations (activities/history) for a specific field (talhão) given its identification name. This is essential when a user asks about the history, activities, or what has been done in a specific field. It returns comprehensive details including operation type, date, time, situation (Pendente or Concluída), field identification, farm name, and location. An empty list means the field has no operation yet: say so and offer to schedule one; never ask which field again.")
     public List<OperationDetailsToolResult> listOperationsByFieldName(String fieldName, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_FIELD_OPERATIONS,
-                () -> operationAssistant.listByFieldName(fieldName, userId).stream()
-                        .map(OperationDetailsToolResult::from).toList());
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_FIELD_OPERATIONS, () -> {
+            FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldName);
+            if (!resolution.found()) {
+                return operationAssistant.listByFieldName(fieldName, userId).stream()
+                        .map(OperationDetailsToolResult::from).toList();
+            }
+            // O nome do cadastro, e só o talhão dele (o nome e a fazenda): a busca do módulo diferencia acento e
+            // traz o "Talhão 10" e o talhão de mesmo nome da outra fazenda junto.
+            Field field = resolution.field();
+            String farm = fieldNameResolver.farmNameOf(userId, field).orElse(null);
+            return operationAssistant.listByFieldName(field.getIdentification(), userId).stream()
+                    .filter(details -> sameName(details.fieldName(), field.getIdentification())
+                            && (farm == null || sameName(details.farmName(), farm)))
+                    .map(OperationDetailsToolResult::from).toList();
+        });
+    }
+
+    /** "Plantio de 20/11/2026 às 08:00": o tipo, o dia e, se houver, a hora da operação. */
+    private static String when(OperationAIPendingResponse operation) {
+        String day = operation.date() == null ? "" : " de " + operation.date().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        String hour = operation.time() == null ? "" : " às " + operation.time().format(DateTimeFormatter.ofPattern("HH:mm"));
+        return operation.type() + day + hour;
+    }
+
+    private static boolean sameName(String a, String b) {
+        return a != null && b != null && NameRefs.fold(a).equals(NameRefs.fold(b));
     }
 
     @Tool(description = "Lists all pending agricultural operations, overdue ones included (each one carries \"atrasada\" = true when its date has passed) (agenda, activities, to-do list) across all farms and fields of the authenticated user. Essential when the user asks for 'all operations', 'all scheduled activities', 'my agenda', or 'what needs to be done' without specifying a single field.")

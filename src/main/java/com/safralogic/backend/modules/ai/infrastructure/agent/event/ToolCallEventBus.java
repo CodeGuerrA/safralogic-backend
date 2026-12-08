@@ -58,9 +58,13 @@ public class ToolCallEventBus {
     private final Cache<String, RequestState> requests = Caffeine.newBuilder()
             .expireAfterWrite(PendingAction.VALIDITY).maximumSize(10_000).build();
 
-    /** {@code {"event":"pending_action","id","type","summary":[...],"link","expiresAt"}}: o cartão de Confirmar. */
+    /**
+     * {@code {"event":"pending_action","id","type","summary":[...],"link","expiresAt","requiredInput"}}: o cartão de
+     * Confirmar. {@code requiredInput} diz o que o cartão pede para digitar ({@code "DOCUMENT"}: o campo do CPF/CNPJ,
+     * mandado no corpo do confirmar) ou {@code null} quando o clique basta.
+     */
     private record PendingActionEvent(String event, String id, String type, List<String> summary, String link,
-            String expiresAt) {
+            String expiresAt, String requiredInput) {
     }
 
     /** {@code {"event":"choices","items":[{"label","value","detail"?}]}}: os botões de escolha ({@code detail} só quando há). */
@@ -111,7 +115,8 @@ public class ToolCallEventBus {
             }
             PendingAction action = propose.get();
             emit(id, toJson(new PendingActionEvent("pending_action", action.id().toString(), action.type().name(),
-                    action.summaryLines(), action.link(), action.expiresAt().toString())));
+                    action.summaryLines(), action.link(), action.expiresAt().toString(),
+                    action.requiredInput() == null ? null : action.requiredInput().name())));
             return RequestState.PROPOSED;
         });
         return outcome.get();

@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import com.safralogic.backend.modules.ai.infrastructure.agent.config.ToolsAgentFactory;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonLaunchTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.season.SeasonTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingAdvisor;
 
 /**
  * A montagem do especialista de safra, fora do {@code AiConfig}: a leitura do resultado e as duas propostas
@@ -18,7 +19,7 @@ public class SeasonAgentConfig {
 
     @Bean
     public ChatClient seasonAgent(ChatClient.Builder builder, SeasonTools seasonTools, SeasonLaunchTools launchTools,
-            SessionService sessionService) {
-        return ToolsAgentFactory.createWith(builder, sessionService, seasonTools, launchTools);
+            SessionService sessionService, DocumentMaskingAdvisor documentMasking) {
+        return ToolsAgentFactory.createWith(builder, sessionService, documentMasking, seasonTools, launchTools);
     }
 }

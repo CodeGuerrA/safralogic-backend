@@ -63,7 +63,7 @@ public class VisitTools {
     private final ActiveCycleLookup activeCycleLookup;
     private final FlowCloser flowStateService;
 
-    @Tool(description = "Lists the technical visits (visitas técnicas) of a field given its name, with title, date, status (OPEN or FINALIZED) and the texts of the visit. The ID is for internal use by the AI and should NEVER be shown to the user. Use it before proposing an edit, to find the visit. If the field name matches none or several, the options are shown to the user as buttons.")
+    @Tool(description = "Lists the technical visits (visitas técnicas) of a field given its name, with title, date, status (OPEN or FINALIZED) and the texts of the visit. The ID is for internal use by the AI and should NEVER be shown to the user. Use it before proposing an edit, to find the visit. If the field name matches none or several, the options are shown to the user as buttons. When several visits are returned and the person did not say which one, they are also shown as buttons: ask which one in one short sentence.")
     public VisitSearchResult listVisitsByField(
             @ToolParam(required = false, description = "The name (identification) of the field. If the person did not say, call without it: the tool shows the person's fields as buttons.") String fieldName,
             ToolContext toolContext) {
@@ -79,6 +79,19 @@ public class VisitTools {
             List<VisitToolResult> visits = visitAssistant
                     .listByField(resolution.field().getId(), PageRequest.of(0, MAX_VISITS), userId).getContent()
                     .stream().map(VisitToolResult::from).toList();
+            if (visits.isEmpty()) {
+                // O talhão existe: o modelo diz que não há visita e o que pedir, sem perguntar o talhão de novo.
+                String name = resolution.field().getIdentification();
+                return VisitSearchResult.note("O talhão " + name + " ainda não tem visitas técnicas. Para agendar a "
+                        + "primeira, peça: \"Agende uma visita no talhão " + name + "\".");
+            }
+            // Mais de uma: o quadro de botões, cada um com a visita e o pedido da pessoa.
+            String identification = resolution.field().getIdentification();
+            Choices.offerInRequest(toolCallEventBus, requestId, ExtractUtils.userMessage(toolContext), visits,
+                    VisitToolResult::title,
+                    visit -> "Visita " + visit.title() + (visit.date() == null ? "" : " de " + visit.date().format(DATE))
+                            + " do talhão " + identification,
+                    visit -> visit.date() == null ? null : visit.date().format(DATE));
             return VisitSearchResult.of(visits);
         });
     }

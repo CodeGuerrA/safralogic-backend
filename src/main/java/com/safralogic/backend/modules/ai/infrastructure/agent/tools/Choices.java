@@ -109,6 +109,32 @@ public final class Choices {
         return offerLabels(bus, requestId, call, "talhão", typed, candidateLabels, notFoundMessage, request);
     }
 
+    /**
+     * Vários registros para a pessoa escolher um dentro do pedido que ela já fez ("conclua o plantio do talhão 1"):
+     * o quadro de botões, cada um com o registro e o pedido, nessa ordem (o corte do tamanho nunca come o registro).
+     * Não aparece com um registro só, sem o pedido da pessoa, ou quando a mensagem já cita um dos registros: é o
+     * clique voltando, e o quadro não reaparece em laço.
+     *
+     * @param token o texto que identifica o registro e o diferencia dos outros (tipo, data e hora, talhão)
+     * @return se os botões foram mostrados
+     */
+    public static <T> boolean offerInRequest(ToolCallEventBus bus, String requestId, String message, List<T> items,
+            Function<T, String> label, Function<T, String> token, Function<T, String> detail) {
+        if (items.size() < 2 || NameRefs.isMissing(message)) {
+            return false;
+        }
+        String said = NameRefs.fold(message);
+        if (items.stream().anyMatch(item -> said.contains(NameRefs.fold(token.apply(item))))) {
+            return false;
+        }
+        String request = message.strip().replaceAll("[.?!]+$", "");
+        bus.emitChoices(requestId, items.stream().limit(MAX_SUGGESTIONS)
+                .map(item -> new Choice(label.apply(item), normalized(token.apply(item) + ": " + request),
+                        detail.apply(item)))
+                .toList());
+        return true;
+    }
+
     /** Espaços colapsados e tamanho limitado: o valor do botão vira mensagem do chat. */
     public static String normalized(String text) {
         String single = text.replaceAll("\\s+", " ").strip();

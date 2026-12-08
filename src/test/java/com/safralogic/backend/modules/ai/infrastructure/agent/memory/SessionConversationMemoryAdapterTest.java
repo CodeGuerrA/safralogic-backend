@@ -17,6 +17,7 @@ import com.safralogic.backend.modules.ai.application.port.ConversationLine;
 import com.safralogic.backend.modules.ai.application.port.ConversationLine.Speaker;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingFixtures;
 
 /**
  * A memória real (advisors e sessão de verdade, modelo falso, nenhuma chamada paga): a recusa de escopo não deixa
@@ -34,7 +35,7 @@ class SessionConversationMemoryAdapterTest {
     /** Uma pergunta ao agente, em streaming como o chat; devolve o texto de cada mensagem que o modelo recebeu. */
     private List<String> ask(CapturingChatModel model, String conversationId, String question) {
         ChatClient agent = ChatClient.builder(model)
-                .defaultAdvisors(ConversationMemoryAdvisors.create(sessions))
+                .defaultAdvisors(ConversationMemoryAdvisors.create(sessions, DocumentMaskingFixtures.advisor()))
                 .build();
         agent.prompt()
                 .user(question)

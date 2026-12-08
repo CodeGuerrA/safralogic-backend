@@ -25,7 +25,9 @@ public class CalculationHistoryFormatter {
     public String history(String fieldName, List<SoilCalculationHistoryItem> items) {
         String name = plain(fieldName);
         if (items.isEmpty()) {
-            return "O talhão " + name + " ainda não tem cálculo no histórico.";
+            // O talhão existe: a resposta diz que não há cálculo e o que pedir, nunca a escolha do talhão de novo.
+            return "O talhão " + name + " ainda não tem cálculos salvos. Para fazer o primeiro, peça, por exemplo: "
+                    + "\"Quanto de calcário no talhão " + name + "?\"";
         }
         StringBuilder text = new StringBuilder("## Histórico de cálculos — ").append(name).append("\n");
         for (SoilCalculationHistoryItem item : items) {

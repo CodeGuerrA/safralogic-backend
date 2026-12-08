@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.util.Base64;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -21,6 +22,8 @@ import com.safralogic.backend.modules.ai.application.exception.AiIntegrationExce
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturedLogs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.SoilAnalysisResultFormatter;
+import com.safralogic.backend.modules.soilanalysis.application.facade.SoilReportRedaction;
+import com.safralogic.backend.modules.soilanalysis.domain.exception.PersonalDataLeakException;
 
 import reactor.core.publisher.Flux;
 
@@ -31,8 +34,15 @@ class OcrWorkerTest {
 
     private final SoilAnalysisResultFormatter formatter = mock(SoilAnalysisResultFormatter.class);
 
+    private final SoilReportRedaction redaction = mock(SoilReportRedaction.class);
+
+    @BeforeEach
+    void redactionReturnsTheSameFile() {
+        when(redaction.redactForModel(any(), any(), any())).thenAnswer(call -> call.getArgument(0));
+    }
+
     private OcrWorker workerOver(CapturingChatModel model) {
-        return new OcrWorker(ChatClient.create(model), formatter);
+        return new OcrWorker(ChatClient.create(model), formatter, redaction);
     }
 
     private static List<String> run(OcrWorker worker, String base64, String mime) {
@@ -177,5 +187,40 @@ class OcrWorkerTest {
                 .read(PDF_BASE64, "application/pdf").collectList().block();
 
         assertThat(out).containsExactly("| pH | 5,6 |", "| P | 12 |");
+    }
+
+    /* LGPD: o PDF do anexo passa pela redação do módulo de laudos; ao modelo vai o arquivo redigido. */
+    @Test
+    void pdf_isRedactedBeforeReachingTheModel() {
+        when(formatter.normalizeStream(any())).thenReturn(Flux.just("tabela"));
+        byte[] original = Base64.getDecoder().decode(PDF_BASE64);
+        when(redaction.redactForModel(original, 7L, "kc-dono")).thenReturn("REDIGIDO".getBytes());
+        CapturingChatModel model = new CapturingChatModel("{\"lab\":\"X\"}");
+
+        workerOver(model).extractTextStream(PDF_BASE64, "application/pdf", 7L, "kc-dono").collectList().block();
+
+        assertThat(model.prompts().get(0).getUserMessage().getMedia().get(0).getDataAsByteArray())
+                .isEqualTo("REDIGIDO".getBytes());
+    }
+
+    /* Imagem não tem camada de texto: não há posição para achar o dado (limite conhecido, fica no relatório). */
+    @Test
+    void image_isNotRedacted() {
+        when(formatter.normalizeStream(any())).thenReturn(Flux.just("tabela"));
+
+        run(workerOver(new CapturingChatModel("{\"lab\":\"X\"}")), PDF_BASE64, "image/png");
+
+        verifyNoInteractions(redaction);
+    }
+
+    /* Falha segura: se a redação recusar o arquivo, o modelo nem é chamado. */
+    @Test
+    void redactionRefused_doesNotCallTheModel() {
+        when(redaction.redactForModel(any(), any(), any())).thenThrow(new PersonalDataLeakException("sobrou"));
+        CapturingChatModel model = new CapturingChatModel("x");
+
+        assertThatThrownBy(() -> run(workerOver(model), PDF_BASE64, "application/pdf"))
+                .isInstanceOf(AiIntegrationException.class);
+        assertThat(model.prompts()).isEmpty();
     }
 }

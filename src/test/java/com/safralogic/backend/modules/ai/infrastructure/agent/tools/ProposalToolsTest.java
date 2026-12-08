@@ -37,6 +37,9 @@ import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.service.PendingActionFixtures;
 import com.safralogic.backend.modules.ai.domain.enums.ActionStatus;
 import com.safralogic.backend.modules.ai.domain.model.ActionOutcome;
+import com.safralogic.backend.modules.producer.domain.dto.request.CreateProducerDomainRequest;
+import com.safralogic.backend.modules.ai.domain.model.ActionInput;
+import com.safralogic.backend.modules.ai.domain.enums.RequiredInput;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.Proposals;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.FarmUpdateRequest;
@@ -70,6 +73,7 @@ import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade
 import com.safralogic.backend.modules.visit.domain.dto.UpdateVisitDomainRequest;
 import com.safralogic.backend.modules.visit.domain.entity.Visit;
 import com.safralogic.backend.modules.visit.domain.enums.VisitStatus;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingFixtures;
 
 /**
  * As ferramentas que gravam só PROPÕEM: antes do clique a fachada de escrita não é chamada; o resumo vem
@@ -103,7 +107,7 @@ class ProposalToolsTest {
     private final VisitModuleFacade visitFacade = mock(VisitModuleFacade.class);
 
     private final ProducerTools producerTools = new ProducerTools(producerFacade, producerQuery,
-            new ProducerNameResolver(producerQuery), bus, flow, actions.service);
+            new ProducerNameResolver(producerQuery), bus, flow, actions.service, DocumentMaskingFixtures.documentCheck());
     private final FarmTools farmTools = new FarmTools(farmFacade, new ProducerNameResolver(producerQuery),
             farmResolver, bus, flow, actions.service);
     private final FieldTools fieldTools = new FieldTools(fieldFacade, bus, flow, farmResolver,
@@ -135,16 +139,32 @@ class ProposalToolsTest {
     }
 
     @Test
-    void createProducer_summaryNeverCarriesTheDocumentNumber_andNothingIsWrittenBeforeTheConfirm() {
-        producerTools.createProducer(
-                new ProducerCreationRequest("Ana Lima", "ana@x.com", "65999998888", "52998224725", DocumentType.CPF),
+    void createProducer_modelNeverHandlesTheDocument_theCardAsksForIt_andNothingIsWrittenBeforeTheConfirm() {
+        String reply = producerTools.createProducer(new ProducerCreationRequest("Ana Lima", "ana@x.com", "65999998888"),
                 context);
 
         assertThat(actions.store.last().summaryLines()).containsExactly("Produtor: Ana Lima", "E-mail: ana@x.com",
-                "WhatsApp: 65999998888", "Documento: CPF");
-        assertThat(String.join("|", actions.store.last().summaryLines())).doesNotContain("52998224725");
-        assertThat(String.join("|", events)).doesNotContain("52998224725");
+                "WhatsApp: 65999998888");
+        assertThat(actions.store.last().requiredInput()).isEqualTo(RequiredInput.DOCUMENT);
+        assertThat(reply).contains("NADA foi gravado").contains("campo do cartão");
         verify(producerFacade, never()).createProducer(any());
+    }
+
+    @Test
+    void createProducer_confirmWithTheTypedDocument_writesOnlyTheDigits_withTheTypeInferredFromThem() {
+        when(producerFacade.createProducer(any()))
+                .thenReturn(Producer.builder().id(9L).name("Ana Lima").documentType(DocumentType.CNPJ).build());
+        producerTools.createProducer(new ProducerCreationRequest("Ana Lima", "ana@x.com", "65999998888"), context);
+
+        ActionOutcome outcome = actions.service.confirm(actions.store.last().id(), USER,
+                new ActionInput("11.222.333/0001-81"));
+
+        assertThat(outcome.status()).isEqualTo(ActionStatus.SAVED);
+        ArgumentCaptor<CreateProducerDomainRequest> written = ArgumentCaptor.forClass(CreateProducerDomainRequest.class);
+        verify(producerFacade).createProducer(written.capture());
+        assertThat(written.getValue().document()).isEqualTo("11222333000181");
+        assertThat(written.getValue().documentType()).isEqualTo(DocumentType.CNPJ);
+        assertThat(written.getValue().userId()).isEqualTo(USER);
     }
 
     @Test
@@ -234,8 +254,7 @@ class ProposalToolsTest {
         producerTools.updateProducer(new ProducerUpdateRequest("Ana Lima", "Ana Souza", null, null), context);
         UUID first = actions.store.last().id();
 
-        String second = producerTools.createProducer(new ProducerCreationRequest("Bruno", "b@x.com", "65988887777",
-                "11144477735", DocumentType.CPF), context);
+        String second = producerTools.createProducer(new ProducerCreationRequest("Bruno", "b@x.com", "65988887777"), context);
 
         assertThat(second).isEqualTo(
                 "Uma alteração por vez: peça para a pessoa confirmar ou cancelar esta antes da próxima.");
@@ -803,8 +822,7 @@ class ProposalToolsTest {
 
     @Test
     void pendingActionEvent_hasTheContractFieldsInOrder_andEscapesQuotes() throws Exception {
-        producerTools.createProducer(new ProducerCreationRequest("Ana \"Neca\" Lima", "ana@x.com", "65999998888",
-                "52998224725", DocumentType.CPF), context);
+        producerTools.createProducer(new ProducerCreationRequest("Ana \"Neca\" Lima", "ana@x.com", "65999998888"), context);
 
         String json = events.stream().filter(e -> e.contains("pending_action")).findFirst().orElseThrow();
         assertThat(json).startsWith("{\"event\":\"pending_action\",\"id\":\"");
@@ -815,6 +833,18 @@ class ProposalToolsTest {
         assertThat(node.get("link").isNull()).isTrue();
         assertThat(node.get("id").asText()).isEqualTo(actions.store.last().id().toString());
         assertThat(node.get("expiresAt").asText()).isEqualTo("2026-11-16T12:10:00Z");
+        assertThat(node.get("requiredInput").asText()).isEqualTo("DOCUMENT");
+        assertThat(json).doesNotContain("document\":");
+    }
+
+    @Test
+    void pendingActionEvent_ofAnActionThatNeedsNoTyping_carriesRequiredInputNull() throws Exception {
+        producerIsStored("Ana Lima", "ana@x.com", "65999998888");
+        producerTools.updateProducer(new ProducerUpdateRequest("Ana Lima", null, "ana.lima@x.com", null), context);
+
+        JsonNode node = JSON.readTree(events.stream().filter(e -> e.contains("pending_action")).findFirst().orElseThrow());
+        assertThat(node.has("requiredInput")).isTrue();
+        assertThat(node.get("requiredInput").isNull()).isTrue();
     }
 
     @Test

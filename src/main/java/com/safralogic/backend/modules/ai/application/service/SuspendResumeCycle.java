@@ -11,6 +11,7 @@ import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -19,6 +20,7 @@ import reactor.core.publisher.Mono;
  * ao especialista dela na retomada e dar o cartão e o descarte. O roteamento da mensagem fica no
  * {@link AiService}, que só chama este ciclo.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SuspendResumeCycle {
@@ -42,9 +44,24 @@ public class SuspendResumeCycle {
         return suspendedTasks.notice(userId);
     }
 
-    /** O botão "Descartar": esquece a tarefa em espera. */
+    /**
+     * O botão "Descartar": esquece a tarefa em espera e deixa na memória do especialista dela a nota do descarte.
+     * Sem a nota, a coleta continuava inteira na memória (que os especialistas de ferramentas dividem) e o modelo, ou
+     * o retrato de uma troca de assunto seguinte, a retomava. Só a tarefa em espera sai: o fluxo e o cartão de
+     * Confirmar da tarefa atual ficam como estão.
+     */
     void discard(String userId) {
-        suspendedTasks.discard(userId);
+        suspendedTasks.discard(userId).ifPresent(task -> rememberDiscard(userId, task));
+    }
+
+    /** A memória fora do ar nunca desfaz o descarte: a tarefa já saiu do cofre. */
+    private void rememberDiscard(String userId, SuspendedTask task) {
+        log.info("AI suspended task discarded: route={}", task.route());
+        try {
+            specialists.leaveNote(task.route(), userId, CardDecisionNote.suspendedTaskDiscarded(task));
+        } catch (RuntimeException e) {
+            log.warn("AI suspended task discard note not stored: {}", e.getClass().getSimpleName());
+        }
     }
 
     /** A pessoa foi para outro assunto: a coleta aberta fica em espera antes de o novo especialista responder. */
@@ -63,7 +80,7 @@ public class SuspendResumeCycle {
      * Roda depois de {@link #suspendOnRouteChange}, que pode ter posto a coleta anterior em espera.
      */
     Flux<String> answerRouted(String userId, FlowState currentFlow, RouteDecision decision, String message,
-            Function<Boolean, Flux<String>> onRefusal) {
+            Function<String, Flux<String>> onRefusal) {
         return Flux.defer(() -> specialists.answer(decision, message, userId,
                 newTaskNote(userId, currentFlow, decision), onRefusal));
     }
@@ -85,6 +102,8 @@ public class SuspendResumeCycle {
      * (expirou, ou já foi retomada), avisa. {@code currentMessage} é o que a pessoa acabou de dizer na retomada
      * por texto (vai junto, para o dado não se perder); o botão não tem mensagem. Se o especialista recusar, a
      * recusa sai da memória e a nota fica: o fluxo dele continua marcado, então a próxima mensagem retoma pela nota.
+     * Se o retrato da troca sai igual à tarefa retomada (a mesma memória, lida de novo), ele não fica no cofre: a
+     * tarefa que acabou de voltar não pode reaparecer como cartão na própria resposta da retomada.
      */
     Flux<String> resumeTask(String userId, String currentMessage) {
         return Flux.defer(() -> {
@@ -94,6 +113,7 @@ public class SuspendResumeCycle {
             }
             SuspendedTask task = taken.get();
             return suspendCurrentCollection(userId, flowStateService.getFlow(userId))
+                    .then(Mono.fromRunnable(() -> suspendedTasks.forgetIfSameAs(userId, task)))
                     .thenMany(Flux.defer(() -> specialists.answer(task.route(),
                             ResumeContext.userMessage(currentMessage), userId, ResumeContext.memoryNote(task),
                             shown -> Flux.just(SpecialistDispatcher.NOBODY_ANSWERS))));

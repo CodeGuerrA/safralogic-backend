@@ -48,15 +48,6 @@ class CaffeineSuspendedTaskStoreTest {
     }
 
     @Test
-    void discard_storedTask_removesIt() {
-        store.put("u1", task("Fazenda"));
-
-        store.discard("u1");
-
-        assertThat(store.find("u1")).isEmpty();
-    }
-
-    @Test
     void find_after30Minutes_expires() {
         store.put("u1", task("Fazenda"));
 

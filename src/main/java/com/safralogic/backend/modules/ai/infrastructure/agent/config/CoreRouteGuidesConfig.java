@@ -32,25 +32,30 @@ public class CoreRouteGuidesConfig {
     @Bean
     public RouteGuide farmRouteGuide() {
         return new RouteGuide(RouteDecision.FARM,
-                "- FARM: user wants to register, add or manage a farm/property/fazenda",
+                "- FARM: user wants to register, add or manage a farm/property/fazenda; also when the user wants to see or do "
+                + "something about a farm WITHOUT saying exactly what (\"quero ver um histórico\", \"quero ver algo da minha fazenda\", "
+                + "\"o que posso ver na fazenda Boa Vista\", \"menu da fazenda\"): FARM shows the farm menu as buttons",
                 true, List.of(),
                 List.of(
                         new HelpEntry("Fazendas",
                                 "Cadastrar, editar e listar fazendas",
                                 "Liste minhas fazendas",
-                                List.of("FarmLookupTools.getFarms", "FarmTools.createFarm", "FarmTools.updateFarm"))));
+                                List.of("FarmLookupTools.getFarms", "FarmTools.createFarm", "FarmTools.updateFarm", "FarmMenuTools.showFarmMenu"))));
     }
 
     @Bean
     public RouteGuide fieldRouteGuide() {
         return new RouteGuide(RouteDecision.FIELD,
-                "- FIELD: user wants to register, add, list or manage a field/talhão",
+                "- FIELD: user wants to register, add, list or manage a field/talhão; also when the user wants to see or do "
+                + "something about a field WITHOUT saying exactly what (\"o que posso ver no talhão 01\", \"menu do talhão\"): "
+                + "FIELD shows the field menu as buttons",
                 true, List.of(),
                 List.of(
                         new HelpEntry("Talhões",
                                 "Cadastrar, editar e listar talhões de uma fazenda",
                                 "Cadastre o Talhão Norte na Fazenda Esperança",
-                                List.of("FieldLookupTools.listFields", "FieldTools.createField", "FieldTools.updateField"))));
+                                List.of("FieldLookupTools.listFields", "FieldTools.createField", "FieldTools.updateField",
+                                        "FieldMenuTools.showFieldMenu"))));
     }
 
     @Bean
@@ -84,7 +89,7 @@ public class CoreRouteGuidesConfig {
     @Bean
     public RouteGuide soilAnalysisRouteGuide() {
         return new RouteGuide(RouteDecision.SOIL_ANALYSIS,
-                "- SOIL_ANALYSIS: user asks about soil analyses or wants to extract data from a PDF",
+                "- SOIL_ANALYSIS: user asks to list or read the soil analyses stored for a field or wants to extract data from a PDF; a calculation from an analysis is SOIL_CALCULATION",
                 true, List.of(),
                 List.of(
                         new HelpEntry("Análise de solo",

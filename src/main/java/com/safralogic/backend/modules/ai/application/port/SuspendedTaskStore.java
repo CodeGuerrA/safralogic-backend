@@ -15,7 +15,4 @@ public interface SuspendedTaskStore {
 
     /** Retira a tarefa; quem chama duas vezes a recebe uma vez só. */
     Optional<SuspendedTask> take(String userId);
-
-    /** Não faz nada quando a pessoa não tem tarefa em espera. */
-    void discard(String userId);
 }

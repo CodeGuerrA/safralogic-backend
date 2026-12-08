@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy;
 
 import java.util.Arrays;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
@@ -44,12 +46,36 @@ public class SoilChoiceGuard {
                 .build();
     }
 
-    /** Só o que a pessoa escolheu para esta conta; o resto volta vazio, e a calculadora pergunta. */
+    /**
+     * O laudo e a camada que o pedido do botão escreve ({@code ... com o laudo "X" e a camada "Y"}, o formato que
+     * {@code SoilCalculationTools} gera). Aspas dentro do rótulo viram apóstrofo no botão, então o valor nunca tem
+     * aspa dupla.
+     */
+    private static final Pattern BUTTON_REPORT = Pattern.compile(" com o laudo \"([^\"]+)\"");
+    private static final Pattern BUTTON_LAYER = Pattern.compile(" e a camada \"([^\"]+)\"");
+
+    /**
+     * Só o que a pessoa escolheu para esta conta; o resto volta vazio, e a calculadora pergunta. Quando a mensagem é
+     * o pedido de um botão, o laudo e a camada escritos nela são a escolha da pessoa e valem sobre o que o modelo
+     * passou: ele pode reescrever o rótulo ("1", só o nome do arquivo) ou omiti-lo, e o clique voltaria à mesma
+     * pergunta.
+     */
     public SoilSelection admit(String userId, long fieldId, String message, SoilSelection asked) {
         InProgress current = inProgress.getIfPresent(userId);
         SoilSelection pending = current != null && current.fieldId() == fieldId ? current.chosen() : SoilSelection.NONE;
-        return new SoilSelection(admit(asked.report(), pending.report(), message),
-                admit(asked.layer(), pending.layer(), message), admit(asked.method(), pending.method(), message));
+        String clickedReport = written(BUTTON_REPORT, message);
+        String clickedLayer = clickedReport == null ? null : written(BUTTON_LAYER, message);
+        return new SoilSelection(clickedReport != null ? clickedReport : admit(asked.report(), pending.report(), message),
+                clickedLayer != null ? clickedLayer : admit(asked.layer(), pending.layer(), message),
+                admit(asked.method(), pending.method(), message));
+    }
+
+    private static String written(Pattern pattern, String message) {
+        if (NameRefs.isMissing(message)) {
+            return null;
+        }
+        Matcher matcher = pattern.matcher(message);
+        return matcher.find() ? matcher.group(1).strip() : null;
     }
 
     /** A conta parou numa pergunta: o que já se escolheu vale para a resposta seguinte, no mesmo talhão. */
