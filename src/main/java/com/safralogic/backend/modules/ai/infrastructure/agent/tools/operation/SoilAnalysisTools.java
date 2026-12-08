@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -111,14 +113,25 @@ public class SoilAnalysisTools {
             DateTimeFormatter sent = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
             String label = fieldNameResolver.labelOf(userId, field);
             String fieldLabel = NameRefs.isMissing(label) ? field.getIdentification() : label;
-            toolCallEventBus.emitChoices(requestId, analyses.stream().map(a -> {
+            // Mesmo nome no mesmo minuto: só a posição na tabela (a coluna #) separa os dois botões.
+            List<String> reports = analyses.stream().map(a -> {
                 String when = a.getCreatedAt() == null ? null : a.getCreatedAt().format(sent);
-                String report = when == null ? a.getFileName() : a.getFileName() + ", enviado em " + when;
-                return new Choice(a.getFileName(),
-                        Choices.normalized("Extrair a análise " + Choices.quote(report) + " "
+                return when == null ? a.getFileName() : a.getFileName() + ", enviado em " + when;
+            }).toList();
+            List<Choice> choices = new ArrayList<>();
+            for (int i = 0; i < analyses.size(); i++) {
+                SoilAnalysis a = analyses.get(i);
+                String when = a.getCreatedAt() == null ? null : a.getCreatedAt().format(sent);
+                boolean repeated = Collections.frequency(reports, reports.get(i)) > 1;
+                String place = repeated ? ", nº " + (i + 1) + " da lista" : "";
+                String detail = when == null ? (repeated ? "Nº " + (i + 1) + " da lista" : null)
+                        : "Enviado em " + when + place;
+                choices.add(new Choice(a.getFileName(),
+                        Choices.normalized("Extrair a análise " + Choices.quote(reports.get(i) + place) + " "
                                 + Choices.ref("do talhão", fieldLabel)),
-                        when == null ? null : "Enviado em " + when);
-            }).toList());
+                        detail));
+            }
+            toolCallEventBus.emitChoices(requestId, choices);
 
             return sb.toString().trim();
         });

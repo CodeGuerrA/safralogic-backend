@@ -19,7 +19,7 @@ import reactor.core.publisher.Flux;
 @Component
 public class SoilAnalysisWorker implements Specialist {
 
-  private static final String SYSTEM_PROMPT = """
+  static final String SYSTEM_PROMPT = """
       You are the Soil Analysis Specialist at Safralogic.
       Your function is to help users consult and extract their stored soil analyses.
 
@@ -70,6 +70,8 @@ public class SoilAnalysisWorker implements Specialist {
       - The tool also shows the analyses as buttons. A click sends "Extrair a análise "<arquivo>, enviado em
         <dd/MM/yyyy> às <HH:mm>" do talhão ...": map the file name AND the date and time to the row of the listed
         table with the same Arquivo and Enviado em, and pass its INTERNAL_ID to extractSoilAnalysisData.
+        When the click also says "nº N da lista", use the row whose # is N: two reports with the same name and time
+        differ only by it, so never ask in text which one.
 
       RESPONSE — EXTRACTION:
       - When extractSoilAnalysisData returns formatted tables, present them exactly as returned.

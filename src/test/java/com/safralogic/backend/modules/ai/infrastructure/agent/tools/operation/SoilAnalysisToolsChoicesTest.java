@@ -106,4 +106,33 @@ class SoilAnalysisToolsChoicesTest {
                 && event.contains("\"detail\":\"Enviado em 27/08/2026 às 10:09\"")
                 && event.contains("\"value\":\"Extrair a análise \\\"laudo-cerrado.pdf, enviado em 27/08/2026 às 11:30\\\" do \\\"Talhão 01\\\"\""));
     }
+
+    /**
+     * 07/12: dois laudos de mesmo nome enviados no mesmo minuto davam dois botões idênticos, e o clique no 2º virou a
+     * pergunta "1ª ou 2ª?" em texto. Só nesse caso, o botão leva também a posição na tabela (a coluna #).
+     */
+    @Test
+    void listSoilAnalysesByField_sameNameAndSameMinute_theButtonsCarryThePositionInTheTable() {
+        com.safralogic.backend.modules.field.domain.entity.Field field = com.safralogic.backend.modules.field.domain.entity.Field
+                .builder().id(7L).identification("Talhão 01").build();
+        when(resolver.resolve(USER, "Talhão 01")).thenReturn(new FieldNameResolver.Resolution(field, null));
+        when(resolver.labelOf(USER, field)).thenReturn("Talhão 01");
+        com.safralogic.backend.modules.cycle.domain.entity.Cycle cycle = com.safralogic.backend.modules.cycle.domain.entity.Cycle
+                .builder().id(3L).name("Safra 25/26").build();
+        when(cycles.findActiveCycle(7L, USER)).thenReturn(java.util.Optional.of(cycle));
+        java.time.LocalDateTime sameMinute = java.time.LocalDateTime.of(2026, 12, 7, 22, 40);
+        when(facade.listByCycle(org.mockito.ArgumentMatchers.eq(3L), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq(USER))).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(
+                        com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis.builder().id(14L)
+                                .fileName("laudo.pdf").createdAt(sameMinute.plusSeconds(5)).build(),
+                        com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis.builder().id(15L)
+                                .fileName("laudo.pdf").createdAt(sameMinute.plusSeconds(40)).build())));
+
+        tools.listSoilAnalysesByField("Talhão 01", context);
+
+        assertThat(events).anyMatch(event -> event.contains("\"event\":\"choices\"")
+                && event.contains("\"detail\":\"Enviado em 07/12/2026 às 22:40, nº 1 da lista\"")
+                && event.contains("\"detail\":\"Enviado em 07/12/2026 às 22:40, nº 2 da lista\"")
+                && event.contains("\"value\":\"Extrair a análise \\\"laudo.pdf, enviado em 07/12/2026 às 22:40, nº 2 da lista\\\" do \\\"Talhão 01\\\"\""));
+    }
 }
