@@ -3,8 +3,9 @@ package com.safralogic.backend.modules.user.domain.enums;
 /**
  * Roles disponíveis no sistema.
  *
- * AGRONOMO: acesso administrativo — pode gerenciar usuários e recursos do sistema.
- * DEV:      acesso total irrestrito — role de desenvolvimento, pode fazer tudo.
+ * AGRONOMO: quem usa o sistema no dia a dia. Não gerencia usuários.
+ * DEV:      acesso total, inclusive criar, desativar e reativar usuários e atribuir ou remover roles
+ *           (as rotas do UserController que fazem isso exigem {@code hasRole('DEV')}).
  */
 public enum UserRole {
     AGRONOMO,
