@@ -10,6 +10,7 @@ import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
 import com.safralogic.backend.modules.field.domain.entity.Field;
+import com.safralogic.backend.shared.util.NamedPhrase;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,7 +30,8 @@ class FieldSoilContextResolver {
 
         SoilCalculationUnavailableException noTarget() {
             String reason = defaults.limingReason();
-            return new SoilCalculationUnavailableException("Para o talhão " + field.getIdentification() + ": "
+            return new SoilCalculationUnavailableException("Para " + NamedPhrase.of("o talhão", field.getIdentification())
+                    + ": "
                     + (reason != null ? reason : "a cultura do talhão não dá alvo para esta região.")
                     + " Confira a cultura na ficha do talhão.");
         }
@@ -47,7 +49,7 @@ class FieldSoilContextResolver {
         Farm farm = farmReader.findFarmById(field.getFarmId(), userId);
         SoilRegion region = SoilRegion.ofUf(farm.getState());
         if (region == SoilRegion.UNDEFINED) {
-            throw new SoilCalculationUnavailableException("A fazenda do talhão " + field.getIdentification()
+            throw new SoilCalculationUnavailableException("A fazenda " + NamedPhrase.of("do talhão", field.getIdentification())
                     + " não tem o estado (UF) informado, e o método de cálculo depende da região. "
                     + "Informe o estado na ficha da fazenda.");
         }
@@ -56,7 +58,7 @@ class FieldSoilContextResolver {
 
     static void requireCrop(Field field) {
         if (field.getCurrentCrop() == null || field.getCurrentCrop().isBlank()) {
-            throw new SoilCalculationUnavailableException("O talhão " + field.getIdentification()
+            throw new SoilCalculationUnavailableException(NamedPhrase.of("O talhão", field.getIdentification())
                     + " não tem cultura informada. Informe a cultura na ficha do talhão.");
         }
     }

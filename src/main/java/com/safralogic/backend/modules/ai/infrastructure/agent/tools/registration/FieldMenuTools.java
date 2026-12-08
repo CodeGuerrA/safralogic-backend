@@ -96,7 +96,7 @@ public class FieldMenuTools {
                         .map(item -> new Choice(item.label(),
                                 Choices.normalized(item.request() + " " + Choices.ref("do talhão", label))))
                         .toList());
-                return SeasonResultFormatter.plain("O que você quer ver no talhão " + NameRefs.withoutPosition(label)
+                return SeasonResultFormatter.plain("O que você quer ver " + NameRefs.named("no talhão", NameRefs.withoutPosition(label))
                         + "? Escolha uma das opções.");
             });
         } catch (Exception e) {
@@ -118,8 +118,10 @@ public class FieldMenuTools {
                 .filter(field -> farm.farm().getId().equals(field.getFarmId()))
                 .limit(Choices.MAX_SUGGESTIONS).toList();
         if (fields.isEmpty()) {
-            return SeasonResultFormatter.plain("A fazenda " + farmLabel + " ainda não tem talhão cadastrado. "
-                    + "Para cadastrar, escreva: \"Cadastre o talhão Norte de 12 hectares na fazenda " + farmLabel + "\".");
+            return SeasonResultFormatter.plain(NameRefs.named("A fazenda", farmLabel)
+                    + " ainda não tem talhão cadastrado. "
+                    + "Para cadastrar, escreva: \"Cadastre o talhão Norte de 12 hectares " + NameRefs.named("na fazenda", farmLabel)
+                            + "\".");
         }
         Optional<MenuItem> item = MENU.stream()
                 .filter(candidate -> !NameRefs.isMissing(topic) && NameRefs.fold(candidate.label()).equals(NameRefs.fold(topic)))
@@ -130,6 +132,6 @@ public class FieldMenuTools {
                     .orElseGet(() -> "O que posso ver " + Choices.ref("no talhão", label) + "?");
             return new Choice(NameRefs.withoutPosition(label), Choices.normalized(request));
         }).toList());
-        return "Qual talhão da fazenda " + farmLabel + "? Escolha uma das opções.";
+        return "Qual talhão " + NameRefs.named("da fazenda", farmLabel) + "? Escolha uma das opções.";
     }
 }

@@ -67,7 +67,7 @@ class FarmMenuToolsTest {
 
         String answer = tools.showFarmMenu("boa vista", context());
 
-        assertThat(answer).isEqualTo("O que você quer ver na fazenda Fazenda Boa Vista? Escolha uma das opções.");
+        assertThat(answer).isEqualTo("O que você quer ver na Fazenda Boa Vista? Escolha uma das opções.");
         List<Choice> choices = shownChoices();
         assertThat(choices).extracting(Choice::label).containsExactly("Talhões", "Histórico de cálculos", "Operações",
                 "Safras", "Visitas técnicas", "Previsão do tempo");

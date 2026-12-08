@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
+import com.safralogic.backend.shared.util.NamedPhrase;
+
 /**
  * Referência por nome com rótulo único, para o clique numa escolha nunca voltar à mesma lista.
  *
@@ -227,6 +229,16 @@ public final class NameRefs {
     }
 
     private static final Pattern QUOTED = Pattern.compile("[^\"“”'‘’«»]*[\"“'‘«](.+?)[\"”'’»]\\s*");
+
+    /** A frase com o nome, sem repetir o substantivo ("no Talhão 01"): a regra mora em {@link NamedPhrase}. */
+    public static String named(String phrase, String name) {
+        return NamedPhrase.of(phrase, name);
+    }
+
+    /** O que vai antes do nome; o pedido do botão ({@link Choices#ref}) usa a mesma regra da tela. */
+    static String leadFor(String phrase, String name) {
+        return NamedPhrase.lead(phrase, name);
+    }
 
     public static String fold(String name) {
         if (name == null) {

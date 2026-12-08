@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantToo
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationWithoutCostToolResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationsWithoutCostToolResult;
 import com.safralogic.backend.modules.cycle.application.facade.ActiveCycleLookup;
@@ -67,7 +68,8 @@ public class OperationCostLookupTools {
             Cycle cycle = activeCycleLookup.findActiveCycle(field.getId(), userId).orElse(null);
             if (cycle == null) {
                 return new OperationsWithoutCostToolResult(
-                        "O talhão " + field.getIdentification() + " não tem safra em andamento.", List.of());
+                        NameRefs.named("O talhão", field.getIdentification())
+                                + " não tem safra em andamento.", List.of());
             }
             List<OperationWithoutCostToolResult> found = operations
                     .listWithoutCostByCycle(cycle.getId(), PageRequest.of(0, PAGE_SIZE), userId).stream()

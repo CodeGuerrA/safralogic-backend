@@ -27,6 +27,7 @@ import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysis;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ConsistencyStatus;
 import com.safralogic.backend.modules.soilanalysis.domain.enums.ExtractionStatus;
+import com.safralogic.backend.shared.util.NamedPhrase;
 
 import lombok.RequiredArgsConstructor;
 
@@ -90,7 +91,8 @@ class SoilReportPicker {
         Offers found = offers(field, userId, depth);
         List<Offer> offers = found.usable();
         List<SoilChoiceOption> reportOptions = offers.stream().map(o -> reportOption(o.report())).toList();
-        String reportQuestion = "Qual laudo do talhão " + name + " você quer usar?" + leftOut(found.excluded());
+        String reportQuestion = "Qual laudo " + NamedPhrase.of("do talhão", name)
+                + " você quer usar?" + leftOut(found.excluded());
         if (isBlank(selection.report())) {
             throw new SoilChoiceRequiredException(SoilChoicePhase.REPORT, reportQuestion, reportOptions);
         }
@@ -100,9 +102,9 @@ class SoilReportPicker {
             // O laudo pedido existe, mas não serve a esta conta: o motivo vem antes das opções que servem.
             Optional<Excluded> unusable = excludedNamed(selection.report(), found.excluded());
             String why = unusable.map(e -> "O laudo " + e.report().getFileName() + " " + e.reason() + ". ")
-                    .orElse("Não achei esse laudo entre os do talhão " + name + ". ");
+                    .orElse("Não achei esse laudo entre os " + NamedPhrase.of("do talhão", name) + ". ");
             throw new SoilChoiceRequiredException(SoilChoicePhase.REPORT,
-                    why + "Qual laudo do talhão " + name + " você quer usar?", reportOptions);
+                    why + "Qual laudo " + NamedPhrase.of("do talhão", name) + " você quer usar?", reportOptions);
         }
         Offer offer = offers.get(index.getAsInt());
         SoilAnalysisLayer layer = layer(offer, depth, selection, name);
@@ -135,7 +137,8 @@ class SoilReportPicker {
             }
         }
         if (reports.isEmpty()) {
-            throw new SoilCalculationUnavailableException("O talhão " + name + " ainda não tem laudo de solo lido. "
+            throw new SoilCalculationUnavailableException(NamedPhrase.of("O talhão", name)
+                    + " ainda não tem laudo de solo lido. "
                     + "Envie o laudo na aba Análises de solo do talhão.");
         }
         List<Offer> offers = new ArrayList<>();
@@ -164,10 +167,12 @@ class SoilReportPicker {
             return new Offers(offers, excluded);
         }
         if (!anyLinked) {
-            throw new SoilCalculationUnavailableException("O laudo do talhão " + name + " tem amostras que ainda "
+            throw new SoilCalculationUnavailableException("O laudo " + NamedPhrase.of("do talhão", name)
+                    + " tem amostras que ainda "
                     + "não foram ligadas a um talhão. Ligue a amostra na revisão da análise de solo.");
         }
-        throw new SoilCalculationUnavailableException("O laudo do talhão " + name + " não tem a camada de "
+        throw new SoilCalculationUnavailableException("O laudo " + NamedPhrase.of("do talhão", name)
+                + " não tem a camada de "
                 + (depth == Depth.SUBSURFACE ? "20 a 40 cm que o gesso usa" : "0 a 20 cm que a calagem usa")
                 + ". Informe a profundidade da amostra na revisão da análise de solo.");
     }
@@ -200,7 +205,7 @@ class SoilReportPicker {
         List<SoilChoiceOption> options = layers.stream()
                 .map(l -> new SoilChoiceOption(describe(l), markSurface && l.isDepth(0, 20) ? RECOMMENDED : null))
                 .toList();
-        String question = "Qual camada do laudo " + offer.report().getFileName() + " do talhão " + fieldName
+        String question = "Qual camada do laudo " + offer.report().getFileName() + " " + NamedPhrase.of("do talhão", fieldName)
                 + " você quer usar?";
         if (isBlank(selection.layer())) {
             throw new SoilChoiceRequiredException(SoilChoicePhase.LAYER, question, options);
@@ -300,8 +305,8 @@ class SoilReportPicker {
     private static void requireConsistent(Picked picked, String fieldName) {
         ConsistencyStatus status = picked.layer().getConsistencyStatus();
         if (status != null && status != ConsistencyStatus.OK && status != ConsistencyStatus.NOT_POSSIBLE) {
-            throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo do talhão "
-                    + fieldName + " tem teores que não batem com o laudo ou fora do plausível. Revise a camada "
+            throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo " + NamedPhrase.of("do talhão", fieldName)
+                    + " tem teores que não batem com o laudo ou fora do plausível. Revise a camada "
                     + "na revisão da análise de solo antes de calcular.");
         }
     }

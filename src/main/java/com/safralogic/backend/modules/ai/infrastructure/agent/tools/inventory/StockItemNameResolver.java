@@ -54,7 +54,7 @@ public class StockItemNameResolver {
         Map<Long, String> farmNames = new HashMap<>();
         List<Function<StockItemView, String>> details = List.of(item -> {
             String farm = farmName(userId, item.farmId(), farmNames);
-            return farm.isBlank() ? "" : "fazenda " + farm;
+            return farm.isBlank() ? "" : NameRefs.named("fazenda", farm);
         });
         // A mesma regra de nome dos talhões e fazendas: sem acento, nome exato e o rótulo da opção aceito de volta.
         NameRefs.Lookup<StockItemView> lookup = NameRefs.find(typed, needle -> finder.findByName(userId, needle),

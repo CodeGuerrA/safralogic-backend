@@ -92,4 +92,27 @@ class NameRefsTest {
         assertThat(NameRefs.withoutPosition("Safra 2025, início 01/10/2025, 2º da lista")).isEqualTo("Safra 2025, início 01/10/2025");
         assertThat(NameRefs.withoutPosition("Safra 2025")).isEqualTo("Safra 2025");
     }
+
+    /** 07/12: "no talhão Talhão 01" e "talhão Talhao Guerra" saíam na tela; o substantivo não se repete. */
+    @Test
+    void named_nameStartingWithTheNoun_dropsTheRepeatedNoun_ignoringAccentAndCase() {
+        assertThat(NameRefs.named("no talhão", "Talhão 01")).isEqualTo("no Talhão 01");
+        assertThat(NameRefs.named("no talhão", "Talhao Guerra")).isEqualTo("no Talhao Guerra");
+        assertThat(NameRefs.named("da fazenda", "FAZENDA Boa Vista")).isEqualTo("da FAZENDA Boa Vista");
+        assertThat(NameRefs.named("O talhão", "talhão norte")).isEqualTo("O talhão norte");
+        assertThat(NameRefs.named("Talhão", "Talhão 01")).isEqualTo("Talhão 01");
+    }
+
+    @Test
+    void named_nameWithoutTheNoun_keepsThePhrase() {
+        assertThat(NameRefs.named("no talhão", "Norte")).isEqualTo("no talhão Norte");
+        assertThat(NameRefs.named("Talhão", " Guerra ")).isEqualTo("Talhão Guerra");
+        assertThat(NameRefs.named("da fazenda", "Talhadão")).isEqualTo("da fazenda Talhadão");
+    }
+
+    /** Só a palavra inteira conta: "Talhonada" não começa com "talhão". */
+    @Test
+    void named_nameThatOnlyStartsWithTheSameLetters_keepsTheNoun() {
+        assertThat(NameRefs.named("no talhão", "Talhãozinho")).isEqualTo("no talhão Talhãozinho");
+    }
 }

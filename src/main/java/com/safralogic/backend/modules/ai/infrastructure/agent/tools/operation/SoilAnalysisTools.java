@@ -77,15 +77,17 @@ public class SoilAnalysisTools {
             Cycle activeCycle = activeCycleLookup.findActiveCycle(field.getId(), userId).orElse(null);
             // Talhão achado e nada a listar: a frase diz o que falta e o próximo passo, nunca a escolha de novo.
             if (activeCycle == null) {
-                return "O talhão " + field.getIdentification() + " não tem safra em andamento, e o laudo de solo fica "
-                        + "na safra. Para começar uma, peça: \"Inicie a safra do talhão " + field.getIdentification()
+                return NameRefs.named("O talhão", field.getIdentification())
+                        + " não tem safra em andamento, e o laudo de solo fica "
+                        + "na safra. Para começar uma, peça: \"Inicie a safra " + NameRefs.named("do talhão", field.getIdentification())
                         + "\".";
             }
 
             List<SoilAnalysis> analyses = soilAnalysisFacade.listByCycle(activeCycle.getId(), Pageable.unpaged(), userId).getContent();
 
             if (analyses.isEmpty()) {
-                return "O talhão " + field.getIdentification() + " ainda não tem análise de solo na safra "
+                return NameRefs.named("O talhão", field.getIdentification())
+                        + " ainda não tem análise de solo na safra "
                         + activeCycle.getName() + ". Para cadastrar, envie o laudo pelo talhão.";
             }
 

@@ -58,8 +58,8 @@ class CalculationHistoryFormatterTest {
     @Test
     void empty_saysThereIsNothingYet_andHowToMakeTheFirstOne() {
         assertThat(formatter.history("Talhão 1", List.of()))
-                .isEqualTo("O talhão Talhão 1 ainda não tem cálculos salvos. Para fazer o primeiro, peça, por exemplo: "
-                        + "\"Quanto de calcário no talhão Talhão 1?\"");
+                .isEqualTo("O Talhão 1 ainda não tem cálculos salvos. Para fazer o primeiro, peça, por exemplo: "
+                        + "\"Quanto de calcário no Talhão 1?\"");
     }
 
     @Test

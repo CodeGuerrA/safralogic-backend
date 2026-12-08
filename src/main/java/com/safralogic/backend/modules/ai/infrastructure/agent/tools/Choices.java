@@ -1,7 +1,6 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.tools;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -43,10 +42,7 @@ public final class Choices {
      * @param phrase preposição e substantivo, como "na fazenda" ou "do talhão"
      */
     public static String ref(String phrase, String label) {
-        String noun = phrase.substring(phrase.lastIndexOf(' ') + 1);
-        boolean repeats = label.strip().toLowerCase(Locale.ROOT).startsWith(noun.toLowerCase(Locale.ROOT));
-        String preposition = phrase.substring(0, Math.max(0, phrase.lastIndexOf(' ')));
-        return (repeats ? preposition : phrase) + " " + quote(label);
+        return NameRefs.leadFor(phrase, label) + " " + quote(label);
     }
 
     /** Acrescenta "prefixo valor" à lista só quando o valor veio: o pedido do botão não carrega campo nulo. */

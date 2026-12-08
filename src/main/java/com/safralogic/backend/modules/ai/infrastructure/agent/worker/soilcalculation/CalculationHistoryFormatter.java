@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationHistoryItem;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 
 /**
  * Monta, em Markdown, o histórico de cálculos gravados de um talhão: o mais recente primeiro, com o método, a origem
@@ -26,8 +27,9 @@ public class CalculationHistoryFormatter {
         String name = plain(fieldName);
         if (items.isEmpty()) {
             // O talhão existe: a resposta diz que não há cálculo e o que pedir, nunca a escolha do talhão de novo.
-            return "O talhão " + name + " ainda não tem cálculos salvos. Para fazer o primeiro, peça, por exemplo: "
-                    + "\"Quanto de calcário no talhão " + name + "?\"";
+            return NameRefs.named("O talhão", name)
+                    + " ainda não tem cálculos salvos. Para fazer o primeiro, peça, por exemplo: "
+                    + "\"Quanto de calcário " + NameRefs.named("no talhão", name) + "?\"";
         }
         StringBuilder text = new StringBuilder("## Histórico de cálculos — ").append(name).append("\n");
         for (SoilCalculationHistoryItem item : items) {

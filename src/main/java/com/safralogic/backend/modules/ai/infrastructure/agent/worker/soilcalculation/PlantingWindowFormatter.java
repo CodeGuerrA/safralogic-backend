@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter;
 
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.zarc.domain.dto.PlantingWindowSummary;
 import com.safralogic.backend.modules.zarc.domain.enums.PlantingWindowStatus;
 
@@ -23,7 +24,7 @@ public class PlantingWindowFormatter {
     public String window(String fieldName, PlantingWindowSummary window) {
         String name = plain(fieldName);
         if (window.status() != PlantingWindowStatus.AVAILABLE) {
-            return "Não consegui montar a janela de plantio do talhão " + name + ": "
+            return "Não consegui montar a janela de plantio " + NameRefs.named("do talhão", name) + ": "
                     + PlantingWindowCauses.of(window.status()) + ".";
         }
         StringBuilder text = new StringBuilder("## Janela de plantio do ZARC — ").append(name).append("\n\n");

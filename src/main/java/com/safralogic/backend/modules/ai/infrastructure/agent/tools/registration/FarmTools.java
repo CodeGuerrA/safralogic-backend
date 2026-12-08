@@ -71,7 +71,8 @@ public class FarmTools {
                                 ActionType.CREATE, summary, null, () -> {
                 Farm created = farmFacade.createFarm(new CreateFarmDomainRequest(request.farmName(), request.city(),
                         request.state(), producerId, userId));
-                return ActionResult.saved("Fazenda " + request.farmName() + " cadastrada para " + producer.getName()
+                return ActionResult.saved(NameRefs.named("Fazenda", request.farmName())
+                        + " cadastrada para " + producer.getName()
                         + ".", "/fazendas/" + created.getId());
             }));
             if (refused != null) {
@@ -79,7 +80,8 @@ public class FarmTools {
             }
             // A conversa do cadastro acaba aqui: o que falta é o clique, sem depender do texto do modelo.
             flowStateService.clearFlow(userId);
-            return ToolReplies.awaitingConfirmation("cadastro da fazenda " + request.farmName());
+            return ToolReplies.awaitingConfirmation("cadastro "
+                    + NameRefs.named("da fazenda", request.farmName()));
         });
     }
 
@@ -116,6 +118,8 @@ public class FarmTools {
 
             Long id = current.getId();
             String link = "/fazendas/" + id;
+            String updatedName = request.newName() == null || request.newName().isBlank()
+                    ? current.getName() : request.newName().strip();
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
                     () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
                                 ActionType.UPDATE, summary, link,
@@ -124,14 +128,13 @@ public class FarmTools {
                             (base, values) -> farmFacade.updateFarm(new UpdateFarmDomainRequest(id,
                                     values.of("name", base.getName()), values.of("city", base.getCity()),
                                     values.of("state", base.getState()), userId)),
-                            "Fazenda " + (request.newName() == null || request.newName().isBlank()
-                                    ? current.getName() : request.newName().strip()) + " atualizada.",
-                            "Voltar a fazenda " + current.getName() + " aos dados anteriores",
-                            "Fazenda " + current.getName() + " voltou aos dados anteriores.", link)));
+                            NameRefs.named("Fazenda", updatedName) + " atualizada.",
+                            "Voltar " + NameRefs.named("a fazenda", current.getName()) + " aos dados anteriores",
+                            NameRefs.named("Fazenda", current.getName()) + " voltou aos dados anteriores.", link)));
             if (refused != null) {
                 return refused;
             }
-            return ToolReplies.awaitingConfirmation("edição da fazenda " + current.getName());
+            return ToolReplies.awaitingConfirmation("edição " + NameRefs.named("da fazenda", current.getName()));
         });
     }
 

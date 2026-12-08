@@ -258,7 +258,7 @@ public class InventoryWriteTools {
 
     private String label(String userId, StockItemView item) {
         String farm = itemResolver.farmNameOf(userId, item);
-        return farm.isBlank() ? item.name() : item.name() + " (fazenda " + farm + ")";
+        return farm.isBlank() ? item.name() : item.name() + " (" + NameRefs.named("fazenda", farm) + ")";
     }
 
     private static boolean tooLong(String text) {

@@ -89,7 +89,7 @@ public class OperationTools {
                     .filter(operation -> sameName(operation.fieldName(), field.getIdentification())).toList();
             // Mais de uma: o quadro de botões, cada um com a operação e o pedido da pessoa.
             Choices.offerInRequest(toolCallEventBus, requestId, ExtractUtils.userMessage(toolContext), pending,
-                    OperationTools::when, operation -> when(operation) + " no talhão " + operation.fieldName(),
+                    OperationTools::when, operation -> when(operation) + " " + NameRefs.named("no talhão", operation.fieldName()),
                     operation -> null);
             return OperationSearchResult.of(pending);
         });
@@ -122,7 +122,7 @@ public class OperationTools {
 
                 Long operationId = current.getId();
                 String link = operationsLink(field.getId());
-                String what = current.getType().getDescription() + " no talhão " + field.getIdentification();
+                String what = current.getType().getDescription() + " " + NameRefs.named("no talhão", field.getIdentification());
                 List<String> summary = List.of("Operação: " + what,
                         "De: " + whenOf(current.getDate(), current.getTime()),
                         "Para: " + whenOf(date, time));
@@ -279,8 +279,9 @@ public class OperationTools {
                                 ActionType.SCHEDULE,
                         scheduleSummary(request, field, activeCycle, when), link, () -> {
                             operationAssistant.createOperation(domainRequest);
-                            return ActionResult.saved(String.format("Operação de %s agendada no talhão %s para %s.",
-                                    request.type().getDescription(), field.getIdentification(), when), link);
+                            return ActionResult.saved(String.format("Operação de %s agendada %s para %s.",
+                                    request.type().getDescription(),
+                                    NameRefs.named("no talhão", field.getIdentification()), when), link);
                         }));
                 if (refused != null) {
                     return refused;
@@ -288,7 +289,7 @@ public class OperationTools {
                 // A coleta do agendamento acaba aqui: o que falta é o clique, sem depender do texto do modelo.
                 flowStateService.clearFlow(userId);
                 return ToolReplies.awaitingConfirmation("agendamento de " + request.type().getDescription()
-                        + " no talhão " + field.getIdentification());
+                        + " " + NameRefs.named("no talhão", field.getIdentification()));
             });
         } catch (Exception e) {
             log.error("Erro ao propor operação por nome de talhão: {}", e.getMessage());

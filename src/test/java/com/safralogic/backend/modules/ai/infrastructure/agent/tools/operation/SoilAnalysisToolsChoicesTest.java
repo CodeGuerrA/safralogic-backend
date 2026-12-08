@@ -62,7 +62,7 @@ class SoilAnalysisToolsChoicesTest {
 
         String reply = tools.listSoilAnalysesByField("Talhão Guerra", context);
 
-        assertThat(reply).isEqualTo("O talhão Talhao Guerra ainda não tem análise de solo na safra Safra 25/26. "
+        assertThat(reply).isEqualTo("O Talhao Guerra ainda não tem análise de solo na safra Safra 25/26. "
                 + "Para cadastrar, envie o laudo pelo talhão.");
         assertThat(events).noneMatch(event -> event.contains("\"choices\""));
     }
@@ -76,8 +76,8 @@ class SoilAnalysisToolsChoicesTest {
         when(cycles.findActiveCycle(7L, USER)).thenReturn(java.util.Optional.empty());
 
         assertThat(tools.listSoilAnalysesByField("Talhao Guerra", context))
-                .isEqualTo("O talhão Talhao Guerra não tem safra em andamento, e o laudo de solo fica na safra. "
-                        + "Para começar uma, peça: \"Inicie a safra do talhão Talhao Guerra\".");
+                .isEqualTo("O Talhao Guerra não tem safra em andamento, e o laudo de solo fica na safra. "
+                        + "Para começar uma, peça: \"Inicie a safra do Talhao Guerra\".");
     }
     /**
      * "Me mostre os laudos": a lista sai também como o quadro de botões, cada um com o pedido inteiro. Dois laudos de

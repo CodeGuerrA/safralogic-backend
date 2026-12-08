@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonResultFormatter;
 import com.safralogic.backend.modules.operation.domain.enums.OperationType;
 import com.safralogic.backend.modules.weather.domain.dto.DailyForecastView;
@@ -28,7 +29,8 @@ final class WeatherReplyFormatter {
     }
 
     static String risk(OperationWeatherView assessment, OperationType type, String fieldName, LocalDate date) {
-        String what = type.getDescription() + " no talhão " + SeasonResultFormatter.plain(fieldName) + " em "
+        String what = type.getDescription() + " " + NameRefs.named("no talhão", SeasonResultFormatter.plain(fieldName))
+                + " em "
                 + date.format(DAY);
         return switch (assessment.availability()) {
             case NO_FORECAST, UNAVAILABLE -> "Não foi possível avaliar o clima para " + what + ". "
@@ -58,10 +60,11 @@ final class WeatherReplyFormatter {
     static String forecast(FarmForecastView forecast, String farmName) {
         String farm = SeasonResultFormatter.plain(farmName);
         if (forecast.availability() != WeatherAvailability.AVAILABLE || forecast.days().isEmpty()) {
-            return "Previsão indisponível para a fazenda " + farm + ". "
+            return "Previsão indisponível para " + NameRefs.named("a fazenda", farm) + ". "
                     + SeasonResultFormatter.plain(forecast.reason());
         }
-        StringBuilder text = new StringBuilder("Previsão da fazenda " + farm + " para os próximos dias:\n\n"
+        StringBuilder text = new StringBuilder("Previsão " + NameRefs.named("da fazenda", farm)
+                + " para os próximos dias:\n\n"
                 + "| Data | Mín / Máx (°C) | Chuva (mm) | Chance de chuva | Vento máx (km/h) |\n"
                 + "|---|---|---|---|---|\n");
         for (DailyForecastView day : forecast.days().stream().limit(FORECAST_DAYS_SHOWN).toList()) {

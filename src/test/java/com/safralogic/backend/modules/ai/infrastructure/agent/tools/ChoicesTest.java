@@ -75,4 +75,9 @@ class ChoicesTest {
                 List.of("cidade Lucas")))
                 .isEqualTo("Editar a fazenda \"Esperança, produtor Ana Lima, cidade Sinop\": cidade Lucas");
     }
+
+    @Test
+    void ref_nameStartingWithTheNounWithoutAccent_doesNotRepeatTheNoun() {
+        assertThat(Choices.ref("do talhão", "Talhao Guerra")).isEqualTo("do \"Talhao Guerra\"");
+    }
 }

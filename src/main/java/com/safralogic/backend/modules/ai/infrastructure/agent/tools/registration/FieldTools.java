@@ -88,15 +88,17 @@ public class FieldTools {
                                 ActionType.CREATE, summary, null, () -> {
                 Field created = fieldRegistrar.createField(new CreateFieldDomainRequest(farmId,
                         request.identification(), columnScale(request.area()), request.currentCrop(), request.soilType(), userId));
-                return ActionResult.saved("Talhão " + request.identification() + " cadastrado na fazenda "
-                        + farm.getName() + ".", "/talhoes/" + created.getId());
+                return ActionResult.saved(NameRefs.named("Talhão", request.identification())
+                        + " cadastrado " + NameRefs.named("na fazenda", farm.getName())
+                                + ".", "/talhoes/" + created.getId());
             }));
             if (refused != null) {
                 return refused;
             }
             // A conversa do cadastro acaba aqui: o que falta é o clique, sem depender do texto do modelo.
             flowStateService.clearFlow(userId);
-            return ToolReplies.awaitingConfirmation("cadastro do talhão " + request.identification());
+            return ToolReplies.awaitingConfirmation("cadastro "
+                    + NameRefs.named("do talhão", request.identification()));
         });
     }
 
@@ -134,6 +136,8 @@ public class FieldTools {
 
             Long id = current.getId();
             String link = "/talhoes/" + id;
+            String updatedName = request.newIdentification() == null || request.newIdentification().isBlank()
+                    ? current.getIdentification() : request.newIdentification().strip();
             String refused = Proposals.submit(toolCallEventBus, requestId, call,
                     () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
                                 ActionType.UPDATE, summary, link,
@@ -144,15 +148,15 @@ public class FieldTools {
                                     values.of("area", base.getArea()),
                                     values.of("currentCrop", base.getCurrentCrop()),
                                     values.of("soilType", base.getSoilType()), userId)),
-                            "Talhão " + (request.newIdentification() == null || request.newIdentification().isBlank()
-                                    ? current.getIdentification() : request.newIdentification().strip())
-                                    + " atualizado.",
-                            "Voltar o talhão " + current.getIdentification() + " aos dados anteriores",
-                            "Talhão " + current.getIdentification() + " voltou aos dados anteriores.", link)));
+                            NameRefs.named("Talhão", updatedName) + " atualizado.",
+                            "Voltar " + NameRefs.named("o talhão", current.getIdentification())
+                                    + " aos dados anteriores",
+                            NameRefs.named("Talhão", current.getIdentification())
+                                    + " voltou aos dados anteriores.", link)));
             if (refused != null) {
                 return refused;
             }
-            return ToolReplies.awaitingConfirmation("edição do talhão " + current.getIdentification());
+            return ToolReplies.awaitingConfirmation("edição " + NameRefs.named("do talhão", current.getIdentification()));
         });
     }
 

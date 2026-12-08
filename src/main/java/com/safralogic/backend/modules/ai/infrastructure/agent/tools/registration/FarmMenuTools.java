@@ -14,6 +14,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEven
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.season.SeasonResultFormatter;
 
@@ -88,7 +89,7 @@ public class FarmMenuTools {
                                 ? "Escolha o talhão " + Choices.ref("da fazenda", farm) + " para: " + item.label()
                                 : item.request() + " " + Choices.ref("da fazenda", farm))))
                         .toList());
-                return SeasonResultFormatter.plain("O que você quer ver na fazenda " + farm
+                return SeasonResultFormatter.plain("O que você quer ver " + NameRefs.named("na fazenda", farm)
                         + "? Escolha uma das opções.");
             });
         } catch (Exception e) {

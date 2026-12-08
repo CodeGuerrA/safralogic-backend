@@ -24,6 +24,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.Proposals;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ReversibleEdit;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ToolReplies;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.VisitEditRequest;
@@ -82,15 +83,16 @@ public class VisitTools {
             if (visits.isEmpty()) {
                 // O talhão existe: o modelo diz que não há visita e o que pedir, sem perguntar o talhão de novo.
                 String name = resolution.field().getIdentification();
-                return VisitSearchResult.note("O talhão " + name + " ainda não tem visitas técnicas. Para agendar a "
-                        + "primeira, peça: \"Agende uma visita no talhão " + name + "\".");
+                return VisitSearchResult.note(NameRefs.named("O talhão", name)
+                        + " ainda não tem visitas técnicas. Para agendar a "
+                        + "primeira, peça: \"Agende uma visita " + NameRefs.named("no talhão", name) + "\".");
             }
             // Mais de uma: o quadro de botões, cada um com a visita e o pedido da pessoa.
             String identification = resolution.field().getIdentification();
             Choices.offerInRequest(toolCallEventBus, requestId, ExtractUtils.userMessage(toolContext), visits,
                     VisitToolResult::title,
                     visit -> "Visita " + visit.title() + (visit.date() == null ? "" : " de " + visit.date().format(DATE))
-                            + " do talhão " + identification,
+                            + " " + NameRefs.named("do talhão", identification),
                     visit -> visit.date() == null ? null : visit.date().format(DATE));
             return VisitSearchResult.of(visits);
         });
@@ -189,7 +191,7 @@ public class VisitTools {
             Field field = resolution.field();
             Optional<Cycle> active = activeCycleLookup.findActiveCycle(field.getId(), userId);
             if (active.isEmpty()) {
-                return call.fail("O talhão " + field.getIdentification()
+                return call.fail(NameRefs.named("O talhão", field.getIdentification())
                         + " não tem safra em andamento. Inicie a safra na ficha do talhão para agendar a visita.");
             }
             Cycle cycle = active.get();
@@ -219,16 +221,16 @@ public class VisitTools {
                     () -> pendingActionService.propose(userId, ExtractUtils.conversationId(toolContext, userId),
                                 ActionType.SCHEDULE, summary, link, () -> {
                         visitAssistant.createVisit(create);
-                        return ActionResult.saved("Visita " + title + " agendada no talhão "
-                                + field.getIdentification() + " para " + when + ".", link);
+                        return ActionResult.saved("Visita " + title + " agendada "
+                                + NameRefs.named("no talhão", field.getIdentification()) + " para " + when + ".", link);
                     }));
             if (refused != null) {
                 return refused;
             }
             // A coleta do agendamento acaba aqui: o que falta é o clique, sem depender do texto do modelo.
             flowStateService.clearFlow(userId);
-            return ToolReplies.awaitingConfirmation("agendamento da visita " + title + " no talhão "
-                    + field.getIdentification());
+            return ToolReplies.awaitingConfirmation("agendamento da visita " + title + " "
+                    + NameRefs.named("no talhão", field.getIdentification()));
         });
     }
 

@@ -93,11 +93,12 @@ public class SeasonLaunchTools {
                 // A fachada confere o dono do talhão (404 para o de outra conta).
                 Optional<SeasonView> active = seasons.findActiveSeason(field.getId(), userId);
                 if (active.isPresent()) {
-                    return call.fail("O talhão " + field.getIdentification() + " já tem a safra " + active.get().name()
+                    return call.fail(NameRefs.named("O talhão", field.getIdentification())
+                            + " já tem a safra " + active.get().name()
                             + " em andamento. Nada para propor.");
                 }
                 if (NameRefs.isMissing(field.getCurrentCrop())) {
-                    return call.fail("O talhão " + field.getIdentification()
+                    return call.fail(NameRefs.named("O talhão", field.getIdentification())
                             + " não tem cultura definida: a pessoa preenche na ficha do talhão antes de iniciar a safra.");
                 }
 
@@ -118,7 +119,8 @@ public class SeasonLaunchTools {
                 if (refused != null) {
                     return refused;
                 }
-                return ToolReplies.awaitingConfirmation("início da safra do talhão " + field.getIdentification());
+                return ToolReplies.awaitingConfirmation("início da safra "
+                        + NameRefs.named("do talhão", field.getIdentification()));
             });
         } catch (Exception e) {
             return UserFacingError.of("Erro ao iniciar a safra", e);
@@ -163,7 +165,7 @@ public class SeasonLaunchTools {
                 // A fachada confere o dono do talhão (404 para o de outra conta).
                 Optional<SeasonView> active = seasons.findActiveSeason(field.getId(), userId);
                 if (active.isEmpty()) {
-                    return call.fail("O talhão " + field.getIdentification()
+                    return call.fail(NameRefs.named("O talhão", field.getIdentification())
                             + " não tem safra em andamento: inicie a safra antes de lançar a colheita.");
                 }
                 SeasonView current = active.get();
@@ -180,9 +182,9 @@ public class SeasonLaunchTools {
 
                 Long cycleId = current.cycleId();
                 String link = seasonsLink(field.getId());
-                String what = "a safra " + current.name() + " do talhão " + field.getIdentification();
+                String what = "a safra " + current.name() + " " + NameRefs.named("do talhão", field.getIdentification());
                 List<String> summary = new ArrayList<>();
-                summary.add("Safra: " + current.name() + " no talhão " + field.getIdentification());
+                summary.add("Safra: " + current.name() + " " + NameRefs.named("no talhão", field.getIdentification()));
                 summary.addAll(Edits.lines(current, fields));
 
                 String refused = Proposals.submit(toolCallEventBus, requestId, call,

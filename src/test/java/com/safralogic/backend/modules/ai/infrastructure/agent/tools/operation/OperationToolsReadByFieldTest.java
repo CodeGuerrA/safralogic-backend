@@ -135,10 +135,10 @@ class OperationToolsReadByFieldTest {
         tools.searchPendingOperationsByField("Talhao Guerra", saying("Conclua o plantio do talhão Guerra."));
 
         assertThat(choicesShown()).isEqualTo(1);
-        String clicked = "Plantio de 20/11/2026 às 08:00 no talhão Talhao Guerra: Conclua o plantio do talhão Guerra";
+        String clicked = "Plantio de 20/11/2026 às 08:00 no Talhao Guerra: Conclua o plantio do talhão Guerra";
         assertThat(events).anyMatch(event -> event.contains("\"label\":\"Plantio de 20/11/2026 às 08:00\"")
                 && event.contains("\"value\":\"" + clicked + "\"")
-                && event.contains("\"value\":\"Plantio de 22/11/2026 no talhão Talhao Guerra: Conclua o plantio do talhão Guerra\""));
+                && event.contains("\"value\":\"Plantio de 22/11/2026 no Talhao Guerra: Conclua o plantio do talhão Guerra\""));
 
         List<OperationAIPendingResponse> again = tools.searchPendingOperationsByField("Talhao Guerra", saying(clicked))
                 .operations();

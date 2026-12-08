@@ -184,7 +184,7 @@ class SeasonLaunchToolsTest {
 
         verify(writer, never()).recordHarvest(any(), any(), any(), any(), any());
         assertThat(reply).contains("NADA foi gravado");
-        assertThat(actions.store.last().summaryLines()).contains("Safra: Soja 2026 no talhão Talhão Norte",
+        assertThat(actions.store.last().summaryLines()).contains("Safra: Soja 2026 no Talhão Norte",
                 "Sacas colhidas (60 kg): (vazio) → 7.200", "Área colhida (ha): (vazio) → 120,5",
                 "Preço da saca (R$): (vazio) → 118,5");
 

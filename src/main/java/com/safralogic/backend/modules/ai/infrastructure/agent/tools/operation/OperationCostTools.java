@@ -19,6 +19,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantToo
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Edits;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ReversibleEdit;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ToolReplies;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationCostToolRequest;
@@ -75,7 +76,7 @@ public class OperationCostTools {
 
                 Long operationId = current.getId();
                 String link = operationsLink(field.getId());
-                String what = current.getType().getDescription() + " no talhão " + field.getIdentification();
+                String what = current.getType().getDescription() + " " + NameRefs.named("no talhão", field.getIdentification());
                 List<String> summary = new ArrayList<>();
                 summary.add("Operação: " + what);
                 summary.addAll(Edits.lines(current, fields));

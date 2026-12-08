@@ -87,8 +87,8 @@ public class SeasonTools {
         List<Cycle> seasons = seasonReader.listCyclesByField(field.getId(), userId);
         if (seasons.isEmpty()) {
             String name = SeasonResultFormatter.plain(field.getIdentification());
-            return "O talhão " + name + " ainda não tem safra. Para começar uma, peça: \"Inicie a safra do talhão "
-                    + name + "\".";
+            return NameRefs.named("O talhão", name) + " ainda não tem safra. Para começar uma, peça: \"Inicie a safra "
+                    + NameRefs.named("do talhão", name) + "\".";
         }
         List<String> seasonLabels = NameRefs.labelList(seasons, Cycle::getName, Cycle::getId, SEASON_DETAILS);
         List<Cycle> chosen = choose(seasons, seasonLabels, seasonName);
@@ -98,11 +98,11 @@ public class SeasonTools {
                 // O título é a safra; a situação vai de detalhe. O talhão fica só no pedido que o clique envia.
                 // A posição entre nomes iguais vai só no pedido: na tela, o número ao lado já é a posição.
                 options.add(new Choice(NameRefs.withoutPosition(seasonLabels.get(i)),
-                        "Resultado da safra " + seasonLabels.get(i) + " do talhão " + fieldLabel,
+                        "Resultado da safra " + seasonLabels.get(i) + " " + NameRefs.named("do talhão", fieldLabel),
                         situation(seasons.get(i))));
             }
             toolCallEventBus.emitChoices(requestId, options);
-            return "O talhão " + SeasonResultFormatter.plain(field.getIdentification()) + " tem " + seasons.size()
+            return NameRefs.named("O talhão", SeasonResultFormatter.plain(field.getIdentification())) + " tem " + seasons.size()
                     + " safras. Qual você quer ver?";
         }
 

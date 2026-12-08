@@ -21,6 +21,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEven
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.ToolReplies;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.FinalizeOperationToolRequest;
 import com.safralogic.backend.modules.field.application.facade.OwnedFieldFinder;
@@ -84,7 +85,7 @@ public class OperationCompletionTools {
 
                 Long operationId = current.getId();
                 String link = operationsLink(field.getId());
-                String what = current.getType().getDescription() + " no talhão " + field.getIdentification();
+                String what = current.getType().getDescription() + " " + NameRefs.named("no talhão", field.getIdentification());
                 List<String> summary = List.of("Operação: " + what,
                         "Data prevista: " + whenOf(current.getDate(), current.getTime()),
                         "Situação: Pendente → Concluída",

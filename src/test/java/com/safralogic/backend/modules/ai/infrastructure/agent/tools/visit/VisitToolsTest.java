@@ -94,8 +94,8 @@ class VisitToolsTest {
         VisitSearchResult result = tools.listVisitsByField("Talhão Guerra", context);
 
         assertThat(result.visits()).isEmpty();
-        assertThat(result.note()).isEqualTo("O talhão Talhao Guerra ainda não tem visitas técnicas. Para agendar a "
-                + "primeira, peça: \"Agende uma visita no talhão Talhao Guerra\".");
+        assertThat(result.note()).isEqualTo("O Talhao Guerra ainda não tem visitas técnicas. Para agendar a "
+                + "primeira, peça: \"Agende uma visita no Talhao Guerra\".");
         assertThat(events).noneMatch(event -> event.contains("\"choices\""));
     }
 
@@ -110,7 +110,7 @@ class VisitToolsTest {
         when(visitFacade.listByField(org.mockito.ArgumentMatchers.eq(7L), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.eq(USER)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(first, second)));
-        String clicked = "Visita Pragas de 25/11/2026 do talhão Talhao Guerra: edite a visita do talhão Guerra";
+        String clicked = "Visita Pragas de 25/11/2026 do Talhao Guerra: edite a visita do talhão Guerra";
 
         tools.listVisitsByField("Talhao Guerra",
                 new ToolContext(ExtractUtils.toolContext("req-1", USER, "edite a visita do talhão Guerra")));

@@ -112,6 +112,17 @@ class SoilReportPickerTest {
                 .hasMessageContaining("ainda não tem laudo de solo lido");
     }
 
+    /** 07/12: o talhão chamado "Talhão 1" virava "Qual laudo do talhão Talhão 1"; o substantivo não se repete. */
+    @Test
+    void pick_fieldNamedWithTheNoun_asksWithoutRepeatingIt() {
+        reports(read(14L, "laudo.pdf", LocalDateTime.of(2026, 6, 10, 8, 0)));
+        layers(14L, layer(11L, 14L, 0, 0, 20));
+
+        SoilChoiceRequiredException choice = choiceOf(() -> picker.pick(FIELD, USER, Depth.SURFACE, SoilSelection.NONE));
+
+        assertThat(choice.question()).isEqualTo("Qual laudo do Talhão 1 você quer usar?");
+    }
+
     @Test
     void pick_onlyOneReportAndNoChoice_stillAsksWhichReport() {
         reports(read(14L, "laudo.pdf", LocalDateTime.of(2026, 6, 10, 8, 0)));

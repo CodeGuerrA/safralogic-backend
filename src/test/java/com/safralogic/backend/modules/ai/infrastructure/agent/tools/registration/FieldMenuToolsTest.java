@@ -76,7 +76,7 @@ class FieldMenuToolsTest {
 
         String answer = tools.showFieldMenu("talhao 01", null, null, context());
 
-        assertThat(answer).isEqualTo("O que você quer ver no talhão Talhão 01? Escolha uma das opções.");
+        assertThat(answer).isEqualTo("O que você quer ver no Talhão 01? Escolha uma das opções.");
         List<Choice> choices = shownChoices();
         assertThat(choices).extracting(Choice::label).containsExactly("Operações", "Histórico de cálculos",
                 "Safras", "Visitas técnicas", "Laudos de solo", "Janela de plantio");
@@ -119,7 +119,7 @@ class FieldMenuToolsTest {
 
         String answer = tools.showFieldMenu(null, "Fazenda Boa Vista", "Operações", context());
 
-        assertThat(answer).isEqualTo("Qual talhão da fazenda Fazenda Boa Vista? Escolha uma das opções.");
+        assertThat(answer).isEqualTo("Qual talhão da Fazenda Boa Vista? Escolha uma das opções.");
         assertThat(shownChoices()).extracting(Choice::value).containsExactly("Liste as operações do \"Talhão 01\"");
     }
 
@@ -146,7 +146,7 @@ class FieldMenuToolsTest {
 
         String answer = tools.showFieldMenu(null, "Fazenda Boa Vista", "Operações", context());
 
-        assertThat(answer).startsWith("A fazenda Fazenda Boa Vista ainda não tem talhão cadastrado.");
+        assertThat(answer).startsWith("A Fazenda Boa Vista ainda não tem talhão cadastrado.");
         verify(toolCallEventBus, never()).emitChoices(any(), anyList());
     }
 }

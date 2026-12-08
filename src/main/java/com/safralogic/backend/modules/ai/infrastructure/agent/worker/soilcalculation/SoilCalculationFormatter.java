@@ -20,6 +20,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilCalculationS
 import com.safralogic.backend.modules.agrocalculator.domain.enums.AgronomicMethod;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.GypsumRecommendation;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilRegion;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.zarc.domain.dto.PlantingEvaluation;
 import com.safralogic.backend.modules.zarc.domain.enums.PlantingWindowStatus;
 
@@ -111,13 +112,15 @@ public class SoilCalculationFormatter {
     public String planting(String fieldName, PlantingEvaluation evaluation, String planLink) {
         String name = plain(fieldName);
         return switch (evaluation.status()) {
-            case IN_WINDOW -> "A data " + date(evaluation) + " está dentro da janela de plantio do ZARC no talhão " + name
+            case IN_WINDOW -> "A data " + date(evaluation) + " está dentro da janela de plantio do ZARC " + NameRefs.named("no talhão", name)
                     + ": decêndio " + evaluation.decendio() + ", risco de " + evaluation.riskPercent() + "%.\n\n"
                     + planting(evaluation);
-            case OUT_OF_WINDOW -> "A data " + date(evaluation) + " está fora da janela de plantio do ZARC no talhão "
-                    + name + ": o decêndio " + evaluation.decendio() + " não tem indicação de plantio.\n\n"
+            case OUT_OF_WINDOW -> "A data " + date(evaluation) + " está fora da janela de plantio do ZARC "
+                    + NameRefs.named("no talhão", name)
+                            + ": o decêndio " + evaluation.decendio() + " não tem indicação de plantio.\n\n"
                     + planting(evaluation);
-            case PLAN_MISSING -> "A safra em andamento do talhão " + name + " ainda não tem o grupo de cultivar do plano "
+            case PLAN_MISSING -> "A safra em andamento " + NameRefs.named("do talhão", name)
+                    + " ainda não tem o grupo de cultivar do plano "
                     + "de plantio, e sem ele não sei qual linha do zoneamento conferir. Defina o plano em [Safras do talhão]("
                     + planLink + ").";
             case UNAVAILABLE -> unavailable(name, evaluation.reason());
@@ -134,7 +137,8 @@ public class SoilCalculationFormatter {
     }
 
     private static String unavailable(String fieldName, PlantingWindowStatus reason) {
-        return "Não consegui avaliar a data no talhão " + fieldName + ": " + PlantingWindowCauses.of(reason) + ".";
+        return "Não consegui avaliar a data " + NameRefs.named("no talhão", fieldName)
+                + ": " + PlantingWindowCauses.of(reason) + ".";
     }
 
     private static String date(PlantingEvaluation evaluation) {

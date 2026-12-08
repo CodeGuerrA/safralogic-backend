@@ -101,7 +101,7 @@ class SoilCalculationHistoryToolsTest {
         for (String typed : List.of("Talhao Guerra", "Talhão Guerra", "talhão guerra")) {
             String answer = real.listSoilCalculationHistory(typed, context);
 
-            assertThat(answer).as(typed).contains("O talhão Talhao Guerra ainda não tem cálculos salvos")
+            assertThat(answer).as(typed).contains("O Talhao Guerra ainda não tem cálculos salvos")
                     .contains("Quanto de calcário").doesNotContain("Qual talhão");
         }
         assertThat(events).noneMatch(event -> event.contains("\"event\":\"choices\""));

@@ -113,7 +113,7 @@ class OperationCompletionToolsTest {
         verify(operations, never()).finalizeOperation(any(), any(), any());
         assertThat(reply).contains("NADA foi gravado");
         assertThat(actions.store.last().type()).isEqualTo(ActionType.UPDATE);
-        assertThat(actions.store.last().summaryLines()).contains("Operação: Pulverização no talhão Talhão Norte",
+        assertThat(actions.store.last().summaryLines()).contains("Operação: Pulverização no Talhão Norte",
                 "Situação: Pendente → Concluída", "O que foi feito: Aplicado 2 L/ha, sem vento");
         verify(flows).clearFlow(USER);
 
@@ -216,7 +216,7 @@ class OperationCompletionToolsTest {
         verify(operations, never()).updateCost(any(), any(), any());
         assertThat(reply).contains("NADA foi gravado");
         assertThat(actions.store.last().type()).isEqualTo(ActionType.UPDATE);
-        assertThat(actions.store.last().summaryLines()).contains("Operação: Pulverização no talhão Talhão Norte",
+        assertThat(actions.store.last().summaryLines()).contains("Operação: Pulverização no Talhão Norte",
                 "Custo (R$): (vazio) → 1.533,95");
 
         actions.service.confirm(actions.store.last().id(), USER);

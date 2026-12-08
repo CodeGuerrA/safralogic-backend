@@ -97,8 +97,8 @@ class SeasonToolsTest {
         assertThat(text).contains("tem 2 safras").contains("Qual você quer ver?");
         verify(cycles, never()).findResult(any(), any());
         assertThat(events).contains("{\"event\":\"choices\",\"items\":["
-                + "{\"label\":\"Safra 25/26\",\"value\":\"Resultado da safra Safra 25/26 do talhão Talhão 1\",\"detail\":\"Em andamento\"},"
-                + "{\"label\":\"Safra 24/25\",\"value\":\"Resultado da safra Safra 24/25 do talhão Talhão 1\",\"detail\":\"Encerrada\"}]}");
+                + "{\"label\":\"Safra 25/26\",\"value\":\"Resultado da safra Safra 25/26 do Talhão 1\",\"detail\":\"Em andamento\"},"
+                + "{\"label\":\"Safra 24/25\",\"value\":\"Resultado da safra Safra 24/25 do Talhão 1\",\"detail\":\"Encerrada\"}]}");
     }
 
     @Test
@@ -113,8 +113,8 @@ class SeasonToolsTest {
 
         // O valor volta como mensagem do chat: carrega a fazenda, e o resolvedor aceita esse texto de volta.
         assertThat(events).contains("{\"event\":\"choices\",\"items\":["
-                + "{\"label\":\"Safra 25/26\",\"value\":\"Resultado da safra Safra 25/26 do talhão Talhão 1, fazenda Boa Vista\",\"detail\":\"Em andamento\"},"
-                + "{\"label\":\"Safra 24/25\",\"value\":\"Resultado da safra Safra 24/25 do talhão Talhão 1, fazenda Boa Vista\",\"detail\":\"Encerrada\"}]}");
+                + "{\"label\":\"Safra 25/26\",\"value\":\"Resultado da safra Safra 25/26 do Talhão 1, fazenda Boa Vista\",\"detail\":\"Em andamento\"},"
+                + "{\"label\":\"Safra 24/25\",\"value\":\"Resultado da safra Safra 24/25 do Talhão 1, fazenda Boa Vista\",\"detail\":\"Encerrada\"}]}");
     }
 
     @Test
@@ -164,8 +164,8 @@ class SeasonToolsTest {
         when(cycles.listCyclesByField(3L, USER)).thenReturn(List.of());
 
         assertThat(tools.getSeasonResult("Talhão 1", null, context))
-                .isEqualTo("O talhão Talhão 1 ainda não tem safra. Para começar uma, peça: \"Inicie a safra do "
-                        + "talhão Talhão 1\".");
+                .isEqualTo("O Talhão 1 ainda não tem safra. Para começar uma, peça: \"Inicie a safra do "
+                        + "Talhão 1\".");
         assertThat(events).noneMatch(event -> event.contains("\"event\":\"choices\""));
     }
 
@@ -222,7 +222,7 @@ class SeasonToolsTest {
                 && e.contains("\"detail\":\"Encerrada\"")
                 && e.contains("\"label\":\"Safra Soja, iniciada em 01/10/2025\"")
                 && e.contains("\"detail\":\"Em andamento\"")
-                && e.contains("\"value\":\"Resultado da safra Safra Soja, iniciada em 01/10/2025 do talhão Talhão 1\""));
+                && e.contains("\"value\":\"Resultado da safra Safra Soja, iniciada em 01/10/2025 do Talhão 1\""));
 
         String text = tools.getSeasonResult("Talhão 1", "Safra Soja, iniciada em 01/10/2025", context);
 

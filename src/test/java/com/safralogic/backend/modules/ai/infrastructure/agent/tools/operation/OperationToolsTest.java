@@ -139,7 +139,7 @@ class OperationToolsTest {
         verify(operationAssistant, never()).rescheduleOperation(any(), any(), any(), any());
         assertThat(message).contains("NADA foi gravado");
         assertThat(actions.store.last().summaryLines()).containsExactly(
-                "Operação: Pulverização no talhão Talhão Norte", "De: 20/09/2026 às 07:00", "Para: 01/10/2026 às 08:30");
+                "Operação: Pulverização no Talhão Norte", "De: 20/09/2026 às 07:00", "Para: 01/10/2026 às 08:30");
 
         actions.service.confirm(actions.store.last().id(), "kc-dono");
 

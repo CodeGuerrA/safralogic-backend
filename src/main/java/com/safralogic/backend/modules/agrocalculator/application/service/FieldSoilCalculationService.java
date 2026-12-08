@@ -54,6 +54,7 @@ import com.safralogic.backend.modules.agrocalculator.domain.model.AgronomicRound
 import com.safralogic.backend.modules.agrocalculator.domain.model.SoilSample;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.soilanalysis.domain.entity.SoilAnalysisLayer;
+import com.safralogic.backend.shared.util.NamedPhrase;
 
 import lombok.RequiredArgsConstructor;
 
@@ -138,8 +139,8 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
     }
 
     private SoilCalculationUnavailableException missingYield(Field field) {
-        return new SoilCalculationUnavailableException("Informe a produtividade esperada do talhão "
-                + field.getIdentification() + " (em sacas por hectare) para calcular a adubação.");
+        return new SoilCalculationUnavailableException("Informe a produtividade esperada " + NamedPhrase.of("do talhão", field.getIdentification())
+                + " (em sacas por hectare) para calcular a adubação.");
     }
 
     private FieldFertilization recommend(Field field, BigDecimal expectedYieldBagsPerHectare, SoilSelection selection,
@@ -229,8 +230,8 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
                     throw context.noTarget();
                 }
                 if (picked.layer().getSmpIndex() == null) {
-                    throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo do talhão "
-                            + field.getIdentification() + " não tem o índice SMP lido, e no RS e em SC a dose sai "
+                    throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo " + NamedPhrase.of("do talhão", field.getIdentification())
+                            + " não tem o índice SMP lido, e no RS e em SC a dose sai "
                             + "da tabela do SMP. Complete o laudo na revisão da análise de solo.");
                 }
                 SmpLiming result = calculators.calculateSmpLiming(new SmpLimingDomainRequest(
@@ -250,8 +251,8 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
                     throw context.noTarget();
                 }
                 if (picked.layer().getAluminum() == null || picked.layer().getClayPercent() == null) {
-                    throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo do talhão "
-                            + field.getIdentification() + " precisa de alumínio e argila lidos para este método. "
+                    throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo " + NamedPhrase.of("do talhão", field.getIdentification())
+                            + " precisa de alumínio e argila lidos para este método. "
                             + "Complete o laudo na revisão da análise de solo.");
                 }
                 AluminumCalciumMagnesiumLiming result = calculators.calculateAluminumCalciumMagnesiumLiming(
@@ -278,15 +279,15 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
         Field field = context.field();
         AgronomicMethod method = context.region().getGypsumMethod();
         if (method == null) {
-            throw new SoilCalculationUnavailableException("A região da fazenda do talhão "
-                    + field.getIdentification() + " não tem método de gesso calibrado na calculadora.");
+            throw new SoilCalculationUnavailableException("A região da fazenda " + NamedPhrase.of("do talhão", field.getIdentification())
+                    + " não tem método de gesso calibrado na calculadora.");
         }
         Picked picked = reportPicker.pick(field, userId, Depth.SUBSURFACE, selection);
         SoilSample sample = sample(picked, field);
         SoilAnalysisLayer layer = picked.layer();
         if (layer.getClayPercent() == null) {
-            throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo do talhão "
-                    + field.getIdentification() + " não tem argila lida, e a dose de gesso depende dela. "
+            throw new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo " + NamedPhrase.of("do talhão", field.getIdentification())
+                    + " não tem argila lida, e a dose de gesso depende dela. "
                     + "Complete o laudo na revisão da análise de solo.");
         }
         CropDefaults.GypsumCrop crop = context.defaults().gypsum();
@@ -325,8 +326,8 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
         if (!region.getAcceptedLimingMethods().contains(method)) {
             String indicated = region.getAcceptedLimingMethods().stream().map(AgronomicMethod::getMethodName)
                     .collect(Collectors.joining(" ou "));
-            throw new SoilCalculationUnavailableException("Para a região da fazenda do talhão "
-                    + field.getIdentification() + " o manual indica " + indicated + ", e não o método pedido.");
+            throw new SoilCalculationUnavailableException("Para a região da fazenda " + NamedPhrase.of("do talhão", field.getIdentification())
+                    + " o manual indica " + indicated + ", e não o método pedido.");
         }
     }
 
@@ -353,14 +354,14 @@ public class FieldSoilCalculationService implements SoilCalculationReader {
                     i == 0 ? "Padrão da região" : null));
         }
         throw new SoilChoiceRequiredException(SoilChoicePhase.METHOD,
-                "Qual método de calagem para o talhão " + field.getIdentification() + "?", options);
+                "Qual método de calagem para " + NamedPhrase.of("o talhão", field.getIdentification()) + "?", options);
     }
 
     /** Ca, Mg, K e H+Al lidos, em cmolc/dm³; sem eles a camada não serve de base para a conta. */
     private static SoilSample sample(Picked picked, Field field) {
         return SoilAnalysisEnumMapping.cmolcSample(picked.layer()).orElseThrow(
-                () -> new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo do talhão "
-                        + field.getIdentification() + " não tem Ca, Mg, K e H+Al lidos. Complete o laudo na "
+                () -> new SoilCalculationUnavailableException("A " + picked.layerName() + " do laudo " + NamedPhrase.of("do talhão", field.getIdentification())
+                        + " não tem Ca, Mg, K e H+Al lidos. Complete o laudo na "
                         + "revisão da análise de solo."));
     }
 }
