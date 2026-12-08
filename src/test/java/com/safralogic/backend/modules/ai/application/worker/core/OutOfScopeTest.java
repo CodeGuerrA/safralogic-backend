@@ -8,10 +8,17 @@ import org.junit.jupiter.api.Test;
 class OutOfScopeTest {
 
     @Test
-    void noToolGuidance_listsEveryActionOfTheCatalogWithItsScreenAndPath() {
+    void noToolGuidance_listsEveryActionOfTheCatalogWithItsScreen() {
         String guidance = OutOfScope.noToolGuidance();
 
         assertThat(guidance).contains(NotDoneHere.asList());
+    }
+
+    /** "acesse a tela de Estoque (`/estoque`)": a regra pedia o caminho entre crases, e o modelo obedecia. */
+    @Test
+    void bothRules_nameTheScreen_andNeverAskForTheRoute() {
+        assertThat(OutOfScope.RULE).doesNotContain("backticks").doesNotContain("path");
+        assertThat(OutOfScope.noToolGuidance()).doesNotContain("crases").doesNotContain("caminho");
     }
 
     @Test

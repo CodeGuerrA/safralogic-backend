@@ -22,8 +22,8 @@ public final class OutOfScope {
     public static final String RULE = "Scope: answer only what your tools can answer. "
             + "Portal-only actions: if the request (or a part of it) is one of the actions listed below, which the "
             + "chat never does, answer that part yourself in at most two sentences in pt-BR, without exclamation: "
-            + "start with \"" + NOT_DONE_HERE_OPENING + "\" and say on which screen and with which button it is done, "
-            + "with the path in backticks, using only the line that matches the request. Never send the person to "
+            + "start with \"" + NOT_DONE_HERE_OPENING + "\" and say in which menu, on which screen and with which "
+            + "button it is done, using only the line that matches the request. Never send the person to "
             + "support (\"suporte\") or to anyone else. Portal-only actions:\n" + NotDoneHere.asList() + "\n"
             + "If the request has several parts, call the tools for the parts you have a tool for and answer those parts. "
             + "For any other part you have no tool for, NEVER write a refusal, an apology, \"fora do meu escopo\", "
@@ -54,7 +54,7 @@ public final class OutOfScope {
                 Nesse caso NÃO chame `consultarEspecialistaManejo` nem `consultarLegislacaoAgrofit`: a base da \
                 Embrapa responde dúvida agronômica, nunca ação do portal. NÃO aplique a LINHA FINAL OBRIGATÓRIA.
                 Responda em pt-BR, em até duas frases, sem exclamação: comece por "%s" e \
-                diga em que tela e com qual botão se faz, com o caminho entre crases. Use só a linha da lista que \
+                diga em que menu, em que tela e com qual botão se faz. Use só a linha da lista que \
                 corresponde ao pedido.
 
                 Ações que só se fazem no portal:

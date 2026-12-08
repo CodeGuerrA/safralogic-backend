@@ -88,7 +88,8 @@ class SimpleAgroWorkerHelpTest {
         String prompt = SimpleAgroWorker.systemPrompt(productionGuides());
 
         assertThat(prompt).contains("### O que ainda não faço no chat")
-                .contains(NotDoneHere.asList());
+                .contains(NotDoneHere.asList())
+                .doesNotContain("com a tela e o caminho");
         assertThat(prompt.indexOf(NotDoneHere.asList())).isGreaterThan(prompt.indexOf("> **Dica:**"));
     }
 

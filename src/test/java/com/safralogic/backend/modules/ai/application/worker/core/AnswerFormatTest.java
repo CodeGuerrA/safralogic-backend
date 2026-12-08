@@ -35,4 +35,10 @@ class AnswerFormatTest {
     void rule_voice_forbidsExclamationMarks() {
         assertThat(AnswerFormat.RULE).contains("No exclamation marks");
     }
+
+    /** A rota do portal ("/estoque") não serve a quem lê: nem no app, nem como código cinza no portal. */
+    @Test
+    void rule_screens_areNamedNeverGivenAsARoute() {
+        assertThat(AnswerFormat.RULE).contains("Never write a portal route or path");
+    }
 }

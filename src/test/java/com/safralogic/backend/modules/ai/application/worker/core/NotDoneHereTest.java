@@ -7,15 +7,17 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-/** O catálogo do que o chat não faz: cada ação aponta a tela e o caminho do portal onde a pessoa a faz. */
+/**
+ * O catálogo do que o chat não faz: cada ação aponta a tela pelo nome que a pessoa vê no menu, nunca pela rota. A rota
+ * ("/estoque") aparecia crua na resposta, em código cinza no portal e em texto solto no app (08/12/2026).
+ */
 class NotDoneHereTest {
 
     @Test
-    void items_everyOne_hasActionScreenAndAnAbsolutePath() {
+    void items_everyOne_hasActionAndScreen() {
         assertThat(NotDoneHere.items()).isNotEmpty().allSatisfy(item -> {
             assertThat(item.action()).isNotBlank();
             assertThat(item.screen()).isNotBlank();
-            assertThat(item.path()).startsWith("/");
         });
     }
 
@@ -32,31 +34,31 @@ class NotDoneHereTest {
                 "laudo", "mapa");
     }
 
+    /** A tela começa pelo menu onde ela mora, para a pessoa saber aonde ir sem ver a rota. */
     @Test
-    void items_theFrontPaths_areTheRealRoutesOfThePortal() {
-        // As rotas conferidas em safralogic-frontend/src/App.tsx (linhas 133-157).
-        List<String> portalRoutes = List.of("/dashboard", "/produtores", "/fazendas", "/talhoes", "/estoque",
-                "/biblioteca", "/relatorios", "/perfil", "/alertas");
+    void items_theScreen_startsWithTheMenuThePersonSees() {
+        List<String> menus = List.of("Agendamento", "Produtores", "Fazendas", "Talhões", "Estoque",
+                "Biblioteca agrícola", "Documentação e relatórios", "Perfil", "Alertas");
 
-        assertThat(NotDoneHere.items()).extracting(NotDoneHere.Item::path)
-                .allSatisfy(path -> assertThat(portalRoutes.stream().anyMatch(route -> path.equals(route)
-                        || path.startsWith(route + "/"))).as("rota do portal: %s", path).isTrue());
+        assertThat(NotDoneHere.items()).extracting(NotDoneHere.Item::screen)
+                .allSatisfy(screen -> assertThat(menus.stream().anyMatch(screen::startsWith))
+                        .as("tela começa pelo menu: %s", screen).isTrue());
     }
 
     @Test
-    void asList_oneLinePerItem_withTheActionTheScreenAndThePath() {
+    void asList_oneLinePerItem_withTheActionAndTheScreen_andNoRoute() {
         String list = NotDoneHere.asList();
 
         assertThat(list.lines()).hasSameSizeAs(NotDoneHere.items());
         for (NotDoneHere.Item item : NotDoneHere.items()) {
-            assertThat(list).contains("- **" + item.action() + ":** " + item.screen() + " (`" + item.path() + "`)");
+            assertThat(list).contains("- **" + item.action() + ":** " + item.screen());
         }
+        assertThat(list).doesNotContain("`").doesNotContainPattern("(^|\\s|\\()/[a-z]");
     }
 
     @Test
     void item_blankField_failsNamingIt() {
-        assertThatThrownBy(() -> new NotDoneHere.Item(" ", "Tela", "/x")).hasMessageContaining("ação");
-        assertThatThrownBy(() -> new NotDoneHere.Item("Faz", "", "/x")).hasMessageContaining("tela");
-        assertThatThrownBy(() -> new NotDoneHere.Item("Faz", "Tela", "x")).hasMessageContaining("caminho");
+        assertThatThrownBy(() -> new NotDoneHere.Item(" ", "Tela")).hasMessageContaining("ação");
+        assertThatThrownBy(() -> new NotDoneHere.Item("Faz", "")).hasMessageContaining("tela");
     }
 }

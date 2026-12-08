@@ -21,6 +21,9 @@ public final class AnswerFormat {
               link [name](url). Never invent a source; with no external source, leave the section out.
             - Short paragraphs. No emoji, no arrows, no internal IDs, no filler, no English in the text.
             - No exclamation marks: state the fact plainly ("Você não tem alerta aberto."), never cheer it up.
+            - Never write a portal route or path ("/estoque", "/talhoes/1") in your own text: name the menu and the
+              screen as the person sees them ("no menu Estoque, botão Cadastrar insumo"). Links a tool returned
+              stay as they came.
             """;
 
     private AnswerFormat() {

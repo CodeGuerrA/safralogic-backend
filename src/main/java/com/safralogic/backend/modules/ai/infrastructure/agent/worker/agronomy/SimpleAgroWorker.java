@@ -81,7 +81,7 @@ public class SimpleAgroWorker implements Specialist {
 
             ### O que ainda não faço no chat
 
-            Ações que só se fazem no portal, com a tela e o caminho:
+            Ações que só se fazem no portal, com o menu e a tela:
 
             {notDoneHere}
 
