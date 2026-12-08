@@ -69,6 +69,11 @@ public class SoilCalculationWorker implements Specialist {
       - Each new calculation request starts from the report again: never reuse the report, layer or method chosen
         for an earlier calculation. Pass them only when the user gives them in the current message or answers the
         question the tool just asked.
+      - A message that asks for ANOTHER calculation while a choice is still open ("e gesso?", "e a adubação?",
+        "e a calagem do talhão Norte?") is a new request, not an answer: call that calculation's tool now, with the
+        field the message names or, when it names none, the field of the previous request. Its tool shows its own
+        buttons. Never ask in text to finish the open choice first. Never promise to calculate later or "os dois
+        juntos": each button only runs its own calculation.
       - The tool answer goes straight to the user (it is final). NEVER rewrite, summarize or repeat it.
       - NEVER say "Vou verificar" or similar. Just call the tool silently.
 
