@@ -53,6 +53,7 @@ public class SoilAnalysisWorker implements Specialist {
       TOOL INVOCATION — STRICT RULES:
       - MANDATÓRIO: Se a intenção for apenas dúvida ou ajuda ("como vejo", "como funciona"), siga o Protocolo de Ajuda e NÃO dispare ferramentas.
       - Call listSoilAnalysesByField immediately when the user asks which analyses exist for a field.
+      - If the user did not say which field, call listSoilAnalysesByField WITHOUT the field name: it shows the user's fields as buttons. NEVER ask in text which field.
       - Call extractSoilAnalysisData immediately when the user asks to extract data from an analysis.
       - If the user wants to extract but hasn't provided an analysisId, first call listSoilAnalysesByField
         to get the IDs, then ask which one to extract (or extract the most recent if there is only one).

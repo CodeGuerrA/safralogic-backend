@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -18,6 +20,7 @@ import com.safralogic.backend.modules.ai.application.port.FlowCloser;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationDetailsToolResult;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationSearchResult;
 import com.safralogic.backend.modules.cycle.application.facade.ActiveCycleLookup;
 import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
@@ -74,7 +77,7 @@ class OperationToolsReadByFieldTest {
         when(operations.listByFieldName("Talhao Guerra", USER))
                 .thenReturn(List.of(op("Plantio", "Talhao Guerra", "Boa Vista")));
 
-        List<OperationDetailsToolResult> found = tools.listOperationsByFieldName("Talhão Guerra", context);
+        List<OperationDetailsToolResult> found = tools.listOperationsByFieldName("Talhão Guerra", context).operations();
 
         assertThat(found).hasSize(1);
     }
@@ -84,7 +87,8 @@ class OperationToolsReadByFieldTest {
         when(operations.listByFieldName("Talhão 1", USER)).thenReturn(List.of(op("Plantio", "Talhão 1", "Boa Vista"),
                 op("Colheita", "Talhão 10", "Boa Vista"), op("Calagem", "Talhão 1", "Esperança")));
 
-        List<OperationDetailsToolResult> found = tools.listOperationsByFieldName("Talhão 1, fazenda Boa Vista", context);
+        List<OperationDetailsToolResult> found = tools.listOperationsByFieldName("Talhão 1, fazenda Boa Vista", context)
+                .operations();
 
         assertThat(found).hasSize(1);
     }
@@ -94,7 +98,7 @@ class OperationToolsReadByFieldTest {
         when(operations.listPendingByFieldName("Talhao Guerra", USER)).thenReturn(
                 List.of(new OperationAIPendingResponse(5L, "Plantio", LocalDate.of(2026, 11, 20), null, "Talhao Guerra")));
 
-        List<OperationAIPendingResponse> found = tools.searchPendingOperationsByField("talhão guerra", context);
+        List<OperationAIPendingResponse> found = tools.searchPendingOperationsByField("talhão guerra", context).operations();
 
         assertThat(found).extracting(OperationAIPendingResponse::id).containsExactly(5L);
     }
@@ -107,7 +111,7 @@ class OperationToolsReadByFieldTest {
                 new OperationAIPendingResponse(6L, "Plantio", LocalDate.of(2026, 11, 20), null, "Talhão 1"),
                 new OperationAIPendingResponse(5L, "Plantio", LocalDate.of(2026, 11, 20), null, "Talhão 10")));
 
-        assertThat(tools.searchPendingOperationsByField("Talhão 1, fazenda Boa Vista", context))
+        assertThat(tools.searchPendingOperationsByField("Talhão 1, fazenda Boa Vista", context).operations())
                 .extracting(OperationAIPendingResponse::id).containsExactly(6L);
     }
     private static ToolContext saying(String message) {
@@ -136,7 +140,8 @@ class OperationToolsReadByFieldTest {
                 && event.contains("\"value\":\"" + clicked + "\"")
                 && event.contains("\"value\":\"Plantio de 22/11/2026 no talhão Talhao Guerra: Conclua o plantio do talhão Guerra\""));
 
-        List<OperationAIPendingResponse> again = tools.searchPendingOperationsByField("Talhao Guerra", saying(clicked));
+        List<OperationAIPendingResponse> again = tools.searchPendingOperationsByField("Talhao Guerra", saying(clicked))
+                .operations();
 
         assertThat(again).hasSize(2);
         assertThat(choicesShown()).isEqualTo(1);
@@ -150,5 +155,50 @@ class OperationToolsReadByFieldTest {
         tools.searchPendingOperationsByField("Talhao Guerra", saying("conclua o plantio do talhão Guerra"));
 
         assertThat(choicesShown()).isZero();
+    }
+
+    // ---------- sem o talhão: os talhões viram botões, nunca a pergunta em texto
+
+    /** "Quais as operações?" sem o talhão: os talhões em botões, cada um já pedindo as operações dele. */
+    @Test
+    void listOperationsByFieldName_withoutTheField_showsTheFieldsAsButtons_andNoList() {
+        OperationSearchResult<OperationDetailsToolResult> result = tools.listOperationsByFieldName(null, context);
+
+        assertThat(result.operations()).isEmpty();
+        assertThat(result.note()).isNotBlank();
+        assertThat(choicesShown()).isEqualTo(1);
+        assertThat(events).anyMatch(event -> event.contains("\"value\":\"Liste as operações do \\\"Talhão 10\\\"\""));
+    }
+
+    /** Sem o talhão, no meio de um pedido ("reagende o plantio"): cada botão leva o pedido da pessoa e o talhão. */
+    @Test
+    void searchPendingOperationsByField_withoutTheField_eachFieldButtonCarriesTheRequest() {
+        OperationSearchResult<OperationAIPendingResponse> result = tools.searchPendingOperationsByField(null,
+                saying("Reagende o plantio para amanhã."));
+
+        assertThat(result.operations()).isEmpty();
+        assertThat(result.note()).isNotBlank();
+        assertThat(choicesShown()).isEqualTo(1);
+        assertThat(events).anyMatch(event -> event.contains(
+                "\"value\":\"Reagende o plantio para amanhã no \\\"Talhão 10\\\"\""));
+    }
+
+    @Test
+    void searchPendingOperationsByField_withoutTheFieldNorTheRequest_eachButtonListsThePendingOnes() {
+        tools.searchPendingOperationsByField(null, context);
+
+        assertThat(events).anyMatch(event -> event.contains(
+                "\"value\":\"Liste as operações pendentes do \\\"Talhão 10\\\"\""));
+    }
+
+    /** Nome que não existe: os talhões da pessoa em botões, nunca a busca solta do módulo (LIKE), que mistura talhões. */
+    @Test
+    void listOperationsByFieldName_unknownField_offersTheFields_withoutTheLooseSearch() {
+        OperationSearchResult<OperationDetailsToolResult> result = tools.listOperationsByFieldName("Pivô", context);
+
+        assertThat(result.operations()).isEmpty();
+        assertThat(result.note()).contains("botões");
+        assertThat(choicesShown()).isEqualTo(1);
+        verify(operations, never()).listByFieldName("Pivô", USER);
     }
 }

@@ -109,6 +109,10 @@ public class OperationWorker implements Specialist {
             - Para histórico de um talhão específico, use cabeçalho `## Histórico — [NomeTalhão]`.
             - Ao final, convide o usuário a reagendar usando nomes reais dos talhões listados.
 
+            FIELD NOT SAID (every tool that takes a field name):
+            - If the user did not say which field, call the tool WITHOUT the field name: it shows the user's fields as buttons. NEVER ask in text which field.
+            - When the result has a "note", the fields were shown as buttons: answer with the note in one short sentence and do not list the fields.
+
             SCHEDULING RULES (createOperationByFieldName):
             - Extraction: Extract field name (omit it if the user did not say: the tool shows the fields as buttons), type, date, time, area, equipment, and operator.
             - SEPARATE LAYOUTS (MANDATORY FIELDS):
@@ -124,7 +128,7 @@ public class OperationWorker implements Specialist {
 
             RESCHEDULING RULES (search + reschedule):
             - When asked to "adiar", "mudar", "alterar data" or "reagendar":
-                1. Call searchPendingOperationsByField(fieldName) FIRST.
+                1. Call searchPendingOperationsByField(fieldName) FIRST (without fieldName if the user did not say the field).
                 2. Apply DATE RESOLUTION RULES above to the new date the user provided.
                 3. If ONE result: call rescheduleOperation (the card is the confirmation). If the date was ambiguous, confirm it in chat first. Example: "Vou reagendar para 02/04/2026 às 08h, correto?"
                 4. If MULTIPLE results: Describe the options using ONLY human-friendly data (Type, Date, Time). E.g.: "Encontrei um plantio no dia 10 e outro no dia 15. Qual deseja alterar?"
@@ -132,7 +136,7 @@ public class OperationWorker implements Specialist {
 
             COMPLETING RULES (finalizeOperation):
             - When the user says an operation was carried out ("apliquei hoje", "já colhi", "conclua o plantio"):
-                1. Call searchPendingOperationsByField(fieldName) FIRST to get the operation ID.
+                1. Call searchPendingOperationsByField(fieldName) FIRST to get the operation ID (without fieldName if the user did not say the field).
                 2. The report of what was done (completionNotes) is MANDATORY and must come from the user. If they did not say what was done, ASK one short question ("O que foi feito? Por exemplo: produto, dose e condições.") BEFORE calling the tool. NEVER invent the report.
                 3. If there is ONE pending operation, call finalizeOperation (the card is the confirmation). If MULTIPLE, describe them by type and date and ask which one.
             - Completing uses up the stock of the inputs linked to the operation; the user can undo on the card (it reopens the operation).

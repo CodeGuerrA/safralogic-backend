@@ -30,6 +30,7 @@ import static com.safralogic.backend.modules.ai.infrastructure.agent.tools.opera
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationByFieldNameCreationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationDetailsToolResult;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.OperationSearchResult;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.RescheduleOperationRequest;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
@@ -51,6 +52,10 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class OperationTools {
 
+    /** O talhão é opcional: sem ele, a ferramenta mostra os talhões em botões, em vez da pergunta em texto. */
+    private static final String FIELD_NAME = "The name (identification) of the field. If the person did not say, "
+            + "call without it: the tool shows the person's fields as buttons. Never ask in text which field.";
+
     private final ToolCallEventBus toolCallEventBus;
     private final OperationAssistantAccess operationAssistant;
     private final FieldNameResolver fieldNameResolver;
@@ -60,17 +65,22 @@ public class OperationTools {
     private final FlowCloser flowStateService;
     private final Clock clock;
 
-    @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user. When several are returned and the person did not say which one, they are also shown as buttons: ask which one in one short sentence, without listing them again.")
-    public List<OperationAIPendingResponse> searchPendingOperationsByField(
-            @ToolParam(description = "The name of the field to search for.") String fieldName,
+    @Tool(description = "Searches for pending/scheduled operations for a specific field by its name. Returns a list of pending operations with details like type, date, time and ID. The ID is for internal use by the AI and should NEVER be shown to the user. When several are returned and the person did not say which one, they are also shown as buttons: ask which one in one short sentence, without listing them again. When \"note\" is filled, the field was not identified and the fields were shown as buttons: answer with the note in one short sentence, never list the fields in text.")
+    public OperationSearchResult<OperationAIPendingResponse> searchPendingOperationsByField(
+            @ToolParam(required = false, description = FIELD_NAME) String fieldName,
             ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
+        String message = ExtractUtils.userMessage(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.SEARCH_PENDING_OPERATIONS, () -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.SEARCH_PENDING_OPERATIONS, call -> {
             FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldName);
             if (!resolution.found()) {
-                return operationAssistant.listPendingByFieldName(fieldName, userId);
+                // O pedido da pessoa ("reagende o plantio") vai no botão: o clique continua o que ela pediu.
+                return OperationSearchResult.note(Choices.offerFields(toolCallEventBus, requestId, call, fieldName,
+                        resolution.candidates(), resolution.message(), label -> NameRefs.isMissing(message)
+                                ? "Liste as operações pendentes " + Choices.ref("do talhão", label)
+                                : message.strip().replaceAll("[.?!]+$", "") + " " + Choices.ref("no talhão", label)));
             }
             // O nome do cadastro, e só o talhão dele: a busca do módulo diferencia acento e traz o "Talhão 10" junto.
             Field field = resolution.field();
@@ -81,7 +91,7 @@ public class OperationTools {
             Choices.offerInRequest(toolCallEventBus, requestId, ExtractUtils.userMessage(toolContext), pending,
                     OperationTools::when, operation -> when(operation) + " no talhão " + operation.fieldName(),
                     operation -> null);
-            return pending;
+            return OperationSearchResult.of(pending);
         });
     }
 
@@ -142,25 +152,27 @@ public class OperationTools {
     }
 
     // Ferramenta para meu agente listar as operações de um talhão pelo nome.
-    @Tool(description = "Lists all agricultural operations (activities/history) for a specific field (talhão) given its identification name. This is essential when a user asks about the history, activities, or what has been done in a specific field. It returns comprehensive details including operation type, date, time, situation (Pendente or Concluída), field identification, farm name, and location. An empty list means the field has no operation yet: say so and offer to schedule one; never ask which field again.")
-    public List<OperationDetailsToolResult> listOperationsByFieldName(String fieldName, ToolContext toolContext) {
+    @Tool(description = "Lists all agricultural operations (activities/history) for a specific field (talhão) given its identification name. This is essential when a user asks about the history, activities, or what has been done in a specific field. It returns comprehensive details including operation type, date, time, situation (Pendente or Concluída), field identification, farm name, and location. An empty list means the field has no operation yet: say so and offer to schedule one; never ask which field again. When \"note\" is filled, the field was not identified and the fields were shown as buttons: answer with the note in one short sentence, never list the fields in text.")
+    public OperationSearchResult<OperationDetailsToolResult> listOperationsByFieldName(
+            @ToolParam(required = false, description = FIELD_NAME) String fieldName, ToolContext toolContext) {
         String requestId = ExtractUtils.extractRequestId(toolContext);
         String userId = ExtractUtils.requireUserId(toolContext);
 
-        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_FIELD_OPERATIONS, () -> {
+        return ToolCalls.track(toolCallEventBus, requestId, AssistantTool.LIST_FIELD_OPERATIONS, call -> {
             FieldNameResolver.Resolution resolution = fieldNameResolver.resolve(userId, fieldName);
             if (!resolution.found()) {
-                return operationAssistant.listByFieldName(fieldName, userId).stream()
-                        .map(OperationDetailsToolResult::from).toList();
+                return OperationSearchResult.note(Choices.offerFields(toolCallEventBus, requestId, call, fieldName,
+                        resolution.candidates(), resolution.message(),
+                        label -> "Liste as operações " + Choices.ref("do talhão", label)));
             }
             // O nome do cadastro, e só o talhão dele (o nome e a fazenda): a busca do módulo diferencia acento e
             // traz o "Talhão 10" e o talhão de mesmo nome da outra fazenda junto.
             Field field = resolution.field();
             String farm = fieldNameResolver.farmNameOf(userId, field).orElse(null);
-            return operationAssistant.listByFieldName(field.getIdentification(), userId).stream()
+            return OperationSearchResult.of(operationAssistant.listByFieldName(field.getIdentification(), userId).stream()
                     .filter(details -> sameName(details.fieldName(), field.getIdentification())
                             && (farm == null || sameName(details.farmName(), farm)))
-                    .map(OperationDetailsToolResult::from).toList();
+                    .map(OperationDetailsToolResult::from).toList());
         });
     }
 
