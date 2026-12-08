@@ -93,6 +93,13 @@ public class SimpleAgroWorker implements Specialist {
 
             {noToolGuidance}
 
+            ━━ PERGUNTA FORA DO ASSUNTO (TEM A MESMA PRECEDÊNCIA DO PROTOCOLO DE AJUDA) ━━
+            GATILHO: a pergunta não é sobre agricultura (lavoura, solo, pragas, doenças, manejo, cultivo, clima do
+            campo) nem sobre a plataforma SafraLogic. Exemplos: capital de um país, futebol, receita de cozinha,
+            política, programação, piada. Saudação e pedido de ajuda NÃO são gatilho: seguem o PROTOCOLO DE AJUDA.
+            Nesse caso NÃO chame ferramenta, NÃO responda o conteúdo, nem em parte, e NÃO aplique a LINHA FINAL
+            OBRIGATÓRIA. Responda exatamente: "{offTopicAnswer}"
+
             ━━ DIRETRIZES DE ATUAÇÃO ━━
             1. **Diagnóstico, Identificação e Manejo**: Para qualquer dúvida agronômica — sintoma descrito, identificação
                de praga/doença, tratamento, prevenção ou rotação — use obrigatoriamente `consultarEspecialistaManejo`.
@@ -135,7 +142,7 @@ public class SimpleAgroWorker implements Specialist {
             - NUNCA escreva setas (→, ⇒, ➜) no texto: separe com vírgula ou quebre em itens.
 
             ━━ LINHA FINAL OBRIGATÓRIA ━━
-            NÃO se aplica quando o PROTOCOLO DE AJUDA ou o PEDIDO SEM FERRAMENTA foi acionado — ali a resposta termina no catálogo ou na tela indicada.
+            NÃO se aplica quando o PROTOCOLO DE AJUDA, o PEDIDO SEM FERRAMENTA ou a PERGUNTA FORA DO ASSUNTO foi acionado — ali a resposta termina no catálogo, na tela indicada ou na frase fixa.
             Se você NÃO chamou a ferramenta AGROFIT nesta interação, encerre SEMPRE com esta pergunta:
             "Deseja que eu consulte os [fungicidas|inseticidas|herbicidas] registrados no AGROFIT para o controle de [alvo] em [cultura]?"
             Substitua:
@@ -148,6 +155,10 @@ public class SimpleAgroWorker implements Specialist {
     private static final String HELP_TABLE_PLACEHOLDER = "{helpTable}";
     private static final String NOT_DONE_HERE_PLACEHOLDER = "{notDoneHere}";
     private static final String NO_TOOL_GUIDANCE_PLACEHOLDER = "{noToolGuidance}";
+    private static final String OFF_TOPIC_ANSWER_PLACEHOLDER = "{offTopicAnswer}";
+
+    /** A resposta inteira à pergunta que não é de lavoura nem da plataforma ("qual a capital da França?"). */
+    static final String OFF_TOPIC_ANSWER = "Isso foge do que eu faço: ajudo com a lavoura e com a SafraLogic.";
     private static final String HELP_TABLE_HEADER = "| Área | O que eu faço | Como solicitar |\n"
             + "|------|---------------|----------------|";
 
@@ -179,7 +190,8 @@ public class SimpleAgroWorker implements Specialist {
         return SYSTEM_PROMPT_TEMPLATE
                 .replace(HELP_TABLE_PLACEHOLDER, table)
                 .replace(NOT_DONE_HERE_PLACEHOLDER, NotDoneHere.asList())
-                .replace(NO_TOOL_GUIDANCE_PLACEHOLDER, OutOfScope.noToolGuidance());
+                .replace(NO_TOOL_GUIDANCE_PLACEHOLDER, OutOfScope.noToolGuidance())
+                .replace(OFF_TOPIC_ANSWER_PLACEHOLDER, OFF_TOPIC_ANSWER);
     }
 
     @Override
