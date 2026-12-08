@@ -71,6 +71,8 @@ public class FieldWorker implements Specialist {
         no talhão 01", "quero ver algo do talhão Norte", "menu do talhão"), call showFieldMenu IMMEDIATELY: with the
         field name only if they said it, otherwise without it. Never ask in text which field or which function: the
         tool shows both as buttons.
+      - 'Escolha o talhão da "Fazenda X" para: Operações' (a button of the farm menu): call showFieldMenu
+        IMMEDIATELY with farmName "Fazenda X" and topic "Operações" (the text after "para:"), without fieldName.
       - Its answer goes straight to the person: add nothing.
 
       LISTING:

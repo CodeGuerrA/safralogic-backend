@@ -71,9 +71,12 @@ class FarmMenuToolsTest {
         List<Choice> choices = shownChoices();
         assertThat(choices).extracting(Choice::label).containsExactly("Talhões", "Histórico de cálculos", "Operações",
                 "Safras", "Visitas técnicas", "Previsão do tempo");
-        assertThat(choices).extracting(Choice::value).allMatch(value -> value.endsWith("da \"Fazenda Boa Vista\""));
+        assertThat(choices.get(0).value()).isEqualTo("Liste os talhões da \"Fazenda Boa Vista\"");
+        // O que depende de um talhão pede a escolha do talhão daquela fazenda, em botões (FieldMenuTools).
         assertThat(choices.get(1).value())
-                .isEqualTo("Mostrar o histórico de cálculos de um talhão da \"Fazenda Boa Vista\"");
+                .isEqualTo("Escolha o talhão da \"Fazenda Boa Vista\" para: Histórico de cálculos");
+        assertThat(choices.get(2).value())
+                .isEqualTo("Escolha o talhão da \"Fazenda Boa Vista\" para: Operações");
     }
 
     @Test
