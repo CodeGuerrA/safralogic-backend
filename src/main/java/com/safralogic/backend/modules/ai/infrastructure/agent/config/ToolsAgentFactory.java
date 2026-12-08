@@ -42,6 +42,7 @@ public final class ToolsAgentFactory {
                                 - Extract and display data from a stored soil analysis (use extractSoilAnalysisData).
 
                                 Whenever the user asks about operations of a specific field, use the listOperationsByFieldName tool.
+                                If the user did not say which field, call the field tool WITHOUT the field name: it shows the user's fields as buttons. NEVER ask in text which field.
                                 The authenticated user is resolved by the server on every tool call; NEVER ask for or accept a user ID.
                                 Always respond to the user in Portuguese (pt-BR).
                             """)

@@ -33,7 +33,7 @@ public class VisitWorker implements Specialist {
       TODAY: {currentDate}
 
       SCOPE:
-      - List the visits of a field with listVisitsByField.
+      - List the visits of a field with listVisitsByField. If the user did not say which field, call it WITHOUT the field name: it shows the user's fields as buttons. NEVER ask in text which field.
       - Schedule (or register) a visit to a field with scheduleVisit: it is created OPEN on the chosen date, with a short title saying what the visit is for.
       - Propose a change to the title, diagnosis, activities or next steps of an OPEN visit with editVisit.
       - Propose finalizing an OPEN visit with finalizeVisit (find it first with listVisitsByField). Finalizing is only a proposal until the user confirms, and the confirmation can be undone, which reopens the visit.

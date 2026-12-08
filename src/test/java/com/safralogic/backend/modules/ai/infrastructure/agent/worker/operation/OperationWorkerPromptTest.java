@@ -44,4 +44,13 @@ class OperationWorkerPromptTest {
                 .contains("Show the overdue ones (atrasada = true) FIRST")
                 .contains("reschedule them by the REAL field name");
     }
+
+    /** Sem o talhão, a ferramenta mostra os talhões em botões: o especialista nunca pergunta em texto. */
+    @Test
+    void prompt_withoutTheField_callsTheToolForTheButtons_neverAsksInText() {
+        assertThat(OperationWorker.SYSTEM_PROMPT)
+                .contains("call the tool WITHOUT the field name: it shows the user's fields as buttons")
+                .contains("NEVER ask in text which field")
+                .contains("searchPendingOperationsByField(fieldName) FIRST (without fieldName if the user did not say the field)");
+    }
 }
