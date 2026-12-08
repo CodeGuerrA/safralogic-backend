@@ -43,7 +43,7 @@ class FarmLookupToolsTest {
         when(farmQueryFacade.listFarmDetails("kc-dono")).thenReturn(expected);
 
         List<FarmResponseDetails> result = tools
-                .getFarms(new ToolContext(ExtractUtils.toolContext("req-1", "kc-dono")));
+                .getFarms(null, new ToolContext(ExtractUtils.toolContext("req-1", "kc-dono")));
 
         assertThat(result).isSameAs(expected);
         verify(farmQueryFacade).listFarmDetails("kc-dono");
@@ -53,7 +53,7 @@ class FarmLookupToolsTest {
     void getFarms_withoutUserInContext_doesNotCallTheService() {
         ToolContext withoutUser = new ToolContext(Map.of("requestId", "req-1"));
 
-        assertThatThrownBy(() -> tools.getFarms(withoutUser)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> tools.getFarms(null, withoutUser)).isInstanceOf(IllegalStateException.class);
 
         verifyNoInteractions(farmQueryFacade);
     }

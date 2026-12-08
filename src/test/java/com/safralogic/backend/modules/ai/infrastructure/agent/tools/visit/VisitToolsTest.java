@@ -26,6 +26,7 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.Fi
 import com.safralogic.backend.modules.cycle.application.facade.ActiveCycleLookup;
 import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.field.application.facade.FieldLister;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.dto.VisitSearchResult;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.visit.application.facade.VisitModuleFacade;
 
@@ -81,6 +82,48 @@ class VisitToolsTest {
         assertThat(items.get(0).get("label").asText()).isEqualTo("Talhão 01");
         assertThat(items.get(0).get("value").asText()).isEqualTo("Listar as visitas do \"Talhão 01\"");
         assertThat(items.get(1).get("value").asText()).isEqualTo("Listar as visitas do \"Talhão 011\"");
+    }
+
+    /** O talhão existe e não tem visita: o modelo recebe a frase do vazio e o próximo passo, sem botões. */
+    @Test
+    void listVisitsByField_existingFieldWithoutVisits_saysSoWithTheNextStep_withoutButtons() {
+        when(fieldLister.listFields(USER)).thenReturn(List.of(field(7, "Talhao Guerra"), field(8, "Talhão Sede")));
+        when(visitFacade.listByField(org.mockito.ArgumentMatchers.eq(7L), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq(USER))).thenReturn(org.springframework.data.domain.Page.empty());
+
+        VisitSearchResult result = tools.listVisitsByField("Talhão Guerra", context);
+
+        assertThat(result.visits()).isEmpty();
+        assertThat(result.note()).isEqualTo("O talhão Talhao Guerra ainda não tem visitas técnicas. Para agendar a "
+                + "primeira, peça: \"Agende uma visita no talhão Talhao Guerra\".");
+        assertThat(events).noneMatch(event -> event.contains("\"choices\""));
+    }
+
+    /** Várias visitas do talhão: o quadro de botões com o pedido da pessoa; o clique de volta não o mostra de novo. */
+    @Test
+    void listVisitsByField_severalVisits_offersEachAsAButtonWithTheWholeRequest_andTheClickDoesNotLoop() {
+        when(fieldLister.listFields(USER)).thenReturn(List.of(field(7, "Talhao Guerra"), field(8, "Talhão Sede")));
+        com.safralogic.backend.modules.visit.domain.entity.Visit first = com.safralogic.backend.modules.visit.domain.entity.Visit
+                .builder().id(1L).title("Vistoria do plantio").date(java.time.LocalDate.of(2026, 11, 20)).build();
+        com.safralogic.backend.modules.visit.domain.entity.Visit second = com.safralogic.backend.modules.visit.domain.entity.Visit
+                .builder().id(2L).title("Pragas").date(java.time.LocalDate.of(2026, 11, 25)).build();
+        when(visitFacade.listByField(org.mockito.ArgumentMatchers.eq(7L), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq(USER)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(first, second)));
+        String clicked = "Visita Pragas de 25/11/2026 do talhão Talhao Guerra: edite a visita do talhão Guerra";
+
+        tools.listVisitsByField("Talhao Guerra",
+                new ToolContext(ExtractUtils.toolContext("req-1", USER, "edite a visita do talhão Guerra")));
+
+        assertThat(events.stream().filter(e -> e.contains("\"choices\"")).count()).isEqualTo(1);
+        assertThat(events).anyMatch(event -> event.contains("\"label\":\"Pragas\"")
+                && event.contains("\"detail\":\"25/11/2026\"") && event.contains("\"value\":\"" + clicked + "\""));
+
+        VisitSearchResult again = tools.listVisitsByField("Talhao Guerra",
+                new ToolContext(ExtractUtils.toolContext("req-1", USER, clicked)));
+
+        assertThat(again.visits()).hasSize(2);
+        assertThat(events.stream().filter(e -> e.contains("\"choices\"")).count()).isEqualTo(1);
     }
 
     @Test

@@ -23,6 +23,7 @@ import org.springframework.ai.session.SessionService;
 import org.springframework.ai.tool.annotation.Tool;
 
 import reactor.core.publisher.Flux;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingFixtures;
 
 /** A memória real com ferramentas no meio: o retorno da ferramenta leva o pedido, e a janela guarda turnos inteiros. */
 class ConversationMemoryWithToolsTest {
@@ -71,7 +72,7 @@ class ConversationMemoryWithToolsTest {
 
     private List<Message> ask(ToolUsingModel model, String question) {
         ChatClient.builder(model)
-                .defaultAdvisors(ConversationMemoryAdvisors.create(sessions))
+                .defaultAdvisors(ConversationMemoryAdvisors.create(sessions, DocumentMaskingFixtures.advisor()))
                 .build()
                 .prompt()
                 .user(question)

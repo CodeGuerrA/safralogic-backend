@@ -72,4 +72,46 @@ class SuspendedTaskTest {
         assertThat(SuspendedTask.isCollectionFlow(FlowState.SEASON_ACTIVE)).isFalse();
         assertThat(SuspendedTask.isCollectionFlow(FlowState.SIMPLE_AGRO_ACTIVE)).isFalse();
     }
+
+    /** A verificação de clima do print de 07/12, retomada pelo botão. */
+    private static final SuspendedTask SPRAY_CHECK = new SuspendedTask(FlowState.OPERATION_ACTIVE,
+            RouteDecision.OPERATION, "verificação de risco de pulverização no talhão 01",
+            List.of(new CollectedItem("Fazenda", "Boa Vista"), new CollectedItem("Talhão", "Talhão 01")),
+            List.of("Data"));
+
+    @Test
+    void isSameTaskAs_sameRouteAndTitle_ignoringCaseAndAccents_isTheSameTask() {
+        SuspendedTask again = new SuspendedTask(FlowState.OPERATION_ACTIVE, RouteDecision.OPERATION,
+                "Verificacao de risco de pulverizacao no Talhão 01", List.of(), List.of("Mês"));
+
+        assertThat(again.isSameTaskAs(SPRAY_CHECK)).isTrue();
+    }
+
+    @Test
+    void isSameTaskAs_otherTitleButEverythingAlreadyInformedOfTheOther_isTheSameTask() {
+        SuspendedTask again = new SuspendedTask(FlowState.OPERATION_ACTIVE, RouteDecision.OPERATION,
+                "checagem do clima para pulverizar", List.of(new CollectedItem("Fazenda", "boa vista"),
+                        new CollectedItem("Talhão", "Talhão 01"), new CollectedItem("Data", "09/12")),
+                List.of("Mês"));
+
+        assertThat(again.isSameTaskAs(SPRAY_CHECK)).isTrue();
+    }
+
+    @Test
+    void isSameTaskAs_sameTypeOnAnotherField_isAnotherTask() {
+        SuspendedTask other = new SuspendedTask(FlowState.OPERATION_ACTIVE, RouteDecision.OPERATION,
+                "verificação de risco de pulverização no talhão 02",
+                List.of(new CollectedItem("Fazenda", "Boa Vista"), new CollectedItem("Talhão", "Talhão 02")),
+                List.of("Data"));
+
+        assertThat(other.isSameTaskAs(SPRAY_CHECK)).isFalse();
+    }
+
+    @Test
+    void isSameTaskAs_otherRoute_isAnotherTask() {
+        SuspendedTask other = new SuspendedTask(FlowState.FIELD_ACTIVE, RouteDecision.FIELD,
+                "verificação de risco de pulverização no talhão 01", SPRAY_CHECK.collected(), List.of("Área"));
+
+        assertThat(other.isSameTaskAs(SPRAY_CHECK)).isFalse();
+    }
 }

@@ -24,8 +24,6 @@ public class SpecialistDispatcher {
 
     /** Quando até o assistente geral recusa (só acontece se a mensagem o induzir a isso). */
     static final String NOBODY_ANSWERS = "Não consegui atender esse pedido. Pode dizer de outro jeito?";
-    /** Fecho depois de uma resposta parcial: a parte mostrada vale, o resto não teve quem respondesse. */
-    static final String REST_UNANSWERED = "Não consegui responder o resto da pergunta. Pode perguntar essa parte separado?";
 
     private final Map<RouteDecision, Specialist> byRoute;
     private final Map<FlowState, Specialist> byFlow;
@@ -74,7 +72,7 @@ public class SpecialistDispatcher {
     }
 
     /** Chama o especialista da rota, marca o fluxo dele e vigia a recusa; rota sem especialista cai no geral. */
-    Flux<String> answer(RouteDecision decision, String message, String userId, Function<Boolean, Flux<String>> onRefusal) {
+    Flux<String> answer(RouteDecision decision, String message, String userId, Function<String, Flux<String>> onRefusal) {
         return answer(decision, message, userId, null, onRefusal);
     }
 
@@ -84,8 +82,8 @@ public class SpecialistDispatcher {
      * seguintes e um novo retrato leem o mesmo dado. A gravação acontece na assinatura do fluxo, não na montagem.
      */
     Flux<String> answer(RouteDecision decision, String message, String userId, String resumeNote,
-            Function<Boolean, Flux<String>> onRefusal) {
-        Specialist specialist = byRoute.getOrDefault(decision, byRoute.get(RouteDecision.SIMPLE_AGRO));
+            Function<String, Flux<String>> onRefusal) {
+        Specialist specialist = forRoute(decision);
         flowStateService.setFlow(userId, specialist.flow());
         Flux<String> reply = Flux.defer(() -> {
             if (resumeNote != null) {
@@ -94,5 +92,18 @@ public class SpecialistDispatcher {
             return specialist.answer(message, userId);
         });
         return refusalHandback.guard(reply, specialist.conversationId(userId), message, onRefusal);
+    }
+
+    /**
+     * Grava a nota do assistente na conversa onde o especialista da rota guarda as trocas, sem chamá-lo: o descarte
+     * da tarefa em espera fica na memória de quem cuidava dela.
+     */
+    void leaveNote(RouteDecision route, String userId, String note) {
+        conversationNotes.addAssistantNote(forRoute(route).conversationId(userId), note);
+    }
+
+    /** Rota sem especialista cai no assistente geral. */
+    private Specialist forRoute(RouteDecision route) {
+        return byRoute.getOrDefault(route, byRoute.get(RouteDecision.SIMPLE_AGRO));
     }
 }

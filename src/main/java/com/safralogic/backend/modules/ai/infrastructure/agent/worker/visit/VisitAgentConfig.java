@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import com.safralogic.backend.modules.ai.infrastructure.agent.config.ToolsAgentFactory;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitFinalizeTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.visit.VisitTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingAdvisor;
 
 /**
  * A montagem do especialista de visitas, fora do {@code AiConfig}: um assunto novo ou uma ferramenta nova dele
@@ -18,7 +19,7 @@ public class VisitAgentConfig {
 
     @Bean
     public ChatClient visitAgent(ChatClient.Builder builder, VisitTools visitTools, VisitFinalizeTools finalizeTools,
-            SessionService sessionService) {
-        return ToolsAgentFactory.createWith(builder, sessionService, visitTools, finalizeTools);
+            SessionService sessionService, DocumentMaskingAdvisor documentMasking) {
+        return ToolsAgentFactory.createWith(builder, sessionService, documentMasking, visitTools, finalizeTools);
     }
 }

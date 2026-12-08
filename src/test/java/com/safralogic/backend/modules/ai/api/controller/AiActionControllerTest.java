@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.ai.api.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -8,6 +9,9 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -25,8 +29,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.safralogic.backend.modules.ai.api.config.ChatJacksonConfig;
+import com.safralogic.backend.modules.ai.application.exception.InvalidActionInputException;
 import com.safralogic.backend.modules.ai.application.exception.PendingActionNotFoundException;
 import com.safralogic.backend.modules.ai.application.service.PendingActionService;
+import com.safralogic.backend.modules.ai.domain.enums.RequiredInput;
+import com.safralogic.backend.modules.ai.domain.model.ActionInput;
 import com.safralogic.backend.modules.ai.domain.model.ActionOutcome;
 import com.safralogic.backend.shared.config.security.JwtAuthConverter;
 import com.safralogic.backend.shared.config.security.SecurityConfig;
@@ -55,8 +62,8 @@ class AiActionControllerTest {
     }
 
     @Test
-    void confirm_usesTheSubjectOfTheToken_andIgnoresAnythingInTheBody() throws Exception {
-        when(pendingActionService.confirm(ID, "kc-dono"))
+    void confirm_usesTheSubjectOfTheToken_andIgnoresAnythingInTheBodyButTheDocument() throws Exception {
+        when(pendingActionService.confirm(eq(ID), eq("kc-dono"), any()))
                 .thenReturn(ActionOutcome.saved("Fazenda Esperança cadastrada.", "/fazendas/12", null));
 
         // O cliente tenta mandar tipo, dados e até outro dono: nada disso chega ao serviço.
@@ -66,12 +73,49 @@ class AiActionControllerTest {
                 .andExpect(jsonPath("$.message").value("Fazenda Esperança cadastrada."))
                 .andExpect(jsonPath("$.link").value("/fazendas/12"));
 
-        verify(pendingActionService).confirm(ID, "kc-dono");
+        verify(pendingActionService).confirm(ID, "kc-dono", ActionInput.NONE);
+    }
+
+    @Test
+    void confirm_withTheDocumentTypedOnTheCard_passesItToTheService() throws Exception {
+        when(pendingActionService.confirm(eq(ID), eq("kc-dono"), any()))
+                .thenReturn(ActionOutcome.saved("Produtor Ana cadastrado.", "/produtores/7", null));
+
+        click("confirm", "kc-dono", "{\"document\":\"529.982.247-25\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SAVED"));
+
+        verify(pendingActionService).confirm(ID, "kc-dono", new ActionInput("529.982.247-25"));
+    }
+
+    @Test
+    void confirm_withoutBodyNorContentType_stillWorks_forActionsThatNeedNoTyping() throws Exception {
+        when(pendingActionService.confirm(eq(ID), eq("kc-dono"), any()))
+                .thenReturn(ActionOutcome.saved("Fazenda Esperança cadastrada.", "/fazendas/12", null));
+
+        mockMvc.perform(post("/api/v1/ai/actions/{id}/confirm", ID).with(csrf())
+                .with(jwt().jwt(t -> t.subject("kc-dono"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SAVED"));
+
+        verify(pendingActionService).confirm(ID, "kc-dono", ActionInput.NONE);
+    }
+
+    @Test
+    void confirm_withAMissingOrInvalidDocument_is400_withTheMessageAndTheStableCode() throws Exception {
+        when(pendingActionService.confirm(eq(ID), eq("kc-dono"), any()))
+                .thenThrow(new InvalidActionInputException(RequiredInput.DOCUMENT));
+
+        click("confirm", "kc-dono", "{\"document\":\"529.982.247-26\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Informe um CPF ou CNPJ válido."))
+                .andExpect(jsonPath("$.code").value("INVALID_DOCUMENT"))
+                .andExpect(content().string(not(containsString("529"))));
     }
 
     @Test
     void confirm_ofAnotherUsersAction_is404() throws Exception {
-        when(pendingActionService.confirm(ID, "kc-intruso")).thenThrow(new PendingActionNotFoundException());
+        when(pendingActionService.confirm(eq(ID), eq("kc-intruso"), any())).thenThrow(new PendingActionNotFoundException());
 
         click("confirm", "kc-intruso", "{}").andExpect(status().isNotFound());
     }
@@ -95,7 +139,7 @@ class AiActionControllerTest {
     @Test
     void cancel_returnsCancelled_andFailedOutcomesStayHttp200() throws Exception {
         when(pendingActionService.cancel(ID, "kc-dono")).thenReturn(ActionOutcome.cancelled());
-        when(pendingActionService.confirm(ID, "kc-dono"))
+        when(pendingActionService.confirm(eq(ID), eq("kc-dono"), any()))
                 .thenReturn(ActionOutcome.failed("Safra encerrada: não aceita novas operações."));
 
         click("cancel", "kc-dono", "{}").andExpect(jsonPath("$.status").value("CANCELLED"));
@@ -117,6 +161,6 @@ class AiActionControllerTest {
         mockMvc.perform(post("/api/v1/ai/actions/{id}/confirm", ID).with(csrf()))
                 .andExpect(status().isUnauthorized());
 
-        verify(pendingActionService, never()).confirm(any(), any());
+        verify(pendingActionService, never()).confirm(any(), any(), any());
     }
 }

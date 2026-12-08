@@ -49,6 +49,12 @@ public class CaffeinePendingActionStore implements PendingActionPort, PendingAct
     }
 
     @Override
+    public Optional<PendingAction> findIfOwner(UUID id, String ownerId, PendingActionKind kind) {
+        return Optional.ofNullable(byOwner.getIfPresent(ownerId))
+                .filter(current -> current.id().equals(id) && current.kind() == kind);
+    }
+
+    @Override
     public boolean hasPendingFor(String ownerId) {
         return byOwner.getIfPresent(ownerId) != null;
     }

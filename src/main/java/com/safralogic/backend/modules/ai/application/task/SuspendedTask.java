@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
@@ -55,5 +56,22 @@ public record SuspendedTask(
 
     public static boolean isCollectionFlow(FlowState flow) {
         return COLLECTION_FLOWS.contains(flow);
+    }
+
+    /**
+     * Se este retrato é a mesma tarefa que {@code other}: mesma rota e, ou o mesmo título, ou tudo o que {@code other}
+     * já tinha informado também está aqui. Serve à troca na retomada: os especialistas de ferramentas dividem a
+     * memória, e o retrato da coleta "aberta" da mesma rota pode ser a própria tarefa retomada.
+     */
+    public boolean isSameTaskAs(SuspendedTask other) {
+        if (other == null || route != other.route) {
+            return false;
+        }
+        if (TaskText.key(title).equals(TaskText.key(other.title))) {
+            return true;
+        }
+        Set<String> values = collected.stream().map(item -> TaskText.key(item.value())).collect(Collectors.toSet());
+        return !other.collected.isEmpty()
+                && other.collected.stream().map(item -> TaskText.key(item.value())).allMatch(values::contains);
     }
 }

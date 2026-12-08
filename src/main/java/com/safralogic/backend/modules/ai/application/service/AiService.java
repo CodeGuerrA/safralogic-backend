@@ -6,6 +6,7 @@ import com.safralogic.backend.modules.ai.application.event.ChatEvents;
 import com.safralogic.backend.modules.ai.application.exception.UserFacingError;
 import com.safralogic.backend.modules.ai.application.port.AttachmentReader;
 import com.safralogic.backend.modules.ai.application.port.IntentClassifier;
+import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 
@@ -25,6 +26,9 @@ import reactor.core.publisher.Mono;
 public class AiService {
 
     static final String DISCARDED = "Tarefa descartada.";
+
+    /** Quanto do texto já mostrado vai a quem assume: o bastante para não repetir, sem pesar no prompt. */
+    static final int SHOWN_LIMIT = 2_000;
 
     private final AttachmentReader attachmentReader;
     private final FlowStateService flowStateService;
@@ -90,11 +94,12 @@ public class AiService {
      * O especialista escolhido disse que o pedido não é dele: o fluxo preso nele acaba e o classificador decide de
      * novo, sem poder voltar para quem recusou (se insistir, vai ao assistente geral). Um repasse só; se o
      * segundo também recusar, responde o assistente geral, e ele nunca é chamado duas vezes na mesma mensagem.
-     * Exceção: se o primeiro já mostrou a sua parte, o assistente geral não entra como terceiro (ver
-     * {@link #closePartialAnswer}).
+     * Exceção: se o primeiro já mostrou a sua parte ({@code alreadyShown}), quem assume recebe esse texto e só
+     * responde o que falta; se recusar, nada mais aparece (ver {@link #askingOnlyForTheRest}).
      */
     private Flux<String> handOff(RouteDecision refused, String message, String userId, FlowState startFlow,
-            boolean answeredInPart) {
+            String alreadyShown) {
+        boolean answeredInPart = !alreadyShown.isEmpty();
         return suspendResumeCycle.suspendIfStillInTheRefusedCollection(userId, startFlow, refused)
                 .then(Mono.defer(() -> {
                     flowStateService.clearFlow(userId);
@@ -102,23 +107,34 @@ public class AiService {
                             refused);
                 }))
                 .map(next -> next == refused ? RouteDecision.SIMPLE_AGRO : next)
-                .doOnNext(next -> log.info("AI handback: from={} to={}", refused, next))
+                .doOnNext(next -> log.info("AI handback: from={} to={} answeredInPart={}", refused, next, answeredInPart))
                 .flatMapMany(next -> next == RouteDecision.RESUME
                         ? suspendResumeCycle.resumeTask(userId, message)
                         : next == refused
                                 ? Flux.just(SpecialistDispatcher.NOBODY_ANSWERS)
-                                : suspendResumeCycle.answerRouted(userId, FlowState.NONE, next, message,
-                                        shown -> answeredInPart ? closePartialAnswer(shown)
-                                                : lastResort(next, message, userId)));
+                                : answeredInPart
+                                        ? suspendResumeCycle.answerRouted(userId, FlowState.NONE, next,
+                                                askingOnlyForTheRest(message, alreadyShown), shown -> Flux.empty())
+                                        : suspendResumeCycle.answerRouted(userId, FlowState.NONE, next, message,
+                                                shown -> lastResort(next, message, userId)));
     }
 
     /**
-     * Já houve resposta parcial: se o segundo também mostrou a sua parte, está tudo respondido; se não, o fecho diz
-     * que o resto ficou sem resposta. O assistente geral não entra, porque sem ferramenta de dados ele só negaria o
-     * que acabou de aparecer na tela ("Não tenho acesso aos seus dados", 27/11).
+     * O pedido que vai a quem assume depois de uma resposta parcial: a pergunta da pessoa e o que já está na tela,
+     * com a ordem de não repetir. Sem isso, o segundo respondia de novo o que o primeiro já tinha respondido
+     * ("queria ver o clima de chuva como eu faço?" saiu duas vezes, 07/12). Se nada faltar, ele recusa com a marca,
+     * e a recusa, aqui, não acrescenta nada: o assistente geral não entra, porque sem ferramenta de dados ele só
+     * negaria o que acabou de aparecer ("Não tenho acesso aos seus dados", 27/11). O classificador continua
+     * decidindo pela pergunta crua.
      */
-    private static Flux<String> closePartialAnswer(boolean secondShownItsPart) {
-        return secondShownItsPart ? Flux.empty() : Flux.just("\n\n" + SpecialistDispatcher.REST_UNANSWERED);
+    static String askingOnlyForTheRest(String message, String alreadyShown) {
+        String shown = alreadyShown.length() > SHOWN_LIMIT
+                ? alreadyShown.substring(0, SHOWN_LIMIT) + "…"
+                : alreadyShown;
+        return message + "\n\n[Another specialist already answered part of this message. The person is already "
+                + "seeing this text:\n«" + shown + "»\nAnswer ONLY what this text does not cover yet and your tools "
+                + "can answer. Never repeat, rephrase, summarize or confirm what is already there. If nothing is left "
+                + "for you, reply with exactly " + OutOfScope.MARKER + " and nothing else.]";
     }
 
     private Flux<String> lastResort(RouteDecision refusedAgain, String message, String userId) {

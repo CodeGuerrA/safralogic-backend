@@ -93,9 +93,9 @@ public class FieldNameResolver {
     }
 
     private static List<Field> partial(List<Field> all, String typed) {
-        String needle = typed.toLowerCase(Locale.ROOT);
+        String needle = NameRefs.fold(typed);
         return all.stream().filter(f -> f.getIdentification() != null
-                && f.getIdentification().toLowerCase(Locale.ROOT).contains(needle)).toList();
+                && NameRefs.fold(f.getIdentification()).contains(needle)).toList();
     }
 
     private List<String> labels(String userId, List<Field> fields, Map<Long, String> farmNames) {

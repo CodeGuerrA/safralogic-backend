@@ -16,11 +16,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.core.OcrWorker;
+import com.safralogic.backend.modules.ai.infrastructure.agent.event.Choice;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.AssistantTool;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCalls;
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.cycle.domain.entity.Cycle;
 import com.safralogic.backend.modules.cycle.application.facade.ActiveCycleLookup;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -49,7 +51,8 @@ public class SoilAnalysisTools {
             "quais são as análises de solo do talhão 01", "tem análise de solo no talhão X?",
             "análises do ciclo ativo do talhão Y".
             The fieldIdentification is the field name/label, e.g. "Talhão 01", "T-01", "Bloco A".
-            Returns a list with analysis IDs, file names, and upload dates.
+            Returns a list with analysis IDs, file names, and upload dates; the analyses are also shown to the user as
+            buttons. A calculation from an analysis (calagem, gessagem, adubação, interpretação) is NOT done here.
             """)
     public String listSoilAnalysesByField(
             @ToolParam(required = false, description = "The field name/label. If the person did not say, call without it: the tool shows the person's fields as buttons.") String fieldIdentification,
@@ -70,15 +73,18 @@ public class SoilAnalysisTools {
             Field field = resolution.field();
 
             Cycle activeCycle = activeCycleLookup.findActiveCycle(field.getId(), userId).orElse(null);
+            // Talhão achado e nada a listar: a frase diz o que falta e o próximo passo, nunca a escolha de novo.
             if (activeCycle == null) {
-                return "Talhão '" + field.getIdentification() + "' não possui ciclo ativo no momento.";
+                return "O talhão " + field.getIdentification() + " não tem safra em andamento, e o laudo de solo fica "
+                        + "na safra. Para começar uma, peça: \"Inicie a safra do talhão " + field.getIdentification()
+                        + "\".";
             }
 
             List<SoilAnalysis> analyses = soilAnalysisFacade.listByCycle(activeCycle.getId(), Pageable.unpaged(), userId).getContent();
 
             if (analyses.isEmpty()) {
-                return "Nenhuma análise de solo encontrada para o talhão '" + field.getIdentification()
-                        + "' no ciclo '" + activeCycle.getName() + "'.";
+                return "O talhão " + field.getIdentification() + " ainda não tem análise de solo na safra "
+                        + activeCycle.getName() + ". Para cadastrar, envie o laudo pelo talhão.";
             }
 
             DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
@@ -99,7 +105,20 @@ public class SoilAnalysisTools {
                         .append(" |\n");
             }
 
-            sb.append("\n> Para extrair os dados de uma análise, informe o número (#) dela.\n");
+            sb.append("\n> Para extrair os dados de uma análise, escolha nos botões ou informe o número (#) dela.\n");
+
+            // O quadro de botões: cada laudo com o pedido inteiro; a data e a hora do envio separam nomes iguais.
+            DateTimeFormatter sent = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
+            String label = fieldNameResolver.labelOf(userId, field);
+            String fieldLabel = NameRefs.isMissing(label) ? field.getIdentification() : label;
+            toolCallEventBus.emitChoices(requestId, analyses.stream().map(a -> {
+                String when = a.getCreatedAt() == null ? null : a.getCreatedAt().format(sent);
+                String report = when == null ? a.getFileName() : a.getFileName() + ", enviado em " + when;
+                return new Choice(a.getFileName(),
+                        Choices.normalized("Extrair a análise " + Choices.quote(report) + " "
+                                + Choices.ref("do talhão", fieldLabel)),
+                        when == null ? null : "Enviado em " + when);
+            }).toList());
 
             return sb.toString().trim();
         });
@@ -132,7 +151,8 @@ public class SoilAnalysisTools {
             String base64 = Base64.getEncoder().encodeToString(pdfBytes);
 
             String result = ocrWorker
-                    .extractTextStream(base64, "application/pdf")
+                    // Com o talhão, a redação cobre também o nome do produtor e da fazenda antes do modelo (LGPD).
+                    .extractTextStream(base64, "application/pdf", analysis.getFieldId(), userId)
                     .collect(Collectors.joining())
                     .block();
 

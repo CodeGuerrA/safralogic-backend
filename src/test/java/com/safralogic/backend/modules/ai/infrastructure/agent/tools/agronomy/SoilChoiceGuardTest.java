@@ -3,6 +3,7 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.concurrent.TimeUnit;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,31 @@ class SoilChoiceGuardTest {
                 new SoilSelection("laudo-cerrado-2-camadas.pdf (2º da lista)", null));
 
         assertThat(admitted.report()).isEqualTo("laudo-cerrado-2-camadas.pdf (2º da lista)");
+    }
+
+    /**
+     * O laço do clique: o botão manda o laudo escrito no pedido, mas o modelo o reescreve ("1", só o nome do arquivo,
+     * sem o desempate) ou o omite. O que o botão escreveu é a escolha da pessoa e vale sobre o argumento do modelo.
+     */
+    @Test
+    void admit_buttonRequest_theReportAndLayerWrittenInItWin_overWhatTheModelPassed() {
+        String clicked = "Calcular a gessagem do \"Talhão 01\" com o laudo "
+                + "\"laudo-cerrado-2-camadas.pdf, lido em 27/08/2026, 10h09\" e a camada \"Camada de 20 a 40 cm\"";
+
+        for (SoilSelection fromModel : List.of(new SoilSelection("1", null), new SoilSelection(
+                "laudo-cerrado-2-camadas.pdf", "2"), SoilSelection.NONE)) {
+            SoilSelection admitted = guard.admit(USER, FIELD, clicked, fromModel);
+
+            assertThat(admitted.report()).isEqualTo("laudo-cerrado-2-camadas.pdf, lido em 27/08/2026, 10h09");
+            assertThat(admitted.layer()).isEqualTo("Camada de 20 a 40 cm");
+        }
+    }
+
+    /** Texto digitado que só cita um laudo, sem a forma do botão, segue a regra de antes. */
+    @Test
+    void admit_typedTextWithoutTheButtonForm_keepsTheOldRule() {
+        assertThat(guard.admit(USER, FIELD, "quero a gessagem do talhão 01", new SoilSelection("1", null)))
+                .isEqualTo(SoilSelection.NONE);
     }
 
     @Test

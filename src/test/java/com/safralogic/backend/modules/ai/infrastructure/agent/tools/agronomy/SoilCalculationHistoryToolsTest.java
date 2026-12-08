@@ -22,7 +22,9 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEven
 import com.safralogic.backend.modules.ai.infrastructure.agent.support.ExtractUtils;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.FieldNameResolver;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation.CalculationHistoryFormatter;
+import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.field.application.exception.FieldNotFoundException;
+import com.safralogic.backend.modules.field.application.facade.FieldLister;
 import com.safralogic.backend.modules.field.domain.entity.Field;
 import com.safralogic.backend.modules.field.domain.enums.FieldErrorCode;
 
@@ -77,7 +79,32 @@ class SoilCalculationHistoryToolsTest {
         when(resolver.resolve(USER, "Talhão 1")).thenReturn(new FieldNameResolver.Resolution(field, null));
         when(reader.recentHistory(3L, USER, SoilCalculationHistoryTools.HISTORY_SHOWN)).thenReturn(List.of());
 
-        assertThat(tools.listSoilCalculationHistory("Talhão 1", context)).contains("ainda não tem cálculo");
+        assertThat(tools.listSoilCalculationHistory("Talhão 1", context)).contains("ainda não tem cálculos salvos");
+    }
+
+    /**
+     * O laço que o Carlos viu: o talhão existe, sem nenhum cálculo, e o nome chega com ou sem acento (o modelo
+     * corrige "Talhao" para "Talhão"). Com o resolvedor de verdade, a resposta é a frase do vazio, com o próximo
+     * passo, e nunca os botões de escolha de novo.
+     */
+    @Test
+    void history_existingFieldWithoutCalculations_answersTheEmptySentence_neverTheChoicesAgain() {
+        FieldLister fieldLister = mock(FieldLister.class);
+        FarmReader farmReader = mock(FarmReader.class);
+        Field guerra = Field.builder().id(7L).farmId(1L).identification("Talhao Guerra").build();
+        when(fieldLister.listFields(USER)).thenReturn(List.of(guerra,
+                Field.builder().id(8L).farmId(1L).identification("Talhão Sede").build()));
+        when(reader.recentHistory(7L, USER, SoilCalculationHistoryTools.HISTORY_SHOWN)).thenReturn(List.of());
+        SoilCalculationHistoryTools real = new SoilCalculationHistoryTools(new FieldNameResolver(fieldLister, farmReader),
+                reader, new CalculationHistoryFormatter(), bus);
+
+        for (String typed : List.of("Talhao Guerra", "Talhão Guerra", "talhão guerra")) {
+            String answer = real.listSoilCalculationHistory(typed, context);
+
+            assertThat(answer).as(typed).contains("O talhão Talhao Guerra ainda não tem cálculos salvos")
+                    .contains("Quanto de calcário").doesNotContain("Qual talhão");
+        }
+        assertThat(events).noneMatch(event -> event.contains("\"event\":\"choices\""));
     }
 
     @Test

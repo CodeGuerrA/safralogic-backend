@@ -163,7 +163,26 @@ class SeasonToolsTest {
         fieldIsFound();
         when(cycles.listCyclesByField(3L, USER)).thenReturn(List.of());
 
-        assertThat(tools.getSeasonResult("Talhão 1", null, context)).contains("ainda não tem safra");
+        assertThat(tools.getSeasonResult("Talhão 1", null, context))
+                .isEqualTo("O talhão Talhão 1 ainda não tem safra. Para começar uma, peça: \"Inicie a safra do "
+                        + "talhão Talhão 1\".");
+        assertThat(events).noneMatch(event -> event.contains("\"event\":\"choices\""));
+    }
+
+    /** O modelo escreve o nome da safra com ou sem acento: a escolha vale do mesmo jeito, sem voltar aos botões. */
+    @Test
+    void severalSeasons_theNamePickedWithoutTheAccent_stillReturnsThatResult() {
+        fieldIsFound();
+        Cycle summer = season(2L, "Safra Verão 25/26", CycleStatus.ACTIVE);
+        Cycle winter = season(1L, "Safrinha Inverno", CycleStatus.COMPLETED);
+        when(cycles.listCyclesByField(3L, USER)).thenReturn(List.of(summer, winter));
+        resultOf(summer);
+
+        String text = tools.getSeasonResult("Talhão 1", "safra verao 25/26", context);
+
+        assertThat(text).contains("Safra Verão 25/26");
+        verify(cycles).findResult(2L, USER);
+        assertThat(events).noneMatch(event -> event.contains("\"event\":\"choices\""));
     }
 
     @Test

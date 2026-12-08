@@ -31,6 +31,7 @@ import com.sun.net.httpserver.HttpServer;
 import com.safralogic.backend.modules.ai.infrastructure.agent.memory.ConversationMemoryAdvisors;
 import com.safralogic.backend.modules.ai.infrastructure.agent.memory.ConversationSessionConfig;
 import com.safralogic.backend.modules.ai.infrastructure.agent.config.UnavailableToolResolver;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingFixtures;
 
 /**
  * Reprodução de 27/11 (13:20 UTC): o especialista de operações pediu {@code getFarms}, que não é dele, e o Spring AI
@@ -81,7 +82,7 @@ class UnknownToolCallStreamTest {
                         .build());
         ChatClient agent = ChatClient.builder(model, ObservationRegistry.NOOP, null, null, toolLoop)
                 .defaultTools(new Tools())
-                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService))
+                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService, DocumentMaskingFixtures.advisor()))
                 .build();
 
         List<String> answer = agent.prompt()

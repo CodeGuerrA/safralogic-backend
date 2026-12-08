@@ -24,6 +24,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import com.safralogic.backend.modules.ai.application.port.ConversationLine;
 
 import reactor.core.publisher.Flux;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingFixtures;
 
 /**
  * A resposta de uma ferramenta de resposta direta não passa pelo modelo, e a memória do Spring AI não a grava no
@@ -73,7 +74,7 @@ class DirectAnswerMemoryTest {
 
     private void ask(boolean direct, String question) {
         Flux<String> answer = ChatClient.builder(new Model(direct))
-                .defaultAdvisors(ConversationMemoryAdvisors.create(sessions))
+                .defaultAdvisors(ConversationMemoryAdvisors.create(sessions, DocumentMaskingFixtures.advisor()))
                 .defaultTools(new Direct())
                 .build().prompt().user(question)
                 .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, "u1"))

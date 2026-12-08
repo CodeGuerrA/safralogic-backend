@@ -38,6 +38,8 @@ class AssistantToolTest {
             row(AssistantTool.FINALIZE_VISIT, "finalizeVisit", "Finalização de visita", "Preparando a finalização da visita…", "clipboard-check"),
             row(AssistantTool.GET_FARM_FORECAST, "getFarmForecast", "Previsão do tempo", "Buscando a previsão do tempo…", "cloud-sun"),
             row(AssistantTool.GET_FARMS, "getFarms", "Consulta de fazendas", "Buscando as fazendas…", "tractor"),
+            row(AssistantTool.SHOW_FARM_MENU, "showFarmMenu", "Menu da fazenda", "Abrindo o menu da fazenda…", "tractor"),
+            row(AssistantTool.SHOW_FIELD_MENU, "showFieldMenu", "Menu do talhão", "Abrindo o menu do talhão…", "map-pin"),
             row(AssistantTool.GET_PLANTING_WINDOW, "getPlantingWindow", "Janela de plantio do ZARC", "Buscando a janela de plantio…", "calendar"),
             row(AssistantTool.GET_SEASON_RESULT, "getSeasonResult", "Resultado da safra", "Calculando o resultado da safra…", "chart-column"),
             row(AssistantTool.LIST_ALERTS, "listAlerts", "Consulta de alertas", "Buscando os alertas…", "bell"),
@@ -79,7 +81,7 @@ class AssistantToolTest {
     @Test
     void assistantTool_values_somenteAsDaTabelaAprovada() {
         assertThat(AssistantTool.values()).containsExactlyInAnyOrderElementsOf(TABLE.stream().map(Row::tool).toList());
-        assertThat(TABLE).hasSize(45);
+        assertThat(TABLE).hasSize(47);
     }
 
     @Test

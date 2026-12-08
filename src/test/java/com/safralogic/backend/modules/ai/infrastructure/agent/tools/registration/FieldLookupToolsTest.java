@@ -41,7 +41,7 @@ class FieldLookupToolsTest {
         List<FieldResponseDetails> expected = List.of();
         when(fieldQueryFacade.listFieldDetailsByFarmName("Esperança", "kc-dono")).thenReturn(expected);
 
-        assertThat(tools.listFields("Esperança", new ToolContext(ExtractUtils.toolContext("req-1", "kc-dono"))))
+        assertThat(tools.listFields("Esperança", null, new ToolContext(ExtractUtils.toolContext("req-1", "kc-dono"))))
                 .isSameAs(expected);
     }
 
@@ -49,7 +49,7 @@ class FieldLookupToolsTest {
     void listFields_withoutUserInContext_doesNotCallTheService() {
         ToolContext withoutUser = new ToolContext(Map.of("requestId", "req-1"));
 
-        assertThatThrownBy(() -> tools.listFields("x", withoutUser)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> tools.listFields("x", null, withoutUser)).isInstanceOf(IllegalStateException.class);
 
         verifyNoInteractions(fieldQueryFacade);
     }

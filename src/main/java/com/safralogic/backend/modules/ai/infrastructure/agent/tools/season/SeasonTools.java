@@ -3,7 +3,6 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.season;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Function;
 
 import org.springframework.ai.chat.model.ToolContext;
@@ -87,7 +86,9 @@ public class SeasonTools {
         // A fachada confere o dono do talhão em cada leitura.
         List<Cycle> seasons = seasonReader.listCyclesByField(field.getId(), userId);
         if (seasons.isEmpty()) {
-            return "O talhão " + SeasonResultFormatter.plain(field.getIdentification()) + " ainda não tem safra.";
+            String name = SeasonResultFormatter.plain(field.getIdentification());
+            return "O talhão " + name + " ainda não tem safra. Para começar uma, peça: \"Inicie a safra do talhão "
+                    + name + "\".";
         }
         List<String> seasonLabels = NameRefs.labelList(seasons, Cycle::getName, Cycle::getId, SEASON_DETAILS);
         List<Cycle> chosen = choose(seasons, seasonLabels, seasonName);
@@ -124,20 +125,21 @@ public class SeasonTools {
         if (seasonName == null || seasonName.isBlank()) {
             return seasons.size() == 1 ? seasons : List.of();
         }
-        String needle = seasonName.strip().toLowerCase(Locale.ROOT);
+        // Sem acento e sem maiúscula: o modelo escreve "Safra Verao" e a safra é "Safra Verão".
+        String needle = NameRefs.fold(seasonName);
         for (int i = 0; i < seasons.size(); i++) {
-            if (labels.get(i).toLowerCase(Locale.ROOT).equals(needle)) {
+            if (NameRefs.fold(labels.get(i)).equals(needle)) {
                 return List.of(seasons.get(i));
             }
         }
         List<Cycle> exact = seasons.stream()
-                .filter(season -> season.getName() != null && season.getName().strip().toLowerCase(Locale.ROOT).equals(needle))
+                .filter(season -> season.getName() != null && NameRefs.fold(season.getName()).equals(needle))
                 .toList();
         if (!exact.isEmpty()) {
             return exact;
         }
         return seasons.stream()
-                .filter(season -> season.getName() != null && season.getName().toLowerCase(Locale.ROOT).contains(needle))
+                .filter(season -> season.getName() != null && NameRefs.fold(season.getName()).contains(needle))
                 .toList();
     }
 

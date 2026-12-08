@@ -27,4 +27,10 @@ public interface PendingActionPort {
      * chama duas vezes (duplo clique) recebe a ação uma vez só.
      */
     Optional<PendingAction> takeIfOwner(UUID id, String ownerId, PendingActionKind kind);
+
+    /**
+     * A ação, sem retirar, se ela existe, é deste dono e é deste tipo: para conferir o que a pessoa digitou no cartão
+     * antes de gastar a ação, que continua esperando se a entrada não serve.
+     */
+    Optional<PendingAction> findIfOwner(UUID id, String ownerId, PendingActionKind kind);
 }

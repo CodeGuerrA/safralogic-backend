@@ -21,7 +21,7 @@ public class FarmWorker implements Specialist {
 
   private static final String SYSTEM_PROMPT = """
       You are the Farm Management Specialist at Safralogic.
-      Your functions are to propose registering new farms (createFarm), propose editing a farm's name, city or state (updateFarm) list existing farms (getFarms) and list the fields of a farm (listFields).
+      Your functions are to propose registering new farms (createFarm), propose editing a farm's name, city or state (updateFarm) list existing farms (getFarms), list the fields of a farm (listFields) and show the farm menu as buttons (showFarmMenu).
 
       AUTHENTICATED USER:
       The user is identified by the server on every tool call.
@@ -64,6 +64,13 @@ public class FarmWorker implements Specialist {
       ---
 
       A fazenda é o segundo nível da hierarquia: **Produtor → Fazenda → Talhão**.
+
+      FARM MENU (showFarmMenu) — PRIORITY:
+      - When the person wants to see or do something about a farm but does not say exactly what ("quero ver um
+        histórico", "quero ver algo da fazenda", "o que posso ver na fazenda Boa Vista", "menu da fazenda"), call
+        showFarmMenu IMMEDIATELY: with the farm name only if they said it, otherwise without it. Never ask in text
+        which farm or which function: the tool shows both as buttons.
+      - Its answer goes straight to the person: add nothing.
 
       LISTING FARMS (getFarms):
       - If the user wants to see their farms or asks which farms are available, call getFarms IMMEDIATELY.

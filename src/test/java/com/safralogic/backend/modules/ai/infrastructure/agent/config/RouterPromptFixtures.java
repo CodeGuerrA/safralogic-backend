@@ -13,6 +13,7 @@ import org.springframework.core.type.filter.AnnotationTypeFilter;
 
 import com.safralogic.backend.modules.ai.application.worker.core.RouteGuide;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingFixtures;
 
 /** O que os testes do roteador compartilham: os guias das {@code @Configuration} reais e o prompt montado com eles. */
 public final class RouterPromptFixtures {
@@ -49,7 +50,7 @@ public final class RouterPromptFixtures {
     /** O texto do sistema que o classificador recebe, tal como o AiConfig o monta; o modelo é falso. */
     public static String routerSystemPrompt(List<RouteGuide> guides) {
         CapturingChatModel model = new CapturingChatModel("SIMPLE_AGRO");
-        new AiConfig().routerAgent(ChatClient.builder(model), guides).prompt().user("oi").call().content();
+        new AiConfig().routerAgent(ChatClient.builder(model), guides, DocumentMaskingFixtures.advisor()).prompt().user("oi").call().content();
         return model.prompts().get(0).getSystemMessage().getText();
     }
 

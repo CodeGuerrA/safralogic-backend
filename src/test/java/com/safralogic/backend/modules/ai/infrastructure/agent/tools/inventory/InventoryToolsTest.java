@@ -30,7 +30,9 @@ import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.farm.domain.entity.Farm;
 import com.safralogic.backend.modules.inventory.application.facade.InventoryAssistantAccess;
 import com.safralogic.backend.modules.inventory.application.facade.StockMovementEntry;
+import com.safralogic.backend.modules.inventory.application.facade.StockItemNameSearch;
 import com.safralogic.backend.modules.inventory.domain.dto.ItemSearch;
+import com.safralogic.backend.modules.inventory.domain.dto.StockItemView;
 import com.safralogic.backend.modules.inventory.domain.entity.InventoryItem;
 import com.safralogic.backend.modules.inventory.domain.entity.StockMovement;
 import com.safralogic.backend.modules.inventory.domain.enums.InputCategory;
@@ -44,7 +46,19 @@ class InventoryToolsTest {
 
     private final InventoryAssistantAccess inventory = mock(InventoryAssistantAccess.class);
     private final FarmReader farms = mock(FarmReader.class);
-    private final InventoryTools tools = new InventoryTools(new ToolCallEventBus(), inventory, farms);
+    private final List<String> events = new java.util.ArrayList<>();
+    private final ToolCallEventBus bus = new ToolCallEventBus() {
+        @Override
+        public void emit(String requestId, String eventJson) {
+            events.add(eventJson);
+        }
+    };
+    /** A busca por nome do estoque, sobre a mesma listagem que os testes simulam. */
+    private final StockItemNameSearch finder = (userId, name) -> inventory
+            .listItems(userId, new ItemSearch(null, name, false), org.springframework.data.domain.PageRequest.of(0, 20))
+            .getContent().stream().map(StockItemView::of).toList();
+    private final InventoryTools tools = new InventoryTools(bus, inventory, farms,
+            new StockItemNameResolver(finder, farms));
     private final ToolContext context = new ToolContext(ExtractUtils.toolContext("req-1", USER));
 
     private static InventoryItem item(long id, String name, String balance, String minimum) {
@@ -119,9 +133,58 @@ class InventoryToolsTest {
 
         StockMovementsToolResult result = tools.listStockMovements("glifo", context);
 
-        assertThat(result.message()).contains("Glifosato").contains("Glifosato Plus").contains("qual");
+        assertThat(result.message()).contains("botões");
+        assertThat(events).anyMatch(event -> event.contains("\"event\":\"choices\"")
+                && event.contains("\"value\":\"Mostrar o extrato do insumo \\\"Glifosato\\\"\"")
+                && event.contains("\"value\":\"Mostrar o extrato do insumo \\\"Glifosato Plus\\\"\""));
         assertThat(result.movements()).isEmpty();
         verify(inventory, never()).listMovements(any(), any(), any());
+    }
+
+    /** O nome exato sem acento ("sulfato de amonio") escolhe o insumo, em vez de perguntar qual dos dois. */
+    @Test
+    void listStockMovements_exactNameWithoutTheAccent_readsThatItemsExtract() {
+        when(inventory.listItems(eq(USER), any(ItemSearch.class), any(Pageable.class))).thenReturn(new PageImpl<>(
+                List.of(item(11L, "Sulfato de Amônio", "5", "1"), item(12L, "Sulfato de Amônio Granulado", "2", "1"))));
+        when(inventory.listMovements(eq(11L), eq(USER), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+
+        StockMovementsToolResult result = tools.listStockMovements("sulfato de amonio", context);
+
+        assertThat(result.itemName()).isEqualTo("Sulfato de Amônio");
+        verify(inventory).listMovements(eq(11L), eq(USER), any(Pageable.class));
+    }
+
+    /**
+     * O mesmo insumo em duas fazendas: os botões levam a fazenda no rótulo e no pedido, e o rótulo mandado de volta
+     * como texto acha exatamente aquele insumo, sem cair na busca do banco (que não acha "Glifosato, fazenda X").
+     */
+    @Test
+    void listStockMovements_sameInputInTwoFarms_buttonsCarryTheFarm_andTheClickedLabelReadsThatExtract() {
+        when(farms.findFarmById(4L, USER)).thenReturn(Farm.builder().id(4L).name("Boa Vista").build());
+        when(farms.findFarmById(5L, USER)).thenReturn(Farm.builder().id(5L).name("Esperança").build());
+        InventoryItem inBoaVista = item(11L, "Glifosato", "5", "1");
+        InventoryItem inEsperanca = InventoryItem.builder().id(12L).farmId(5L).userId(USER).name("Glifosato")
+                .category(InputCategory.PESTICIDE).unit(InventoryUnit.L).balance(new BigDecimal("2"))
+                .minimumBalance(BigDecimal.ONE).build();
+        when(inventory.listItems(eq(USER), any(ItemSearch.class), any(Pageable.class))).thenAnswer(call -> {
+            ItemSearch search = call.getArgument(1);
+            return new PageImpl<>("Glifosato".equalsIgnoreCase(search.name()) ? List.of(inBoaVista, inEsperanca)
+                    : List.of());
+        });
+        when(inventory.listMovements(eq(12L), eq(USER), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+
+        StockMovementsToolResult asked = tools.listStockMovements("Glifosato", context);
+
+        assertThat(asked.movements()).isEmpty();
+        assertThat(events).anyMatch(event -> event.contains(
+                "\"value\":\"Mostrar o extrato do insumo \\\"Glifosato, fazenda Esperança\\\"\""));
+        verify(inventory, never()).listMovements(any(), any(), any());
+
+        StockMovementsToolResult clicked = tools.listStockMovements("Glifosato, fazenda Esperança", context);
+
+        assertThat(clicked.itemName()).isEqualTo("Glifosato");
+        assertThat(clicked.balance()).isEqualByComparingTo("2");
+        verify(inventory).listMovements(eq(12L), eq(USER), any(Pageable.class));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.safralogic.backend.modules.ai.application.task;
 
 import java.text.Normalizer;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -29,6 +30,7 @@ public final class TaskText {
     private static final Pattern GREATER_THAN = Pattern.compile("(?i)&(?:gt|#0*62|#x0*3e);");
     private static final Pattern AMPERSAND = Pattern.compile("(?i)&(?:amp|#0*38|#x0*26);");
     private static final Pattern WHITESPACE = Pattern.compile("(?U)[\\s\\p{Z}\\p{Cc}]+");
+    private static final Pattern DIACRITICS = Pattern.compile("\\p{M}");
 
     private TaskText() {
     }
@@ -56,5 +58,14 @@ public final class TaskText {
             cut--;
         }
         return clean.substring(0, cut) + "…";
+    }
+
+    /**
+     * A forma de comparar dois textos da tarefa: a {@link #line} sem acento e em minúsculas, para "Mês" e "mes" ou
+     * "Talhão 01" e "talhao 01" contarem como o mesmo.
+     */
+    public static String key(String raw) {
+        String decomposed = Normalizer.normalize(line(raw), Normalizer.Form.NFD);
+        return DIACRITICS.matcher(decomposed).replaceAll("").toLowerCase(Locale.ROOT);
     }
 }

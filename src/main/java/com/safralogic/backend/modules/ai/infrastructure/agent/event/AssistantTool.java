@@ -24,6 +24,8 @@ public enum AssistantTool {
     FINALIZE_VISIT("finalizeVisit", "Finalização de visita", "Preparando a finalização da visita…", "clipboard-check"),
     GET_FARM_FORECAST("getFarmForecast", "Previsão do tempo", "Buscando a previsão do tempo…", "cloud-sun"),
     GET_FARMS("getFarms", "Consulta de fazendas", "Buscando as fazendas…", "tractor"),
+    SHOW_FARM_MENU("showFarmMenu", "Menu da fazenda", "Abrindo o menu da fazenda…", "tractor"),
+    SHOW_FIELD_MENU("showFieldMenu", "Menu do talhão", "Abrindo o menu do talhão…", "map-pin"),
     GET_PLANTING_WINDOW("getPlantingWindow", "Janela de plantio do ZARC", "Buscando a janela de plantio…", "calendar"),
     GET_SEASON_RESULT("getSeasonResult", "Resultado da safra", "Calculando o resultado da safra…", "chart-column"),
     LIST_ALERTS("listAlerts", "Consulta de alertas", "Buscando os alertas…", "bell"),

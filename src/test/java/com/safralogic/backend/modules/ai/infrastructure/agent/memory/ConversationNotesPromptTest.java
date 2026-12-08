@@ -15,6 +15,7 @@ import org.springframework.ai.session.SessionService;
 
 import com.safralogic.backend.modules.ai.application.port.ConversationNotes;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.operation.CapturingChatModel;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingFixtures;
 
 /**
  * A nota de retomada tem de chegar ao prompt do especialista no turno seguinte. A memória é a de verdade (a cadeia
@@ -36,7 +37,7 @@ class ConversationNotesPromptTest {
     private List<Message> ask(String question) {
         CapturingChatModel model = new CapturingChatModel("ok");
         ChatClient.builder(model)
-                .defaultAdvisors(ConversationMemoryAdvisors.create(sessions))
+                .defaultAdvisors(ConversationMemoryAdvisors.create(sessions, DocumentMaskingFixtures.advisor()))
                 .build()
                 .prompt()
                 .user(question)

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -68,11 +69,14 @@ class SoilAnalysisToolsOwnershipTest {
         SoilAnalysis report = SoilAnalysis.builder().id(42L).fieldId(7L).objectKey("analises/a.pdf").build();
         when(soilAnalysisFacade.findById(42L, "kc-dono")).thenReturn(report);
         when(soilAnalysisFacade.getPdf("analises/a.pdf", "kc-dono")).thenReturn(new ByteArrayInputStream("%PDF".getBytes()));
-        when(ocrWorker.extractTextStream(anyString(), anyString())).thenReturn(Flux.just("## Lab ", "X"));
+        when(ocrWorker.extractTextStream(anyString(), anyString(), any(), anyString())).thenReturn(Flux.just("## Lab ", "X"));
 
         String result = tools.extractSoilAnalysisData(42L, contextOf("kc-dono"));
 
         assertThat(result).isEqualTo("## Lab X");
+        // LGPD: o talhão do laudo segue para a redação cobrir o nome do produtor e da fazenda.
+        verify(ocrWorker).extractTextStream(anyString(), eq("application/pdf"),
+                eq(7L), eq("kc-dono"));
     }
 
     @Test
@@ -85,7 +89,7 @@ class SoilAnalysisToolsOwnershipTest {
 
         String result = tools.listSoilAnalysesByField("Talhão 1", contextOf("kc-dono"));
 
-        assertThat(result).contains("Nenhuma análise de solo");
+        assertThat(result).contains("ainda não tem análise de solo");
         verify(soilAnalysisFacade).listByCycle(9L, Pageable.unpaged(), "kc-dono");
     }
 }

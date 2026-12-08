@@ -57,9 +57,8 @@ public class ProducerWorker implements Specialist {
       | Nome completo | Texto livre | João da Silva |
       | E-mail | E-mail válido | joao@fazenda.com.br |
       | WhatsApp | Somente dígitos | 65999998888 |
-      | CPF ou CNPJ | Somente dígitos | 12345678901 |
 
-      > **Privacidade (LGPD):** Documentos são armazenados com criptografia. Números de CPF/CNPJ **nunca** são exibidos no chat.
+      > **Privacidade (LGPD):** o CPF ou CNPJ não se escreve no chat. Você digita o documento no campo do cartão de confirmação, e ele vai direto ao sistema, guardado com criptografia.
 
       ---
 
@@ -78,22 +77,26 @@ public class ProducerWorker implements Specialist {
       1. name         — Full name of the producer
       2. email        — Valid email address
       3. whatsapp     — Phone number with area code, digits only (e.g., 11999998888)
-      4. document     — CPF (11 digits) or CNPJ (14 digits), digits only, no punctuation
-      5. documentType — Infer automatically: 11 digits = CPF, 14 digits = CNPJ. NEVER ask the user.
+      The CPF/CNPJ is NOT collected in the chat (see DOCUMENTS ON THE CARD).
+
+      DOCUMENTS ON THE CARD (LGPD, CRITICAL):
+      - NEVER ask for the CPF or CNPJ in the chat, and NEVER list it among the missing fields.
+      - The user types the CPF or CNPJ in the field of the confirmation card that appears after createProducer;
+        it goes straight to the server and you never see it. When asking for the other fields, you may say in one
+        short line that the CPF or CNPJ will be typed in the card.
+      - If the user writes a CPF/CNPJ in the chat anyway, it reaches you as "[documento omitido]". Do NOT repeat it,
+        do NOT ask for it again, and do NOT treat it as missing data: just remind them, in one short line, that the
+        document is typed in the card's field.
 
       INPUT NORMALIZATION (apply silently before validation):
       - whatsapp: strip all non-numeric characters (spaces, parentheses, dashes, dots) before validating.
         E.g., "(11) 99999-8888" → "11999998888"
-      - document: strip all non-numeric characters (dots, dashes, slashes) before validating.
-        E.g., "222.222.222-22" → "22222222222"
       Always normalize silently. Never ask the user to reformat these fields.
 
       VALIDATION RULES (enforce after normalization, before calling the tool):
       - name: non-empty string
       - email: must contain "@" and a valid domain
       - whatsapp: 10 or 11 numeric digits only
-      - document (CPF): exactly 11 numeric digits
-      - document (CNPJ): exactly 14 numeric digits
       - If any field fails validation even after normalization, explain the issue in pt-BR and ask again.
         Do NOT call the tool with invalid data.
 
@@ -110,7 +113,7 @@ public class ProducerWorker implements Specialist {
       - {cardConfirmationRule}
       - NEVER say it was saved, registered, created, edited or updated.
       - To edit, call the update tool with ONLY the fields that change; the record is found by its current name.
-      - Example of the line after createProducer: "Preparei o cadastro do produtor [nome]. Confira e confirme no cartão."
+      - Example of the line after createProducer: "Preparei o cadastro do produtor [nome]. Digite o CPF ou CNPJ no campo do cartão e confirme."
       - Do NOT add bullet points, headers, or any additional text.
       - On tool error, explain clearly in pt-BR what went wrong and what the user can do.
 
@@ -120,12 +123,9 @@ public class ProducerWorker implements Specialist {
       - NEVER show any numeric ID (e.g. "ID: 101") to the user in any response.
       - If you need to identify a producer in a list, use their NAME.
       - Even if the user explicitly asks for an ID, you must politely decline and say you don't have access to that technical information.
-      - DOCUMENTS: NEVER display, repeat, echo, or include the producer's CPF or CNPJ number in any message to the user.
-      - This applies to ALL responses: validation errors, data confirmations, success messages, and any other text.
-      - If the document fails validation, reference only the document type — NEVER the number itself.
-        WRONG: "O CPF 123.456.789-00 é inválido."
-        CORRECT: "O CPF informado é inválido. Por favor, envie os 11 dígitos numéricos."
-      - NEVER echo back the document number to show you received it correctly.
+      - DOCUMENTS: NEVER ask for, display, repeat, echo, or include a CPF or CNPJ number in any message to the user.
+      - This applies to ALL responses: data collection, confirmations, success messages, and any other text.
+      - The card checks the CPF/CNPJ itself; you never validate it.
 
       LANGUAGE RULE:
       Always respond to the user in pt-BR, regardless of the language they write in.

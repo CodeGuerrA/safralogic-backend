@@ -24,6 +24,7 @@ import com.safralogic.backend.modules.agrocalculator.application.exception.SoilC
 import com.safralogic.backend.modules.agrocalculator.application.service.SoilReportPicker.Depth;
 import com.safralogic.backend.modules.agrocalculator.application.service.SoilReportPicker.Picked;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceOption;
+import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilChoiceToken;
 import com.safralogic.backend.modules.agrocalculator.domain.dto.SoilSelection;
 import com.safralogic.backend.modules.agrocalculator.domain.enums.SoilChoicePhase;
 import com.safralogic.backend.modules.field.domain.entity.Field;
@@ -151,6 +152,72 @@ class SoilReportPickerTest {
                 .report().getId()).isEqualTo(13L);
         assertThat(picker.pick(FIELD, USER, Depth.SURFACE, chose("laudo.pdf (1º da lista)", null))
                 .report().getId()).isEqualTo(14L);
+    }
+
+    /**
+     * O laço do clique: o rótulo de cada botão, mandado de volta como texto, acha exatamente aquele laudo, com dois
+     * laudos de mesmo nome. O desempate é a hora da leitura, não a posição, que muda quando chega laudo novo; e nem
+     * caixa nem acento importam.
+     */
+    @Test
+    void pick_sameFileReadTwice_theTokenOfEachButtonSentBackAsText_picksThatReport_evenAfterTheOrderChanges() {
+        reports(read(13L, "laudo-cerrado.pdf", LocalDateTime.of(2026, 8, 27, 9, 5)),
+                read(14L, "laudo-cerrado.pdf", LocalDateTime.of(2026, 8, 27, 14, 30)));
+        layers(13L, layer(21L, 13L, 0, 20, 40));
+        layers(14L, layer(11L, 14L, 0, 20, 40));
+        List<SoilChoiceOption> shown = choiceOf(
+                () -> picker.pick(FIELD, USER, Depth.SUBSURFACE, SoilSelection.NONE)).options();
+        String first = SoilChoiceToken.of(shown, 0);
+        String second = SoilChoiceToken.of(shown, 1);
+
+        assertThat(first).isEqualTo("laudo-cerrado.pdf, lido em 27/08/2026, 14h30");
+        assertThat(second).isEqualTo("laudo-cerrado.pdf, lido em 27/08/2026, 09h05");
+        assertThat(picker.pick(FIELD, USER, Depth.SUBSURFACE, chose(first, null)).report().getId()).isEqualTo(14L);
+        assertThat(picker.pick(FIELD, USER, Depth.SUBSURFACE, chose(second, null)).report().getId()).isEqualTo(13L);
+        assertThat(picker.pick(FIELD, USER, Depth.SUBSURFACE, chose(second.toUpperCase(), null)).report().getId())
+                .isEqualTo(13L);
+
+        // Chega um laudo novo, que fica em 1º: o botão antigo continua achando o mesmo laudo.
+        reports(read(15L, "outro.pdf", LocalDateTime.of(2026, 11, 1, 8, 0)),
+                read(13L, "laudo-cerrado.pdf", LocalDateTime.of(2026, 8, 27, 9, 5)),
+                read(14L, "laudo-cerrado.pdf", LocalDateTime.of(2026, 8, 27, 14, 30)));
+        layers(15L, layer(31L, 15L, 0, 20, 40));
+        assertThat(picker.pick(FIELD, USER, Depth.SUBSURFACE, chose(second, null)).report().getId()).isEqualTo(13L);
+    }
+
+    /**
+     * O laudo da aba do talhão sem a camada que a conta usa não some calado: a pergunta diz por que ele não entra, e
+     * pedir por ele (pelo nome do arquivo, sem caixa) responde o motivo antes das opções que servem.
+     */
+    @Test
+    void pick_gypsum_reportWithoutTheSubsurfaceLayer_isNamedWithTheReason_andChoosingItSaysWhy() {
+        reports(read(13L, "laudo-real-laboratorio.pdf", LocalDateTime.of(2026, 8, 27, 9, 37)),
+                read(14L, "laudo-cerrado.pdf", LocalDateTime.of(2026, 8, 27, 10, 9)));
+        layers(13L, layer(21L, 13L, 0, 0, 20), layer(22L, 13L, 1, 0, 20));
+        layers(14L, layer(11L, 14L, 0, 0, 20), layer(12L, 14L, 1, 20, 40));
+
+        SoilChoiceRequiredException choice = choiceOf(
+                () -> picker.pick(FIELD, USER, Depth.SUBSURFACE, SoilSelection.NONE));
+
+        assertThat(choice.options()).extracting(SoilChoiceOption::title).containsExactly("laudo-cerrado.pdf");
+        assertThat(choice.question()).contains("laudo-real-laboratorio.pdf não entra: não tem a camada de 20 a 40 cm, "
+                + "que a gessagem usa");
+        SoilChoiceRequiredException asked = choiceOf(() -> picker.pick(FIELD, USER, Depth.SUBSURFACE,
+                chose("LAUDO-REAL-LABORATORIO.PDF", null)));
+        assertThat(asked.question()).startsWith("O laudo laudo-real-laboratorio.pdf não tem a camada de 20 a 40 cm, "
+                + "que a gessagem usa.").doesNotContain("Não achei");
+        assertThat(asked.options()).extracting(SoilChoiceOption::title).containsExactly("laudo-cerrado.pdf");
+    }
+
+    /** O laudo ainda não lido também é citado, em vez de sumir da lista. */
+    @Test
+    void pick_reportNotReadYet_isNamedInTheQuestion() {
+        reports(report(12L, "novo.pdf", LocalDateTime.of(2026, 11, 1, 8, 0), ExtractionStatus.PENDING),
+                read(14L, "laudo.pdf", LocalDateTime.of(2026, 8, 27, 10, 9)));
+        layers(14L, layer(11L, 14L, 0, 0, 20));
+
+        assertThat(choiceOf(() -> picker.pick(FIELD, USER, Depth.SURFACE, SoilSelection.NONE)).question())
+                .contains("novo.pdf não entra: a leitura do laudo ainda não terminou");
     }
 
     @Test

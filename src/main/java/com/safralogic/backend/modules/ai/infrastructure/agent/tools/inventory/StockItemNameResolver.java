@@ -3,10 +3,11 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.function.Function;
 
 import org.springframework.stereotype.Component;
 
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.Choices;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.NameRefs;
 import com.safralogic.backend.modules.farm.application.facade.FarmReader;
 import com.safralogic.backend.modules.inventory.application.facade.StockItemNameSearch;
@@ -29,8 +30,16 @@ public class StockItemNameResolver {
     private final StockItemNameSearch finder;
     private final FarmReader farmReader;
 
-    /** O insumo achado ({@code item}) ou o texto para o modelo dizer à pessoa ({@code message}). */
-    public record Resolution(StockItemView item, String message) {
+    /**
+     * O insumo achado ({@code item}) ou o texto para o modelo dizer à pessoa ({@code message}). Sem achado,
+     * {@code candidates} são os rótulos únicos das opções ("Glifosato, fazenda Boa Vista" quando o nome se repete), e
+     * cada um, de volta como texto, acha exatamente aquele insumo.
+     */
+    public record Resolution(StockItemView item, String message, List<String> candidates) {
+
+        public Resolution(StockItemView item, String message) {
+            this(item, message, List.of());
+        }
 
         public boolean found() {
             return item != null;
@@ -42,24 +51,25 @@ public class StockItemNameResolver {
             return new Resolution(null, "Pergunte à pessoa qual insumo ela quer.");
         }
         String typed = typedName.strip();
-        List<StockItemView> found = finder.findByName(userId, typed);
-        if (found.size() == 1) {
-            return new Resolution(found.get(0), null);
+        Map<Long, String> farmNames = new HashMap<>();
+        List<Function<StockItemView, String>> details = List.of(item -> {
+            String farm = farmName(userId, item.farmId(), farmNames);
+            return farm.isBlank() ? "" : "fazenda " + farm;
+        });
+        // A mesma regra de nome dos talhões e fazendas: sem acento, nome exato e o rótulo da opção aceito de volta.
+        NameRefs.Lookup<StockItemView> lookup = NameRefs.find(typed, needle -> finder.findByName(userId, needle),
+                StockItemView::name, StockItemView::itemId, details);
+        if (lookup.found() != null) {
+            return new Resolution(lookup.found(), null);
         }
-        List<StockItemView> exact = found.stream()
-                .filter(item -> item.name() != null && item.name().strip().equalsIgnoreCase(typed)).toList();
-        if (exact.size() == 1) {
-            return new Resolution(exact.get(0), null);
-        }
-        if (found.isEmpty()) {
+        if (lookup.candidates().isEmpty()) {
             return new Resolution(null, "Não encontrei nenhum insumo com o nome '" + typed + "' no seu estoque. Nada foi gravado.");
         }
-        Map<Long, String> farmNames = new HashMap<>();
-        String names = found.stream().limit(CANDIDATES_SHOWN)
-                .map(item -> item.name() + " (fazenda " + farmName(userId, item.farmId(), farmNames) + ")")
-                .collect(Collectors.joining("; "));
-        return new Resolution(null, "Encontrei mais de um insumo para '" + typed + "': " + names
-                + ". Pergunte à pessoa qual deles ela quer. Nada foi gravado.");
+        List<String> labels = NameRefs.labelList(lookup.candidates().stream().limit(Choices.MAX_SUGGESTIONS).toList(),
+                StockItemView::name, StockItemView::itemId, details);
+        return new Resolution(null, "Encontrei mais de um insumo para '" + typed + "': "
+                + String.join("; ", labels.stream().limit(CANDIDATES_SHOWN).toList())
+                + ". Pergunte à pessoa qual deles ela quer, com o nome exato da opção. Nada foi gravado.", labels);
     }
 
     /** O nome da fazenda do insumo, para o cartão; vazio se não der para ler. */

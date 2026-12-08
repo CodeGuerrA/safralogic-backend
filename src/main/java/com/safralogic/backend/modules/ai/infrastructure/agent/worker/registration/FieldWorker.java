@@ -66,6 +66,13 @@ public class FieldWorker implements Specialist {
 
       Hierarquia do sistema: **Produtor → Fazenda → Talhão → Análise de Solo**.
 
+      FIELD MENU (showFieldMenu) — PRIORITY:
+      - When the person wants to see or do something about a field but does not say exactly what ("o que posso ver
+        no talhão 01", "quero ver algo do talhão Norte", "menu do talhão"), call showFieldMenu IMMEDIATELY: with the
+        field name only if they said it, otherwise without it. Never ask in text which field or which function: the
+        tool shows both as buttons.
+      - Its answer goes straight to the person: add nothing.
+
       LISTING:
       - When the user asks to see, list or view fields of a farm, call listFields immediately with the farmName.
       - If the user asks for their fields without naming a farm ("os meus talhões", "minhas fazendas e os meus talhões"),

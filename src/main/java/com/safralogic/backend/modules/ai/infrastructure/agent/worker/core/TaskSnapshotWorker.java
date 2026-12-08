@@ -2,6 +2,8 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.worker.core;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -13,6 +15,7 @@ import com.safralogic.backend.modules.ai.application.port.ConversationHistory;
 import com.safralogic.backend.modules.ai.application.port.TaskSnapshotter;
 import com.safralogic.backend.modules.ai.application.task.CollectedItem;
 import com.safralogic.backend.modules.ai.application.task.SuspendedTask;
+import com.safralogic.backend.modules.ai.application.task.TaskText;
 import com.safralogic.backend.modules.ai.application.worker.enums.FlowState;
 import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 
@@ -29,6 +32,9 @@ import reactor.core.scheduler.Schedulers;
 public class TaskSnapshotWorker implements TaskSnapshotter {
 
     private static final int LAST_MESSAGES = 12;
+    /** Rótulo (na forma de {@link TaskText#key}) do campo de data, e as partes dela que ele já cobre. */
+    private static final String DATE_LABEL = "data";
+    private static final Set<String> DATE_PARTS = Set.of("dia", "mes", "ano");
     private static final Duration TIMEOUT = Duration.ofSeconds(6);
 
     private final ChatClient taskSnapshotAgent;
@@ -67,8 +73,9 @@ public class TaskSnapshotWorker implements TaskSnapshotter {
             return null;
         }
         try {
-            return new SuspendedTask(flow, route, snapshot.title(), cleanCollected(snapshot.collected()),
-                    cleanMissing(snapshot.missing()));
+            List<CollectedItem> collected = cleanCollected(snapshot.collected());
+            return new SuspendedTask(flow, route, snapshot.title(), collected,
+                    cleanMissing(snapshot.missing(), collected));
         } catch (IllegalArgumentException e) {
             return null;
         }
@@ -84,11 +91,22 @@ public class TaskSnapshotWorker implements TaskSnapshotter {
                 .toList();
     }
 
-    private static List<String> cleanMissing(List<String> missing) {
+    /**
+     * Tira do que falta o vazio e o que já foi informado: o modelo às vezes repete um campo do "Já informado", ou
+     * pede parte dele ("Falta: Mês" com a data 09/12 informada, 07/12). Se nada sobra, não há o que retomar.
+     */
+    private static List<String> cleanMissing(List<String> missing, List<CollectedItem> collected) {
         if (missing == null) {
             return null;
         }
-        return missing.stream().filter(item -> !isBlank(item)).toList();
+        Set<String> informed = collected == null ? Set.of()
+                : collected.stream().map(item -> TaskText.key(item.label())).collect(Collectors.toSet());
+        boolean dateInformed = informed.stream().anyMatch(label -> label.contains(DATE_LABEL));
+        return missing.stream()
+                .filter(item -> !isBlank(item))
+                .filter(item -> !informed.contains(TaskText.key(item)))
+                .filter(item -> !(dateInformed && DATE_PARTS.contains(TaskText.key(item))))
+                .toList();
     }
 
     private static boolean isBlank(String text) {

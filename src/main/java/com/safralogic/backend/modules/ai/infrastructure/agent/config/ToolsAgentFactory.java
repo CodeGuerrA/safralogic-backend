@@ -5,6 +5,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.session.SessionService;
 
 import com.safralogic.backend.modules.ai.infrastructure.agent.memory.ConversationMemoryAdvisors;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingAdvisor;
 
 /**
  * Monta o agente de ferramentas do chat: o mesmo sistema, modelo e memória, só com as ferramentas do worker
@@ -16,12 +17,14 @@ public final class ToolsAgentFactory {
     private ToolsAgentFactory() {
     }
 
-    public static ChatClient create(ChatClient.Builder builder, Object tools, SessionService sessionService) {
-        return createWith(builder, sessionService, tools);
+    public static ChatClient create(ChatClient.Builder builder, Object tools, SessionService sessionService,
+            DocumentMaskingAdvisor documentMasking) {
+        return createWith(builder, sessionService, documentMasking, tools);
     }
 
     /** O agente de um especialista que reúne ferramentas de mais de uma classe (cada classe, um assunto). */
-    public static ChatClient createWith(ChatClient.Builder builder, SessionService sessionService, Object... tools) {
+    public static ChatClient createWith(ChatClient.Builder builder, SessionService sessionService,
+            DocumentMaskingAdvisor documentMasking, Object... tools) {
         return builder
                 .defaultSystem(
                         """
@@ -46,7 +49,7 @@ public final class ToolsAgentFactory {
                         .model("claude-sonnet-4-6")
                         .maxTokens(4096))
                 .defaultTools(tools)
-                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService))
+                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService, documentMasking))
                 .build();
     }
 }

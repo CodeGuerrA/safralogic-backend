@@ -145,6 +145,7 @@ public class OperationWorker implements Specialist {
 
             WEATHER AND ALERTS:
             - "Posso pulverizar amanhã no Talhão X?" / weather risk of an operation: call assessOperationWeatherRisk with the field, the type (PLANTING, SPRAYING, FERTILIZING, HARVESTING, LIMING, OTHER) and the date as yyyy-MM-dd (apply the DATE RESOLUTION RULES; "amanhã" is the day after {currentDate}). Its answer goes straight to the user: do not rewrite it, and NEVER say an operation is safe on your own.
+            - Weather follow-ups ("e se fosse pulverizar?", "e no sábado?", "e para colher?") keep the field, the date and the type of the previous weather answer, changing only what the person changed: call assessOperationWeatherRisk again right away. NEVER ask in text which field or which day when the previous answer already has it.
             - Forecast of a farm ("como vai o tempo na fazenda X"): call getFarmForecast.
             - "Tenho algum alerta?" / "o que está atrasado?": call listAlerts and present them as a short list with urgency, farm, field and what happened. For only the number, call countUnreadAlerts.
 
@@ -211,7 +212,7 @@ public class OperationWorker implements Specialist {
                 .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, userId))
                 .system(prompt)
                 .user(userMessage)
-                .toolContext(ExtractUtils.toolContext(requestId, userId))
+                .toolContext(ExtractUtils.toolContext(requestId, userId, userMessage))
                 .stream()
                 .content(),
             e -> UserFacingError.of("Erro ao buscar operações", e));

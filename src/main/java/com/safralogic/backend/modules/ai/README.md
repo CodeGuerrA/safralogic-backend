@@ -6,6 +6,10 @@ em `PendingActionService` e mostram o cartão de Confirmar. Quem grava é o cliq
 responde 404). Cada pessoa tem uma ação esperando por vez, válida por 10 minutos
 (`PendingAction.VALIDITY`, a fonte única do prazo).
 
+Toda decisão tomada num cartão (confirmar, descartar, desfazer e o "Descartar" da tarefa em espera) deixa uma nota
+`[Cartão] …` na memória do especialista dono, pela `ConversationNotes`; o texto sai de `CardDecisionNote`. A nota
+nomeia o cartão e diz que vale só para ele, e nunca leva o CPF/CNPJ digitado nem o texto de um erro.
+
 ## Decisões e premissas
 
 ### 1. A guarda das ações fica na memória de uma réplica (S7)
@@ -19,15 +23,23 @@ Antes de escalar para várias réplicas é preciso uma destas duas saídas:
 
 O porto já isola essa troca: nada fora de `infrastructure/store` muda.
 
-### 2. O CPF/CNPJ fica na memória por até 10 minutos (S8)
+### 2. O CPF/CNPJ não passa pelo modelo (S8, LGPD)
 
-A proposta de cadastro de produtor guarda o comando com o documento digitado, só em memória, até o clique,
-o cancelamento ou o vencimento (10 minutos). Cuidados:
+O modelo (Anthropic, fora do Brasil) nunca recebe nem devolve o documento do produtor:
 
-- o documento **não aparece no cartão** (o resumo mostra só o tipo, CPF ou CNPJ);
-- **não vai para log**: nenhum log de ação imprime o resumo nem o comando (só id, tipo e dono), e o
-  teste de arquitetura `PersonalDataInLogStatementsTest` barra dado pessoal em log;
-- **não é persistido**: reiniciar o processo descarta as propostas.
+- a ferramenta `createProducer` não tem `document` nem `documentType`; a ação pendente declara
+  `requiredInput = DOCUMENT` (`InputActionCommand`), e o evento `pending_action` leva `"requiredInput": "DOCUMENT"`
+  para o cartão mostrar o campo;
+- a pessoa digita o CPF/CNPJ no cartão e ele vai no corpo do confirmar (`{"document": "..."}`); faltou ou é
+  inválido: 400 `INVALID_DOCUMENT` ("Informe um CPF ou CNPJ válido.") e a ação **continua esperando**. O dígito
+  verificador é o do módulo de produtor (`DocumentNumberCheck`, os mesmos `@CPF`/`@CNPJ` do cadastro pela tela);
+- defesa em profundidade: o `DocumentMaskingAdvisor` troca CPF/CNPJ válidos da mensagem da pessoa por
+  `[documento omitido]` antes do modelo e antes da memória da conversa (ordem menor que a do `SessionTurnAdvisor`);
+  a exceção é o celular que também passa no dígito do CPF (~1% dos números): fica só com DDD em uso + 9, palavra de
+  telefone ("WhatsApp", "celular", "telefone", "zap", "fone") no trecho sem dígitos logo antes e nenhum "CPF", "CNPJ"
+  ou "documento" nesse trecho; na dúvida, cobre;
+- o número digitado **não vai para log** nem para o resumo do cartão, e **não é persistido** em claro (o produtor
+  guarda o hash HMAC).
 
 ### 3. Desfazer é compare-and-set por campo, com uma janela conhecida
 

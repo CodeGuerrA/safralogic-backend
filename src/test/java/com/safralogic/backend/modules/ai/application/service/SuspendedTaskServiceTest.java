@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -129,9 +130,9 @@ class SuspendedTaskServiceTest {
         when(store.take("u1")).thenReturn(Optional.of(task));
 
         assertThat(service.take("u1")).contains(task);
-        service.discard("u1");
+        assertThat(service.discard("u1")).contains(task);
 
-        verify(store).discard("u1");
+        verify(store, times(2)).take("u1");
     }
 
     @Test

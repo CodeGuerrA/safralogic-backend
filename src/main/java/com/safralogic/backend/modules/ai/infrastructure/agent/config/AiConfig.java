@@ -16,6 +16,7 @@ import org.springframework.web.client.RestClient;
 
 import com.safralogic.backend.modules.ai.application.worker.core.RouteGuide;
 import com.safralogic.backend.modules.ai.infrastructure.agent.memory.ConversationMemoryAdvisors;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingAdvisor;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.SimpleAgroTools;
 import com.safralogic.backend.modules.reports.domain.dto.AiReportResponseDTO;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.agronomy.embrapa.AgrofitTools;
@@ -28,6 +29,8 @@ import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.Op
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.weather.WeatherTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.operation.SoilAnalysisTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmLookupTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmMenuTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldMenuTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FarmTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldLookupTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration.FieldTools;
@@ -65,12 +68,15 @@ public class AiConfig {
          * própria configuração: uma rota nova entra sem mexer aqui.
          */
         @Bean
-        public ChatClient routerAgent(ChatClient.Builder builder, List<RouteGuide> routeGuides) {
+        public ChatClient routerAgent(ChatClient.Builder builder, List<RouteGuide> routeGuides,
+                        DocumentMaskingAdvisor documentMasking) {
+                // O roteador também lê a mensagem da pessoa: o CPF/CNPJ sai dela antes (LGPD).
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
                                                 .maxTokens(256))
                                 .defaultSystem(RouterPrompt.build(routeGuides))
+                                .defaultAdvisors(documentMasking)
                                 .build();
         }
 
@@ -79,7 +85,7 @@ public class AiConfig {
          * estruturados.
          */
         @Bean
-        public ChatClient taskSnapshotAgent(ChatClient.Builder builder) {
+        public ChatClient taskSnapshotAgent(ChatClient.Builder builder, DocumentMaskingAdvisor documentMasking) {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
@@ -94,12 +100,20 @@ public class AiConfig {
                                                                 Reply with these fields:
                                                                 - pending: true ONLY if a collection (registering a producer, farm or field, scheduling or
                                                                   recording an operation or a technical visit, or a soil analysis) is still open, with required
-                                                                  data missing, and no Confirm card was shown. Otherwise false.
+                                                                  data missing, and no Confirm card was shown. Otherwise false. A collection that an
+                                                                  assistant line starting with "[Cartão]" says the person discarded is closed: false.
+                                                                  A request that only reads or checks data, with nothing to be saved (weather or spraying
+                                                                  risk, lists, history, balances, calculations), is never a collection: false. A request
+                                                                  the assistant already answered is closed: false.
                                                                 - title: short title in Brazilian Portuguese, in the form "cadastro do talhão Boa Vista".
                                                                 - collected: what the person already informed, each as label (as shown on screen, in
                                                                   Portuguese) and value.
-                                                                - missing: ONLY the required fields still missing, as Portuguese labels.
+                                                                - missing: ONLY the required fields still missing, as Portuguese labels. Never list a
+                                                                  field, or a part of one (the day, month or year of a date already given), that is in
+                                                                  collected.
                                                                 """)
+                                // A conversa lida aqui já vem da memória mascarada; o advisor cobre o que escapar.
+                                .defaultAdvisors(documentMasking)
                                 .build();
         }
 
@@ -131,49 +145,56 @@ public class AiConfig {
          * alcançava a ferramenta de criar produtor ou de reagendar operação.
          */
         @Bean
-        public ChatClient producerAgent(ChatClient.Builder builder, ProducerTools producerTools, SessionService sessionService) {
-                return ToolsAgentFactory.create(builder, producerTools, sessionService);
+        public ChatClient producerAgent(ChatClient.Builder builder, ProducerTools producerTools, SessionService sessionService,
+                        DocumentMaskingAdvisor documentMasking) {
+                return ToolsAgentFactory.create(builder, producerTools, sessionService, documentMasking);
         }
 
         @Bean
         /** Grava só fazendas; lê fazendas e talhões, para "minhas fazendas e os meus talhões" sair sem repasse. */
         public ChatClient farmAgent(ChatClient.Builder builder, FarmTools farmTools, FarmLookupTools farmLookup,
-                        FieldLookupTools fieldLookup, SessionService sessionService) {
-                return ToolsAgentFactory.createWith(builder, sessionService, farmTools, farmLookup, fieldLookup);
+                        FieldLookupTools fieldLookup, FarmMenuTools farmMenu, SessionService sessionService,
+                        DocumentMaskingAdvisor documentMasking) {
+                return ToolsAgentFactory.createWith(builder, sessionService, documentMasking, farmTools, farmLookup,
+                                fieldLookup, farmMenu);
         }
 
         @Bean
         /** Grava só talhões; lê fazendas e talhões, pelo mesmo motivo do agente de fazendas. */
         public ChatClient fieldAgent(ChatClient.Builder builder, FieldTools fieldTools, FarmLookupTools farmLookup,
-                        FieldLookupTools fieldLookup, SessionService sessionService) {
-                return ToolsAgentFactory.createWith(builder, sessionService, fieldTools, farmLookup, fieldLookup);
+                        FieldLookupTools fieldLookup, FieldMenuTools fieldMenu, SessionService sessionService,
+                        DocumentMaskingAdvisor documentMasking) {
+                return ToolsAgentFactory.createWith(builder, sessionService, documentMasking, fieldTools, farmLookup,
+                                fieldLookup, fieldMenu);
         }
 
         @Bean
         public ChatClient operationAgent(ChatClient.Builder builder, OperationTools operationTools,
                         OperationCompletionTools completionTools, OperationCostTools costTools,
                         OperationCostLookupTools costLookupTools, WeatherTools weatherTools, AlertTools alertTools,
-                        SessionService sessionService) {
-                return ToolsAgentFactory.createWith(builder, sessionService, operationTools, completionTools,
+                        SessionService sessionService, DocumentMaskingAdvisor documentMasking) {
+                return ToolsAgentFactory.createWith(builder, sessionService, documentMasking, operationTools, completionTools,
                                 costTools, costLookupTools, weatherTools, alertTools);
         }
 
         @Bean
-        public ChatClient soilAnalysisAgent(ChatClient.Builder builder, SoilAnalysisTools soilAnalysisTools, SessionService sessionService) {
-                return ToolsAgentFactory.create(builder, soilAnalysisTools, sessionService);
+        public ChatClient soilAnalysisAgent(ChatClient.Builder builder, SoilAnalysisTools soilAnalysisTools, SessionService sessionService,
+                        DocumentMaskingAdvisor documentMasking) {
+                return ToolsAgentFactory.create(builder, soilAnalysisTools, sessionService, documentMasking);
         }
 
         @Bean
         public ChatClient agrofitAgent(
                         ChatClient.Builder builder,
                         AgrofitTools agrofitTools,
-                        SessionService sessionService) {
+                        SessionService sessionService,
+                        DocumentMaskingAdvisor documentMasking) {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
                                                 .maxTokens(4096))
                                 .defaultTools(agrofitTools)
-                                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService))
+                                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService, documentMasking))
                                 .build();
         }
 
@@ -181,13 +202,14 @@ public class AiConfig {
         public ChatClient respondeAgroAgent(
                         ChatClient.Builder builder,
                         RespondeAgroApiTools respondeAgroApiTools,
-                        SessionService sessionService) {
+                        SessionService sessionService,
+                        DocumentMaskingAdvisor documentMasking) {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-haiku-4-5-20251001")
                                                 .maxTokens(8192))
                                 .defaultTools(respondeAgroApiTools)
-                                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService))
+                                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService, documentMasking))
                                 .build();
         }
 
@@ -195,13 +217,14 @@ public class AiConfig {
         public ChatClient simpleAgroAgent(
                         ChatClient.Builder builder,
                         SimpleAgroTools simpleAgroTools,
-                        SessionService sessionService) {
+                        SessionService sessionService,
+                        DocumentMaskingAdvisor documentMasking) {
                 return builder
                                 .defaultOptions(AnthropicChatOptions.builder()
                                                 .model("claude-sonnet-4-6")
                                                 .maxTokens(4096))
                                 .defaultTools(simpleAgroTools)
-                                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService))
+                                .defaultAdvisors(ConversationMemoryAdvisors.create(sessionService, documentMasking))
                                 .build();
         }
 

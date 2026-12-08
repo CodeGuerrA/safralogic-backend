@@ -23,6 +23,22 @@ class SoilChoiceTokenTest {
         assertThat(SoilChoiceToken.of(OPTIONS, 1)).isEqualTo("laudo.pdf (2º da lista)");
     }
 
+    /** Mesmo arquivo lido em horas diferentes: o desempate é a hora da leitura, que não muda de ordem. */
+    @Test
+    void of_repeatedTitle_withDifferentReadTimes_carriesTheReadTime_notThePlace() {
+        List<SoilChoiceOption> options = List.of(new SoilChoiceOption("laudo.pdf", "Lido em 27/08/2026, 10h09"),
+                new SoilChoiceOption("laudo.pdf", "Lido em 17/11/2026, 16h56"));
+
+        assertThat(SoilChoiceToken.of(options, 0)).isEqualTo("laudo.pdf, lido em 27/08/2026, 10h09");
+        assertThat(SoilChoiceToken.of(options, 1)).isEqualTo("laudo.pdf, lido em 17/11/2026, 16h56");
+    }
+
+    /** Sem acento e sem caixa: "às" e "as", "Laudo" e "laudo" são o mesmo texto. */
+    @Test
+    void sameTitle_ignoresAccents() {
+        assertThat(SoilChoiceToken.sameTitle("Análise às 10h.pdf", "analise as 10h.pdf")).isTrue();
+    }
+
     @Test
     void parsePlace_readsWhatOfWrites() {
         assertThat(SoilChoiceToken.parsePlace(SoilChoiceToken.of(OPTIONS, 1)))

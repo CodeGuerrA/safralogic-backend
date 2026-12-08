@@ -1,9 +1,12 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.tools.registration;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import org.springframework.stereotype.Component;
 
@@ -24,6 +27,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FarmNameResolver {
 
+    /**
+     * Quantas fazendas da pessoa se leem para comparar o nome sem acento. A busca do banco ({@code LOWER(name) LIKE})
+     * diferencia acento: "Sao Joao" não acha "São João". Produtor rural tem poucas fazendas; o teto só protege a memória.
+     */
+    static final int OWN_FARMS_SCANNED = 500;
+
     private final FarmNameLookup farmNameLookup;
     private final ProducerReader producerReader;
 
@@ -40,7 +49,8 @@ public class FarmNameResolver {
         if (NameRefs.isMissing(typedName)) {
             return resolveMissing(userId, details);
         }
-        NameRefs.Lookup<Farm> lookup = NameRefs.find(typedName, needle -> farmNameLookup.searchFarmsByName(needle, userId),
+        Supplier<List<Farm>> ownFarms = memoize(() -> farmNameLookup.listFarms(userId, OWN_FARMS_SCANNED));
+        NameRefs.Lookup<Farm> lookup = NameRefs.find(typedName, needle -> search(userId, needle, ownFarms),
                 Farm::getName, Farm::getId, details);
 
         if (lookup.found() != null) {
@@ -54,6 +64,40 @@ public class FarmNameResolver {
         return new Resolution(null, "Múltiplas fazendas encontradas para '" + typedName.strip()
                 + "'. Nada foi gravado.",
                 NameRefs.labelList(lookup.candidates(), Farm::getName, Farm::getId, details));
+    }
+
+    /**
+     * As fazendas da pessoa cujo nome contém o texto: as que a busca do banco achou e, sem diferenciar acento, as da
+     * lista dela. A busca do banco continua como era; a lista só acrescenta o que o acento escondeu, sem repetir a
+     * mesma fazenda.
+     */
+    private List<Farm> search(String userId, String needle, Supplier<List<Farm>> own) {
+        Map<Long, Farm> found = new LinkedHashMap<>();
+        for (Farm farm : farmNameLookup.searchFarmsByName(needle, userId)) {
+            found.putIfAbsent(farm.getId(), farm);
+        }
+        String folded = NameRefs.fold(needle);
+        for (Farm farm : own.get()) {
+            if (farm.getName() != null && NameRefs.fold(farm.getName()).contains(folded)) {
+                found.putIfAbsent(farm.getId(), farm);
+            }
+        }
+        return new ArrayList<>(found.values());
+    }
+
+    /** Lê a lista da pessoa uma vez só por pedido: a busca por rótulo chama a pesquisa mais de uma vez. */
+    private static <T> Supplier<T> memoize(Supplier<T> source) {
+        return new Supplier<>() {
+            private T value;
+
+            @Override
+            public T get() {
+                if (value == null) {
+                    value = source.get();
+                }
+                return value;
+            }
+        };
     }
 
     /**

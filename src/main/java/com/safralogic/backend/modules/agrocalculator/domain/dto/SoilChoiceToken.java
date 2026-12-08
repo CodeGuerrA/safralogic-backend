@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.agrocalculator.domain.dto;
 
+import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -9,9 +10,11 @@ import java.util.regex.Pattern;
 
 /**
  * O texto que identifica uma opção na mensagem que o botão envia: o título, limpo. Com dois títulos iguais na mesma
- * lista (o mesmo arquivo lido duas vezes), o título sozinho não desempata, e o texto leva a posição:
- * {@code laudo.pdf (2º da lista)}. Quem gera o texto (o botão) e quem o lê (a escolha do laudo) usam esta classe, e o
- * formato fica num lugar só.
+ * lista (o mesmo arquivo lido duas vezes), o título sozinho não desempata, e o texto leva o detalhe, que é a hora da
+ * leitura: {@code laudo.pdf, lido em 27/08/2026, 10h09}. A hora não muda quando chega laudo novo, ao contrário da
+ * posição. Só quando o detalhe também se repete (lido no mesmo minuto) o texto leva a posição:
+ * {@code laudo.pdf (2º da lista)}, formato que também continua valendo para os botões antigos da conversa. Quem gera o
+ * texto (o botão) e quem o lê (a escolha do laudo) usam esta classe, e o formato fica num lugar só.
  */
 public final class SoilChoiceToken {
 
@@ -30,9 +33,22 @@ public final class SoilChoiceToken {
 
     /** O texto da opção de posição {@code index} (a partir de 0): o título, com a posição só se ele se repete. */
     public static String of(List<SoilChoiceOption> options, int index) {
-        String title = options.get(index).title();
-        boolean repeated = options.stream().filter(other -> sameTitle(other.title(), title)).count() > 1;
-        return repeated ? title.strip() + " (" + (index + 1) + "º da lista)" : title.strip();
+        SoilChoiceOption option = options.get(index);
+        String title = option.title();
+        List<SoilChoiceOption> sameTitle = options.stream().filter(other -> sameTitle(other.title(), title)).toList();
+        if (sameTitle.size() == 1) {
+            return title.strip();
+        }
+        String detail = option.detail();
+        boolean detailTellsApart = detail != null && !detail.isBlank()
+                && sameTitle.stream().filter(other -> other.detail() != null && sameTitle(other.detail(), detail))
+                        .count() == 1;
+        if (detailTellsApart) {
+            String strippedDetail = detail.strip();
+            return title.strip() + ", " + strippedDetail.substring(0, 1).toLowerCase(Locale.ROOT)
+                    + strippedDetail.substring(1);
+        }
+        return title.strip() + " (" + (index + 1) + "º da lista)";
     }
 
     /**
@@ -43,10 +59,13 @@ public final class SoilChoiceToken {
         return normalize(one).equals(normalize(other));
     }
 
-    /** A forma comparável de um título. */
+    /** A forma comparável de um título: sem acento, sem caixa, sem espaço duplo, sem ponto final e com aspa simples. */
     public static String normalize(String text) {
-        return text.strip().toLowerCase(Locale.ROOT).replace('"', '\'').replaceAll("\\s+", " ").replaceAll("[.]$", "");
+        String withoutAccents = ACCENTS.matcher(Normalizer.normalize(text.strip(), Normalizer.Form.NFD)).replaceAll("");
+        return withoutAccents.toLowerCase(Locale.ROOT).replace('"', '\'').replaceAll("\\s+", " ").replaceAll("[.]$", "");
     }
+
+    private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
 
     /** A posição digitada, a partir de 1; vazio para o que não é só um número. */
     public static OptionalInt parseNumber(String typed) {

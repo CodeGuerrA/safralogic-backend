@@ -91,7 +91,7 @@ public class VisitWorker implements Specialist {
             .advisors(advisor -> advisor.param(MemoryAdvisor.CONVERSATION_ID, userId))
             .system(prompt)
             .user(userMessage)
-            .toolContext(ExtractUtils.toolContext(requestId, userId))
+            .toolContext(ExtractUtils.toolContext(requestId, userId, userMessage))
             .stream()
             .content(),
         e -> UserFacingError.of("Erro ao processar a visita", e));

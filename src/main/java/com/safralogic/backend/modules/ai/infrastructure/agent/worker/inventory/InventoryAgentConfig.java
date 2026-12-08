@@ -13,6 +13,7 @@ import com.safralogic.backend.modules.ai.application.worker.enums.RouteDecision;
 import com.safralogic.backend.modules.ai.infrastructure.agent.config.ToolsAgentFactory;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory.InventoryTools;
 import com.safralogic.backend.modules.ai.infrastructure.agent.tools.inventory.InventoryWriteTools;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingAdvisor;
 
 /**
  * Tudo o que o especialista de estoque traz para a aplicação, sem tocar no {@code AiConfig}: o agente com as
@@ -43,7 +44,9 @@ public class InventoryAgentConfig {
     /** As duas consultas e as duas propostas (compra e ajuste); nada grava sem o Confirmar de quem pediu. */
     @Bean
     public ChatClient inventoryAgent(ChatClient.Builder builder, InventoryTools inventoryTools,
-            InventoryWriteTools inventoryWriteTools, SessionService sessionService) {
-        return ToolsAgentFactory.createWith(builder, sessionService, inventoryTools, inventoryWriteTools);
+            InventoryWriteTools inventoryWriteTools, SessionService sessionService,
+            DocumentMaskingAdvisor documentMasking) {
+        return ToolsAgentFactory.createWith(builder, sessionService, documentMasking, inventoryTools,
+                inventoryWriteTools);
     }
 }

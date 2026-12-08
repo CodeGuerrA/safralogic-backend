@@ -242,8 +242,13 @@ class AiServiceRoutingTest {
         assertThat(simpleAgro.calls).isEmpty();
     }
 
+    /**
+     * 07/12: "queria ver o clima de chuva como eu faço?" saiu respondido duas vezes. O primeiro especialista
+     * respondeu tudo e fechou com a marca; o segundo recebia a pergunta crua e respondia de novo. Agora a recusa do
+     * segundo, depois de uma resposta já na tela, quer dizer "não falta nada meu": nada mais aparece.
+     */
     @Test
-    void sendMessage_partialAnswerThenTheNextRefusesWithoutText_closesWithTheRestUnansweredWithoutTheGeneralAssistant() {
+    void sendMessage_partialAnswerThenTheNextRefusesWithoutText_addsNothingToWhatIsOnScreen() {
         FakeSpecialist farmPart = new FakeSpecialist(RouteDecision.FARM, FlowState.FARM_ACTIVE, "Suas fazendas." + REFUSAL);
         FakeSpecialist refusingOperation = new FakeSpecialist(RouteDecision.OPERATION, FlowState.OPERATION_ACTIVE,
                 REFUSAL);
@@ -253,8 +258,28 @@ class AiServiceRoutingTest {
 
         String screen = String.join("", send(RouteDecision.FARM, FlowState.NONE));
 
-        assertThat(screen).contains("Suas fazendas.").contains(SpecialistDispatcher.REST_UNANSWERED);
+        assertThat(screen).isEqualTo(THINKING + "Suas fazendas." + DONE);
         assertThat(simpleAgro.calls).isEmpty();
+    }
+
+    /** Quem assume sabe o que já está na tela e responde só o que falta; o classificador decide pela pergunta crua. */
+    @Test
+    void sendMessage_partialAnswer_theNextSpecialistReceivesWhatWasAlreadyShownAndMustNotRepeatIt() {
+        FakeSpecialist operationHelp = new FakeSpecialist(RouteDecision.OPERATION, FlowState.OPERATION_ACTIVE,
+                "Para ver a chuva, abra Previsão do tempo." + REFUSAL);
+        service = newService(producer, farm, field, operationHelp, soil, visit, season, simpleAgro);
+        when(classifier.classify("msg", FlowState.NONE, FlowState.NONE, RouteDecision.OPERATION))
+                .thenReturn(Mono.just(RouteDecision.SIMPLE_AGRO));
+
+        send(RouteDecision.OPERATION, FlowState.NONE);
+
+        assertThat(operationHelp.calls).containsExactly("msg|u1");
+        assertThat(simpleAgro.calls).hasSize(1);
+        assertThat(simpleAgro.calls.get(0)).startsWith("msg\n\n")
+                .contains("Para ver a chuva, abra Previsão do tempo.")
+                .contains("Never repeat")
+                .contains(REFUSAL)
+                .endsWith("|u1");
     }
 
     @Test

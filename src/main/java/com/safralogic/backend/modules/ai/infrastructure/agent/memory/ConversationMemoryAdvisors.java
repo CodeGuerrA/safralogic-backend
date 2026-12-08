@@ -1,5 +1,6 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.memory;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.ai.chat.client.advisor.api.Advisor;
@@ -10,8 +11,12 @@ import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
+import com.safralogic.backend.modules.ai.infrastructure.agent.privacy.DocumentMaskingAdvisor;
 
-/** Os advisors de memória que todo agente com conversa usa: a janela do que volta ao prompt e o que nunca se guarda. */
+/**
+ * Os advisors de memória que todo agente com conversa usa: a janela do que volta ao prompt e o que nunca se guarda
+ * (a recusa de escopo e o CPF/CNPJ digitado no chat).
+ */
 public final class ConversationMemoryAdvisors {
 
     /**
@@ -30,11 +35,19 @@ public final class ConversationMemoryAdvisors {
     private ConversationMemoryAdvisors() {
     }
 
-    public static List<Advisor> create(SessionService sessionService) {
-        return SessionAdvisors.builder(sessionService)
+    /**
+     * @param documentMasking tira o CPF/CNPJ da mensagem da pessoa; vem junto da memória porque a ordem dele (antes do
+     *                        advisor que grava a pergunta) é o que garante que o número também não entra no log da
+     *                        conversa
+     */
+    public static List<Advisor> create(SessionService sessionService, DocumentMaskingAdvisor documentMasking) {
+        List<Advisor> advisors = new ArrayList<>();
+        advisors.add(documentMasking);
+        advisors.addAll(SessionAdvisors.builder(sessionService)
                 .memory(memory -> memory
                         .eventFilter(EventFilter.lastN(WINDOW))
                         .messageFilter(KEEP_ANSWERS_IN_SCOPE.and(MessageFilter.skipEmptyMessages())))
-                .build();
+                .build());
+        return List.copyOf(advisors);
     }
 }
