@@ -2,6 +2,7 @@ package com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalcul
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -136,7 +137,7 @@ class SoilCalculationWorkerDirectToolsTest {
 
     private static String shown(ChatClient agent, String message) {
         return String.join("", new SoilCalculationWorker(agent, new ToolCallEventBus(),
-                (conversationId, question, shownText) -> { })
+                (conversationId, question, shownText) -> { }, Clock.systemUTC())
                 .answer(message, "u1")
                 .filter(chunk -> !chunk.startsWith("{\"event\""))
                 .collectList().block());
@@ -161,7 +162,7 @@ class SoilCalculationWorkerDirectToolsTest {
     void answer_twoDirectToolsInOneRound_showsBothResults() {
         ChatClient agent = ChatClient.builder(new TwoToolCallsModel()).defaultTools(new DirectTools()).build();
 
-        String text = String.join("", new SoilCalculationWorker(agent, new ToolCallEventBus(), (conversationId, question, shownText) -> { })
+        String text = String.join("", new SoilCalculationWorker(agent, new ToolCallEventBus(), (conversationId, question, shownText) -> { }, Clock.systemUTC())
                 .answer("calagem e gessagem do Talhão 01", "u1")
                 .filter(chunk -> !chunk.startsWith("{\"event\""))
                 .collectList().block());
@@ -175,7 +176,7 @@ class SoilCalculationWorkerDirectToolsTest {
         ChatClient agent = ChatClient.builder(new TwoToolCallsModel()).defaultTools(new SameChoiceTools()).build();
 
         String text = String.join("", new SoilCalculationWorker(agent, new ToolCallEventBus(),
-                (conversationId, question, shownText) -> { })
+                (conversationId, question, shownText) -> { }, Clock.systemUTC())
                 .answer("calagem e gessagem do Talhão 01", "u1")
                 .filter(chunk -> !chunk.startsWith("{\"event\""))
                 .collectList().block());

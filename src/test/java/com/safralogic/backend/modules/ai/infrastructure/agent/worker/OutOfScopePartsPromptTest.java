@@ -70,7 +70,7 @@ class OutOfScopePartsPromptTest {
             "soilAnalysis", client -> new SoilAnalysisWorker(client, bus, (conversationId, question, shownText) -> { }).answer("liste", "u1"),
             "season", client -> new SeasonWorker(client, bus, (conversationId, question, shownText) -> { }).answer("resultado", "u1"),
             "inventory", client -> new InventoryWorker(client, bus).answer("liste", "u1"),
-            "soilCalculation", client -> new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }).answer("calcule", "u1"));
+            "soilCalculation", client -> new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }, Clock.systemUTC()).answer("calcule", "u1"));
 
     @Test
     void everyToolSpecialist_withAPartWithoutTool_answersTheOtherPartsAndNeverWritesARefusal() {

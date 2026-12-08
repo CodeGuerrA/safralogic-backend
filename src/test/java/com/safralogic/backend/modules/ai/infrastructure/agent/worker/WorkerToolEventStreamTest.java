@@ -112,7 +112,7 @@ class WorkerToolEventStreamTest {
             "producer", client -> new ProducerWorker(client, bus).answer("cadastre", "u1"),
             "operation", client -> new OperationWorker(client, bus, Clock.systemUTC()).answer("liste", "u1"),
             "soilAnalysis", client -> new SoilAnalysisWorker(client, bus, (conversationId, question, shownText) -> { }).answer("liste", "u1"),
-            "soilCalculation", client -> new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }).answer("calcule", "u1"),
+            "soilCalculation", client -> new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }, Clock.systemUTC()).answer("calcule", "u1"),
             "simpleAgro", client -> new SimpleAgroWorker(client, bus, List.of()).answer("dúvida", "u1"));
 
     /**

@@ -60,7 +60,7 @@ class SpecialistRoutesTest {
                 new SoilAnalysisWorker(client, bus, (conversationId, question, shownText) -> { }),
                 new VisitWorker(client, bus, Clock.systemUTC()),
                 new SeasonWorker(client, bus, (conversationId, question, shownText) -> { }),
-                new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }),
+                new SoilCalculationWorker(client, bus, (conversationId, question, shownText) -> { }, Clock.systemUTC()),
                 new InventoryWorker(client, bus),
                 new SimpleAgroWorker(client, bus, List.of()));
     }

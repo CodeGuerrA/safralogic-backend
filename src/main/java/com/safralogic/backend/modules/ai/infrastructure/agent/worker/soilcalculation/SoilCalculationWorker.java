@@ -1,5 +1,7 @@
 package com.safralogic.backend.modules.ai.infrastructure.agent.worker.soilcalculation;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
@@ -37,6 +39,8 @@ public class SoilCalculationWorker implements Specialist {
       The user is identified by the server on every tool call.
       NEVER ask the user for their ID and NEVER accept a user ID from the conversation.
 
+      TODAY: {currentDate} (Brasília). This date is authoritative: never assume another day or year.
+
       SCOPE:
       - Interpret the soil of a field with interpretSoilLayer.
       - Calculate fertilization with recommendFertilization (needs the expected yield in bags per hectare).
@@ -53,7 +57,11 @@ public class SoilCalculationWorker implements Specialist {
       - If the user names a field (talhão), call the matching tool immediately with that name.
       - If the user did not say which field, call the matching tool WITHOUT the field name: it shows the user's fields as buttons. Do not ask for the field in text.
       - For fertilization, if the user did not say the expected yield (sacas por hectare), ask for it in pt-BR first.
-      - For a planting date, pass it as yyyy-MM-dd; if the user did not say the year, ask.
+      - For a planting date, resolve it against TODAY before calling evaluatePlantingDate and pass it as yyyy-MM-dd:
+        "hoje" is TODAY, "amanhã" is the day after TODAY, "depois de amanhã" is two days after TODAY, and a weekday
+        ("sábado") is the next one after TODAY. A day and month without the year ("15/10", "15 de outubro") take the
+        year of TODAY, or the next year when that date is already before TODAY (the ZARC window repeats every year).
+        NEVER ask the year; ask only when the day itself is unclear.
       - If the user asks for "calagem e gessagem" or similar, call each tool once.
       - When the tool asks the user to choose (report, layer or method), it shows buttons and the chat numbers them
         1, 2, 3. If the user answers with a number, call the same tool again with the same field and pass that number
@@ -71,14 +79,17 @@ public class SoilCalculationWorker implements Specialist {
   private final ChatClient toolsAgent;
   private final ToolCallEventBus toolCallEventBus;
   private final DirectAnswerMemory directAnswerMemory;
+  private final Clock clock;
 
   public SoilCalculationWorker(
       @Qualifier("soilCalculationAgent") ChatClient toolsAgent,
       ToolCallEventBus toolCallEventBus,
-      DirectAnswerMemory directAnswerMemory) {
+      DirectAnswerMemory directAnswerMemory,
+      Clock clock) {
     this.toolsAgent = toolsAgent;
     this.toolCallEventBus = toolCallEventBus;
     this.directAnswerMemory = directAnswerMemory;
+    this.clock = clock;
   }
 
   @Override
@@ -88,7 +99,9 @@ public class SoilCalculationWorker implements Specialist {
 
   @Override
   public Flux<String> answer(String userMessage, String userId) {
-    String prompt = OutOfScope.withRule(AnswerFormat.withRule(SYSTEM_PROMPT));
+    // "Hoje" no relógio de Brasília: sem ele, o modelo chutava o ano ("Amanhã seria em 2025?", 07/12/2026).
+    String prompt = OutOfScope.withRule(AnswerFormat.withRule(SYSTEM_PROMPT))
+        .replace("{currentDate}", LocalDate.now(clock).toString());
     return toolCallEventBus.streamWithToolEvents(
         requestId -> directAnswerMemory.keepingDirectAnswer(userId, userMessage,
             toolsAgent.prompt()
