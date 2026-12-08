@@ -105,7 +105,7 @@ class SoilCalculationToolsTest {
 
         String text = tools.calculateLiming("Talhão 1", null, null, null, context);
 
-        assertThat(text).contains("## Calagem").contains("Base: laudo laudo.pdf").contains("1,43 t/ha")
+        assertThat(text).contains("## Calagem").contains("Base: laudo \"laudo.pdf\"").contains("1,43 t/ha")
                 .contains("172,32 t").contains("PRNT 100%").contains("Saturação por bases atual");
         String card = ",\"tool\":\"calculateLiming\",\"label\":\"Cálculo de calagem\","
                 + "\"loading\":\"Calculando a calagem…\",\"icon\":\"calculator\"}";
@@ -581,7 +581,7 @@ class SoilCalculationToolsTest {
 
         String text = tools.calculateLiming("Talhão 1", null, null, null, context);
 
-        assertThat(text).contains("Base: laudo laudo.pdf (lido em 27/08/2026, 10h09), camada de 0 a 20 cm")
+        assertThat(text).contains("Base: laudo \"laudo.pdf\" (lido em 27/08/2026, 10h09), camada de 0 a 20 cm")
                 .contains("**Como aplicar**\n- Calcário de PRNT 100%, aplicado a 0-20 cm em área total.\n"
                         + "- Com outro PRNT, divida 100 pelo PRNT e multiplique a dose.")
                 .contains("**Fonte**\n\n- **Manual:** Recomendações para o uso de corretivos e fertilizantes em Minas Gerais: "
@@ -599,7 +599,7 @@ class SoilCalculationToolsTest {
 
         String text = tools.calculateGypsum("Talhão 1", null, null, context);
 
-        assertThat(text).contains("Base: laudo laudo.pdf, camada de 20 a 40 cm").contains("**Fonte**\n\n- **Circular técnica:** Uso de gesso agrícola nos solos do Cerrado");
+        assertThat(text).contains("Base: laudo \"laudo.pdf\", camada de 20 a 40 cm").contains("**Fonte**\n\n- **Circular técnica:** Uso de gesso agrícola nos solos do Cerrado");
     }
 
     @Test

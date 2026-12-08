@@ -211,12 +211,13 @@ class SoilReportPickerTest {
                 () -> picker.pick(FIELD, USER, Depth.SUBSURFACE, SoilSelection.NONE));
 
         assertThat(choice.options()).extracting(SoilChoiceOption::title).containsExactly("laudo-cerrado.pdf");
-        assertThat(choice.question()).contains("laudo-real-laboratorio.pdf não entra: não tem a camada de 20 a 40 cm, "
-                + "que a gessagem usa");
+        // O nome do arquivo vai entre aspas: "O laudo laudo-real-laboratorio.pdf" repetia a palavra (08/12/2026).
+        assertThat(choice.question()).contains("O laudo \"laudo-real-laboratorio.pdf\" não entra: não tem a camada "
+                + "de 20 a 40 cm, que a gessagem usa");
         SoilChoiceRequiredException asked = choiceOf(() -> picker.pick(FIELD, USER, Depth.SUBSURFACE,
                 chose("LAUDO-REAL-LABORATORIO.PDF", null)));
-        assertThat(asked.question()).startsWith("O laudo laudo-real-laboratorio.pdf não tem a camada de 20 a 40 cm, "
-                + "que a gessagem usa.").doesNotContain("Não achei");
+        assertThat(asked.question()).startsWith("O laudo \"laudo-real-laboratorio.pdf\" não tem a camada de 20 a 40 "
+                + "cm, que a gessagem usa.").doesNotContain("Não achei");
         assertThat(asked.options()).extracting(SoilChoiceOption::title).containsExactly("laudo-cerrado.pdf");
     }
 
@@ -228,7 +229,7 @@ class SoilReportPickerTest {
         layers(14L, layer(11L, 14L, 0, 0, 20));
 
         assertThat(choiceOf(() -> picker.pick(FIELD, USER, Depth.SURFACE, SoilSelection.NONE)).question())
-                .contains("novo.pdf não entra: a leitura do laudo ainda não terminou");
+                .contains("O laudo \"novo.pdf\" não entra: a leitura do laudo ainda não terminou");
     }
 
     @Test
@@ -340,6 +341,7 @@ class SoilReportPickerTest {
         SoilChoiceRequiredException choice = choiceOf(() -> picker.pick(FIELD, USER, Depth.ANY, chose("1", null)));
 
         assertThat(choice.phase()).isEqualTo(SoilChoicePhase.LAYER);
+        assertThat(choice.question()).startsWith("Qual camada do laudo \"laudo.pdf\"");
         assertThat(choice.options()).containsExactly(option("camada de 20 a 40 cm", null),
                 option("camada de 0 a 20 cm", "Recomendada"));
     }

@@ -101,7 +101,7 @@ class SoilReportPicker {
         if (index.isEmpty()) {
             // O laudo pedido existe, mas não serve a esta conta: o motivo vem antes das opções que servem.
             Optional<Excluded> unusable = excludedNamed(selection.report(), found.excluded());
-            String why = unusable.map(e -> "O laudo " + e.report().getFileName() + " " + e.reason() + ". ")
+            String why = unusable.map(e -> "O " + reportRef(e.report()) + " " + e.reason() + ". ")
                     .orElse("Não achei esse laudo entre os " + NamedPhrase.of("do talhão", name) + ". ");
             throw new SoilChoiceRequiredException(SoilChoicePhase.REPORT,
                     why + "Qual laudo " + NamedPhrase.of("do talhão", name) + " você quer usar?", reportOptions);
@@ -182,9 +182,17 @@ class SoilReportPicker {
         StringBuilder text = new StringBuilder();
         for (Excluded item : excluded) {
             String reason = item.reason().startsWith("não entra") ? item.reason() : "não entra: " + item.reason();
-            text.append(" O laudo ").append(item.report().getFileName()).append(' ').append(reason).append('.');
+            text.append(" O ").append(reportRef(item.report())).append(' ').append(reason).append('.');
         }
         return text.toString();
+    }
+
+    /**
+     * O laudo citado pelo nome do arquivo, entre aspas: sem elas, "O laudo laudo-real-laboratorio.pdf" repete a palavra.
+     * Fonte única das frases que citam o arquivo.
+     */
+    private static String reportRef(SoilAnalysis report) {
+        return "laudo \"" + report.getFileName() + "\"";
     }
 
     /** O laudo fora da lista que a pessoa citou pelo nome do arquivo, quando é um só. */
@@ -205,7 +213,7 @@ class SoilReportPicker {
         List<SoilChoiceOption> options = layers.stream()
                 .map(l -> new SoilChoiceOption(describe(l), markSurface && l.isDepth(0, 20) ? RECOMMENDED : null))
                 .toList();
-        String question = "Qual camada do laudo " + offer.report().getFileName() + " " + NamedPhrase.of("do talhão", fieldName)
+        String question = "Qual camada do " + reportRef(offer.report()) + " " + NamedPhrase.of("do talhão", fieldName)
                 + " você quer usar?";
         if (isBlank(selection.layer())) {
             throw new SoilChoiceRequiredException(SoilChoicePhase.LAYER, question, options);

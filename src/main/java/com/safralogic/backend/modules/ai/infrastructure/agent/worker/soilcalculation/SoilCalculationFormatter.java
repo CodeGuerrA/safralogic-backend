@@ -168,7 +168,8 @@ public class SoilCalculationFormatter {
     }
 
     private static String sourceLine(SoilCalculationSource source) {
-        StringBuilder text = new StringBuilder("Base: laudo ").append(plain(source.reportName()));
+        // O nome do arquivo entre aspas, como nas perguntas da calculadora: "laudo laudo.pdf" repetia a palavra.
+        StringBuilder text = new StringBuilder("Base: laudo \"").append(plain(source.reportName())).append('"');
         if (source.readAt() != null) {
             // Dois laudos podem ter o mesmo nome: a hora da leitura diz qual entrou na conta.
             text.append(" (lido em ").append(plain(source.readAt())).append(")");
