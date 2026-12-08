@@ -1,0 +1,45 @@
+# Proxy de borda do SafraLogic: o único serviço com porta para a internet.
+#
+# Sem domínio, o site é o próprio IP. Para IP o Caddy usaria a CA interna dele
+# (certificado que o navegador e o tablet recusam), então o emissor ACME vem
+# declarado, com o perfil "shortlived": o Let's Encrypt só emite certificado de
+# IP nesse perfil (vale ~6 dias; o Caddy renova sozinho).
+# Fontes: letsencrypt.org/2026/01/15/6day-and-ip-general-availability e
+# caddyserver.com/docs/caddyfile/directives/tls (issuer acme, profile).
+#
+# default_sni: quem entra pelo IP (navegador, Android, curl) não manda SNI no
+# TLS (RFC 6066 proíbe IP no SNI). Sem esta linha o Caddy não acha o
+# certificado e derruba a conexão com "tlsv1 alert internal error" (medido em
+# 08/12/2026). Fonte: caddyserver.com/docs/caddyfile/options (default_sni).
+{
+	default_sni {$PUBLIC_HOST}
+}
+
+{$PUBLIC_HOST} {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Só a API sai para fora; o /actuator fica dentro da rede do Docker.
+	handle /api/* {
+		reverse_proxy backend:8082
+	}
+
+	# Portal (SPA): rota desconhecida cai no index.html.
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -1,0 +1,211 @@
+# SafraLogic no servidor (/opt/safralogic). Molde do /opt/portal-asbraer:
+# nome de projeto fixo, jar pronto embrulhado pelo Dockerfile.api, front estático
+# montado no proxy, restart e limite de memória em cada serviço.
+#
+# Só o Caddy publica porta (80 e 443). Bancos, Keycloak, Redis, SeaweedFS e a
+# API ficam só na rede interna. O Docker passa por cima do ufw nas portas que
+# publica, então nenhum outro serviço tem "ports:".
+#
+# Memória: o servidor tem 3,8 GB + 2 GB de swap; a soma dos limites é ~3,2 GB.
+
+# Nome fixo: sem ele o Compose usa o nome da pasta, e renomear a pasta cria
+# volumes novos e vazios (safe-delivery.md, item 11).
+name: safralogic
+
+networks:
+  backend:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  postgres_data:
+  mysql_data:
+  seaweedfs_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+
+services:
+  postgres:
+    image: postgres:16.11-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: safralogic
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d safralogic"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 384m
+    networks: [backend]
+
+  keycloak-db:
+    image: mysql:8.4.7
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}
+      MYSQL_DATABASE: keycloak
+      MYSQL_USER: ${KEYCLOAK_DB_USER:?defina KEYCLOAK_DB_USER no .env}
+      MYSQL_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina KEYCLOAK_DB_PASSWORD no .env}
+    command: ["--innodb-buffer-pool-size=128M", "--performance-schema=OFF"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+    mem_limit: 512m
+    networks: [backend]
+
+  # Modo de produção (start, não start-dev), sem porta pública: o login passa
+  # pela API, que fala com o Keycloak por dentro. O hostname fixo vira o emissor
+  # (iss) dos tokens, e a API confere exatamente esse valor (JWT_ISSUER_URI).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    restart: unless-stopped
+    command: ["start", "--hostname", "http://keycloak:8080", "--http-enabled", "true"]
+    environment:
+      KC_DB: mysql
+      KC_DB_URL_HOST: keycloak-db
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-keycloak-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no .env}
+      KC_HEALTH_ENABLED: "true"
+      KC_LOG_LEVEL: "INFO,liquibase.executor.jvm.JdbcExecutor:ERROR"
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    mem_limit: 768m
+    networks: [backend]
+
+  redis:
+    image: redis:7.4.7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 64m
+    networks: [backend]
+
+  # Igual ao compose local: o s3.json nasce do .env.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.40
+    restart: unless-stopped
+    environment:
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-root}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env}
+      S3_BUCKET: ${MINIO_BUCKET_NAME:-safralogic}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        printf '{"identities":[{"name":"safralogic","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Read:%s","Write:%s","List:%s"]}]}' "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" "$$S3_BUCKET" "$$S3_BUCKET" "$$S3_BUCKET" > /tmp/s3.json
+        printf '{"sts":{"tokenDuration":"1h","maxSessionLength":"12h","issuer":"seaweedfs-sts","signingKey":"%s"}}' "$$(head -c 32 /dev/urandom | base64)" > /tmp/iam.json
+        exec weed server -s3 -s3.config=/tmp/s3.json -s3.iam.config=/tmp/iam.json -dir=/data
+    volumes:
+      - seaweedfs_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8333 || nc -z $$(hostname -i) 8333 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    mem_limit: 256m
+    networks: [backend]
+
+  seaweedfs-init:
+    image: chrislusf/seaweedfs:4.40
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - |
+        printf 's3.bucket.create -name %s\n' "${MINIO_BUCKET_NAME:-safralogic}" | weed shell -master=seaweedfs:9333
+    restart: "no"
+    networks: [backend]
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: safralogic/api:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+      seaweedfs-init:
+        condition: service_completed_successfully
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/safralogic
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      FLYWAY_USER: ${POSTGRES_USER}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      KEYCLOAK_SERVER_URL: http://keycloak:8080
+      KEYCLOAK_REALM: safralogic-realm
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?defina KEYCLOAK_CLIENT_SECRET no .env}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/safralogic-realm/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/safralogic-realm
+      MINIO_URL: http://seaweedfs:8333
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-root}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET_NAME: ${MINIO_BUCKET_NAME:-safralogic}
+      WEB_BASE_URL: https://${PUBLIC_HOST}
+      CORS_ALLOWED_ORIGINS: https://${PUBLIC_HOST}
+      # Só o Caddy (IP fixo abaixo) pode dizer o IP real de quem chama.
+      TRUSTED_PROXIES: 172\.30\.0\.10
+      SMTP_USERNAME: ${SMTP_USERNAME}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?defina ANTHROPIC_API_KEY no .env}
+      AGROAPI_CLIENT_ID: ${AGROAPI_CLIENT_ID}
+      AGROAPI_CLIENT_SECRET: ${AGROAPI_CLIENT_SECRET}
+      DOCUMENT_PEPPER: ${DOCUMENT_PEPPER:?defina DOCUMENT_PEPPER no .env}
+    mem_limit: 1100m
+    networks: [backend]
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?defina PUBLIC_HOST no .env}
+    # Borda pública de propósito: é o único serviço que a internet alcança (o
+    # nginx do asbraer publica 0.0.0.0:80 e 0.0.0.0:443 do mesmo jeito). Preso
+    # ao 127.0.0.1, ninguém abriria o portal nem o Let's Encrypt validaria o IP.
+    ports:
+      - "80:80" # nosemgrep: trailofbits.yaml.docker-compose.port-all-interfaces.port-all-interfaces — borda pública (HTTP-01 do Let's Encrypt e redirecionamento)
+      - "443:443" # nosemgrep: trailofbits.yaml.docker-compose.port-all-interfaces.port-all-interfaces — borda pública (HTTPS)
+      - "443:443/udp" # nosemgrep: trailofbits.yaml.docker-compose.port-all-interfaces.port-all-interfaces — borda pública (HTTP/3)
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./frontend:/srv/web:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    mem_limit: 128m
+    networks:
+      backend:
+        ipv4_address: 172.30.0.10

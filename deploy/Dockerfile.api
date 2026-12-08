@@ -1,0 +1,20 @@
+# Imagem que roda no servidor. O jar chega pronto (compilado e testado no Mac,
+# enviado por scp pelo deploy.sh); esta imagem só o embrulha, como o
+# Dockerfile.api do asbraer. O Dockerfile da raiz compila o Maven e fica para o
+# compose local.
+#
+# Base com versão exata, a mesma do asbraer: tag flutuante muda o Java sem diff.
+FROM eclipse-temurin:21.0.12_8-jre-jammy
+
+RUN groupadd -r spring && useradd -r -g spring spring
+WORKDIR /app
+COPY api.jar /app/api.jar
+USER spring:spring
+
+EXPOSE 8082
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=5 \
+  CMD wget -qO- http://127.0.0.1:8082/actuator/health | grep -q '"status":"UP"' || exit 1
+
+# 75% do mem_limit do compose para o heap.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-Duser.timezone=America/Sao_Paulo", "-jar", "/app/api.jar"]
