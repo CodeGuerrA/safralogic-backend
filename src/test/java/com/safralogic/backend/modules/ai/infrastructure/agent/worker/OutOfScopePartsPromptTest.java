@@ -17,6 +17,7 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
+import com.safralogic.backend.modules.ai.application.worker.core.NotDoneHere;
 import com.safralogic.backend.modules.ai.application.worker.core.OutOfScope;
 import com.safralogic.backend.modules.ai.infrastructure.agent.event.ToolCallEventBus;
 import com.safralogic.backend.modules.ai.infrastructure.agent.worker.inventory.InventoryWorker;
@@ -112,5 +113,23 @@ class OutOfScopePartsPromptTest {
     @Test
     void rule_partWithoutTool_endsTheReplyWithTheMarkerSoTheServerPassesTheRest() {
         assertThat(OutOfScope.RULE).contains("end your reply with " + OutOfScope.MARKER);
+    }
+
+    /**
+     * 07/12: "apague o talhão Guerra" saiu como "entre em contato com o suporte da SafraLogic". O especialista
+     * escreveu a recusa antes da marca, o servidor a tomou por resposta parcial e o assistente geral, que aponta a
+     * tela, nunca entrou. Ação que só se faz no portal é respondida ali mesmo, com a tela do catálogo.
+     */
+    @Test
+    void everyToolSpecialist_portalOnlyAction_pointsToTheScreenOfTheCatalog_neverToSupport() {
+        everyToolSpecialist.forEach((name, worker) -> {
+            SystemPromptCapture model = new SystemPromptCapture();
+            worker.apply(ChatClient.create(model)).collectList().block();
+
+            assertThat(model.systemText).as(name)
+                    .contains(NotDoneHere.asList())
+                    .contains("Isso eu não faço pelo chat.")
+                    .contains("Never send the person to support (\"suporte\")");
+        });
     }
 }
